@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/models.dart';
+import '../../core/state/providers.dart';
+import '../../core/theme/tokens.dart';
+import 'moon_sign_picker.dart';
+
+class MeScreen extends ConsumerWidget {
+  const MeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
+    final ctl = ref.read(settingsProvider.notifier);
+    Widget langChip(String code, String label) {
+      final on = settings.lang == code;
+      return GestureDetector(
+        key: ValueKey('lang-$code'),
+        onTap: () => ctl.setLang(code),
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          decoration: BoxDecoration(color: on ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+          child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.text)),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
+        Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
+        const SizedBox(height: 22),
+        Text(s.language, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+        const SizedBox(height: 8),
+        Row(children: [langChip('en', 'English'), langChip('hi', 'हिन्दी')]),
+        const SizedBox(height: 28),
+        MoonSignPicker(
+          title: s.moonSign,
+          help: settings.rashi == null ? s.moonSignHelp : moonSigns[settings.rashi! - 1].of(settings.lang),
+          lang: settings.lang,
+          selected: settings.rashi,
+          onPick: ctl.setRashi,
+        ),
+        const SizedBox(height: 28),
+        Text(s.about, style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5)),
+      ]),
+    );
+  }
+}

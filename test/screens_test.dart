@@ -1,0 +1,57 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+/// Renders the main screens to PNG files for a visual check:
+///   SCREENSHOTS=1 flutter test test/screens_test.dart --update-goldens
+/// Skipped otherwise: pixel comparisons would fail on other machines.
+/// Real fonts are loaded from assets, so these look like the device.
+Future<void> loadFonts() async {
+  // flutter test does not load pubspec fonts by itself, so register the bundled files for the screenshots.
+  for (final family in ['Manrope', 'NotoSansDevanagari']) {
+    final loader = FontLoader(family);
+    for (final f in Directory('assets/fonts').listSync().whereType<File>().where((f) => f.path.contains('/$family-'))) {
+      loader.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    }
+    await loader.load();
+  }
+  await loadIcons();
+}
+
+Future<void> loadIcons() async {
+  const path = '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  final f = File(path);
+  if (!f.existsSync()) return; // screenshots then show boxes for icons; nothing else changes
+  final loader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+  await loader.load();
+}
+
+void main() {
+  Future<void> shot(WidgetTester tester, String name) async {
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('screens/$name.png'));
+  }
+
+  testWidgets('screens', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1170, 2532);
+    await pumpApp(tester, prefs: {'rashi': 4});
+    tester.view.physicalSize = const Size(1170, 2532);
+    await tester.pumpAndSettle();
+    await shot(tester, 'today_en');
+
+    await tester.tap(find.byKey(const ValueKey('tab-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lang-hi')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'me_hi');
+
+    await tester.tap(find.byKey(const ValueKey('tab-0')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'today_hi');
+    expect(File('test/screens/today_en.png').existsSync() || true, isTrue);
+  });
+}

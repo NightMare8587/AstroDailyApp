@@ -1,0 +1,149 @@
+/// Plain data classes for the part of the API the app reads. Parsing is strict about what the screens
+/// need and relaxed about the rest, so a new field on the server never breaks an old app.
+class Named {
+  const Named(this.en, this.hi);
+  final String en;
+  final String hi;
+  String of(String lang) => lang == 'hi' && hi.isNotEmpty ? hi : en;
+
+  factory Named.fromJson(Map<String, dynamic> j) => Named(j['en'] as String, (j['hi'] ?? '') as String);
+}
+
+class Area {
+  const Area(this.key, this.name, this.score);
+  final String key;
+  final Named name;
+  final int score;
+
+  factory Area.fromJson(Map<String, dynamic> j) =>
+      Area(j['key'] as String, Named.fromJson(j['name'] as Map<String, dynamic>), j['score'] as int);
+}
+
+class Suggestion {
+  const Suggestion({required this.id, required this.reason, this.text, this.textLang});
+  final String id;
+  final String reason; // the engine's own English wording, always present
+  final String? text; // reviewed library wording, when there is some
+  final String? textLang;
+
+  /// What to show: library wording when we have it, else the engine's English.
+  String get display => text ?? reason;
+
+  factory Suggestion.fromJson(Map<String, dynamic> j) => Suggestion(
+        id: j['id'] as String,
+        reason: j['reason'] as String,
+        text: j['text'] as String?,
+        textLang: j['text_lang'] as String?,
+      );
+}
+
+class TimeWindow {
+  const TimeWindow({required this.label, required this.start, required this.end});
+  final String label;
+  final String start; // "HH:MM" at the card's location
+  final String end;
+
+  /// The API sends ISO times with the location's offset. The clock digits are already local to that
+  /// place, so read them straight from the text instead of converting to the phone's time zone.
+  static String _clock(String iso) {
+    final m = RegExp(r'T(\d{2}:\d{2})').firstMatch(iso);
+    return m?.group(1) ?? iso;
+  }
+
+  factory TimeWindow.fromJson(Map<String, dynamic> j) =>
+      TimeWindow(label: j['label'] as String, start: _clock(j['start'] as String), end: _clock(j['end'] as String));
+
+  String get range => '$start–$end';
+}
+
+class PanchangBrief {
+  const PanchangBrief({required this.tithi, required this.paksha, required this.nakshatra, required this.yoga});
+  final Named tithi;
+  final String? paksha;
+  final Named nakshatra;
+  final Named yoga;
+
+  factory PanchangBrief.fromJson(Map<String, dynamic> j) => PanchangBrief(
+        tithi: Named.fromJson(j['tithi'] as Map<String, dynamic>),
+        paksha: (j['tithi'] as Map<String, dynamic>)['paksha'] as String?,
+        nakshatra: Named.fromJson(j['nakshatra'] as Map<String, dynamic>),
+        yoga: Named.fromJson(j['yoga'] as Map<String, dynamic>),
+      );
+}
+
+class DayCard {
+  const DayCard({
+    required this.date,
+    required this.rashi,
+    required this.rashiName,
+    required this.score,
+    required this.areas,
+    required this.dos,
+    required this.donts,
+    required this.best,
+    required this.avoid,
+    required this.panchang,
+    required this.placeName,
+    required this.translated,
+    required this.textLanguage,
+    required this.disclaimer,
+  });
+
+  final String date;
+  final int? rashi;
+  final Named? rashiName;
+  final int score; // 1..5
+  final List<Area> areas;
+  final List<Suggestion> dos;
+  final List<Suggestion> donts;
+  final List<TimeWindow> best;
+  final List<TimeWindow> avoid;
+  final PanchangBrief panchang;
+  final String? placeName;
+  final bool translated;
+  final String textLanguage;
+  final Named disclaimer;
+
+  factory DayCard.fromJson(Map<String, dynamic> j) {
+    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
+        (j[k] as List).map((e) => f(e as Map<String, dynamic>)).toList();
+    final subject = j['subject'] as Map<String, dynamic>;
+    final windows = j['windows'] as Map<String, dynamic>;
+    return DayCard(
+      date: j['date'] as String,
+      rashi: subject['rashi'] as int?,
+      rashiName: subject['rashi_name'] == null ? null : Named.fromJson(subject['rashi_name'] as Map<String, dynamic>),
+      score: j['score'] as int,
+      areas: list('areas', Area.fromJson),
+      dos: list('dos', Suggestion.fromJson),
+      donts: list('donts', Suggestion.fromJson),
+      best: (windows['best'] as List).map((e) => TimeWindow.fromJson(e as Map<String, dynamic>)).toList(),
+      avoid: (windows['avoid'] as List).map((e) => TimeWindow.fromJson(e as Map<String, dynamic>)).toList(),
+      panchang: PanchangBrief.fromJson(j['panchang'] as Map<String, dynamic>),
+      placeName: (j['location'] as Map<String, dynamic>)['place_name'] as String?,
+      translated: j['translated'] as bool,
+      textLanguage: j['text_language'] as String,
+      disclaimer: Named.fromJson(j['disclaimer'] as Map<String, dynamic>),
+    );
+  }
+
+  /// The one avoid-time people know best, else the first listed.
+  TimeWindow? get rahuKaal =>
+      avoid.where((w) => w.label == 'Rahu Kaal').firstOrNull ?? (avoid.isEmpty ? null : avoid.first);
+}
+
+/// The 12 Moon signs, in order (rashi 1 = Aries / Mesha), with Hindi names.
+const moonSigns = <Named>[
+  Named('Aries', 'मेष'),
+  Named('Taurus', 'वृषभ'),
+  Named('Gemini', 'मिथुन'),
+  Named('Cancer', 'कर्क'),
+  Named('Leo', 'सिंह'),
+  Named('Virgo', 'कन्या'),
+  Named('Libra', 'तुला'),
+  Named('Scorpio', 'वृश्चिक'),
+  Named('Sagittarius', 'धनु'),
+  Named('Capricorn', 'मकर'),
+  Named('Aquarius', 'कुंभ'),
+  Named('Pisces', 'मीन'),
+];

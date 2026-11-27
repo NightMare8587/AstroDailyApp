@@ -1,0 +1,445 @@
+{
+    "date": "2025-11-05",
+    "subject": {
+        "type": "rashi",
+        "rashi": 4,
+        "rashi_name": {
+            "en": "Cancer",
+            "hi": "\u0915\u0930\u094d\u0915"
+        },
+        "profile_id": null
+    },
+    "level": "A",
+    "location": {
+        "latitude": 28.6139,
+        "longitude": 77.209,
+        "timezone": "Asia/Kolkata",
+        "place_name": "New Delhi (default)",
+        "source": "default"
+    },
+    "score": 3,
+    "areas": [
+        {
+            "key": "career",
+            "name": {
+                "en": "Career",
+                "hi": "\u0915\u0930\u093f\u092f\u0930"
+            },
+            "score": 3
+        },
+        {
+            "key": "money",
+            "name": {
+                "en": "Money",
+                "hi": "\u0927\u0928"
+            },
+            "score": 3
+        },
+        {
+            "key": "relationships",
+            "name": {
+                "en": "Relationships",
+                "hi": "\u0938\u0902\u092c\u0902\u0927"
+            },
+            "score": 3
+        },
+        {
+            "key": "health",
+            "name": {
+                "en": "Health and energy",
+                "hi": "\u0938\u094d\u0935\u093e\u0938\u094d\u0925\u094d\u092f \u0914\u0930 \u090a\u0930\u094d\u091c\u093e"
+            },
+            "score": 3
+        },
+        {
+            "key": "mind",
+            "name": {
+                "en": "Mind and learning",
+                "hi": "\u092e\u0928 \u0914\u0930 \u0938\u0940\u0916"
+            },
+            "score": 3
+        }
+    ],
+    "dos": [
+        {
+            "id": "chandra_bala_good",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Moon in house 10 from natal Moon supports steady progress and calm focus.",
+            "params": {
+                "house": 10,
+                "moon_sign": 1
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "nakshatra_kshipra",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Ashwini (Kshipra nakshatra) favours trade, learning, fresh starts.",
+            "params": {
+                "category": "Kshipra",
+                "nakshatra": 1,
+                "suits": [
+                    "trade",
+                    "learning",
+                    "fresh_starts"
+                ]
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "tithi_purna",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Purna tithi (Purnima) supports completion, journeys.",
+            "params": {
+                "tithi_number": 15,
+                "tithi_name": "Purnima",
+                "paksha": "shukla",
+                "category": "Purna",
+                "suits": [
+                    "completion",
+                    "journeys"
+                ]
+            },
+            "text": null,
+            "text_lang": null
+        }
+    ],
+    "donts": [
+        {
+            "id": "vishti_karana",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Vishti (Bhadra) karana at sunrise favours routine follow-up over fresh commitments.",
+            "params": {
+                "karana": "Vishti (Bhadra)"
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_mercury_poor",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Mercury transiting house 5 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Mercury",
+                "house": 5,
+                "sign": 8,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_sun_poor",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Sun transiting house 4 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Sun",
+                "house": 4,
+                "sign": 7,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        }
+    ],
+    "theme": null,
+    "coming_up": null,
+    "windows": {
+        "best": [
+            {
+                "label": "Amrit",
+                "start": "2025-11-05T07:58:12.767607+05:30",
+                "end": "2025-11-05T09:20:20.434130+05:30",
+                "reason": "In the common choghadiya convention (mainly western India), Amrit favours important, focused tasks."
+            },
+            {
+                "label": "Labh",
+                "start": "2025-11-05T16:10:58.766745+05:30",
+                "end": "2025-11-05T17:33:06.433268+05:30",
+                "reason": "Labh choghadiya is well suited for practical gains, trade, and follow-through."
+            }
+        ],
+        "avoid": [
+            {
+                "label": "Kaal",
+                "start": "2025-11-05T09:20:20.434130+05:30",
+                "end": "2025-11-05T10:42:28.100653+05:30",
+                "reason": "Daytime Kaal choghadiya favours maintenance over launching new commitments."
+            },
+            {
+                "label": "Rahu Kaal",
+                "start": "2025-11-05T12:04:35.767176+05:30",
+                "end": "2025-11-05T13:26:43.433699+05:30",
+                "reason": "Rahu Kaal is best kept for routine work rather than major new starts."
+            },
+            {
+                "label": "Rog",
+                "start": "2025-11-05T12:04:35.767176+05:30",
+                "end": "2025-11-05T13:26:43.433699+05:30",
+                "reason": "Daytime Rog choghadiya suggests pacing yourself and keeping tasks light."
+            },
+            {
+                "label": "Udveg",
+                "start": "2025-11-05T13:26:43.433699+05:30",
+                "end": "2025-11-05T14:48:51.100222+05:30",
+                "reason": "Daytime Udveg choghadiya favours calm routine over high-stakes decisions."
+            }
+        ]
+    },
+    "why": [
+        {
+            "id": "chandra_bala_good",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Moon in house 10 from natal Moon supports steady progress and calm focus.",
+            "params": {
+                "house": 10,
+                "moon_sign": 1
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_sun_poor",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Sun transiting house 4 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Sun",
+                "house": 4,
+                "sign": 7,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_mars_poor",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Mars transiting house 5 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Mars",
+                "house": 5,
+                "sign": 8,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_mercury_poor",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Mercury transiting house 5 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Mercury",
+                "house": 5,
+                "sign": 8,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_jupiter_poor",
+            "kind": "unfavourable",
+            "scope": "standing",
+            "reason": "Jupiter transiting house 1 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Jupiter",
+                "house": 1,
+                "sign": 4,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_venus_good",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Venus transiting house 4 from natal Moon supports steady headway (simplified, no vedha).",
+            "params": {
+                "planet": "Venus",
+                "house": 4,
+                "sign": 7,
+                "retrograde": false
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_saturn_poor",
+            "kind": "unfavourable",
+            "scope": "standing",
+            "reason": "Saturn transiting house 9 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Saturn",
+                "house": 9,
+                "sign": 12,
+                "retrograde": true
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_rahu_poor",
+            "kind": "unfavourable",
+            "scope": "standing",
+            "reason": "Rahu transiting house 8 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Rahu",
+                "house": 8,
+                "sign": 11,
+                "retrograde": true
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "gochara_ketu_poor",
+            "kind": "unfavourable",
+            "scope": "standing",
+            "reason": "Ketu transiting house 2 from natal Moon calls for patience and clear planning (simplified, no vedha).",
+            "params": {
+                "planet": "Ketu",
+                "house": 2,
+                "sign": 5,
+                "retrograde": true
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "tithi_purna",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Purna tithi (Purnima) supports completion, journeys.",
+            "params": {
+                "tithi_number": 15,
+                "tithi_name": "Purnima",
+                "paksha": "shukla",
+                "category": "Purna",
+                "suits": [
+                    "completion",
+                    "journeys"
+                ]
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "special_purnima",
+            "kind": "info",
+            "scope": "daily",
+            "reason": "Purnima marks full-moon culmination and sharing.",
+            "params": {
+                "tithi_number": 15,
+                "label": "Purnima"
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "nakshatra_kshipra",
+            "kind": "favourable",
+            "scope": "daily",
+            "reason": "Ashwini (Kshipra nakshatra) favours trade, learning, fresh starts.",
+            "params": {
+                "category": "Kshipra",
+                "nakshatra": 1,
+                "suits": [
+                    "trade",
+                    "learning",
+                    "fresh_starts"
+                ]
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "vishti_karana",
+            "kind": "unfavourable",
+            "scope": "daily",
+            "reason": "Vishti (Bhadra) karana at sunrise favours routine follow-up over fresh commitments.",
+            "params": {
+                "karana": "Vishti (Bhadra)"
+            },
+            "text": null,
+            "text_lang": null
+        },
+        {
+            "id": "vara_wednesday",
+            "kind": "info",
+            "scope": "daily",
+            "reason": "Wednesday is ruled by Mercury.",
+            "params": {
+                "vara": "Wednesday",
+                "lord": "Mercury",
+                "suits": [
+                    "trade",
+                    "learning",
+                    "communication"
+                ]
+            },
+            "text": null,
+            "text_lang": null
+        }
+    ],
+    "panchang": {
+        "sunrise": "2025-11-05T06:36:05.101084+05:30",
+        "sunset": "2025-11-05T17:33:06.433268+05:30",
+        "vara": {
+            "en": "Wednesday",
+            "hi": "\u092c\u0941\u0927\u0935\u093e\u0930"
+        },
+        "tithi": {
+            "en": "Purnima",
+            "hi": "\u092a\u0942\u0930\u094d\u0923\u093f\u092e\u093e",
+            "number": 15,
+            "ends_at": "2025-11-05T18:49:20.904130+05:30",
+            "paksha": "shukla"
+        },
+        "nakshatra": {
+            "en": "Ashwini",
+            "hi": "\u0905\u0936\u094d\u0935\u093f\u0928\u0940",
+            "number": 1,
+            "ends_at": "2025-11-05T09:40:25.747991+05:30",
+            "paksha": null
+        },
+        "yoga": {
+            "en": "Siddhi",
+            "hi": "\u0938\u093f\u0926\u094d\u0927\u093f",
+            "number": 16,
+            "ends_at": "2025-11-05T11:28:19.659124+05:30",
+            "paksha": null
+        },
+        "karana": {
+            "en": "Vishti (Bhadra)",
+            "hi": "\u0935\u093f\u0937\u094d\u091f\u093f (\u092d\u0926\u094d\u0930\u093e)",
+            "number": 29,
+            "ends_at": "2025-11-05T08:44:37.205501+05:30",
+            "paksha": null
+        }
+    },
+    "requested_language": "en",
+    "text_language": "en",
+    "translated": false,
+    "disclaimer": {
+        "en": "For reflection only. Not medical, legal or financial advice.",
+        "hi": "\u092f\u0939 \u0915\u0947\u0935\u0932 \u091a\u093f\u0902\u0924\u0928 \u0915\u0947 \u0932\u093f\u090f \u0939\u0948\u0964 \u092f\u0939 \u091a\u093f\u0915\u093f\u0924\u094d\u0938\u093e, \u0915\u093e\u0928\u0942\u0928\u0940 \u092f\u093e \u0935\u093f\u0924\u094d\u0924\u0940\u092f \u0938\u0932\u093e\u0939 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964"
+    },
+    "generated_by": "rules",
+    "engine_version": "0.1",
+    "ruleset_version": "0.4-unverified",
+    "scoring_version": "0.4"
+}

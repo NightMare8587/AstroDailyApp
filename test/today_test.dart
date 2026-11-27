@@ -1,0 +1,80 @@
+import 'package:astrodaily/core/theme/tokens.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  testWidgets('first launch asks for the Moon sign, then shows the card', (tester) async {
+    final api = await pumpApp(tester);
+    expect(find.text('Choose your Moon sign'), findsOneWidget);
+    expect(api.calls, isEmpty); // nothing is fetched before a sign is chosen
+
+    await tester.tap(find.byKey(const ValueKey('rashi-4')));
+    await tester.pumpAndSettle();
+
+    expect(api.calls.single.rashi, 4);
+    expect(api.calls.single.lang, 'en');
+    expect(api.calls.single.date, isNull); // "today" lets the server use the place's own date
+    expect(find.text('Cancer'), findsOneWidget);
+    expect(find.text('Career'), findsOneWidget);
+    expect(find.text('Suits today'.toUpperCase()), findsOneWidget);
+    final c = fixtureCard();
+    expect(find.text(c.dos.first.display), findsOneWidget);
+    expect(find.text(c.best.first.range), findsOneWidget);
+    expect(find.textContaining('For reflection only'), findsOneWidget);
+  });
+
+  testWidgets('a saved Moon sign loads straight away', (tester) async {
+    final api = await pumpApp(tester, prefs: {'rashi': 9});
+    expect(api.calls.single.rashi, 9);
+    expect(find.text('Sagittarius'), findsOneWidget);
+  });
+
+  testWidgets('Tomorrow asks the server for the next date', (tester) async {
+    final api = await pumpApp(tester, prefs: {'rashi': 4});
+    await tester.tap(find.text('Tomorrow'));
+    await tester.pumpAndSettle();
+    expect(api.calls.length, 2);
+    final asked = api.calls.last.date!;
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    expect([asked.year, asked.month, asked.day], [tomorrow.year, tomorrow.month, tomorrow.day]);
+  });
+
+  testWidgets('a failed load shows a retry that works', (tester) async {
+    final api = FakeApi(fail: true);
+    await pumpApp(tester, prefs: {'rashi': 4}, api: api);
+    expect(find.textContaining('Could not load today'), findsOneWidget);
+    api.fail = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Could not load today'), findsNothing);
+    expect(find.text('Cancer'), findsOneWidget);
+  });
+
+  testWidgets('Hindi: labels switch and the server is asked for Hindi', (tester) async {
+    final api = await pumpApp(tester, prefs: {'rashi': 4, 'lang': 'hi'});
+    expect(api.calls.single.lang, 'hi');
+    expect(find.text('कर्क'), findsOneWidget); // Moon sign in Hindi
+    expect(find.text('आज'), findsWidgets);
+    expect(find.text('करियर'), findsOneWidget);
+    expect(find.textContaining('यह केवल चिंतन के लिए है'), findsOneWidget);
+    // the fixture's wording is English, so the app says so rather than pretending
+    expect(find.textContaining('अंग्रेज़ी में'), findsOneWidget);
+  });
+
+  testWidgets('the score ring shows the score out of 5', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
+    expect(find.text('${fixtureCard().score}'), findsWidgets);
+    expect(find.text('OUT OF 5'), findsOneWidget);
+  });
+
+  test('every area the API sends has its own color', () {
+    final colors = <Color>{};
+    for (final a in fixtureCard().areas) {
+      expect(Night.areaColors.containsKey(a.key), isTrue, reason: a.key);
+      colors.add(Night.areaColor(a.key));
+    }
+    expect(colors.length, fixtureCard().areas.length, reason: 'areas must be told apart by color');
+  });
+}
