@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,27 +13,45 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw Uni
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
 
 class Settings {
-  const Settings({required this.lang, this.rashi});
+  const Settings({required this.lang, this.rashi, this.homePlace, this.cityAsked = false});
   final String lang; // en or hi
   final int? rashi; // Moon sign 1..12, null until chosen
+  final Place? homePlace; // null = the server's default city (New Delhi)
+  final bool cityAsked; // the onboarding city step was answered or skipped
 
   Strings get s => Strings(lang);
 
-  Settings copyWith({String? lang, int? rashi}) => Settings(lang: lang ?? this.lang, rashi: rashi ?? this.rashi);
+  Settings copyWith({String? lang, int? rashi, Place? homePlace, bool clearHomePlace = false, bool? cityAsked}) => Settings(
+        lang: lang ?? this.lang,
+        rashi: rashi ?? this.rashi,
+        homePlace: clearHomePlace ? null : (homePlace ?? this.homePlace),
+        cityAsked: cityAsked ?? this.cityAsked,
+      );
 }
 
 class SettingsController extends Notifier<Settings> {
   static const _kLang = 'lang';
   static const _kRashi = 'rashi';
+  static const _kPlace = 'home_place';
+  static const _kCityAsked = 'city_asked';
 
   @override
   Settings build() {
     final p = ref.watch(sharedPreferencesProvider);
     final lang = p.getString(_kLang);
     final rashi = p.getInt(_kRashi);
+    Place? place;
+    try {
+      final raw = p.getString(_kPlace);
+      if (raw != null) place = Place.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      place = null; // a damaged saved value must never stop the app starting
+    }
     return Settings(
       lang: Strings.supported.contains(lang) ? lang! : 'en',
       rashi: (rashi != null && rashi >= 1 && rashi <= 12) ? rashi : null,
+      homePlace: place,
+      cityAsked: place != null || (p.getBool(_kCityAsked) ?? false),
     );
   }
 
@@ -45,6 +65,21 @@ class SettingsController extends Notifier<Settings> {
     if (rashi < 1 || rashi > 12) return;
     state = state.copyWith(rashi: rashi);
     await ref.read(sharedPreferencesProvider).setInt(_kRashi, rashi);
+  }
+
+  Future<void> setHomePlace(Place place) async {
+    state = state.copyWith(homePlace: place, cityAsked: true);
+    final p = ref.read(sharedPreferencesProvider);
+    await p.setString(_kPlace, jsonEncode(place.toJson()));
+    await p.setBool(_kCityAsked, true);
+  }
+
+  /// Back to the server's default city. Also used by "skip" in onboarding.
+  Future<void> useDefaultCity() async {
+    state = state.copyWith(clearHomePlace: true, cityAsked: true);
+    final p = ref.read(sharedPreferencesProvider);
+    await p.remove(_kPlace);
+    await p.setBool(_kCityAsked, true);
   }
 }
 
@@ -66,5 +101,10 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
   final rashi = settings.rashi;
   if (rashi == null) return null;
   final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
-  return ref.watch(apiClientProvider).rashiCard(rashi: rashi, lang: settings.lang, date: date);
+  return ref.watch(apiClientProvider).rashiCard(
+    rashi: rashi,
+    lang: settings.lang,
+    date: date,
+    placeId: settings.homePlace?.id,
+  );
 });

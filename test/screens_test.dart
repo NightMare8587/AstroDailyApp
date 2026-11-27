@@ -54,4 +54,26 @@ void main() {
     await shot(tester, 'today_hi');
     expect(File('test/screens/today_en.png').existsSync() || true, isTrue);
   });
+
+  testWidgets('city picker', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1170, 2532);
+    await pumpApp(tester, prefs: {'rashi': 4, 'city_asked': false});
+    tester.view.physicalSize = const Size(1170, 2532);
+    await tester.enterText(find.byKey(const ValueKey('city-search')), 'pu');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await shot(tester, 'city_en');
+  });
+
+  testWidgets('city picker hindi', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1170, 2532);
+    await pumpApp(tester, prefs: {'rashi': 4, 'city_asked': false, 'lang': 'hi'});
+    tester.view.physicalSize = const Size(1170, 2532);
+    await tester.enterText(find.byKey(const ValueKey('city-search')), 'पुणे');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await shot(tester, 'city_hi');
+  });
 }

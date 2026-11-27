@@ -22,14 +22,35 @@ class ApiClient {
   final http.Client _http;
   final String _base;
 
-  Future<DayCard> rashiCard({required int rashi, required String lang, DateTime? date}) async {
+  Future<DayCard> rashiCard({required int rashi, required String lang, DateTime? date, int? placeId}) async {
     final q = <String, String>{'lang': lang};
+    if (placeId != null) q['place_id'] = '$placeId';
     if (date != null) {
       final m = date.month.toString().padLeft(2, '0');
       final d = date.day.toString().padLeft(2, '0');
       q['date'] = '${date.year}-$m-$d';
     }
-    final uri = Uri.parse('$_base/v1/horoscope/rashi/$rashi').replace(queryParameters: q);
+    final json = await _getJson(Uri.parse('$_base/v1/horoscope/rashi/$rashi').replace(queryParameters: q));
+    try {
+      return DayCard.fromJson(json);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Place search for the home-city picker. Needs at least two characters (the server enforces it too).
+  Future<List<Place>> searchPlaces(String query, {int limit = 8}) async {
+    final json = await _getJson(
+      Uri.parse('$_base/v1/places/search').replace(queryParameters: {'q': query, 'limit': '$limit'}),
+    );
+    try {
+      return (json['results'] as List).map((e) => Place.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<Map<String, dynamic>> _getJson(Uri uri) async {
     final http.Response r;
     try {
       r = await _http.get(uri).timeout(const Duration(seconds: 20));
@@ -38,7 +59,7 @@ class ApiClient {
     }
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
     try {
-      return DayCard.fromJson(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+      return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
       throw ApiException('bad response', status: r.statusCode);
     }

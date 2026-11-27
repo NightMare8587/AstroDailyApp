@@ -6,7 +6,7 @@ import 'helpers.dart';
 
 void main() {
   testWidgets('first launch asks for the Moon sign, then shows the card', (tester) async {
-    final api = await pumpApp(tester);
+    final api = await pumpApp(tester, prefs: {'city_asked': true});
     expect(find.text('Choose your Moon sign'), findsOneWidget);
     expect(api.calls, isEmpty); // nothing is fetched before a sign is chosen
 

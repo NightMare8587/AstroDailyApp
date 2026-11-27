@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import 'city_picker.dart';
 import 'moon_sign_picker.dart';
 
 class MeScreen extends ConsumerWidget {
@@ -35,6 +36,24 @@ class MeScreen extends ConsumerWidget {
         Text(s.language, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
         const SizedBox(height: 8),
         Row(children: [langChip('en', 'English'), langChip('hi', 'हिन्दी')]),
+        const SizedBox(height: 28),
+        Text(s.homeCity, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+        const SizedBox(height: 8),
+        InkWell(
+          key: const ValueKey('me-city'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
+            child: Row(children: [
+              const Icon(Icons.place_outlined, size: 20, color: Night.cyan),
+              const SizedBox(width: 10),
+              Expanded(child: Text(settings.homePlace?.label(settings.lang) ?? s.defaultCity, style: const TextStyle(fontWeight: FontWeight.w700))),
+              Text(s.changeCity, style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w700, fontSize: 13)),
+            ]),
+          ),
+        ),
         const SizedBox(height: 28),
         MoonSignPicker(
           title: s.moonSign,

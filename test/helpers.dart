@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,11 +17,17 @@ Map<String, dynamic> fixtureJson() => jsonDecode(File('test/fixtures/rashi_card.
 DayCard fixtureCard() => DayCard.fromJson(fixtureJson());
 
 class Call {
-  Call(this.rashi, this.lang, this.date);
+  Call(this.rashi, this.lang, this.date, this.placeId);
   final int rashi;
   final String lang;
   final DateTime? date;
+  final int? placeId;
 }
+
+const pune = Place(id: 1259229, name: 'Pune', nameHi: 'पुणे', state: 'Maharashtra', district: 'Pune Division');
+const punaura = Place(id: 2, name: 'Punaura', state: 'Bihar', district: 'Gaya');
+const delhi = Place(id: 1273294, name: 'Delhi', nameHi: 'दिल्ली', state: 'Delhi', district: 'Central Delhi');
+const allPlaces = [pune, punaura, delhi];
 
 /// An ApiClient that never touches the network.
 class FakeApi extends ApiClient {
@@ -29,9 +36,23 @@ class FakeApi extends ApiClient {
   final Map<String, dynamic> _json;
   final calls = <Call>[];
 
+  // place search
+  final searches = <String>[];
+  bool searchFail = false;
+  final held = <String, Completer<List<Place>>>{}; // queries answered only when the test says so
+
   @override
-  Future<DayCard> rashiCard({required int rashi, required String lang, DateTime? date}) async {
-    calls.add(Call(rashi, lang, date));
+  Future<List<Place>> searchPlaces(String query, {int limit = 8}) async {
+    searches.add(query);
+    if (held.containsKey(query)) return held[query]!.future;
+    if (searchFail) throw ApiException('network');
+    final q = query.toLowerCase();
+    return allPlaces.where((p) => p.name.toLowerCase().startsWith(q) || (p.nameHi ?? '').startsWith(query)).toList();
+  }
+
+  @override
+  Future<DayCard> rashiCard({required int rashi, required String lang, DateTime? date, int? placeId}) async {
+    calls.add(Call(rashi, lang, date, placeId));
     if (fail) throw ApiException('network');
     final j = Map<String, dynamic>.from(_json);
     j['subject'] = {
@@ -46,7 +67,8 @@ class FakeApi extends ApiClient {
 
 Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api}) async {
   await initializeDateFormatting();
-  SharedPreferences.setMockInitialValues(prefs);
+  // Most tests are not about onboarding, so by default the city question counts as answered.
+  SharedPreferences.setMockInitialValues({'city_asked': true, ...prefs});
   final sp = await SharedPreferences.getInstance();
   final fake = api ?? FakeApi();
   tester.view.physicalSize = const Size(1080, 2400);

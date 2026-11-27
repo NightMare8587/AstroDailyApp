@@ -9,6 +9,34 @@ class Named {
   factory Named.fromJson(Map<String, dynamic> j) => Named(j['en'] as String, (j['hi'] ?? '') as String);
 }
 
+/// A place from the server's search (GeoNames). Only what the app needs is kept.
+class Place {
+  const Place({required this.id, required this.name, this.nameHi, this.state, this.district});
+  final int id;
+  final String name;
+  final String? nameHi;
+  final String? state;
+  final String? district;
+
+  String nameIn(String lang) => lang == 'hi' && (nameHi ?? '').isNotEmpty ? nameHi! : name;
+
+  /// "Pune, Maharashtra" (the state helps tell the many places that share a name apart).
+  String label(String lang) => state == null || state!.isEmpty ? nameIn(lang) : '${nameIn(lang)}, $state';
+
+  /// Second line in a list: the district, when it adds something.
+  String? detail() => (district == null || district!.isEmpty || district == name) ? null : district;
+
+  factory Place.fromJson(Map<String, dynamic> j) => Place(
+        id: j['id'] as int,
+        name: j['name'] as String,
+        nameHi: j['name_hi'] as String?,
+        state: j['state'] as String?,
+        district: j['district'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'name_hi': nameHi, 'state': state, 'district': district};
+}
+
 class Area {
   const Area(this.key, this.name, this.score);
   final String key;

@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../me/city_picker.dart';
 import '../me/moon_sign_picker.dart';
 import 'widgets.dart';
 
@@ -30,6 +31,18 @@ class TodayScreen extends ConsumerWidget {
       );
     }
 
+    if (settings.homePlace == null && !settings.cityAsked) {
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          child: CityPicker(
+            onPicked: (p) => ref.read(settingsProvider.notifier).setHomePlace(p),
+            onSkip: () => ref.read(settingsProvider.notifier).useDefaultCity(),
+          ),
+        ),
+      );
+    }
+
     final card = ref.watch(cardProvider);
     final offset = ref.watch(dayOffsetProvider);
     return SafeArea(
@@ -46,7 +59,7 @@ class TodayScreen extends ConsumerWidget {
             card.when(
               loading: () => const Padding(padding: EdgeInsets.only(top: 120), child: Center(child: CircularProgressIndicator())),
               error: (e, _) => _ErrorBox(message: s.loadError, retry: s.retry, onRetry: () => ref.invalidate(cardProvider)),
-              data: (c) => c == null ? const SizedBox.shrink() : _CardBody(card: c, lang: settings.lang),
+              data: (c) => c == null ? const SizedBox.shrink() : _CardBody(card: c, lang: settings.lang, cityLabel: settings.homePlace?.label(settings.lang) ?? s.defaultCity),
             ),
           ],
         ),
@@ -103,9 +116,10 @@ class _ErrorBox extends StatelessWidget {
 }
 
 class _CardBody extends StatelessWidget {
-  const _CardBody({required this.card, required this.lang});
+  const _CardBody({required this.card, required this.lang, required this.cityLabel});
   final DayCard card;
   final String lang;
+  final String cityLabel;
 
   String _dateLine() {
     final d = DateTime.tryParse(card.date);
@@ -130,7 +144,8 @@ class _CardBody extends StatelessWidget {
             Text(_dateLine(), style: const TextStyle(color: Night.muted, fontSize: 13)),
             const SizedBox(height: 4),
             Text(sign, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            if (card.placeName != null) Text(card.placeName!.replaceAll(' (default)', ''), style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+            const SizedBox(height: 6),
+            _CityChip(label: cityLabel, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage()))),
           ]),
         ),
         ScoreRing(score: card.score, label: s.outOf5),
@@ -156,5 +171,30 @@ class _CardBody extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(s.englishWording, style: const TextStyle(color: Night.muted, fontSize: 11.5))),
       Text(card.disclaimer.of(lang), style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.5)),
     ]);
+  }
+}
+
+class _CityChip extends StatelessWidget {
+  const _CityChip({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('city-chip'),
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.place_outlined, size: 14, color: Night.cyan),
+          const SizedBox(width: 4),
+          Flexible(child: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          const Icon(Icons.expand_more_rounded, size: 16, color: Night.muted),
+        ]),
+      ),
+    );
   }
 }
