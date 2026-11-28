@@ -5,6 +5,7 @@ import '../../core/theme/tokens.dart';
 
 const _line = Color(0xFF6F6C99);
 const _lagnaFill = Color(0x298B5CF6);
+const _houseNo = Color(0xFFCDBFFF);
 
 const _abbrEn = {'Sun': 'Su', 'Moon': 'Mo', 'Mars': 'Ma', 'Mercury': 'Me', 'Jupiter': 'Ju', 'Venus': 'Ve', 'Saturn': 'Sa', 'Rahu': 'Ra', 'Ketu': 'Ke'};
 const _abbrHi = {'Sun': 'सू', 'Moon': 'चं', 'Mars': 'मं', 'Mercury': 'बु', 'Jupiter': 'गु', 'Venus': 'शु', 'Saturn': 'श', 'Rahu': 'रा', 'Ketu': 'के'};
@@ -83,6 +84,9 @@ class _NorthPainter extends CustomPainter {
   static const centre = {1: Offset(150, 78), 2: Offset(75, 30), 3: Offset(32, 75), 4: Offset(75, 150), 5: Offset(32, 225), 6: Offset(75, 270), 7: Offset(150, 222), 8: Offset(225, 270), 9: Offset(268, 225), 10: Offset(225, 150), 11: Offset(268, 75), 12: Offset(225, 30)};
   static const signAt = {1: Offset(150, 130), 2: Offset(75, 62), 3: Offset(66, 75), 4: Offset(112, 150), 5: Offset(66, 225), 6: Offset(75, 238), 7: Offset(150, 172), 8: Offset(225, 238), 9: Offset(234, 225), 10: Offset(188, 150), 11: Offset(234, 75), 12: Offset(225, 62)};
 
+  // Where each house's own number goes: the outer side of the house, away from its sign number.
+  static const houseAt = {1: Offset(150, 24), 2: Offset(26, 13), 3: Offset(14, 40), 4: Offset(40, 150), 5: Offset(14, 260), 6: Offset(26, 287), 7: Offset(150, 274), 8: Offset(274, 287), 9: Offset(286, 260), 10: Offset(260, 150), 11: Offset(286, 40), 12: Offset(274, 13)};
+
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.width / 300;
@@ -95,12 +99,13 @@ class _NorthPainter extends CustomPainter {
     canvas.drawPath(Path()..moveTo(150, 1)..lineTo(299, 150)..lineTo(150, 299)..lineTo(1, 150)..close(), stroke);
     for (var h = 1; h <= 12; h++) {
       _text(canvas, '${signInHouse(lagna, h)}', signAt[h]!, size: 11, weight: FontWeight.w500, color: _line);
+      _text(canvas, '$h', houseAt[h]!, size: 12, weight: FontWeight.w800, color: _houseNo);
       final planets = byHouse[h] ?? const [];
       for (var i = 0; i < planets.length; i++) {
         _text(canvas, planets[i], centre[h]! + Offset(0, (i - (planets.length - 1) / 2) * 16));
       }
     }
-    _text(canvas, asc, const Offset(150, 24), size: 10, color: const Color(0xFFCDBFFF));
+    _text(canvas, asc, const Offset(150, 52), size: 10, color: _houseNo);
   }
 
   @override
@@ -123,8 +128,9 @@ class _SouthPainter extends CustomPainter {
       final rect = Rect.fromLTWH(c * 75.0, r * 75.0, 75, 75);
       if (e.key == lagna) {
         canvas.drawRect(rect.deflate(1), Paint()..color = _lagnaFill);
-        _text(canvas, asc, Offset(rect.right - 14, rect.top + 12), size: 9.5, weight: FontWeight.w800, color: const Color(0xFFCDBFFF));
+        _text(canvas, asc, Offset(rect.right - 14, rect.top + 12), size: 9.5, weight: FontWeight.w800, color: _houseNo);
       }
+      _text(canvas, '${(e.key - lagna + 12) % 12 + 1}', Offset(rect.left + 12, rect.top + 12), size: 12, weight: FontWeight.w800, color: _houseNo);
       final planets = bySign[e.key] ?? const [];
       // Two to a line when the letters are short (Su Mo); one to a line when a (R) makes them wide (Sa(R)).
       final perRow = planets.every((t) => t.length <= 2) ? 2 : 1;
