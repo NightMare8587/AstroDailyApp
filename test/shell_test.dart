@@ -33,14 +33,13 @@ void main() {
     expect(api.calls.last.lang, 'hi'); // Today re-fetched in Hindi
   });
 
-  testWidgets('changing the Moon sign on Me reloads Today for it', (tester) async {
-    final api = await pumpApp(tester, prefs: {'rashi': 4});
+  testWidgets('the Me tab has no Moon sign picker: the sign is worked out from the birth details', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
-    await tapKey(tester, const ValueKey('rashi-11'));
-    await tester.tap(find.byKey(const ValueKey('tab-0')));
-    await tester.pumpAndSettle();
-    expect(api.calls.last.rashi, 11);
-    expect(find.text('Aquarius'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget); // the Me tab is showing
+    expect(find.byKey(const ValueKey('rashi-4')), findsNothing);
+    expect(find.text('Moon sign'), findsNothing);
+    expect(find.text('Aries'), findsNothing);
   });
 }

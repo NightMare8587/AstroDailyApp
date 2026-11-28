@@ -196,7 +196,13 @@ class FakeApi extends ApiClient {
     log.add('myCard');
     lastPersonalCall = Call(0, lang, date, placeId);
     final j = Map<String, dynamic>.from(_json);
-    j['subject'] = {'type': 'profile', 'rashi': null, 'rashi_name': null, 'profile_id': 'p1'};
+    final sign = profiles.isEmpty ? null : profiles.first.moonSign;
+    j['subject'] = {
+      'type': 'profile',
+      'rashi': sign,
+      'rashi_name': sign == null ? null : {'en': moonSigns[sign - 1].en, 'hi': moonSigns[sign - 1].hi},
+      'profile_id': 'p1',
+    };
     return DayCard.fromJson(j);
   }
 

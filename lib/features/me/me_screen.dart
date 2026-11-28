@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
 import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
 import 'city_picker.dart';
-import 'moon_sign_picker.dart';
 
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
@@ -56,14 +54,6 @@ class MeScreen extends ConsumerWidget {
               Text(s.changeCity, style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w700, fontSize: 13)),
             ]),
           ),
-        ),
-        const SizedBox(height: 28),
-        MoonSignPicker(
-          title: s.moonSign,
-          help: settings.rashi == null ? s.moonSignHelp : moonSigns[settings.rashi! - 1].of(settings.lang),
-          lang: settings.lang,
-          selected: settings.rashi,
-          onPick: ctl.setRashi,
         ),
         const SizedBox(height: 28),
         Text(s.about, style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5)),

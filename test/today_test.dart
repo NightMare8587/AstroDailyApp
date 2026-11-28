@@ -1,3 +1,4 @@
+import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +39,20 @@ void main() {
     expect(easy, lessThan(goEasyOn));
     expect(good, easy); // side by side
     expect(find.text(c.best.first.range), findsOneWidget);
+  });
+
+  testWidgets('a personal card is titled with the Moon sign, not "Your day"', (tester) async {
+    final api = FakeApi()..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1990-05-15', birthTime: '10:00', placeName: 'Pune', moonSign: 8));
+    await pumpApp(tester, api: api);
+    expect(find.byKey(const ValueKey('personal-tag')), findsOneWidget);
+    expect(find.text('Scorpio'), findsOneWidget);
+    expect(find.text('Your day'), findsNothing);
+  });
+
+  testWidgets('in Hindi the personal card shows the Moon sign in Hindi', (tester) async {
+    final api = FakeApi()..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1990-05-15', birthTime: '10:00', placeName: 'Pune', moonSign: 8));
+    await pumpApp(tester, api: api, prefs: {'lang': 'hi'});
+    expect(find.text('वृश्चिक'), findsOneWidget);
   });
 
   testWidgets('a saved Moon sign loads straight away', (tester) async {
