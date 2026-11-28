@@ -76,6 +76,20 @@ void main() {
     }
   });
 
+  testWidgets('calendar', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    final api = FakeApi();
+    api.profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4));
+    await pumpApp(tester, api: api);
+    tester.view.physicalSize = const Size(1080, 2400);
+    await tester.tap(find.byKey(const ValueKey('open-calendar')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'calendar');
+    await tester.tap(find.byKey(const ValueKey('cal-day-11')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'calendar_day');
+  });
+
   testWidgets('city picker', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
     await tester.runAsync(loadFonts);
     tester.view.physicalSize = const Size(1170, 2532);

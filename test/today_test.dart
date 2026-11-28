@@ -156,8 +156,7 @@ void main() {
       expect(find.byKey(const ValueKey('daily-text-error')), findsOneWidget);
       expect(find.text('Suits today'.toUpperCase()), findsOneWidget);
       a.dailyTextFails = false;
-      await tester.tap(find.byKey(const ValueKey('daily-text-retry')));
-      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('daily-text-retry'));
       expect(find.byKey(const ValueKey('daily-text-error')), findsNothing);
       expect(find.byKey(const ValueKey('daily-text-body')), findsOneWidget);
     });

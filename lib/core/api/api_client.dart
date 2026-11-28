@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/session.dart';
 import '../config.dart';
+import 'calendar.dart';
 import 'kundli.dart';
 import 'models.dart';
 
@@ -248,6 +249,17 @@ class ApiClient {
     final j = await _json(await _session.send('GET', '/v1/me/horoscope', query: q));
     try {
       return DayCard.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// One short entry per day of a month for the signed-in person's own chart.
+  Future<CalendarMonth> calendarMonth(int year, int month) async {
+    final m = '$year-${month.toString().padLeft(2, '0')}';
+    final j = await _json(await _session.send('GET', '/v1/me/horoscope/month', query: {'month': m}));
+    try {
+      return CalendarMonth.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }

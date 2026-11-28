@@ -9,6 +9,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
+import '../calendar/calendar_page.dart';
 import '../me/moon_sign_picker.dart';
 import 'widgets.dart';
 
@@ -63,15 +64,23 @@ class TodayScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             Row(children: [
-              Expanded(child: Text(s.today, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
-              _Chips(offset: offset, today: s.today, tomorrow: s.tomorrow, onPick: (v) => ref.read(dayOffsetProvider.notifier).set(v)),
+              Expanded(child: Text(s.today, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+              if (mode == TodayMode.personal)
+                IconButton(
+                  key: const ValueKey('open-calendar'),
+                  tooltip: s.calendar,
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage())),
+                  icon: const Icon(Icons.calendar_month_outlined, color: Night.muted),
+                ),
+              // On a very narrow phone with big text the chips shrink a little rather than push past the edge.
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: _Chips(offset: offset, today: s.today, tomorrow: s.tomorrow, onPick: (v) => ref.read(dayOffsetProvider.notifier).set(v)))),
             ]),
             const SizedBox(height: 16),
             if (mode == TodayMode.rashi) const _AddBirthBanner(),
             card.when(
               loading: () => const Padding(padding: EdgeInsets.only(top: 120), child: Center(child: CircularProgressIndicator())),
               error: (e, _) => _ErrorBox(message: s.loadError, retry: s.retry, onRetry: () => ref.invalidate(cardProvider)),
-              data: (c) => c == null ? const SizedBox.shrink() : _CardBody(card: c, lang: settings.lang, cityLabel: settings.homePlace?.label(settings.lang) ?? s.defaultCity, personal: mode == TodayMode.personal),
+              data: (c) => c == null ? const SizedBox.shrink() : DayCardBody(card: c, lang: settings.lang, cityLabel: settings.homePlace?.label(settings.lang) ?? s.defaultCity, personal: mode == TodayMode.personal),
             ),
           ],
         ),
@@ -127,12 +136,14 @@ class _ErrorBox extends StatelessWidget {
   }
 }
 
-class _CardBody extends StatelessWidget {
-  const _CardBody({required this.card, required this.lang, required this.cityLabel, this.personal = false});
+/// The day's card: score, areas, times, suggestions and panchang. The Calendar opens the same body for any day.
+class DayCardBody extends StatelessWidget {
+  const DayCardBody({super.key, required this.card, required this.lang, required this.cityLabel, this.personal = false, this.showHoroscopeText = true});
   final DayCard card;
   final String lang;
   final String cityLabel;
   final bool personal;
+  final bool showHoroscopeText; // the written paragraph is only for today and tomorrow
 
   String _dateLine() {
     final d = DateTime.tryParse(card.date);
@@ -175,7 +186,7 @@ class _CardBody extends StatelessWidget {
           if (avoid != null) Expanded(child: TimeTile(caption: s.goEasyTime, window: avoid, color: Night.rose)),
         ]),
       ],
-      if (personal) ...[
+      if (personal && showHoroscopeText) ...[
         const SizedBox(height: 14),
         const _HoroscopeText(),
       ],

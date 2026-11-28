@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/calendar.dart';
 import '../api/kundli.dart';
 import '../api/models.dart';
 import 'providers.dart';
@@ -31,3 +32,8 @@ class ChartStyleController extends Notifier<String> {
 }
 
 final chartStyleProvider = NotifierProvider<ChartStyleController, String>(ChartStyleController.new);
+
+/// The calendar for one month, (year, month).
+final calendarProvider = FutureProvider.autoDispose.family<CalendarMonth, (int, int)>((ref, ym) {
+  return ref.watch(apiClientProvider).calendarMonth(ym.$1, ym.$2);
+});

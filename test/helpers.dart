@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
@@ -176,6 +177,30 @@ class FakeApi extends ApiClient {
       ..clear()
       ..add(BirthProfile(id: 'p1', label: 'Me', birthDate: dateOfBirth, birthTime: birthTime, placeName: 'Pune, Maharashtra', moonSign: moonSign ?? 4));
     return account!;
+  }
+
+  bool calendarFails = false;
+  final calendarCalls = <String>[];
+
+  /// A month with a known pattern: day 3 good (score 4), day 4 go-easy (score 2), day 10 full moon, day 20 new moon,
+  /// day 11 Ekadashi, the rest plain.
+  @override
+  Future<CalendarMonth> calendarMonth(int year, int month) async {
+    calendarCalls.add('$year-$month');
+    if (calendarFails) throw ApiException('network');
+    final last = DateTime(year, month + 1, 0).day;
+    return CalendarMonth(year: year, month: month, days: [
+      for (var d = 1; d <= last; d++)
+        CalendarDay(
+          date: DateTime(year, month, d),
+          score: d == 3 ? 4 : d == 4 ? 2 : 3,
+          tithi: d == 10 ? 15 : d == 20 ? 30 : d == 11 ? 26 : 5,
+          tithiName: d == 10 ? const Named('Purnima', 'पूर्णिमा') : d == 20 ? const Named('Amavasya', 'अमावस्या') : const Named('Panchami', 'पंचमी'),
+          paksha: d <= 10 ? 'shukla' : 'krishna',
+          moon: d == 10 ? 'full' : d == 20 ? 'new' : null,
+          special: d == 10 ? 'special_purnima' : d == 11 ? 'special_ekadashi' : null,
+        ),
+    ]);
   }
 
   Map<String, dynamic>? kundliJson; // a different chart answer for one test

@@ -8,7 +8,19 @@ class Strings {
 
   String _t(String key) => (_all[lang]?[key] ?? _all['en']![key]!);
 
+  String special(String? key) => switch (key) { 'special_ekadashi' => spEkadashi, 'special_pradosh' => spPradosh, 'special_sankashti' => spSankashti, 'special_purnima' => spPurnima, _ => '' };
   String get today => _t('today');
+  String get calendar => _t('calendar');
+  String get goodDay => _t('goodDay');
+  String get easyDay => _t('easyDay');
+  String get fullMoon => _t('fullMoon');
+  String get newMoon => _t('newMoon');
+  String get spEkadashi => _t('special_ekadashi');
+  String get spPradosh => _t('special_pradosh');
+  String get spSankashti => _t('special_sankashti');
+  String get spPurnima => _t('special_purnima');
+  String get shukla => _t('shukla');
+  String get krishna => _t('krishna');
   String get tomorrow => _t('tomorrow');
   String get horoscopeToday => _t('horoscopeToday');
   String get horoscopeTomorrow => _t('horoscopeTomorrow');
@@ -175,6 +187,17 @@ class Strings {
   static const Map<String, Map<String, String>> _all = {
     'en': {
       'today': 'Today',
+      'calendar': 'Calendar',
+      'goodDay': 'Good day',
+      'easyDay': 'Go-easy day',
+      'fullMoon': 'Full moon',
+      'newMoon': 'New moon',
+      'special_ekadashi': 'Ekadashi',
+      'special_pradosh': 'Pradosh',
+      'special_sankashti': 'Sankashti Chaturthi',
+      'special_purnima': 'Purnima',
+      'shukla': 'Shukla paksha',
+      'krishna': 'Krishna paksha',
       'tomorrow': 'Tomorrow',
       'horoscopeToday': 'Your horoscope for today',
       'horoscopeTomorrow': 'Your horoscope for tomorrow',
@@ -338,6 +361,17 @@ class Strings {
     },
     'hi': {
       'today': 'आज',
+      'calendar': 'कैलेंडर',
+      'goodDay': 'अच्छा दिन',
+      'easyDay': 'सँभलकर चलने का दिन',
+      'fullMoon': 'पूर्णिमा',
+      'newMoon': 'अमावस्या',
+      'special_ekadashi': 'एकादशी',
+      'special_pradosh': 'प्रदोष',
+      'special_sankashti': 'संकष्टी चतुर्थी',
+      'special_purnima': 'पूर्णिमा',
+      'shukla': 'शुक्ल पक्ष',
+      'krishna': 'कृष्ण पक्ष',
       'tomorrow': 'कल',
       'horoscopeToday': 'आज का आपका राशिफल',
       'horoscopeTomorrow': 'कल का आपका राशिफल',
