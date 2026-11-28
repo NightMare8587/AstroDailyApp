@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/theme/planet_icon.dart';
 
 import 'helpers.dart';
 
@@ -88,6 +89,24 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('cal-day-11')));
     await tester.pumpAndSettle();
     await shot(tester, 'calendar_day');
+  });
+
+  testWidgets('planet icons', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    const names = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu', 'Lagna'];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        backgroundColor: const Color(0xFF17152F),
+        body: Center(
+          child: Wrap(spacing: 18, runSpacing: 18, alignment: WrapAlignment.center, children: [
+            for (final n in names) Column(mainAxisSize: MainAxisSize.min, children: [PlanetIcon(n, size: 96), const SizedBox(height: 6), Text(n, style: const TextStyle(color: Colors.white70, fontSize: 11)), const SizedBox(height: 6), PlanetIcon(n, size: 34)]),
+          ]),
+        ),
+      ),
+    ));
+    await shot(tester, 'planet_icons');
   });
 
   testWidgets('city picker', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {

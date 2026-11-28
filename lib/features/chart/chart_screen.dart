@@ -8,11 +8,11 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
-import 'chart_diagram.dart';
 import 'chart_scheme_page.dart';
 import 'meaning_page.dart';
 
@@ -275,21 +275,6 @@ class _Wheel extends StatelessWidget {
 }
 
 /// A round placeholder for the planet picture: the planet's letters. Pictures come later.
-class _Badge extends StatelessWidget {
-  const _Badge(this.text, {this.size = 48});
-  final String text;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: Night.surfaceRaised, shape: BoxShape.circle, border: Border.all(color: Night.line)),
-        child: Text(text, style: TextStyle(fontSize: size * .28, fontWeight: FontWeight.w800, color: const Color(0xFFCDBFFF))),
-      );
-}
-
 String _inSign(Strings s, String planet, String sign) => s.inSign.replaceAll('{p}', planet).replaceAll('{s}', sign);
 
 class _Core extends StatelessWidget {
@@ -300,7 +285,7 @@ class _Core extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card(String key, String badge, String tag, String title, String sub, Meaning? meaning, VoidCallback onTap) => Padding(
+    Widget card(String key, String planet, String tag, String title, String sub, Meaning? meaning, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
             color: Night.surface,
@@ -312,7 +297,7 @@ class _Core extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
-                  _Badge(badge),
+                  PlanetIcon(planet, size: 52),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -338,11 +323,11 @@ class _Core extends StatelessWidget {
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
-      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
+      card('core-sun', 'Sun', s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
           () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.house)),
-      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,
+      card('core-moon', 'Moon', s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,
           () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.house)),
-      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
+      card('core-lagna', 'Lagna', s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
           () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), null)),
     ]);
   }
@@ -379,7 +364,7 @@ class _Planets extends StatelessWidget {
         child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(children: [
-          _Badge(planetAbbr(p.key, lang), size: 34),
+          PlanetIcon(p.key, size: 40),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

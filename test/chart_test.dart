@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/theme/planet_icon.dart';
 import 'package:astrodaily/features/chart/chart_diagram.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -240,6 +241,25 @@ void main() {
       expect(find.descendant(of: k('meaning-body'), matching: find.text(lagna.about.en)), findsOneWidget);
       expect(find.descendant(of: k('meaning-sign'), matching: find.text(lagna.inSign.en)), findsOneWidget);
       expect(k('meaning-house'), findsNothing); // the Lagna is the first house itself
+    });
+
+    testWidgets('every planet and the Lagna draw an icon, and an unknown name draws a plain one without error', (tester) async {
+      await tester.pumpWidget(MaterialApp(home: Wrap(children: [
+        for (final n in ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu', 'Lagna', 'Pluto']) PlanetIcon(n, size: 48),
+      ])));
+      expect(find.byType(PlanetIcon), findsNWidgets(11));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the core cards and every planet row have an icon', (tester) async {
+      await openChart(tester);
+      expect(find.descendant(of: k('core-sun'), matching: find.byType(PlanetIcon)), findsOneWidget);
+      expect(find.descendant(of: k('core-lagna'), matching: find.byType(PlanetIcon)), findsOneWidget);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      for (final key in ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu']) {
+        expect(find.descendant(of: k('planet-$key'), matching: find.byType(PlanetIcon)), findsOneWidget, reason: key);
+      }
     });
 
     testWidgets('every planet row opens its own text', (tester) async {
