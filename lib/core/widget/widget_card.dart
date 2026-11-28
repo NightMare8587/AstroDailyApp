@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../api/models.dart';
 import '../i18n/strings.dart';
+import '../theme/ring_gradient.dart';
 import '../theme/tokens.dart';
 import 'widget_background.dart';
 import 'widget_store.dart';
@@ -133,7 +134,7 @@ Future<Uint8List> renderWidgetCard(WidgetCardData d, {double scale = 2.5}) async
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(startAngle: -math.pi / 2, endAngle: 3 * math.pi / 2, colors: [Night.cyan, Color(0xFF7B5CFF), Night.pink]).createShader(arc),
+      ..shader = scoreRingGradient(radius: ringR, strokeWidth: 6, sweep: 2 * math.pi * (d.score.clamp(0, 5) / 5)).createShader(arc),
   );
   final num = text('${d.score}', 24, FontWeight.w800, Night.text, height: 1.0);
   num.paint(canvas, Offset(ringC.dx - num.width / 2, ringC.dy - num.height / 2 - 3));

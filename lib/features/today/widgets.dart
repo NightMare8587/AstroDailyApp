@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/theme/ring_gradient.dart';
 import '../../core/theme/tokens.dart';
 
 class ScoreRing extends StatelessWidget {
@@ -51,12 +52,7 @@ class _RingPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 9
       ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(
-        startAngle: -math.pi / 2,
-        endAngle: math.pi * 1.5,
-        colors: [Night.cyan, Color(0xFF7B5CFF), Night.pink],
-        transform: GradientRotation(-math.pi / 2),
-      ).createShader(rect);
+      ..shader = scoreRingGradient(radius: inner.width / 2, strokeWidth: 9, sweep: math.pi * 2 * fraction).createShader(rect);
     canvas.drawArc(inner, -math.pi / 2, math.pi * 2 * fraction, false, arc);
   }
 
