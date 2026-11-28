@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/widget/planet_widget_card.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -88,6 +90,30 @@ void main() {
       expect(c.placed, 'Mercury · in Pisces · House 12');
       expect(c.score, '4 out of 5');
       expect(planetWidgetCardsFromServer(j, 'hi').last.score, '5 में से 4');
+    });
+
+    testWidgets('screenshot of a planet card', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+      await tester.runAsync(() async {
+        await loadFonts();
+        await initializeDateFormatting();
+        // The test engine has no serif: borrow one from the Mac so the picture shows real letters.
+        final serif = FontLoader('serif')..addFont(Future.value(ByteData.sublistView(File('/System/Library/Fonts/Supplemental/Georgia.ttf').readAsBytesSync())));
+        await serif.load();
+        final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+        for (final lang in ['en', 'hi']) {
+          final c = planetWidgetCardsFromServer(j, lang)[3];
+          final sample = PlanetWidgetCard(
+            area: c.area,
+            areaTitle: c.areaTitle,
+            planet: c.planet,
+            headline: lang == 'en' ? 'Your energy moves like the tide.' : 'आपकी ऊर्जा लहरों की तरह चलती है।',
+            placed: c.placed,
+            message: lang == 'en' ? 'Go gently today and take a short walk by the water or in the open air.' : 'आज धीरे चलें और थोड़ी देर खुली हवा में टहलें।',
+            score: c.score,
+          );
+          File('test/screens/planet_widget_card_$lang.png').writeAsBytesSync(await renderPlanetWidgetCard(sample));
+        }
+      });
     });
 
     testWidgets('screenshot of the card', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {

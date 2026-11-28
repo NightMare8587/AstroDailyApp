@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/planet_widget_description"
     android:initialLayout="@layout/planet_widget"
+    android:previewImage="@drawable/planet_widget_preview"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:resizeMode="horizontal|vertical"
