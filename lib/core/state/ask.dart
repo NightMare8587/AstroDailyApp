@@ -49,16 +49,29 @@ class AskController extends Notifier<AskState> {
     }
   }
 
-  /// Sends [text]. Returns false when it failed, so the screen can put the text back in the box.
+  /// Sends [text] and shows the answer as it is written. Returns false when it failed, so the screen can put the text
+  /// back in the box.
   Future<bool> send(String text) async {
     final id = _id;
     final t = text.trim();
     if (id == null || t.isEmpty || state.sending) return false;
     final before = state.messages;
     state = state.copyWith(messages: [...before, ChatMessage(role: 'user', text: t)], sending: true, clearProblem: true);
+    var answer = '';
+    void show() => state = state.copyWith(messages: [...before, ChatMessage(role: 'user', text: t), ChatMessage(role: 'assistant', text: answer)]);
     try {
-      final r = await _api.sendChat(id, t, lang: ref.read(settingsProvider).lang);
-      state = state.copyWith(messages: [...state.messages, r.message], sending: false, remaining: r.remaining);
+      await for (final e in _api.sendChat(id, t, lang: ref.read(settingsProvider).lang)) {
+        switch (e) {
+          case ChatDelta():
+            answer += e.text;
+            show();
+          case ChatReplace():
+            answer = e.text;
+            show();
+          case ChatDone():
+            state = state.copyWith(sending: false, remaining: e.remaining);
+        }
+      }
       return true;
     } on ApiException catch (e) {
       // Nothing is saved on a failure, so the message leaves the list and the person can send it again.
@@ -68,6 +81,20 @@ class AskController extends Notifier<AskState> {
       state = state.copyWith(messages: before, sending: false, problem: AskProblem.other);
       return false;
     }
+  }
+
+  /// Deletes this chat and starts an empty one.
+  Future<void> clear() async {
+    final id = _id;
+    if (id == null || state.sending) return;
+    try {
+      await _api.deleteChat(id);
+    } catch (_) {
+      state = state.copyWith(problem: AskProblem.other);
+      return;
+    }
+    state = const AskState(remaining: null);
+    await load();
   }
 }
 

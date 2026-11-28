@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/api/chat.dart';
@@ -392,6 +394,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.api.chatSent, ['Is today good for a talk?']);
       expect(find.text('A calm answer to: Is today good for a talk?'), findsOneWidget);
+    });
+
+    testWidgets('Ask: the answer appears word by word, with the typing note only before the first words', (tester) async {
+      final h = await launchSignedIn(tester, consentedUser);
+      await tapKey(tester, const ValueKey('tab-2'));
+      h.api.holdChat = Completer<void>();
+      await tester.enterText(find.byKey(const ValueKey('ask-input')), 'Hello');
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('A calm'), findsOneWidget); // the first piece is already on screen
+      expect(find.byKey(const ValueKey('ask-typing')), findsNothing);
+      expect(find.byKey(const ValueKey('ask-clear')), findsNothing); // cannot clear while it is being written
+      h.api.holdChat!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('A calm answer to: Hello'), findsOneWidget);
+    });
+
+    testWidgets('Ask: the disclaimer is shown, and Clear chat deletes the chat after a confirmation', (tester) async {
+      final api = FakeApi()
+        ..account = consentedUser
+        ..chatSaved = const [ChatMessage(role: 'user', text: 'Earlier question'), ChatMessage(role: 'assistant', text: 'Earlier answer')];
+      final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, api: api, store: MemoryTokenStore()..value = savedSession(consentedUser));
+      await tapKey(tester, const ValueKey('tab-2'));
+      expect(find.byKey(const ValueKey('ask-disclaimer')), findsOneWidget);
+      await tapKey(tester, const ValueKey('ask-clear'));
+      await tapKey(tester, const ValueKey('ask-clear-no'));
+      expect(h.api.chatDeletes, 0);
+      expect(find.text('Earlier question'), findsOneWidget);
+      await tapKey(tester, const ValueKey('ask-clear'));
+      await tapKey(tester, const ValueKey('ask-clear-yes'));
+      await tester.pumpAndSettle();
+      expect(h.api.chatDeletes, 1);
+      expect(find.text('Earlier question'), findsNothing);
+      expect(find.byKey(const ValueKey('ask-suggestion-0')), findsOneWidget); // empty again
+      expect(find.byKey(const ValueKey('ask-clear')), findsNothing);
     });
 
     testWidgets('Ask: a failed send says why, keeps the text in the box, and can be sent again', (tester) async {

@@ -257,6 +257,10 @@ class Strings {
   String get chartNext => _t('chartNext');
   String get askSignIn => _t('askSignIn');
   String get askHint => _t('askHint');
+  String get askClear => _t('askClear');
+  String get askClearTitle => _t('askClearTitle');
+  String get askClearBody => _t('askClearBody');
+  String get askDisclaimer => _t('askDisclaimer');
   String get askSend => _t('askSend');
   String get askThinking => _t('askThinking');
   String get askLimit => _t('askLimit');
@@ -519,6 +523,10 @@ class Strings {
       'chartNext': 'Your birth chart view is the next thing we are building.',
       'askSignIn': 'Sign in to ask the guide about your day and chart.',
       'askHint': 'Ask about your day or chart',
+      'askClear': 'Clear chat',
+      'askClearTitle': 'Clear this chat?',
+      'askClearBody': 'The messages will be deleted and the next chat starts fresh.',
+      'askDisclaimer': 'For reflection only. Not medical, legal or financial advice.',
       'askSend': 'Send',
       'askThinking': 'Thinking…',
       'askLimit': 'You have used today\'s messages. Please come back tomorrow.',
@@ -781,6 +789,10 @@ class Strings {
       'chartNext': 'आपकी कुंडली का दृश्य अगला काम है, जो हम बना रहे हैं।',
       'askSignIn': 'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
       'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
+      'askClear': 'चैट साफ़ करें',
+      'askClearTitle': 'यह चैट साफ़ करें?',
+      'askClearBody': 'संदेश हटा दिए जाएँगे और अगली चैट नई शुरू होगी।',
+      'askDisclaimer': 'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'askSend': 'भेजें',
       'askThinking': 'सोच रहा हूँ…',
       'askLimit': 'आज के संदेश पूरे हो गए। कृपया कल फिर आइए।',

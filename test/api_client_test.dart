@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/auth/session.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,6 +148,28 @@ void main() {
       await api.myCard(lang: 'hi', date: DateTime(2026, 3, 4), placeId: 1259229);
       expect(reqs.single.url.path, '/v1/me/horoscope');
       expect(reqs.single.url.queryParameters, {'lang': 'hi', 'date': '2026-03-04', 'place_id': '1259229'});
+    });
+
+    test('sendChat reads the answer as it arrives: pieces, a swap, then done with the messages left', () async {
+      const body = 'event: delta\ndata: {"text": "Hel"}\n\nevent: delta\ndata: {"text": "lo"}\n\n'
+          'event: replace\ndata: {"text": "Hello there"}\n\nevent: done\ndata: {"reply": {}, "remaining_today": 27}\n\n';
+      final (api, reqs, _) = await signedIn((_) => http.Response.bytes(utf8.encode(body), 200));
+      final events = await api.sendChat('c1', 'Hi', lang: 'en').toList();
+      expect(events.map((e) => e.runtimeType.toString()), ['ChatDelta', 'ChatDelta', 'ChatReplace', 'ChatDone']);
+      expect((events[0] as ChatDelta).text + (events[1] as ChatDelta).text, 'Hello');
+      expect((events[2] as ChatReplace).text, 'Hello there');
+      expect((events[3] as ChatDone).remaining, 27);
+      expect((reqs.single.method, reqs.single.url.path), ('POST', '/v1/chat/conversations/c1/messages/stream'));
+      expect(jsonDecode(reqs.single.body), {'text': 'Hi', 'lang': 'en'});
+    });
+
+    test('sendChat: a status before the first word, a break-off and a missing end are all errors', () async {
+      var (api, _, _) = await signedIn((_) => http.Response('{"detail":"limit"}', 429));
+      await expectLater(api.sendChat('c1', 'Hi', lang: 'en').toList(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 429)));
+      (api, _, _) = await signedIn((_) => http.Response('event: delta\ndata: {"text": "Hel"}\n\nevent: error\ndata: {"status": 503}\n\n', 200));
+      await expectLater(api.sendChat('c1', 'Hi', lang: 'en').toList(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 503)));
+      (api, _, _) = await signedIn((_) => http.Response('event: delta\ndata: {"text": "Hel"}\n\n', 200));
+      await expectLater(api.sendChat('c1', 'Hi', lang: 'en').toList(), throwsA(isA<ApiException>())); // ended without "done"
     });
 
     test('listProfiles parses the list; deleteAccount wants 204', () async {

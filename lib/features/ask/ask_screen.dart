@@ -17,7 +17,16 @@ class AskScreen extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.ask, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
+          Row(children: [
+            Expanded(child: Text(s.ask, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+            if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending)))
+              IconButton(
+                key: const ValueKey('ask-clear'),
+                tooltip: s.askClear,
+                icon: const Icon(Icons.delete_outline_rounded, color: Night.muted),
+                onPressed: () => _confirmClear(context, ref),
+              ),
+          ]),
           const SizedBox(height: 16),
           Expanded(
             child: signedIn
@@ -36,6 +45,23 @@ class AskScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+  final s = ref.read(settingsProvider).s;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: Night.surface,
+      title: Text(s.askClearTitle),
+      content: Text(s.askClearBody),
+      actions: [
+        TextButton(key: const ValueKey('ask-clear-no'), onPressed: () => Navigator.pop(c, false), child: Text(s.cancel)),
+        TextButton(key: const ValueKey('ask-clear-yes'), onPressed: () => Navigator.pop(c, true), child: Text(s.askClear)),
+      ],
+    ),
+  );
+  if (yes == true) await ref.read(askProvider.notifier).clear();
 }
 
 class _Chat extends ConsumerStatefulWidget {
@@ -74,7 +100,7 @@ class _ChatState extends ConsumerState<_Chat> {
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
     final st = ref.watch(askProvider);
-    ref.listen(askProvider.select((a) => (a.messages.length, a.sending)), (_, _) => _toEnd());
+    ref.listen(askProvider.select((a) => (a.messages.length, a.sending, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _toEnd());
     if (st.loading) {
       return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
     }
@@ -99,7 +125,7 @@ class _ChatState extends ConsumerState<_Chat> {
             ? _Suggestions(onPick: _send)
             : ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 8), children: [
                 for (final m in st.messages) _Bubble(text: m.text, mine: m.mine),
-                if (st.sending) const _Typing(),
+                if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
               ]),
       ),
       if (problem != null)
@@ -113,7 +139,7 @@ class _ChatState extends ConsumerState<_Chat> {
           child: Text(s.askLeft(st.remaining!), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
         ),
       Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
           Expanded(
             child: TextField(
@@ -144,6 +170,10 @@ class _ChatState extends ConsumerState<_Chat> {
             icon: const Icon(Icons.arrow_upward_rounded),
           ),
         ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(s.askDisclaimer, key: const ValueKey('ask-disclaimer'), textAlign: TextAlign.center, style: TextStyle(color: Night.muted.withValues(alpha: .7), fontSize: 11)),
       ),
     ]);
   }

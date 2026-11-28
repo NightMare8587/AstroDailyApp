@@ -283,11 +283,25 @@ class FakeApi extends ApiClient {
     return ChatHistory(id: 'c1', messages: List.of(chatSaved));
   }
 
+  Completer<void>? holdChat; // when set, the answer waits for it after its first piece
+  int chatDeletes = 0;
+
   @override
-  Future<ChatReply> sendChat(String conversationId, String text, {required String lang}) async {
+  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {
     if (chatSendStatus != null) throw ApiException('status', status: chatSendStatus);
     chatSent.add(text);
-    return ChatReply(message: ChatMessage(role: 'assistant', text: 'A calm answer to: $text'), remaining: chatLeft);
+    final answer = 'A calm answer to: $text';
+    yield ChatDelta(answer.substring(0, 6));
+    if (holdChat != null) await holdChat!.future;
+    yield ChatDelta(answer.substring(6));
+    chatSaved = [...chatSaved, ChatMessage(role: 'user', text: text), ChatMessage(role: 'assistant', text: answer)];
+    yield ChatDone(chatLeft);
+  }
+
+  @override
+  Future<void> deleteChat(String conversationId) async {
+    chatDeletes++;
+    chatSaved = [];
   }
 
   final planetCardCalls = <(String, DateTime?)>[];

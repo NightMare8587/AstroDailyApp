@@ -71,6 +71,36 @@ class Session {
     return r;
   }
 
+  /// Like [send], but hands back the response as it arrives (for answers that are written word by word). Only the wait
+  /// for the first byte is limited here; the caller limits the gaps between pieces.
+  Future<http.StreamedResponse> sendStream(String method, String path, {Object? body}) async {
+    if (_tokens == null) throw ApiException('signed out', status: 401);
+    if (_tokens!.accessExpiresAt.isBefore(DateTime.now().toUtc().add(_skew))) await _refresh();
+    var (r, used) = await _onceStream(method, path, body);
+    if (r.statusCode == 401) {
+      await _refresh(staleAccess: used);
+      (r, used) = await _onceStream(method, path, body);
+      if (r.statusCode == 401) {
+        await _dropSession();
+        throw ApiException('signed out', status: 401);
+      }
+    }
+    return r;
+  }
+
+  Future<(http.StreamedResponse, String)> _onceStream(String method, String path, Object? body) async {
+    final t = _tokens;
+    if (t == null) throw ApiException('signed out', status: 401);
+    try {
+      final req = http.Request(method, Uri.parse('$baseUrl$path'))
+        ..headers.addAll({'Authorization': 'Bearer ${t.accessToken}', 'Accept': 'text/event-stream', if (body != null) 'Content-Type': 'application/json'});
+      if (body != null) req.body = jsonEncode(body);
+      return (await client.send(req).timeout(const Duration(seconds: 40)), t.accessToken);
+    } catch (_) {
+      throw ApiException('network');
+    }
+  }
+
   Future<(http.Response, String)> _once(String method, String path, Map<String, String>? query, Object? body) async {
     final t = _tokens;
     if (t == null) throw ApiException('signed out', status: 401);

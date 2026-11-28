@@ -337,14 +337,50 @@ class ApiClient {
     }
   }
 
-  /// Sends one message and returns the guide's reply (the server answers 429 at the daily limit, 503 if the model is down).
-  Future<ChatReply> sendChat(String conversationId, String text, {required String lang}) async {
-    final j = await _json(await _session.send('POST', '/v1/chat/conversations/$conversationId/messages', body: {'text': text, 'lang': lang}));
+  /// Sends one message and returns the guide's answer as it is written. Fails with status 429 at the daily limit and 503
+  /// if the model is down; if it breaks off midway the stream ends with an error and nothing is saved.
+  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {
+    final r = await _session.sendStream('POST', '/v1/chat/conversations/$conversationId/messages/stream', body: {'text': text, 'lang': lang});
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    var name = '';
+    var data = '';
+    var finished = false;
     try {
-      return ChatReply(message: ChatMessage.fromJson(j['reply'] as Map<String, dynamic>), remaining: j['remaining_today'] as int);
+      await for (final line in r.stream.timeout(const Duration(seconds: 30)).transform(utf8.decoder).transform(const LineSplitter())) {
+        if (line.startsWith('event:')) {
+          name = line.substring(6).trim();
+        } else if (line.startsWith('data:')) {
+          data = line.substring(5).trim();
+        } else if (line.isEmpty && name.isNotEmpty) {
+          final j = jsonDecode(data) as Map<String, dynamic>;
+          final e = name;
+          name = '';
+          data = '';
+          if (e == 'delta') {
+            yield ChatDelta(j['text'] as String);
+          } else if (e == 'replace') {
+            yield ChatReplace(j['text'] as String);
+          } else if (e == 'done') {
+            finished = true;
+            yield ChatDone(j['remaining_today'] as int);
+            return;
+          } else if (e == 'error') {
+            throw ApiException('status', status: j['status'] as int?);
+          }
+        }
+      }
+    } on ApiException {
+      rethrow;
     } catch (_) {
-      throw ApiException('bad response');
+      throw ApiException('network');
     }
+    if (!finished) throw ApiException('network'); // the connection ended before the answer did
+  }
+
+  /// Deletes the chat with the guide, so the next one starts empty.
+  Future<void> deleteChat(String conversationId) async {
+    final r = await _session.send('DELETE', '/v1/chat/conversations/$conversationId');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
   }
 
   /// A short written summary of the match with another saved profile (built once by the server).

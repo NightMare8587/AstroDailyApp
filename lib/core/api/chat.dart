@@ -16,9 +16,25 @@ class ChatHistory {
   final List<ChatMessage> messages;
 }
 
-/// The guide's answer, and how many messages are left today.
-class ChatReply {
-  const ChatReply({required this.message, required this.remaining});
-  final ChatMessage message;
+/// One step of the guide's answer as it arrives.
+sealed class ChatEvent {
+  const ChatEvent();
+}
+
+/// More text to add to the answer.
+class ChatDelta extends ChatEvent {
+  const ChatDelta(this.text);
+  final String text;
+}
+
+/// The finished answer is this text instead (the tone check swapped it, or it is a fixed safety answer).
+class ChatReplace extends ChatEvent {
+  const ChatReplace(this.text);
+  final String text;
+}
+
+/// The answer is complete and saved; [remaining] messages are left today.
+class ChatDone extends ChatEvent {
+  const ChatDone(this.remaining);
   final int remaining;
 }
