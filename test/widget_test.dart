@@ -136,7 +136,7 @@ void main() {
 
     testWidgets('the row asks Android to add it, and says nothing more when the system takes over', (tester) async {
       final pinner = await openMe(tester);
-      expect(find.text('Home-screen widget'), findsWidgets);
+      expect(find.text('Home-screen widget'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-add-widget'));
       expect(pinner.requests, 1);
       expect(find.byKey(const ValueKey('widget-manual')), findsNothing);
@@ -160,7 +160,7 @@ void main() {
       await pumpApp(tester, api: FakeApi()..profiles.add(me), prefs: {'lang': 'hi'}, overrides: [widgetPinnerProvider.overrideWithValue(pinner)]);
       await tester.tap(find.byKey(const ValueKey('tab-3')));
       await tester.pumpAndSettle();
-      expect(find.text('होम-स्क्रीन विजेट'), findsWidgets);
+      expect(find.text('होम-स्क्रीन विजेट'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-add-widget'));
       expect(find.textContaining('विजेट चुनें'), findsOneWidget);
     });

@@ -57,8 +57,6 @@ class MeScreen extends ConsumerWidget {
         ),
         if (ref.watch(widgetPinnerProvider) != null) ...[
           const SizedBox(height: 28),
-          Text(s.homeWidget, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-          const SizedBox(height: 8),
           InkWell(
             key: const ValueKey('me-add-widget'),
             borderRadius: BorderRadius.circular(16),
