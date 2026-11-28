@@ -265,6 +265,15 @@ class ApiClient {
     }
   }
 
+  /// A token for the home-screen widget's background refresh. It can only read the widget card, so the background job
+  /// never uses the session's rotating refresh token.
+  Future<String> widgetToken() async {
+    final j = await _json(await _session.send('POST', '/v1/me/widget-token'));
+    final token = j['token'];
+    if (token is! String || token.isEmpty) throw ApiException('bad response');
+    return token;
+  }
+
   /// The written horoscope for the signed-in person's own profile (built once per day by the server).
   Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
     final q = <String, String>{'lang': lang};

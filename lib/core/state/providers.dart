@@ -143,6 +143,8 @@ final widgetSyncProvider = Provider<void>((ref) {
   final card = ref.watch(cardProvider).value;
   if (card == null) return;
   final paragraph = ref.watch(dailyTextProvider).value;
-  final data = buildWidgetCardData(card: card, paragraph: paragraph, lang: ref.watch(settingsProvider).lang);
-  unawaited(bridge.update(data));
+  final lang = ref.watch(settingsProvider).lang;
+  unawaited(bridge.update(buildWidgetCardData(card: card, paragraph: paragraph, lang: lang)));
+  // The widget then refreshes itself in the background (with its own narrow token, not the session).
+  unawaited(bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang));
 });

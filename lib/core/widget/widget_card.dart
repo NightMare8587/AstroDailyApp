@@ -3,12 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../api/models.dart';
 import '../i18n/strings.dart';
 import '../theme/tokens.dart';
+import 'widget_background.dart';
+import 'widget_store.dart';
 
 /// Everything the home-screen widget shows, already in the person's language.
 @immutable
@@ -56,6 +57,28 @@ WidgetCardData buildWidgetCardData({required DayCard card, required String? para
     line: (paragraph != null && paragraph.trim().isNotEmpty ? paragraph.trim() : fallback),
     goodLabel: s.goodTime,
     goodRange: card.best.isEmpty ? null : card.best.first.range,
+    lang: lang,
+  );
+}
+
+/// The widget's content from the server's widget card (what the background job gets with the widget token).
+WidgetCardData widgetCardDataFromServer(Map<String, dynamic> j, String lang) {
+  final s = Strings(lang);
+  final iso = j['date'] as String;
+  final d = DateTime.tryParse(iso) ?? DateTime.now();
+  final sign = j['sign'];
+  final best = j['best_window'];
+  final paragraph = (j['paragraph'] as String?)?.trim();
+  return WidgetCardData(
+    isoDate: iso,
+    weekday: _fmt('EEEE', d, lang),
+    dateText: _fmt('d MMM', d, lang),
+    sign: sign is Map<String, dynamic> ? Named.fromJson(sign).of(lang) : '',
+    score: j['score'] as int,
+    outOf: s.outOf5,
+    line: paragraph != null && paragraph.isNotEmpty ? paragraph : ((j['headline'] as String?) ?? ''),
+    goodLabel: s.goodTime,
+    goodRange: best is Map<String, dynamic> ? TimeWindow.fromJson(best).range : null,
     lang: lang,
   );
 }
@@ -139,23 +162,46 @@ Future<Uint8List> renderWidgetCard(WidgetCardData d, {double scale = 2.5}) async
   return bytes.buffer.asUint8List();
 }
 
-/// Hands the finished card to the phone's home-screen widget. Null on platforms without one.
+/// Hands the finished card to the phone's home-screen widget and runs its background refresh. Null on platforms without
+/// a widget.
 abstract class WidgetBridge {
   Future<void> update(WidgetCardData data);
+
+  /// Keeps the widget fresh in the background: gets the widget token when needed and schedules the repeating job.
+  Future<void> start({required Future<String> Function() newToken, required String lang});
+
+  /// Signed out: forget the widget token, stop the job and blank the widget.
+  Future<void> stop();
 }
 
 class AndroidWidgetBridge implements WidgetBridge {
-  static const _channel = MethodChannel('astrodaily/widget');
+  AndroidWidgetBridge({WidgetBackground? background}) : _background = background ?? WidgetBackground();
+  final WidgetBackground _background;
 
   @override
   Future<void> update(WidgetCardData data) async {
     try {
-      final png = await renderWidgetCard(data);
-      await _channel.invokeMethod<void>('update', {'png': png, 'date': data.isoDate});
-    } on MissingPluginException {
-      // not running on a phone that has the widget: nothing to update
-    } on PlatformException catch (e) {
-      debugPrint('widget update failed: ${e.code}');
+      await WidgetStore.save(await renderWidgetCard(data), data.isoDate);
+    } catch (e) {
+      debugPrint('widget update failed: $e'); // the widget is a nicety: never break the app for it
+    }
+  }
+
+  @override
+  Future<void> start({required Future<String> Function() newToken, required String lang}) async {
+    try {
+      await _background.start(newToken: newToken, lang: lang);
+    } catch (e) {
+      debugPrint('widget background start failed: $e');
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    try {
+      await _background.stop();
+    } catch (e) {
+      debugPrint('widget background stop failed: $e');
     }
   }
 }

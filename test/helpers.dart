@@ -245,6 +245,11 @@ class FakeApi extends ApiClient {
   }
 
   bool dailyTextFails = false;
+  var widgetTokens = 0;
+
+  @override
+  Future<String> widgetToken() async => 'widget-token-${++widgetTokens}';
+
   Completer<void>? holdDailyText;
   final textCalls = <(String, DateTime?)>[];
   String dailyText = 'A steady day. Take one thing at a time.';
@@ -428,6 +433,19 @@ Future<void> completeBirthDetails(WidgetTester tester, {String time = '0745', bo
 /// Stands in for the phone's home-screen widget and records what it was given.
 class FakeWidgetBridge implements WidgetBridge {
   final updates = <WidgetCardData>[];
+  final started = <String>[]; // the language each start asked for
+  var stopped = 0;
+  Future<String> Function()? lastNewToken;
+
   @override
   Future<void> update(WidgetCardData data) async => updates.add(data);
+
+  @override
+  Future<void> start({required Future<String> Function() newToken, required String lang}) async {
+    started.add(lang);
+    lastNewToken = newToken;
+  }
+
+  @override
+  Future<void> stop() async => stopped++;
 }

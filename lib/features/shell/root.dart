@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,6 +20,13 @@ class Root extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(authProvider.select((a) => a.status));
     final needsSetup = ref.watch(authProvider.select((a) => a.needsSetup));
+    // Signing out (or deleting the account) also stops the widget and blanks it, so it never shows the next person.
+    ref.listen(authProvider.select((a) => a.status), (prev, next) {
+      if (next == AuthStatus.signedOut && prev != AuthStatus.signedOut && prev != null) {
+        final bridge = ref.read(widgetBridgeProvider);
+        if (bridge != null) unawaited(bridge.stop());
+      }
+    });
     if (status == AuthStatus.loading) {
       return const Scaffold(
         backgroundColor: Night.night950,
