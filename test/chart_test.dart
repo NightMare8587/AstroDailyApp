@@ -236,6 +236,25 @@ void main() {
       expect(k('navamsa-note'), findsNothing);
     });
 
+    testWidgets('the Navamsa choice is remembered, and a saved one is used when the app starts', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('chart-navamsa'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(k('navamsa-note'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openChart(tester, prefs: {'chart_kind': 'navamsa'});
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(k('navamsa-note'), findsOneWidget);
+    });
+
     testWidgets('a saved South choice is used when the app starts', (tester) async {
       await openChart(tester, prefs: {'chart_style': 'south'});
       await tester.tap(k('chart-scheme'));

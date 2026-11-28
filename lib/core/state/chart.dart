@@ -33,6 +33,22 @@ class ChartStyleController extends Notifier<String> {
 
 final chartStyleProvider = NotifierProvider<ChartStyleController, String>(ChartStyleController.new);
 
+/// 'rashi' (the birth chart) or 'navamsa' (D9): which chart is shown on the Chart scheme page. Remembered on the phone.
+class ChartKindController extends Notifier<String> {
+  static const _key = 'chart_kind';
+
+  @override
+  String build() => ref.watch(sharedPreferencesProvider).getString(_key) == 'navamsa' ? 'navamsa' : 'rashi';
+
+  Future<void> set(String kind) async {
+    if (kind != 'rashi' && kind != 'navamsa') return;
+    state = kind;
+    await ref.read(sharedPreferencesProvider).setString(_key, kind);
+  }
+}
+
+final chartKindProvider = NotifierProvider<ChartKindController, String>(ChartKindController.new);
+
 /// The calendar for one month, (year, month).
 final calendarProvider = FutureProvider.autoDispose.family<CalendarMonth, (int, int)>((ref, ym) {
   return ref.watch(apiClientProvider).calendarMonth(ym.$1, ym.$2);

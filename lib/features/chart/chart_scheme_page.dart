@@ -9,20 +9,13 @@ import '../../core/theme/tokens.dart';
 import 'chart_diagram.dart';
 
 /// The birth chart as a diagram, in the North Indian or South Indian style.
-class ChartSchemePage extends ConsumerStatefulWidget {
+class ChartSchemePage extends ConsumerWidget {
   const ChartSchemePage({super.key, required this.kundli});
   final Kundli kundli;
 
   @override
-  ConsumerState<ChartSchemePage> createState() => _ChartSchemePageState();
-}
-
-class _ChartSchemePageState extends ConsumerState<ChartSchemePage> {
-  String chart = 'rashi'; // rashi | navamsa
-
-  @override
-  Widget build(BuildContext context) {
-    final kundli = widget.kundli;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chart = ref.watch(chartKindProvider);
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final style = ref.watch(chartStyleProvider);
@@ -37,7 +30,7 @@ class _ChartSchemePageState extends ConsumerState<ChartSchemePage> {
           child: GestureDetector(
             key: ValueKey(key),
             behavior: HitTestBehavior.opaque,
-            onTap: () => isChart ? setState(() => chart = value) : ref.read(chartStyleProvider.notifier).set(value),
+            onTap: () => isChart ? ref.read(chartKindProvider.notifier).set(value) : ref.read(chartStyleProvider.notifier).set(value),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
