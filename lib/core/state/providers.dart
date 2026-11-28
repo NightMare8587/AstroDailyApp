@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
+import 'auth.dart';
 import '../api/models.dart';
 import '../i18n/strings.dart';
 
 /// Overridden in main() with the real instance (and in tests with a fake one).
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
+final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(session: ref.watch(sessionProvider)));
 
 class Settings {
   const Settings({required this.lang, this.rashi, this.homePlace, this.cityAsked = false});
@@ -55,10 +56,12 @@ class SettingsController extends Notifier<Settings> {
     );
   }
 
-  Future<void> setLang(String lang) async {
+  /// [syncAccount]: also save to the account when signed in. Off when we are adopting the account's own value.
+  Future<void> setLang(String lang, {bool syncAccount = true}) async {
     if (!Strings.supported.contains(lang)) return;
     state = state.copyWith(lang: lang);
     await ref.read(sharedPreferencesProvider).setString(_kLang, lang);
+    if (syncAccount) await ref.read(authProvider.notifier).pushPreferences(lang: lang);
   }
 
   Future<void> setRashi(int rashi) async {
@@ -67,11 +70,12 @@ class SettingsController extends Notifier<Settings> {
     await ref.read(sharedPreferencesProvider).setInt(_kRashi, rashi);
   }
 
-  Future<void> setHomePlace(Place place) async {
+  Future<void> setHomePlace(Place place, {bool syncAccount = true}) async {
     state = state.copyWith(homePlace: place, cityAsked: true);
     final p = ref.read(sharedPreferencesProvider);
     await p.setString(_kPlace, jsonEncode(place.toJson()));
     await p.setBool(_kCityAsked, true);
+    if (syncAccount) await ref.read(authProvider.notifier).pushPreferences(homePlaceId: place.id);
   }
 
   /// Back to the server's default city. Also used by "skip" in onboarding.
@@ -80,6 +84,7 @@ class SettingsController extends Notifier<Settings> {
     final p = ref.read(sharedPreferencesProvider);
     await p.remove(_kPlace);
     await p.setBool(_kCityAsked, true);
+    await ref.read(authProvider.notifier).pushPreferences(clearHome: true);
   }
 }
 
@@ -94,17 +99,21 @@ class DayOffset extends Notifier<int> {
 
 final dayOffsetProvider = NotifierProvider<DayOffset, int>(DayOffset.new);
 
-/// The card for the chosen Moon sign, language and day. Null until a Moon sign is chosen.
+/// The card for today or tomorrow: the person's own chart when they are signed in with a profile, else the card
+/// for their chosen Moon sign. Null until there is one or the other.
 final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
   final settings = ref.watch(settingsProvider);
   final offset = ref.watch(dayOffsetProvider);
-  final rashi = settings.rashi;
-  if (rashi == null) return null;
+  final mode = ref.watch(todayModeProvider);
   final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
-  return ref.watch(apiClientProvider).rashiCard(
-    rashi: rashi,
-    lang: settings.lang,
-    date: date,
-    placeId: settings.homePlace?.id,
-  );
+  final api = ref.watch(apiClientProvider);
+  switch (mode) {
+    case TodayMode.personal:
+      return api.myCard(lang: settings.lang, date: date, placeId: settings.homePlace?.id);
+    case TodayMode.rashi:
+      return api.rashiCard(rashi: settings.rashi!, lang: settings.lang, date: date, placeId: settings.homePlace?.id);
+    case TodayMode.loading:
+    case TodayMode.needsSign:
+      return null;
+  }
 });

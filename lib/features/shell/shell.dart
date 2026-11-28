@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/state/auth.dart';
 import '../ask/ask_screen.dart';
+import '../auth/consent_screen.dart';
 import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
 import '../today/today_screen.dart';
@@ -21,6 +23,8 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
+    // A newly signed-in person agrees to how their data is used before anything else.
+    if (ref.watch(authProvider.select((a) => a.needsConsent))) return const ConsentScreen();
     final items = [
       (Icons.auto_awesome_rounded, s.today),
       (Icons.grid_view_rounded, s.chart),

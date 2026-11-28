@@ -139,8 +139,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
     expect(find.text('Pune, Maharashtra'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('me-city')));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('me-city'));
     await tester.tap(find.byKey(const ValueKey('city-skip'))); // "Use New Delhi instead"
     await tester.pumpAndSettle();
     expect(find.text('New Delhi'), findsOneWidget);

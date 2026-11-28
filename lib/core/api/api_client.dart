@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../auth/session.dart';
 import '../config.dart';
 import 'models.dart';
 
@@ -15,12 +16,15 @@ class ApiException implements Exception {
 
 /// The only place that knows URLs. Screens depend on this type so tests can swap in a fake.
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl})
+  ApiClient({http.Client? client, String? baseUrl, this.session})
       : _http = client ?? http.Client(),
         _base = baseUrl ?? AppConfig.apiBaseUrl;
 
   final http.Client _http;
   final String _base;
+
+  /// Present in the real app; the signed-in calls below need it.
+  final Session? session;
 
   Future<DayCard> rashiCard({required int rashi, required String lang, DateTime? date, int? placeId}) async {
     final q = <String, String>{'lang': lang};
@@ -63,5 +67,125 @@ class ApiClient {
     } catch (_) {
       throw ApiException('bad response', status: r.statusCode);
     }
+  }
+
+  // ------------------------------------------------------------------ signed-in calls
+
+  Session get _session {
+    final s = session;
+    if (s == null) throw ApiException('signed out', status: 401);
+    return s;
+  }
+
+  /// Trades a Google ID token for our own tokens. The server checks the token with Google.
+  Future<AppUser> loginWithGoogle(String idToken) async {
+    final http.Response r;
+    try {
+      r = await _http
+          .post(Uri.parse('$_base/v1/auth/google'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'id_token': idToken}))
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw ApiException('network');
+    }
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    try {
+      final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+      await _session.setTokens(
+        access: j['access_token'] as String,
+        refresh: j['refresh_token'] as String,
+        expiresInSeconds: j['expires_in'] as int,
+        user: j['user'] as Map<String, dynamic>,
+      );
+      return AppUser.fromJson(j['user'] as Map<String, dynamic>);
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<Map<String, dynamic>> _json(http.Response r, {int ok = 200}) {
+    if (r.statusCode != ok) {
+      var detail = '';
+      try {
+        detail = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['detail']?.toString() ?? '';
+      } catch (_) {}
+      throw ApiException(detail.isEmpty ? 'status' : detail, status: r.statusCode);
+    }
+    try {
+      return Future.value(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<AppUser> me() async {
+    final j = await _json(await _session.send('GET', '/v1/me'));
+    await _session.cacheUser(j);
+    return AppUser.fromJson(j);
+  }
+
+  /// Only the fields given change. Pass [clearHomePlace] to remove the home city.
+  Future<AppUser> updateMe({String? language, String? consentVersion, int? homePlaceId, bool clearHomePlace = false}) async {
+    final body = <String, Object?>{
+      'language': ?language,
+      'consent_version': ?consentVersion,
+      'home_place_id': ?homePlaceId,
+      if (clearHomePlace) 'home_place_id': null,
+    };
+    final j = await _json(await _session.send('PATCH', '/v1/me', body: body));
+    await _session.cacheUser(j);
+    return AppUser.fromJson(j);
+  }
+
+  Future<List<BirthProfile>> listProfiles() async {
+    final r = await _session.send('GET', '/v1/profiles');
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    try {
+      return (jsonDecode(utf8.decode(r.bodyBytes)) as List).map((e) => BirthProfile.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<BirthProfile> createProfile({required String label, required String birthDate, required String birthTime, required int placeId}) async {
+    final j = await _json(
+      await _session.send('POST', '/v1/profiles',
+          body: {'label': label, 'birth_date': birthDate, 'birth_time': birthTime, 'place_id': placeId}),
+      ok: 201,
+    );
+    return BirthProfile.fromJson(j);
+  }
+
+  /// The signed-in person's own card (their first profile): natal Moon, nakshatra, dasha, today's sky.
+  Future<DayCard> myCard({required String lang, DateTime? date, int? placeId}) async {
+    final q = <String, String>{'lang': lang};
+    if (date != null) {
+      q['date'] = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    }
+    if (placeId != null) q['place_id'] = '$placeId';
+    final j = await _json(await _session.send('GET', '/v1/me/horoscope', query: q));
+    try {
+      return DayCard.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<void> logout() async {
+    final refresh = _session.refreshToken;
+    if (refresh == null) return;
+    try {
+      await _http
+          .post(Uri.parse('$_base/v1/auth/logout'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refresh_token': refresh}))
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // best effort: the local session is cleared either way
+    }
+  }
+
+  /// Permanently deletes the account and everything attached to it.
+  Future<void> deleteAccount() async {
+    final r = await _session.send('DELETE', '/v1/me');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
   }
 }

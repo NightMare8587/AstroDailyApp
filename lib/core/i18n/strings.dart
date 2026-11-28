@@ -47,6 +47,48 @@ class Strings {
   String get defaultCity => _t('defaultCity');
   String get placeCredit => _t('placeCredit');
   String get changeCity => _t('changeCity');
+  String get account => _t('account');
+  String get signInTitle => _t('signInTitle');
+  String get signInBody => _t('signInBody');
+  String get continueGoogle => _t('continueGoogle');
+  String get signInFailed => _t('signInFailed');
+  String get signInNetwork => _t('signInNetwork');
+  String get signOut => _t('signOut');
+  String get deleteAccount => _t('deleteAccount');
+  String get deleteTitle => _t('deleteTitle');
+  String get deleteBody => _t('deleteBody');
+  String get deleteConfirm => _t('deleteConfirm');
+  String get cancel => _t('cancel');
+  String get deleteFailed => _t('deleteFailed');
+  String get consentTitle => _t('consentTitle');
+  String get consentIntro => _t('consentIntro');
+  String get consentPoint1 => _t('consentPoint1');
+  String get consentPoint2 => _t('consentPoint2');
+  String get consentPoint3 => _t('consentPoint3');
+  String get consentPoint4 => _t('consentPoint4');
+  String get accept => _t('accept');
+  String get decline => _t('decline');
+  String get consentFailed => _t('consentFailed');
+  String get birthTitle => _t('birthTitle');
+  String get birthHelp => _t('birthHelp');
+  String get birthDate => _t('birthDate');
+  String get birthTime => _t('birthTime');
+  String get birthPlace => _t('birthPlace');
+  String get pickDate => _t('pickDate');
+  String get pickTime => _t('pickTime');
+  String get pickPlace => _t('pickPlace');
+  String get save => _t('save');
+  String get addBirth => _t('addBirth');
+  String get addBirthBody => _t('addBirthBody');
+  String get birthSaveFailed => _t('birthSaveFailed');
+  String get birthIncomplete => _t('birthIncomplete');
+  String get personalCard => _t('personalCard');
+  String get yourBirth => _t('yourBirth');
+  String get chartSignIn => _t('chartSignIn');
+  String get chartNext => _t('chartNext');
+  String get askSignIn => _t('askSignIn');
+  String get notSet => _t('notSet');
+  String get yourDay => _t('yourDay');
 
   static const supported = ['en', 'hi'];
 
@@ -91,6 +133,48 @@ class Strings {
       'defaultCity': 'New Delhi',
       'placeCredit': 'Place data from GeoNames (CC BY 4.0)',
       'changeCity': 'Change city',
+      'account': 'Account',
+      'signInTitle': 'Sign in',
+      'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
+      'continueGoogle': 'Continue with Google',
+      'signInFailed': 'Could not sign in. Please try again.',
+      'signInNetwork': 'No connection. Check your internet and try again.',
+      'signOut': 'Sign out',
+      'deleteAccount': 'Delete my account',
+      'deleteTitle': 'Delete your account?',
+      'deleteBody': 'This permanently removes your account, birth details, chats and settings from our servers. It cannot be undone.',
+      'deleteConfirm': 'Delete everything',
+      'cancel': 'Cancel',
+      'deleteFailed': 'Could not delete the account. Please try again.',
+      'consentTitle': 'Before we begin',
+      'consentIntro': 'AstroDaily works with personal details. Here is what that means.',
+      'consentPoint1': 'We keep your Google sign-in details, your birth details and your chat messages so the app can work for you.',
+      'consentPoint2': 'Your chat messages, with a short summary of your chart and day (never your name, email or birth date), are processed by Google Gemini to write answers.',
+      'consentPoint3': 'Nobody else sees your birth details. We do not sell data and we show no ads.',
+      'consentPoint4': 'You can delete your account and everything in it at any time from the Me tab.',
+      'accept': 'I agree',
+      'decline': 'No thanks, sign out',
+      'consentFailed': 'Could not save your choice. Please try again.',
+      'birthTitle': 'Your birth details',
+      'birthHelp': 'Your chart is worked out from the date, exact time and place you were born. Family members can tell you the time if you are not sure.',
+      'birthDate': 'Date of birth',
+      'birthTime': 'Time of birth',
+      'birthPlace': 'Place of birth',
+      'pickDate': 'Choose date',
+      'pickTime': 'Choose time',
+      'pickPlace': 'Choose place',
+      'save': 'Save',
+      'addBirth': 'Add your birth details',
+      'addBirthBody': 'Get a personal daily card based on your own chart.',
+      'birthSaveFailed': 'Could not save. Check the details and try again.',
+      'birthIncomplete': 'Please choose the date, time and place.',
+      'personalCard': 'Personal',
+      'yourBirth': 'Born',
+      'chartSignIn': 'Sign in and add your birth details to see your chart.',
+      'chartNext': 'Your birth chart view is the next thing we are building.',
+      'askSignIn': 'Sign in to ask the guide about your day and chart.',
+      'notSet': 'Not set',
+      'yourDay': 'Your day',
     },
     'hi': {
       'today': 'आज',
@@ -132,6 +216,48 @@ class Strings {
       'defaultCity': 'नई दिल्ली',
       'placeCredit': 'स्थान डेटा: GeoNames (CC BY 4.0)',
       'changeCity': 'शहर बदलें',
+      'account': 'खाता',
+      'signInTitle': 'साइन इन',
+      'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
+      'continueGoogle': 'Google से जारी रखें',
+      'signInFailed': 'साइन इन नहीं हो सका। कृपया फिर कोशिश करें।',
+      'signInNetwork': 'कनेक्शन नहीं है। इंटरनेट जाँचकर फिर कोशिश करें।',
+      'signOut': 'साइन आउट',
+      'deleteAccount': 'मेरा खाता हटाएँ',
+      'deleteTitle': 'खाता हटाएँ?',
+      'deleteBody': 'इससे आपका खाता, जन्म विवरण, चैट और सेटिंग हमारे सर्वर से हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता।',
+      'deleteConfirm': 'सब कुछ हटाएँ',
+      'cancel': 'रद्द करें',
+      'deleteFailed': 'खाता नहीं हट सका। कृपया फिर कोशिश करें।',
+      'consentTitle': 'शुरू करने से पहले',
+      'consentIntro': 'AstroDaily निजी जानकारी के साथ काम करता है। इसका मतलब यह है।',
+      'consentPoint1': 'हम आपका Google साइन-इन विवरण, जन्म विवरण और चैट संदेश रखते हैं ताकि ऐप आपके लिए काम कर सके।',
+      'consentPoint2': 'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार (नाम, ईमेल या जन्म तिथि नहीं) उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं।',
+      'consentPoint3': 'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
+      'consentPoint4': 'आप कभी भी "मैं" टैब से अपना खाता और उसका सारा डेटा हटा सकते हैं।',
+      'accept': 'मैं सहमत हूँ',
+      'decline': 'नहीं, साइन आउट करें',
+      'consentFailed': 'आपका चुनाव सहेजा नहीं जा सका। कृपया फिर कोशिश करें।',
+      'birthTitle': 'आपका जन्म विवरण',
+      'birthHelp': 'आपकी कुंडली जन्म की तारीख़, सही समय और जगह से बनती है। समय पक्का न हो तो परिवार से पूछ लें।',
+      'birthDate': 'जन्म तिथि',
+      'birthTime': 'जन्म का समय',
+      'birthPlace': 'जन्म स्थान',
+      'pickDate': 'तारीख़ चुनें',
+      'pickTime': 'समय चुनें',
+      'pickPlace': 'जगह चुनें',
+      'save': 'सहेजें',
+      'addBirth': 'अपना जन्म विवरण जोड़ें',
+      'addBirthBody': 'अपनी कुंडली पर आधारित निजी दैनिक कार्ड पाएँ।',
+      'birthSaveFailed': 'सहेजा नहीं जा सका। विवरण जाँचकर फिर कोशिश करें।',
+      'birthIncomplete': 'कृपया तारीख़, समय और जगह चुनें।',
+      'personalCard': 'निजी',
+      'yourBirth': 'जन्म',
+      'chartSignIn': 'अपनी कुंडली देखने के लिए साइन इन करें और जन्म विवरण जोड़ें।',
+      'chartNext': 'आपकी कुंडली का दृश्य अगला काम है, जो हम बना रहे हैं।',
+      'askSignIn': 'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
+      'notSet': 'तय नहीं',
+      'yourDay': 'आपका दिन',
     },
   };
 

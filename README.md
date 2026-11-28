@@ -25,14 +25,40 @@ SCREENSHOTS=1 flutter test test/screens_test.dart --update-goldens   # PNGs in t
   sunset and the good and avoid times for it. Place data is GeoNames (CC BY 4.0), credited in the picker.
 - **Me**: language (English, Hindi), home city and Moon sign. All are remembered on the phone. Once sign-in
   exists, the home city also goes to the account (`PATCH /v1/me`).
-- **Chart** and **Ask**: placeholders until sign-in exists.
+- **Google sign-in** (`lib/core/auth`, `lib/core/state/auth.dart`, `lib/features/auth`): Google ID token to our server,
+  15-minute access token plus a rotating refresh token kept in secure storage (never SharedPreferences). The refresh is
+  single-flight: refresh tokens rotate and reusing one revokes the whole account, so concurrent requests share ONE refresh.
+  A dead connection never signs anyone out; only the server refusing the refresh does.
+- **Consent** (blocking screen after first sign-in, bilingual). The wording is a plain-language draft and **must be
+  reviewed by a lawyer before launch**. The version string `consentVersion` in `auth.dart` re-asks everyone when changed.
+- **Birth details** form (date, exact time, place via the city search) creates the person's profile; Today then shows
+  their **personal card** (`/v1/me/horoscope`) instead of the Moon-sign card. Language and home city are saved to the
+  account and adopted on sign-in from another phone. Sign out and "Delete my account" (with confirmation) are on Me.
+- **Chart** shows the saved birth details (the chart view itself is next). **Ask** is a placeholder.
 - Fonts (Manrope, Noto Sans Devanagari, SIL OFL) are bundled in `assets/fonts`, so nothing is fetched at runtime.
 
 ## Notes
 
-- Application id `com.astrodaily.astrodaily`. The Firebase Android app must use the same id.
+- Application id `com.consumers.astrodaily` (Android and iOS). A Firebase Android app, when we add push, must use the same id.
+- Release builds need the INTERNET permission in the main `AndroidManifest.xml`; Flutter only adds it for debug and
+  profile, so it is declared explicitly. Verified in the built release APK.
 - `google_fonts` is deliberately not used: version 9 targets Flutter's new `material_ui` package and clashes with
   `package:flutter/material.dart`, and bundled fonts avoid the network anyway.
 - Hindi needs `flutter_localizations` (already wired): without it Material widgets crash under the `hi` locale.
 - Suggestion lines show the library wording when the server has it, otherwise the engine's English. In Hindi the
   card says so. Wording appears once the reviewed content is imported on the server.
+
+## Making Google sign-in work on a device
+
+The code is done and tested against fakes; the real Google handshake needs settings in Google Cloud (project of the
+web client id the backend already trusts):
+
+1. **Android OAuth client** in APIs and Services, Credentials: type Android, package `com.consumers.astrodaily`, and the
+   SHA-1 of the key the app is signed with. Debug builds on this Mac use SHA-1
+   `D4:3B:CC:ED:31:46:6C:4C:98:8A:0F:E4:71:3C:62:A2:BF:6E:BA:A2` (from `~/.android/debug.keystore`). A Play Store release
+   needs its own signing key's SHA-1 (or Play App Signing's) added too.
+2. The app asks Google for tokens for the **web client id** (`AppConfig.googleServerClientId`, overridable with
+   `--dart-define=GOOGLE_SERVER_CLIENT_ID=...`), which is exactly what the backend's `GOOGLE_CLIENT_IDS` accepts.
+3. No `google-services.json` is needed for sign-in. It is needed later for push notifications (Firebase).
+4. **iOS** additionally needs an iOS OAuth client: its id in `Info.plist` as `GIDClientID` and the reversed id as a URL
+   scheme. Not done yet.

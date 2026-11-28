@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/auth/session.dart';
+import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -62,5 +64,114 @@ void main() {
     final broken = ApiClient(baseUrl: 'https://api.test', client: MockClient((_) async => throw const SocketException('down')));
     await expectLater(broken.rashiCard(rashi: 1, lang: 'en'), throwsA(isA<ApiException>()));
     await expectLater(broken.searchPlaces('pu'), throwsA(isA<ApiException>()));
+  });
+
+  group('signed-in calls', () {
+    const userJson = {
+      'id': 'u1', 'email': 'asha@example.com', 'name': 'Asha', 'language': 'en', 'consent_version': null, 'home_place': null,
+    };
+    Future<(ApiClient, List<http.Request>, MemoryTokenStore)> signedIn(http.Response Function(http.Request) handler) async {
+      final reqs = <http.Request>[];
+      final store = MemoryTokenStore();
+      final client = MockClient((req) async {
+        reqs.add(req);
+        return handler(req);
+      });
+      final session = Session(store: store, client: client, baseUrl: 'https://api.test');
+      await session.setTokens(access: 'A1', refresh: 'R1', expiresInSeconds: 900);
+      return (ApiClient(baseUrl: 'https://api.test', client: client, session: session), reqs, store);
+    }
+
+    test('loginWithGoogle posts the ID token and keeps the tokens it gets back', () async {
+      final reqs = <http.Request>[];
+      final store = MemoryTokenStore();
+      final client = MockClient((req) async {
+        reqs.add(req);
+        return http.Response(jsonEncode({'access_token': 'ACC', 'refresh_token': 'REF', 'expires_in': 900, 'token_type': 'bearer', 'user': userJson}), 200);
+      });
+      final session = Session(store: store, client: client, baseUrl: 'https://api.test');
+      final api = ApiClient(baseUrl: 'https://api.test', client: client, session: session);
+      final user = await api.loginWithGoogle('the-google-token');
+      expect(user.email, 'asha@example.com');
+      expect(reqs.single.url.path, '/v1/auth/google');
+      expect(jsonDecode(reqs.single.body), {'id_token': 'the-google-token'});
+      expect(reqs.single.headers.containsKey('Authorization'), isFalse); // logging in is the one call without a bearer
+      final saved = (await store.read())!;
+      expect((saved.accessToken, saved.refreshToken), ('ACC', 'REF'));
+      expect(saved.userJson!['email'], 'asha@example.com');
+    });
+
+    test('loginWithGoogle: a refused token or a dead network is an ApiException, and nothing is saved', () async {
+      final store = MemoryTokenStore();
+      final refused = MockClient((_) async => http.Response('{"detail":"Invalid Google token"}', 401));
+      var api = ApiClient(baseUrl: 'https://api.test', client: refused, session: Session(store: store, client: refused, baseUrl: 'https://api.test'));
+      await expectLater(api.loginWithGoogle('bad'), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
+      final down = MockClient((_) async => throw const SocketException('down'));
+      api = ApiClient(baseUrl: 'https://api.test', client: down, session: Session(store: store, client: down, baseUrl: 'https://api.test'));
+      await expectLater(api.loginWithGoogle('x'), throwsA(isA<ApiException>().having((e) => e.message, 'message', 'network')));
+      expect(await store.read(), isNull);
+    });
+
+    test('updateMe sends only what changed; clearing the home city sends an explicit null', () async {
+      final (api, reqs, _) = await signedIn((_) => http.Response(jsonEncode(userJson), 200));
+      await api.updateMe(consentVersion: '2026-11');
+      expect(reqs.last.method, 'PATCH');
+      expect(reqs.last.url.path, '/v1/me');
+      expect(jsonDecode(reqs.last.body), {'consent_version': '2026-11'});
+      await api.updateMe(language: 'hi', homePlaceId: 1259229);
+      expect(jsonDecode(reqs.last.body), {'language': 'hi', 'home_place_id': 1259229});
+      await api.updateMe(clearHomePlace: true);
+      expect(jsonDecode(reqs.last.body), {'home_place_id': null});
+      expect(reqs.last.headers['Authorization'], 'Bearer A1');
+    });
+
+    test('createProfile posts the birth details and expects 201', () async {
+      final (api, reqs, _) = await signedIn((_) => http.Response(jsonEncode({
+            'id': 'p1', 'label': 'Me', 'birth_date': '1990-05-15', 'birth_time': '10:00:00', 'place_id': 1, 'place_name': 'Pune', 'latitude': 1.0,
+            'longitude': 2.0, 'timezone': 'Asia/Kolkata', 'utc_offset_minutes': null, 'created_at': 'x', 'updated_at': 'x',
+          }), 201));
+      final p = await api.createProfile(label: 'Me', birthDate: '1990-05-15', birthTime: '10:00', placeId: 1259229);
+      expect(reqs.single.url.path, '/v1/profiles');
+      expect(jsonDecode(reqs.single.body), {'label': 'Me', 'birth_date': '1990-05-15', 'birth_time': '10:00', 'place_id': 1259229});
+      expect(p.birthTime, '10:00'); // seconds trimmed for display
+    });
+
+    test('a validation error from the server carries its message', () async {
+      final (api, _, _) = await signedIn((_) => http.Response('{"detail":"birth_date must be between 1800 and 2200"}', 422));
+      await expectLater(api.createProfile(label: 'Me', birthDate: '1700-01-01', birthTime: '10:00', placeId: 1),
+          throwsA(isA<ApiException>().having((e) => e.status, 'status', 422).having((e) => e.message, 'message', contains('1800'))));
+    });
+
+    test('myCard asks for the personal card with language, date and place', () async {
+      final (api, reqs, _) = await signedIn((_) => http.Response.bytes(utf8.encode(card), 200));
+      await api.myCard(lang: 'hi', date: DateTime(2026, 3, 4), placeId: 1259229);
+      expect(reqs.single.url.path, '/v1/me/horoscope');
+      expect(reqs.single.url.queryParameters, {'lang': 'hi', 'date': '2026-03-04', 'place_id': '1259229'});
+    });
+
+    test('listProfiles parses the list; deleteAccount wants 204', () async {
+      var (api, reqs, _) = await signedIn((_) => http.Response(jsonEncode([{'id': 'p1', 'label': 'Me', 'birth_date': '1990-05-15', 'birth_time': '10:00:00', 'place_name': null}]), 200));
+      expect((await api.listProfiles()).single.birthDate, '1990-05-15');
+      (api, reqs, _) = await signedIn((_) => http.Response('', 204));
+      await api.deleteAccount();
+      expect((reqs.single.method, reqs.single.url.path), ('DELETE', '/v1/me'));
+      (api, reqs, _) = await signedIn((_) => http.Response('', 500));
+      await expectLater(api.deleteAccount(), throwsA(isA<ApiException>()));
+    });
+
+    test('logout tells the server which refresh token to revoke, and never throws', () async {
+      var (api, reqs, _) = await signedIn((_) => http.Response('', 204));
+      await api.logout();
+      expect(reqs.single.url.path, '/v1/auth/logout');
+      expect(jsonDecode(reqs.single.body), {'refresh_token': 'R1'});
+      (api, reqs, _) = await signedIn((_) => throw const SocketException('down'));
+      await api.logout(); // best effort
+    });
+
+    test('without a session every signed-in call says signed out', () async {
+      final api = ApiClient(baseUrl: 'https://api.test', client: MockClient((_) async => http.Response('{}', 200)));
+      await expectLater(api.me(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));
+      await expectLater(api.listProfiles(), throwsA(isA<ApiException>()));
+    });
   });
 }

@@ -5,4 +5,12 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'https://astrodailyagpl-production.up.railway.app',
   );
+
+  /// The Google OAuth *web* client id. The backend only accepts ID tokens issued for it, so the app asks Google for
+  /// tokens for this audience (`serverClientId`). It is public by design. Override per build with
+  /// `--dart-define=GOOGLE_SERVER_CLIENT_ID=...`.
+  static const googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue: '1069476824745-37q7cv7r9i5gsf841c1ga5k8gbjhk6dh.apps.googleusercontent.com',
+  );
 }

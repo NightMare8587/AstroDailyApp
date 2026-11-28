@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
 import '../me/moon_sign_picker.dart';
 import 'widgets.dart';
@@ -17,7 +19,11 @@ class TodayScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
-    if (settings.rashi == null) {
+    final mode = ref.watch(todayModeProvider);
+    if (mode == TodayMode.loading) {
+      return const SafeArea(child: Center(child: CircularProgressIndicator()));
+    }
+    if (mode == TodayMode.needsSign) {
       return SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
@@ -56,10 +62,11 @@ class TodayScreen extends ConsumerWidget {
               _Chips(offset: offset, today: s.today, tomorrow: s.tomorrow, onPick: (v) => ref.read(dayOffsetProvider.notifier).set(v)),
             ]),
             const SizedBox(height: 16),
+            if (mode == TodayMode.rashi) const _AddBirthBanner(),
             card.when(
               loading: () => const Padding(padding: EdgeInsets.only(top: 120), child: Center(child: CircularProgressIndicator())),
               error: (e, _) => _ErrorBox(message: s.loadError, retry: s.retry, onRetry: () => ref.invalidate(cardProvider)),
-              data: (c) => c == null ? const SizedBox.shrink() : _CardBody(card: c, lang: settings.lang, cityLabel: settings.homePlace?.label(settings.lang) ?? s.defaultCity),
+              data: (c) => c == null ? const SizedBox.shrink() : _CardBody(card: c, lang: settings.lang, cityLabel: settings.homePlace?.label(settings.lang) ?? s.defaultCity, personal: mode == TodayMode.personal),
             ),
           ],
         ),
@@ -116,10 +123,11 @@ class _ErrorBox extends StatelessWidget {
 }
 
 class _CardBody extends StatelessWidget {
-  const _CardBody({required this.card, required this.lang, required this.cityLabel});
+  const _CardBody({required this.card, required this.lang, required this.cityLabel, this.personal = false});
   final DayCard card;
   final String lang;
   final String cityLabel;
+  final bool personal;
 
   String _dateLine() {
     final d = DateTime.tryParse(card.date);
@@ -143,7 +151,8 @@ class _CardBody extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_dateLine(), style: const TextStyle(color: Night.muted, fontSize: 13)),
             const SizedBox(height: 4),
-            Text(sign, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(sign.isEmpty ? s.yourDay : sign, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            if (personal) Text(s.personalCard.toUpperCase(), key: const ValueKey('personal-tag'), style: const TextStyle(color: Night.cyan, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
             const SizedBox(height: 6),
             _CityChip(label: cityLabel, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage()))),
           ]),
@@ -194,6 +203,46 @@ class _CityChip extends StatelessWidget {
           Flexible(child: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const Icon(Icons.expand_more_rounded, size: 16, color: Night.muted),
         ]),
+      ),
+    );
+  }
+}
+
+/// Signed in with consent but no birth details yet: invite them to add them for a personal card.
+class _AddBirthBanner extends ConsumerWidget {
+  const _AddBirthBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    if (!auth.signedIn || !auth.user!.consented) return const SizedBox.shrink();
+    final s = ref.watch(settingsProvider).s;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: InkWell(
+        key: const ValueKey('add-birth-banner'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage())),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Night.violet.withValues(alpha: .6)),
+            color: Night.surface,
+          ),
+          child: Row(children: [
+            const Icon(Icons.auto_awesome_rounded, color: Night.violet),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.addBirth, style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text(s.addBirthBody, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+          ]),
+        ),
       ),
     );
   }

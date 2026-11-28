@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
+import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
 import 'city_picker.dart';
 import 'moon_sign_picker.dart';
@@ -32,7 +33,9 @@ class MeScreen extends ConsumerWidget {
     return SafeArea(
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
         Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
-        const SizedBox(height: 22),
+        const SizedBox(height: 18),
+        const AccountSection(),
+        const SizedBox(height: 26),
         Text(s.language, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
         const SizedBox(height: 8),
         Row(children: [langChip('en', 'English'), langChip('hi', 'हिन्दी')]),

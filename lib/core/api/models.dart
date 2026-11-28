@@ -37,6 +37,56 @@ class Place {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'name_hi': nameHi, 'state': state, 'district': district};
 }
 
+class AppUser {
+  const AppUser({required this.id, required this.email, this.name, this.language = 'en', this.consentVersion, this.homePlace});
+  final String id;
+  final String email;
+  final String? name;
+  final String language;
+  final String? consentVersion; // null until the privacy terms are accepted
+  final Place? homePlace;
+
+  bool get consented => consentVersion != null;
+
+  /// A friendly first name for greetings, falling back to the part of the email before the @.
+  String get displayName => (name != null && name!.trim().isNotEmpty) ? name!.trim() : email.split('@').first;
+
+  factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
+        id: j['id'] as String,
+        email: j['email'] as String,
+        name: j['name'] as String?,
+        language: (j['language'] ?? 'en') as String,
+        consentVersion: j['consent_version'] as String?,
+        homePlace: j['home_place'] == null ? null : Place.fromJson(j['home_place'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'email': email,
+        'name': name,
+        'language': language,
+        'consent_version': consentVersion,
+        'home_place': homePlace?.toJson(),
+      };
+}
+
+class BirthProfile {
+  const BirthProfile({required this.id, required this.label, required this.birthDate, required this.birthTime, this.placeName});
+  final String id;
+  final String label;
+  final String birthDate; // YYYY-MM-DD
+  final String birthTime; // HH:MM
+  final String? placeName;
+
+  factory BirthProfile.fromJson(Map<String, dynamic> j) => BirthProfile(
+        id: j['id'] as String,
+        label: j['label'] as String,
+        birthDate: j['birth_date'] as String,
+        birthTime: (j['birth_time'] as String).substring(0, 5),
+        placeName: j['place_name'] as String?,
+      );
+}
+
 class Area {
   const Area(this.key, this.name, this.score);
   final String key;

@@ -1,0 +1,193 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../api/api_client.dart';
+import '../api/models.dart';
+import '../auth/google_auth.dart';
+import '../auth/session.dart';
+import '../auth/token_store.dart';
+import '../config.dart';
+import 'providers.dart';
+
+/// The terms the person agrees to. Change this string when the privacy text changes, so everyone is asked again.
+const consentVersion = '2026-11';
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+final googleAuthProvider = Provider<GoogleAuth>((ref) => GoogleSignInAuth());
+
+final sessionProvider = Provider<Session>((ref) {
+  return Session(
+    store: ref.watch(tokenStoreProvider),
+    client: http.Client(),
+    baseUrl: AppConfig.apiBaseUrl,
+    onSignedOut: () => ref.read(authProvider.notifier).sessionEnded(),
+  );
+});
+
+enum AuthStatus { loading, signedOut, signedIn }
+
+enum AuthProblem { none, failed, network }
+
+class AuthState {
+  const AuthState({required this.status, this.user, this.busy = false, this.problem = AuthProblem.none});
+  final AuthStatus status;
+  final AppUser? user;
+  final bool busy;
+  final AuthProblem problem;
+
+  bool get signedIn => status == AuthStatus.signedIn && user != null;
+  bool get needsConsent => signedIn && !user!.consented;
+
+  AuthState copyWith({AuthStatus? status, AppUser? user, bool? busy, AuthProblem? problem, bool clearUser = false}) => AuthState(
+        status: status ?? this.status,
+        user: clearUser ? null : (user ?? this.user),
+        busy: busy ?? this.busy,
+        problem: problem ?? this.problem,
+      );
+}
+
+class AuthController extends Notifier<AuthState> {
+  @override
+  AuthState build() {
+    Future.microtask(restore);
+    return const AuthState(status: AuthStatus.loading);
+  }
+
+  ApiClient get _api => ref.read(apiClientProvider);
+
+  /// Opens the app: use the saved session if there is one, then check it with the server quietly.
+  Future<void> restore() async {
+    final session = ref.read(sessionProvider);
+    await session.load();
+    if (!session.hasTokens) {
+      state = const AuthState(status: AuthStatus.signedOut);
+      return;
+    }
+    final cached = session.cachedUser;
+    if (cached != null) {
+      try {
+        state = AuthState(status: AuthStatus.signedIn, user: AppUser.fromJson(cached));
+      } catch (_) {
+        // damaged cache: fall through to asking the server
+      }
+    }
+    try {
+      final user = await _api.me();
+      state = AuthState(status: AuthStatus.signedIn, user: user);
+      await _adoptAccountSettings(user);
+    } on ApiException catch (e) {
+      if (e.status == 401) {
+        await session.clear(); // the server no longer knows this session: forget it
+        state = const AuthState(status: AuthStatus.signedOut);
+      } else if (!state.signedIn) {
+        state = const AuthState(status: AuthStatus.signedOut); // nothing cached and no way to check
+      }
+      // offline with a cached account: stay signed in
+    }
+  }
+
+  Future<void> signIn() async {
+    if (state.busy || state.signedIn) return; // a second tap, or a stale button, must not start another sign-in
+    state = state.copyWith(busy: true, problem: AuthProblem.none);
+    try {
+      final token = await ref.read(googleAuthProvider).idToken();
+      if (token == null) {
+        state = state.copyWith(busy: false); // the person closed the picker: not an error
+        return;
+      }
+      final user = await _api.loginWithGoogle(token);
+      state = AuthState(status: AuthStatus.signedIn, user: user);
+      await _adoptAccountSettings(user);
+    } on ApiException catch (e) {
+      state = AuthState(status: AuthStatus.signedOut, problem: e.message == 'network' ? AuthProblem.network : AuthProblem.failed);
+    } catch (_) {
+      state = const AuthState(status: AuthStatus.signedOut, problem: AuthProblem.failed);
+    }
+  }
+
+  /// A returning person's saved language and city come from the account; a brand new account takes the phone's.
+  Future<void> _adoptAccountSettings(AppUser user) async {
+    if (!user.consented) return; // pushed after consent, see acceptConsent
+    final settings = ref.read(settingsProvider.notifier);
+    if (user.language != ref.read(settingsProvider).lang) await settings.setLang(user.language, syncAccount: false);
+    if (user.homePlace != null) await settings.setHomePlace(user.homePlace!, syncAccount: false);
+  }
+
+  Future<bool> acceptConsent() async {
+    if (state.busy || !state.signedIn) return false;
+    state = state.copyWith(busy: true, problem: AuthProblem.none);
+    try {
+      var user = await _api.updateMe(consentVersion: consentVersion);
+      final s = ref.read(settingsProvider);
+      // Give the new account the phone's language and city (the server's defaults are English and none).
+      user = await _api.updateMe(language: s.lang, homePlaceId: s.homePlace?.id);
+      state = AuthState(status: AuthStatus.signedIn, user: user);
+      return true;
+    } catch (_) {
+      state = state.copyWith(busy: false, problem: AuthProblem.failed); // shown inline on the consent screen
+      return false;
+    }
+  }
+
+  Future<void> signOut() async {
+    await _api.logout();
+    await ref.read(googleAuthProvider).signOut();
+    await ref.read(sessionProvider).clear();
+    state = const AuthState(status: AuthStatus.signedOut);
+  }
+
+  /// True when the account is gone. Local sign-out follows.
+  Future<bool> deleteAccount() async {
+    if (state.busy || !state.signedIn) return false;
+    state = state.copyWith(busy: true);
+    try {
+      await _api.deleteAccount();
+    } catch (_) {
+      state = state.copyWith(busy: false);
+      return false;
+    }
+    await ref.read(googleAuthProvider).signOut();
+    await ref.read(sessionProvider).clear();
+    state = const AuthState(status: AuthStatus.signedOut);
+    return true;
+  }
+
+  /// The session layer found the server no longer accepts us.
+  void sessionEnded() {
+    state = const AuthState(status: AuthStatus.signedOut);
+  }
+
+  /// Language and city changes made while signed in are saved to the account too (best effort).
+  Future<void> pushPreferences({String? lang, int? homePlaceId, bool clearHome = false}) async {
+    if (!state.signedIn || !state.user!.consented) return;
+    try {
+      final user = await _api.updateMe(language: lang, homePlaceId: homePlaceId, clearHomePlace: clearHome);
+      state = state.copyWith(user: user);
+    } catch (_) {
+      // the phone's copy is already saved; the account catches up next time
+    }
+  }
+}
+
+final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// The signed-in person's birth profiles (empty when signed out or before consent).
+final profilesProvider = FutureProvider.autoDispose<List<BirthProfile>>((ref) async {
+  final auth = ref.watch(authProvider);
+  if (!auth.signedIn || !auth.user!.consented) return const [];
+  return ref.watch(apiClientProvider).listProfiles();
+});
+
+enum TodayMode { loading, needsSign, rashi, personal }
+
+final todayModeProvider = Provider.autoDispose<TodayMode>((ref) {
+  final auth = ref.watch(authProvider);
+  final settings = ref.watch(settingsProvider);
+  if (auth.status == AuthStatus.loading) return TodayMode.loading;
+  if (auth.signedIn && auth.user!.consented) {
+    final profiles = ref.watch(profilesProvider);
+    if (profiles.isLoading) return TodayMode.loading;
+    if (profiles.value?.isNotEmpty ?? false) return TodayMode.personal;
+  }
+  return settings.rashi == null ? TodayMode.needsSign : TodayMode.rashi;
+});

@@ -10,11 +10,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('tab-1')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('birth chart'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chart-sign-in')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('tab-2')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ask the guide'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-text')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
@@ -25,8 +25,7 @@ void main() {
     final api = await pumpApp(tester, prefs: {'rashi': 4});
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('lang-hi')));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('lang-hi'));
     expect(find.text('भाषा'), findsOneWidget);
     expect(find.text('कुंडली'), findsOneWidget); // the Chart tab label
     await tester.tap(find.byKey(const ValueKey('tab-0')));
@@ -38,9 +37,7 @@ void main() {
     final api = await pumpApp(tester, prefs: {'rashi': 4});
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('rashi-11')));
-    await tester.tap(find.byKey(const ValueKey('rashi-11')));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('rashi-11'));
     await tester.tap(find.byKey(const ValueKey('tab-0')));
     await tester.pumpAndSettle();
     expect(api.calls.last.rashi, 11);
