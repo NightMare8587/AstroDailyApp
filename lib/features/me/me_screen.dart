@@ -55,6 +55,32 @@ class MeScreen extends ConsumerWidget {
             ]),
           ),
         ),
+        if (ref.watch(widgetPinnerProvider) != null) ...[
+          const SizedBox(height: 28),
+          Text(s.homeWidget, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+          const SizedBox(height: 8),
+          InkWell(
+            key: const ValueKey('me-add-widget'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () async {
+              final added = await ref.read(widgetPinnerProvider)!.request();
+              if (!added && context.mounted) {
+                // This phone's launcher cannot be asked: say how to add it by hand.
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(key: const ValueKey('widget-manual'), content: Text(s.widgetManual), duration: const Duration(seconds: 6)));
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
+              child: Row(children: [
+                const Icon(Icons.widgets_outlined, size: 20, color: Night.cyan),
+                const SizedBox(width: 10),
+                Expanded(child: Text(s.homeWidget, style: const TextStyle(fontWeight: FontWeight.w700))),
+                Text(s.addWidget, style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w700, fontSize: 13)),
+              ]),
+            ),
+          ),
+        ],
         const SizedBox(height: 28),
         Text(s.about, style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5)),
       ]),

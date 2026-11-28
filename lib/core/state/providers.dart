@@ -11,6 +11,7 @@ import 'auth.dart';
 import '../api/models.dart';
 import '../i18n/strings.dart';
 import '../widget/widget_card.dart';
+import '../widget/widget_pin.dart';
 
 /// Overridden in main() with the real instance (and in tests with a fake one).
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
@@ -148,3 +149,6 @@ final widgetSyncProvider = Provider<void>((ref) {
   // The widget then refreshes itself in the background (with its own narrow token, not the session).
   unawaited(bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang));
 });
+
+/// "Add the widget to the home screen". Null where there is no widget (everything but Android).
+final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null);

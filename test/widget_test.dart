@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -121,6 +122,47 @@ void main() {
     testWidgets('where there is no widget (the default off Android) nothing happens and nothing breaks', (tester) async {
       await pumpApp(tester, api: FakeApi()..profiles.add(me));
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('adding the widget from the Me tab', () {
+    Future<FakeWidgetPinner> openMe(WidgetTester tester, {bool supported = true, bool withPinner = true}) async {
+      final pinner = FakeWidgetPinner(supported: supported);
+      await pumpApp(tester, api: FakeApi()..profiles.add(me), overrides: [if (withPinner) widgetPinnerProvider.overrideWithValue(pinner)]);
+      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.pumpAndSettle();
+      return pinner;
+    }
+
+    testWidgets('the row asks Android to add it, and says nothing more when the system takes over', (tester) async {
+      final pinner = await openMe(tester);
+      expect(find.text('Home-screen widget'), findsWidgets);
+      await tapKey(tester, const ValueKey('me-add-widget'));
+      expect(pinner.requests, 1);
+      expect(find.byKey(const ValueKey('widget-manual')), findsNothing);
+    });
+
+    testWidgets('on a phone whose launcher cannot be asked it says how to add it by hand', (tester) async {
+      final pinner = await openMe(tester, supported: false);
+      await tapKey(tester, const ValueKey('me-add-widget'));
+      expect(pinner.requests, 1);
+      expect(find.byKey(const ValueKey('widget-manual')), findsOneWidget);
+      expect(find.textContaining('Widgets'), findsOneWidget);
+    });
+
+    testWidgets('where there is no widget (not Android) the row is not shown', (tester) async {
+      await openMe(tester, withPinner: false);
+      expect(find.byKey(const ValueKey('me-add-widget')), findsNothing);
+    });
+
+    testWidgets('in Hindi', (tester) async {
+      final pinner = FakeWidgetPinner(supported: false);
+      await pumpApp(tester, api: FakeApi()..profiles.add(me), prefs: {'lang': 'hi'}, overrides: [widgetPinnerProvider.overrideWithValue(pinner)]);
+      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.pumpAndSettle();
+      expect(find.text('होम-स्क्रीन विजेट'), findsWidgets);
+      await tapKey(tester, const ValueKey('me-add-widget'));
+      expect(find.textContaining('विजेट चुनें'), findsOneWidget);
     });
   });
 }

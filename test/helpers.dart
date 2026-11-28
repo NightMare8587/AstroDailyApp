@@ -6,6 +6,7 @@ import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
+import 'package:astrodaily/core/widget/widget_pin.dart';
 import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
@@ -448,4 +449,16 @@ class FakeWidgetBridge implements WidgetBridge {
 
   @override
   Future<void> stop() async => stopped++;
+}
+
+/// Stands in for Android's "add the widget" prompt.
+class FakeWidgetPinner implements WidgetPinner {
+  FakeWidgetPinner({this.supported = true});
+  final bool supported;
+  var requests = 0;
+  @override
+  Future<bool> request() async {
+    requests++;
+    return supported;
+  }
 }

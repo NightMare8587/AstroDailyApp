@@ -9,6 +9,9 @@ class Strings {
   String _t(String key) => (_all[lang]?[key] ?? _all['en']![key]!);
 
   String special(String? key) => switch (key) { 'special_ekadashi' => spEkadashi, 'special_pradosh' => spPradosh, 'special_sankashti' => spSankashti, 'special_purnima' => spPurnima, _ => '' };
+  String get homeWidget => _t('homeWidget');
+  String get addWidget => _t('addWidget');
+  String get widgetManual => _t('widgetManual');
   String get today => _t('today');
   String get calendar => _t('calendar');
   String get goodDay => _t('goodDay');
@@ -187,6 +190,9 @@ class Strings {
   static const Map<String, Map<String, String>> _all = {
     'en': {
       'today': 'Today',
+      'homeWidget': 'Home-screen widget',
+      'addWidget': 'Add',
+      'widgetManual': 'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
       'goodDay': 'Good day',
       'easyDay': 'Go-easy day',
@@ -361,6 +367,9 @@ class Strings {
     },
     'hi': {
       'today': 'आज',
+      'homeWidget': 'होम-स्क्रीन विजेट',
+      'addWidget': 'जोड़ें',
+      'widgetManual': 'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
       'goodDay': 'अच्छा दिन',
       'easyDay': 'सँभलकर चलने का दिन',
