@@ -30,7 +30,7 @@ class Meaning {
 }
 
 class KPlanet {
-  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, this.dignity, this.meaning});
+  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, required this.navamsaSign, this.dignity, this.meaning});
   final String key; // Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu
   final Named name;
   final SignRef sign;
@@ -39,6 +39,7 @@ class KPlanet {
   final int pada;
   final int house;
   final bool retrograde;
+  final int navamsaSign; // the sign it is in in the Navamsa (D9) chart, 1..12
   final String? dignity; // own | exalted | debilitated | null
   final Meaning? meaning;
 
@@ -51,14 +52,16 @@ class KPlanet {
         pada: j['pada'] as int,
         house: j['house'] as int,
         retrograde: j['retrograde'] as bool,
+        navamsaSign: SignRef.fromJson(j['navamsa_sign'] as Map<String, dynamic>).number,
         dignity: j['dignity'] as String?,
         meaning: Meaning.fromJson(j['meaning']),
       );
 }
 
 class KLagna {
-  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada, this.meaning});
+  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.navamsaSign, this.meaning});
   final SignRef sign;
+  final int navamsaSign; // the Lagna's sign in the Navamsa (D9) chart
   final double degree;
   final SignRef nakshatra;
   final int pada;
@@ -69,6 +72,7 @@ class KLagna {
         degree: (j['degree_in_sign'] as num).toDouble(),
         nakshatra: SignRef.fromJson(j['nakshatra'] as Map<String, dynamic>),
         pada: j['pada'] as int,
+        navamsaSign: SignRef.fromJson(j['navamsa_sign'] as Map<String, dynamic>).number,
         meaning: Meaning.fromJson(j['meaning']),
       );
 }

@@ -9,18 +9,26 @@ import '../../core/theme/tokens.dart';
 import 'chart_diagram.dart';
 
 /// The birth chart as a diagram, in the North Indian or South Indian style.
-class ChartSchemePage extends ConsumerWidget {
+class ChartSchemePage extends ConsumerStatefulWidget {
   const ChartSchemePage({super.key, required this.kundli});
   final Kundli kundli;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChartSchemePage> createState() => _ChartSchemePageState();
+}
+
+class _ChartSchemePageState extends ConsumerState<ChartSchemePage> {
+  String chart = 'rashi'; // rashi | navamsa
+
+  @override
+  Widget build(BuildContext context) {
+    final kundli = widget.kundli;
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final style = ref.watch(chartStyleProvider);
 
-    Widget pill(String key, String label, String value) {
-      final on = style == value;
+    Widget pill(String key, String label, String value, {bool isChart = false}) {
+      final on = (isChart ? chart : style) == value;
       return Expanded(
         child: Semantics(
           button: true,
@@ -29,7 +37,7 @@ class ChartSchemePage extends ConsumerWidget {
           child: GestureDetector(
             key: ValueKey(key),
             behavior: HitTestBehavior.opaque,
-            onTap: () => ref.read(chartStyleProvider.notifier).set(value),
+            onTap: () => isChart ? setState(() => chart = value) : ref.read(chartStyleProvider.notifier).set(value),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
@@ -52,10 +60,20 @@ class ChartSchemePage extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                child: Row(children: [pill('chart-rashi', s.chartRashi, 'rashi', isChart: true), pill('chart-navamsa', s.chartNavamsa, 'navamsa', isChart: true)]),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
                 child: Row(children: [pill('scheme-north', s.northStyle, 'north'), pill('scheme-south', s.southStyle, 'south')]),
               ),
               const SizedBox(height: 12),
               Text(style == 'south' ? s.schemeSouthNote : s.schemeNorthNote, key: const ValueKey('scheme-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
+              if (chart == 'navamsa') ...[
+                const SizedBox(height: 8),
+                Text(s.navamsaNote, key: const ValueKey('navamsa-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
+              ],
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
@@ -63,7 +81,7 @@ class ChartSchemePage extends ConsumerWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 340),
-                    child: ChartDiagram(kundli: kundli, lang: settings.lang, style: style, ascLabel: s.ascShort),
+                    child: ChartDiagram(kundli: kundli, lang: settings.lang, style: style, ascLabel: s.ascShort, chart: chart),
                   ),
                 ),
               ),

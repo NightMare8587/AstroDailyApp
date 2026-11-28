@@ -79,6 +79,24 @@ void main() {
       expect(labelsByHouse(sample(), 'hi')[12], ['सू', 'चं']);
     });
 
+    test('the Navamsa chart uses the Navamsa signs and its own Lagna (Virgo here), not the birth chart', () {
+      final byHouse = labelsByHouse(sample(), 'en', 'navamsa');
+      expect(byHouse[7], ['Su', 'Ma']); // Pisces is the 7th sign from Virgo
+      expect(byHouse[6], ['Mo']);
+      expect(byHouse[3], ['Me', 'Ke(R)']);
+      expect(byHouse[12], ['Ju(R)']);
+      expect(byHouse[1], isNull);
+      final bySign = labelsBySign(sample(), 'en', 'navamsa');
+      expect(bySign[12], ['Su', 'Ma']);
+      expect(bySign[8], ['Me', 'Ke(R)']);
+      expect(bySign[2], ['Ra(R)']);
+      expect(labelsByHouse(sample(), 'en'), isNot(byHouse)); // the birth chart is unchanged
+      expect(labelsByHouse(sample(), 'en')[12], ['Su', 'Mo']);
+      for (final m in [byHouse, bySign]) {
+        expect(m.values.expand((e) => e).length, 9);
+      }
+    });
+
     test('every planet is drawn exactly once, in both styles', () {
       for (final m in [labelsByHouse(sample(), 'en'), labelsBySign(sample(), 'en')]) {
         expect(m.values.expand((e) => e).length, 9);
@@ -197,6 +215,25 @@ void main() {
       expect(find.textContaining('the signs stay fixed'), findsOneWidget);
       await tester.ensureVisible(k('scheme-guide'));
       expect(find.textContaining('marked Asc is house 1'), findsOneWidget);
+    });
+
+    testWidgets('Chart scheme can switch to the Navamsa chart and back, in both styles', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(k('navamsa-note'), findsNothing);
+      await tester.tap(k('chart-navamsa'));
+      await tester.pumpAndSettle();
+      expect(k('navamsa-note'), findsOneWidget);
+      expect(find.textContaining('Navamsa (D9) splits'), findsOneWidget);
+      expect(k('diagram-north'), findsOneWidget);
+      await tester.tap(k('scheme-south'));
+      await tester.pumpAndSettle();
+      expect(k('diagram-south'), findsOneWidget);
+      expect(k('navamsa-note'), findsOneWidget); // still the Navamsa
+      await tester.tap(k('chart-rashi'));
+      await tester.pumpAndSettle();
+      expect(k('navamsa-note'), findsNothing);
     });
 
     testWidgets('a saved South choice is used when the app starts', (tester) async {

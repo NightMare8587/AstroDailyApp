@@ -13,20 +13,32 @@ const _abbrHi = {'Sun': 'सू', 'Moon': 'चं', 'Mars': 'मं', 'Mercury':
 /// The short letters used for a planet in the diagrams and on the cards (Su, Mo, Ma ... or सू, चं, मं ...).
 String planetAbbr(String key, String lang) => (lang == 'hi' ? _abbrHi : _abbrEn)[key] ?? key.substring(0, 2);
 
-/// The letters of the planets in each house (1..12). A retrograde planet gets "(R)".
-Map<int, List<String>> labelsByHouse(Kundli k, String lang) {
+/// Which chart to draw: the birth chart (Rashi, D1) or the Navamsa (D9).
+bool _isNavamsa(String chart) => chart == 'navamsa';
+
+/// The sign a planet is in, in the chosen chart.
+int _signOf(KPlanet p, String chart) => _isNavamsa(chart) ? p.navamsaSign : p.sign.number;
+
+/// The Lagna sign of the chosen chart.
+int lagnaOf(Kundli k, String chart) => _isNavamsa(chart) ? k.lagna.navamsaSign : k.lagna.sign.number;
+
+String _label(KPlanet p, String lang) => planetAbbr(p.key, lang) + (p.retrograde ? '(R)' : '');
+
+/// The letters of the planets in each house (1..12). A retrograde planet gets "(R)". [chart] is 'rashi' or 'navamsa'.
+Map<int, List<String>> labelsByHouse(Kundli k, String lang, [String chart = 'rashi']) {
+  final lagna = lagnaOf(k, chart);
   final out = <int, List<String>>{};
   for (final p in k.planets) {
-    out.putIfAbsent(p.house, () => []).add(planetAbbr(p.key, lang) + (p.retrograde ? '(R)' : ''));
+    out.putIfAbsent((_signOf(p, chart) - lagna + 12) % 12 + 1, () => []).add(_label(p, lang));
   }
   return out;
 }
 
 /// The letters of the planets in each sign (1..12), for the South Indian square.
-Map<int, List<String>> labelsBySign(Kundli k, String lang) {
+Map<int, List<String>> labelsBySign(Kundli k, String lang, [String chart = 'rashi']) {
   final out = <int, List<String>>{};
   for (final p in k.planets) {
-    out.putIfAbsent(p.sign.number, () => []).add(planetAbbr(p.key, lang) + (p.retrograde ? '(R)' : ''));
+    out.putIfAbsent(_signOf(p, chart), () => []).add(_label(p, lang));
   }
   return out;
 }
@@ -44,22 +56,23 @@ const southCells = <int, (int, int)>{
 
 /// The birth chart drawn as the North Indian diamond ('north') or the South Indian square ('south').
 class ChartDiagram extends StatelessWidget {
-  const ChartDiagram({super.key, required this.kundli, required this.lang, required this.style, required this.ascLabel});
+  const ChartDiagram({super.key, required this.kundli, required this.lang, required this.style, required this.ascLabel, this.chart = 'rashi'});
   final Kundli kundli;
+  final String chart; // rashi | navamsa
   final String lang;
   final String style;
   final String ascLabel;
 
   @override
   Widget build(BuildContext context) {
-    final lagna = kundli.lagna.sign.number;
+    final lagna = lagnaOf(kundli, chart);
     return AspectRatio(
       aspectRatio: 1,
       child: CustomPaint(
         key: ValueKey('diagram-$style'),
         painter: style == 'south'
-            ? _SouthPainter(lagna, labelsBySign(kundli, lang), ascLabel)
-            : _NorthPainter(lagna, labelsByHouse(kundli, lang), ascLabel),
+            ? _SouthPainter(lagna, labelsBySign(kundli, lang, chart), ascLabel)
+            : _NorthPainter(lagna, labelsByHouse(kundli, lang, chart), ascLabel),
       ),
     );
   }

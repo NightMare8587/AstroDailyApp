@@ -111,6 +111,9 @@ class Strings {
   String get guideH2 => _t('guideH2');
   String get guideH3 => _t('guideH3');
   String get guideH4 => _t('guideH4');
+  String get chartRashi => _t('chartRashi');
+  String get chartNavamsa => _t('chartNavamsa');
+  String get navamsaNote => _t('navamsaNote');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -305,6 +308,9 @@ class Strings {
       'guideH2': '2. Read the numbers',
       'guideH3': '3. Find the planets',
       'guideH4': '4. Put it together',
+      'chartRashi': 'Birth chart',
+      'chartNavamsa': 'Navamsa',
+      'navamsaNote': 'Navamsa (D9) splits every sign into nine parts. It is read for marriage, partnerships and the inner strength of each planet. You read it the same way, but it has its own Lagna.',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -496,6 +502,9 @@ class Strings {
       'guideH2': '2. अंक पढ़ें',
       'guideH3': '3. ग्रह खोजें',
       'guideH4': '4. सब जोड़कर देखें',
+      'chartRashi': 'जन्म कुंडली',
+      'chartNavamsa': 'नवांश',
+      'navamsaNote': 'नवांश (D9) हर राशि को नौ भागों में बाँटता है। इसे विवाह, साझेदारी और हर ग्रह की भीतरी शक्ति के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',
