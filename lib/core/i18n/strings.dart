@@ -271,6 +271,39 @@ class Strings {
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
+  String get premium => _t('premium');
+  String get premiumSubtitle => _t('premiumSubtitle');
+  String get billedMonthly => _t('billedMonthly');
+  String get billedYearly => _t('billedYearly');
+  String get close => _t('closeIt');
+  String get premiumBenefitTimes => _t('premiumBenefitTimes');
+  String get premiumBenefitText => _t('premiumBenefitText');
+  String get premiumBenefitCalendar => _t('premiumBenefitCalendar');
+  String get premiumBenefitChat => _t('premiumBenefitChat');
+  String get planMonthly => _t('planMonthly');
+  String get planYearly => _t('planYearly');
+  String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
+  String startTrial(int n) => _t('startTrial').replaceAll('{n}', '$n');
+  String get renewNote => _t('renewNote');
+  String get subsUnavailable => _t('subsUnavailable');
+  String get youArePremium => _t('youArePremium');
+  String premiumRenews(String d) => _t('premiumRenews').replaceAll('{d}', d);
+  String premiumEnds(String d) => _t('premiumEnds').replaceAll('{d}', d);
+  String premiumTrialEnds(String d) => _t('premiumTrialEnds').replaceAll('{d}', d);
+  String get testStoreTitle => _t('testStoreTitle');
+  String testStoreBody(String p, String plan) => _t('testStoreBody').replaceAll('{p}', p).replaceAll('{plan}', plan);
+  String get testCancel => _t('testCancel');
+  String get testEnd => _t('testEnd');
+  String get buy => _t('buy');
+  String get notNow => _t('notNow');
+  String get unlockPremium => _t('unlockPremium');
+  String get lockedTimes => _t('lockedTimes');
+  String get lockedText => _t('lockedText');
+  String get lockedDay => _t('lockedDay');
+  String get seePremium => _t('seePremium');
+  String get purchaseFailed => _t('purchaseFailed');
+  String get freePlan => _t('freePlan');
+  String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
   List<String> get askSuggestions => [for (var i = 1; i <= 4; i++) _t('askSug$i')];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
@@ -541,6 +574,39 @@ class Strings {
       'askDown': 'The guide is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
       'askLeft': '{n} messages left today',
+      'premium': 'AstroDaily Premium',
+      'premiumSubtitle': 'Your whole day, unlocked',
+      'billedMonthly': 'Billed monthly',
+      'billedYearly': 'Billed yearly',
+      'closeIt': 'Close',
+      'premiumBenefitTimes': 'Good time and go-easy time, every day',
+      'premiumBenefitText': 'The written horoscope and your planet cards',
+      'premiumBenefitCalendar': 'The calendar for every day ahead, not just tomorrow',
+      'premiumBenefitChat': '30 chat messages a day instead of 5',
+      'planMonthly': 'Monthly',
+      'planYearly': 'Yearly',
+      'saveYearly': 'Save {n}%',
+      'startTrial': 'Start your {n}-day free trial',
+      'renewNote': 'Renews automatically. Cancel any time in Google Play.',
+      'subsUnavailable': 'Subscriptions are not available yet.',
+      'youArePremium': 'You have Premium',
+      'premiumRenews': 'Renews on {d}',
+      'premiumEnds': 'Ends on {d}',
+      'premiumTrialEnds': 'Free trial, ends on {d}',
+      'testStoreTitle': 'Test store',
+      'testStoreBody': 'Buy {plan} for ₹{p}? This is a test: no money is charged.',
+      'testCancel': 'Cancel subscription (test)',
+      'testEnd': 'End now (test)',
+      'buy': 'Buy',
+      'notNow': 'Not now',
+      'unlockPremium': 'Unlock with Premium',
+      'lockedTimes': 'Good time and go-easy time',
+      'lockedText': 'Your written horoscope is part of Premium.',
+      'lockedDay': 'Days after tomorrow are part of Premium.',
+      'seePremium': 'See Premium',
+      'purchaseFailed': 'The purchase could not be completed. Please try again.',
+      'freePlan': 'Free plan',
+      'seeWhatPremiumAdds': 'See what Premium adds',
       'askSug1': 'How is my day today?',
       'askSug2': 'What are my good times today?',
       'askSug3': 'What does my chart say about love?',
@@ -811,6 +877,39 @@ class Strings {
       'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
       'askLeft': 'आज {n} संदेश बचे हैं',
+      'premium': 'AstroDaily प्रीमियम',
+      'premiumSubtitle': 'आपका पूरा दिन, खुला हुआ',
+      'billedMonthly': 'हर महीने भुगतान',
+      'billedYearly': 'हर साल भुगतान',
+      'closeIt': 'बंद करें',
+      'premiumBenefitTimes': 'हर दिन शुभ समय और संभलकर चलने का समय',
+      'premiumBenefitText': 'लिखित राशिफल और आपके ग्रह कार्ड',
+      'premiumBenefitCalendar': 'सिर्फ़ कल नहीं, आगे के हर दिन का कैलेंडर',
+      'premiumBenefitChat': 'रोज़ 5 की जगह 30 चैट संदेश',
+      'planMonthly': 'मासिक',
+      'planYearly': 'वार्षिक',
+      'saveYearly': '{n}% की बचत',
+      'startTrial': '{n} दिन का मुफ़्त ट्रायल शुरू करें',
+      'renewNote': 'अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
+      'subsUnavailable': 'सदस्यता अभी उपलब्ध नहीं है।',
+      'youArePremium': 'आपके पास प्रीमियम है',
+      'premiumRenews': 'नवीनीकरण: {d}',
+      'premiumEnds': 'समाप्त: {d}',
+      'premiumTrialEnds': 'मुफ़्त ट्रायल, समाप्त: {d}',
+      'testStoreTitle': 'टेस्ट स्टोर',
+      'testStoreBody': '{plan} ₹{p} में खरीदें? यह एक टेस्ट है: कोई पैसा नहीं कटेगा।',
+      'testCancel': 'सदस्यता रद्द करें (टेस्ट)',
+      'testEnd': 'अभी समाप्त करें (टेस्ट)',
+      'buy': 'खरीदें',
+      'notNow': 'अभी नहीं',
+      'unlockPremium': 'प्रीमियम से खोलें',
+      'lockedTimes': 'शुभ समय और संभलकर चलने का समय',
+      'lockedText': 'आपका लिखित राशिफल प्रीमियम का हिस्सा है।',
+      'lockedDay': 'कल के बाद के दिन प्रीमियम का हिस्सा हैं।',
+      'seePremium': 'प्रीमियम देखें',
+      'purchaseFailed': 'खरीदारी पूरी नहीं हो सकी। कृपया फिर कोशिश करें।',
+      'freePlan': 'मुफ़्त प्लान',
+      'seeWhatPremiumAdds': 'देखें प्रीमियम में क्या मिलता है',
       'askSug1': 'मेरा आज का दिन कैसा रहेगा?',
       'askSug2': 'आज मेरे शुभ समय कौन से हैं?',
       'askSug3': 'मेरी कुंडली प्रेम के बारे में क्या कहती है?',

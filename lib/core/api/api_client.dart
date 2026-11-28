@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/session.dart';
 import '../config.dart';
+import 'billing.dart';
 import 'calendar.dart';
 import 'kundli.dart';
 import 'chat.dart';
@@ -119,6 +120,35 @@ class ApiClient {
     }
     try {
       return Future.value(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The plans on sale and which store is in use. No sign-in needed.
+  Future<Plans> plans() async {
+    final j = await _getJson(Uri.parse('$_base/v1/plans'));
+    try {
+      return Plans.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<Subscription> subscription() async => _subscription(await _session.send('GET', '/v1/me/subscription'));
+
+  /// Hands the store's purchase token to the server, which checks it with the store.
+  Future<Subscription> buy(String productId, String purchaseToken) async =>
+      _subscription(await _session.send('POST', '/v1/me/subscription', body: {'product_id': productId, 'purchase_token': purchaseToken}));
+
+  /// Test store only: stop renewing / end now.
+  Future<Subscription> fakeCancel() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/cancel'));
+  Future<Subscription> fakeExpire() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/expire'));
+
+  Future<Subscription> _subscription(http.Response r) async {
+    final j = await _json(r);
+    try {
+      return Subscription.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }

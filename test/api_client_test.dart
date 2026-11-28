@@ -128,6 +128,25 @@ void main() {
       expect(jsonDecode(reqs.last.body), {'transit_enabled': false});
     });
 
+    test('plans are public; subscription and buy read the server answer; a refused purchase is an ApiException', () async {
+      final sub = {'premium': true, 'plan': 'yearly', 'expires_at': '2027-11-29T10:00:00+00:00', 'auto_renewing': true, 'trial': true, 'provider': 'fake'};
+      final (api, reqs, _) = await signedIn((req) {
+        if (req.url.path == '/v1/plans') return http.Response(jsonEncode({'provider': 'fake', 'plans': [{'id': 'monthly', 'period_days': 30, 'price_inr': 49, 'trial_days': 7}]}), 200);
+        if (req.method == 'POST') return http.Response(jsonEncode(req.body.contains('bad') ? {'detail': 'x'} : sub), req.body.contains('bad') ? 422 : 200);
+        return http.Response(jsonEncode(sub), 200);
+      });
+      final plans = await api.plans();
+      expect((plans.provider, plans.byId('monthly')!.priceInr, plans.byId('yearly')), ('fake', 49, null));
+      expect(reqs.last.headers.containsKey('Authorization'), isFalse); // no sign-in needed
+      final got = await api.subscription();
+      expect((got.premium, got.plan, got.trial, got.autoRenewing), (true, 'yearly', true, true));
+      expect(got.expiresAt, isNotNull);
+      await api.buy('yearly', 'fake:yearly:trial:abc');
+      expect(reqs.last.url.path, '/v1/me/subscription');
+      expect(jsonDecode(reqs.last.body), {'product_id': 'yearly', 'purchase_token': 'fake:yearly:trial:abc'});
+      await expectLater(api.buy('yearly', 'bad-token'), throwsA(isA<ApiException>().having((e) => e.status, 'status', 422)));
+    });
+
     test('updateMe sends only what changed; clearing the home city sends an explicit null', () async {
       final (api, reqs, _) = await signedIn((_) => http.Response(jsonEncode(userJson), 200));
       await api.updateMe(consentVersion: '2026-11');

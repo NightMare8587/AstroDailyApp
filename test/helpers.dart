@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/api/chat.dart';
@@ -206,10 +207,45 @@ class FakeApi extends ApiClient {
           paksha: d <= 10 ? 'shukla' : 'krishna',
           moon: d == 10 ? 'full' : d == 20 ? 'new' : null,
           special: d == 10 ? 'special_purnima' : d == 11 ? 'special_ekadashi' : null,
+          locked: lockedAfterDay != null && d > lockedAfterDay!,
           festivals: d == 14 ? const [Named('Diwali (Lakshmi Puja)', 'दिवाली (लक्ष्मी पूजा)')] : const [],
         ),
     ]);
   }
+
+  // ---- subscriptions. The generic suite runs as a paying account; premium tests set `sub` to free.
+  Subscription sub = const Subscription(premium: true, plan: 'monthly', provider: 'fake');
+  Plans plansResult = const Plans(provider: 'fake', plans: [
+    Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 7),
+    Plan(id: 'yearly', periodDays: 365, priceInr: 399, trialDays: 7),
+  ]);
+  final bought = <String>[]; // purchase tokens the server was given
+  bool windowsLocked = false; // the card comes without its times
+  int? lockedAfterDay; // calendar days after this one are locked
+  bool dailyTextLocked = false;
+  bool buyFails = false;
+
+  @override
+  Future<Plans> plans() async => plansResult;
+
+  @override
+  Future<Subscription> subscription() async => sub;
+
+  @override
+  Future<Subscription> buy(String productId, String purchaseToken) async {
+    if (buyFails) throw ApiException('status', status: 503);
+    bought.add(purchaseToken);
+    final trial = purchaseToken.contains(':trial:');
+    return sub = Subscription(
+        premium: true, plan: productId, expiresAt: DateTime.now().add(Duration(days: trial ? 7 : 30)), autoRenewing: true, trial: trial, provider: 'fake');
+  }
+
+  @override
+  Future<Subscription> fakeCancel() async =>
+      sub = Subscription(premium: true, plan: sub.plan, expiresAt: sub.expiresAt, autoRenewing: false, trial: sub.trial, provider: 'fake');
+
+  @override
+  Future<Subscription> fakeExpire() async => sub = const Subscription(premium: false, provider: 'fake');
 
   // ---- push alerts
   bool transitOn = false;
@@ -381,6 +417,7 @@ class FakeApi extends ApiClient {
   Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
     textCalls.add((lang, date));
     if (holdDailyText != null) await holdDailyText!.future;
+    if (dailyTextLocked) throw ApiException('premium_required', status: 402);
     if (dailyTextFails) throw ApiException('status', status: 503);
     return dailyText;
   }
@@ -397,6 +434,10 @@ class FakeApi extends ApiClient {
       'rashi_name': sign == null ? null : {'en': moonSigns[sign - 1].en, 'hi': moonSigns[sign - 1].hi},
       'profile_id': 'p1',
     };
+    if (windowsLocked) {
+      j['windows'] = {'best': [], 'avoid': []};
+      j['windows_locked'] = true;
+    }
     return DayCard.fromJson(j);
   }
 

@@ -1,0 +1,206 @@
+import 'package:astrodaily/core/api/billing.dart';
+import 'package:astrodaily/core/api/models.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+const me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
+Finder k(String key) => find.byKey(ValueKey(key));
+
+const free = Subscription(premium: false, provider: 'fake');
+
+Future<FakeApi> pump(WidgetTester tester, {FakeApi? api, Map<String, Object> prefs = const {}}) async {
+  final a = api ?? FakeApi();
+  a.profiles.add(me);
+  await pumpApp(tester, api: a, prefs: prefs);
+  return a;
+}
+
+/// The buy button shows a spinner that never stops while the store is open, so wait a moment instead of settling.
+Future<void> tapBuy(WidgetTester tester) async {
+  await tester.ensureVisible(k('buy'));
+  await tester.pump();
+  await tester.tap(k('buy'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+Future<void> answerStore(WidgetTester tester, {required bool buy}) async {
+  await tester.tap(k(buy ? 'test-store-yes' : 'test-store-no'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openPremiumFromMe(WidgetTester tester) async {
+  await tester.tap(k('tab-3'));
+  await tester.pumpAndSettle();
+  await tapKey(tester, const ValueKey('me-premium'));
+}
+
+void main() {
+  group('the Premium page', () {
+    testWidgets('Me offers it, and it lists what Premium adds and both plans', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free);
+      await tester.tap(k('tab-3'));
+      await tester.pumpAndSettle();
+      expect(find.text('See what Premium adds'), findsOneWidget);
+      await tapKey(tester, const ValueKey('me-premium'));
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(find.text('Good time and go-easy time, every day'), findsOneWidget);
+      expect(find.text('30 chat messages a day instead of 5'), findsOneWidget);
+      expect(find.text('₹49'), findsOneWidget);
+      expect(find.text('₹399'), findsOneWidget);
+      expect(find.text('Billed monthly'), findsOneWidget);
+      expect(find.text('Billed yearly'), findsOneWidget);
+      expect(k('plan-check-yearly'), findsOneWidget); // the selected plan carries the check
+      expect(k('plan-check-monthly'), findsNothing);
+      expect(k('paywall-emblem'), findsOneWidget);
+      expect(find.text('Your whole day, unlocked'), findsOneWidget);
+      expect(find.text('Save 32%'), findsOneWidget);
+      expect(find.text('Start your 7-day free trial'), findsOneWidget);
+    });
+
+    testWidgets('buying the yearly plan (the one chosen at first) goes through the test store and unlocks', (tester) async {
+      final api = await pump(tester, api: FakeApi()..sub = free);
+      await openPremiumFromMe(tester);
+      await tapBuy(tester);
+      expect(k('test-store'), findsOneWidget);
+      expect(find.textContaining('Buy Yearly for ₹399'), findsOneWidget);
+      await answerStore(tester, buy: true);
+      expect(api.bought.single, startsWith('fake:yearly:trial:'));
+      expect(k('premium-status'), findsOneWidget);
+      expect(find.text('You have Premium'), findsOneWidget);
+      expect(find.textContaining('Free trial, ends on'), findsOneWidget);
+    });
+
+    testWidgets('the close button leaves the page', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free);
+      await openPremiumFromMe(tester);
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      await tapKey(tester, const ValueKey('paywall-close'));
+      expect(k('buy'), findsNothing);
+      expect(k('me-premium'), findsOneWidget);
+    });
+
+    testWidgets('choosing monthly buys monthly; backing out of the test store buys nothing', (tester) async {
+      final api = await pump(tester, api: FakeApi()..sub = free);
+      await openPremiumFromMe(tester);
+      await tapKey(tester, const ValueKey('plan-monthly'));
+      await tapBuy(tester);
+      await answerStore(tester, buy: false);
+      expect(api.bought, isEmpty);
+      expect(k('premium-status'), findsNothing);
+      await tapBuy(tester);
+      await answerStore(tester, buy: true);
+      expect(api.bought.single, startsWith('fake:monthly:trial:'));
+    });
+
+    testWidgets('a purchase the server refuses says so and stays free', (tester) async {
+      final api = FakeApi()..sub = free;
+      await pump(tester, api: api);
+      await openPremiumFromMe(tester);
+      api.buyFails = true;
+      await tapBuy(tester);
+      await answerStore(tester, buy: true);
+      expect(k('purchase-failed'), findsOneWidget);
+      expect(k('premium-status'), findsNothing);
+    });
+
+    testWidgets('with no store connected the button is off and says subscriptions are not available yet', (tester) async {
+      final api = FakeApi()
+        ..sub = const Subscription(premium: false, provider: 'none')
+        ..plansResult = const Plans(provider: 'none', plans: [Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 7)]);
+      await pump(tester, api: api);
+      await openPremiumFromMe(tester);
+      expect(tester.widget<InkWell>(k('buy')).onTap, isNull);
+      expect(find.text('Subscriptions are not available yet.'), findsOneWidget);
+    });
+
+    testWidgets('a paying account sees when it renews, can cancel (test) and then sees when it ends', (tester) async {
+      final api = FakeApi()..sub = Subscription(premium: true, plan: 'monthly', expiresAt: DateTime.now().add(const Duration(days: 20)), autoRenewing: true, provider: 'fake');
+      await pump(tester, api: api);
+      await openPremiumFromMe(tester);
+      expect(find.textContaining('Renews on'), findsOneWidget);
+      await tapKey(tester, const ValueKey('test-cancel'));
+      expect(find.textContaining('Ends on'), findsOneWidget);
+      expect(k('test-cancel'), findsNothing);
+      await tapKey(tester, const ValueKey('test-end'));
+      expect(k('premium-status'), findsNothing); // back to the plans
+      expect(k('buy'), findsOneWidget);
+    });
+
+    testWidgets('in Hindi the page and the plans are in Hindi', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free, prefs: {'lang': 'hi'});
+      await openPremiumFromMe(tester);
+      expect(find.text('AstroDaily प्रीमियम'), findsOneWidget);
+      expect(find.text('हर महीने भुगतान'), findsOneWidget);
+      expect(find.text('7 दिन का मुफ़्त ट्रायल शुरू करें'), findsOneWidget);
+    });
+  });
+
+  group('what a free account sees locked', () {
+    testWidgets('Today: the times are a lock that opens Premium', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free..windowsLocked = true);
+      expect(k('locked-times'), findsOneWidget);
+      expect(find.text('Good time'), findsNothing);
+      await tapKey(tester, const ValueKey('locked-times'));
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Today: a paying account sees the times, not the lock', (tester) async {
+      await pump(tester);
+      expect(k('locked-times'), findsNothing);
+      expect(find.text('Good time'), findsOneWidget);
+    });
+
+    testWidgets('Today: the written horoscope says it is part of Premium, and the planets row opens Premium', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free..dailyTextLocked = true);
+      expect(k('daily-text-locked'), findsOneWidget);
+      expect(find.text('Your written horoscope is part of Premium.'), findsOneWidget);
+      expect(k('planets-locked'), findsOneWidget);
+      await tapKey(tester, const ValueKey('planets-entry'));
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Calendar: days after tomorrow carry a lock and open Premium', (tester) async {
+      final api = FakeApi()..sub = free..lockedAfterDay = 12;
+      await pump(tester, api: api);
+      await tester.tap(k('open-calendar'));
+      await tester.pumpAndSettle();
+      expect(k('cal-lock-13'), findsOneWidget);
+      expect(k('cal-lock-12'), findsNothing);
+      await tester.tap(k('cal-day-13'));
+      await tester.pumpAndSettle();
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Ask: when the free messages run out there is a way to Premium', (tester) async {
+      final api = FakeApi()..sub = free;
+      await pump(tester, api: api);
+      await tester.tap(k('tab-2'));
+      await tester.pumpAndSettle();
+      api.chatSendStatus = 429;
+      await tester.enterText(k('ask-input'), 'Hello guide');
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(k('ask-problem'), findsOneWidget);
+      await tapKey(tester, const ValueKey('ask-premium'));
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Ask: a paying account that hits the limit gets no upsell', (tester) async {
+      final api = FakeApi();
+      await pump(tester, api: api);
+      await tester.tap(k('tab-2'));
+      await tester.pumpAndSettle();
+      api.chatSendStatus = 429;
+      await tester.enterText(k('ask-input'), 'Hello guide');
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(k('ask-problem'), findsOneWidget);
+      expect(k('ask-premium'), findsNothing);
+    });
+  });
+}

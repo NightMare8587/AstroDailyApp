@@ -6,6 +6,7 @@ import '../../core/api/calendar.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../premium/paywall_page.dart';
 import 'day_page.dart';
 
 const _good = Night.teal;
@@ -52,6 +53,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final monthStart = DateTime(_year, _month);
     final today = DateTime.now();
 
+    // A day after tomorrow is for paying users: its page is the Premium page.
+    void open(CalendarDay d) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => d.locked ? const PaywallPage() : DayPage(day: d)));
+
     Widget header = Row(children: [
       IconButton(key: const ValueKey('cal-prev'), onPressed: () => _move(-1), icon: const Icon(Icons.chevron_left_rounded)),
       Expanded(child: Text(_fmt('MMMM y', monthStart, lang), key: const ValueKey('cal-month'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
@@ -71,7 +75,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           child: GestureDetector(
             key: ValueKey('cal-day-${d.date.day}'),
             behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DayPage(day: d))),
+            onTap: () => open(d),
             child: Container(
               width: 38,
               height: 38,
@@ -81,10 +85,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 color: isToday ? const Color(0xFF7C6CF0) : null,
                 border: ring == null ? null : Border.all(color: ring, width: 1.6),
               ),
-              child: Stack(alignment: Alignment.center, children: [
-                Text('${d.date.day}', style: TextStyle(fontSize: 14, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500)),
+              child: Stack(alignment: Alignment.center, fit: StackFit.expand, children: [
+                Center(child: Text('${d.date.day}', style: TextStyle(fontSize: 14, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500, color: d.locked ? Night.muted : null))),
+                if (d.locked) Positioned(top: 3, right: 3, child: Icon(Icons.lock_outline_rounded, key: ValueKey('cal-lock-${d.date.day}'), size: 9, color: Night.muted.withValues(alpha: .8))),
                 if (d.festivals.isNotEmpty)
-                  Positioned(bottom: 1, child: Container(key: ValueKey('cal-fest-${d.date.day}'), width: 4, height: 4, decoration: const BoxDecoration(shape: BoxShape.circle, color: _full))),
+                  Positioned(bottom: 4, child: Container(key: ValueKey('cal-fest-${d.date.day}'), width: 4, height: 4, decoration: const BoxDecoration(shape: BoxShape.circle, color: _full))),
               ]),
             ),
           ),
@@ -106,7 +111,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           for (final d in withFestival)
             InkWell(
               key: ValueKey('cal-fest-row-${d.date.day}'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DayPage(day: d))),
+              onTap: () => open(d),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [

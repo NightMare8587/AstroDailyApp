@@ -237,9 +237,11 @@ class DayCard {
     required this.translated,
     required this.textLanguage,
     required this.disclaimer,
+    this.windowsLocked = false,
   });
 
   final String date;
+  final bool windowsLocked; // the good and go-easy times are for paying users
   final int? rashi;
   final Named? rashiName;
   final int score; // 1..5
@@ -261,6 +263,7 @@ class DayCard {
     final windows = j['windows'] as Map<String, dynamic>;
     return DayCard(
       date: j['date'] as String,
+      windowsLocked: j['windows_locked'] as bool? ?? false,
       rashi: subject['rashi'] as int?,
       rashiName: subject['rashi_name'] == null ? null : Named.fromJson(subject['rashi_name'] as Map<String, dynamic>),
       score: j['score'] as int,

@@ -126,7 +126,9 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
 });
 
 /// The written horoscope for today or tomorrow. Only the signed-in person's own chart has one.
-final dailyTextProvider = FutureProvider.autoDispose<String?>((ref) async {
+final dailyTextProvider = FutureProvider.autoDispose<String?>(
+    // A refusal because the paragraph is for paying users will not change by asking again; other failures are retried.
+    retry: (count, e) => (e is ApiException && e.status == 402) ? null : ProviderContainer.defaultRetry(count, e), (ref) async {
   if (ref.watch(todayModeProvider) != TodayMode.personal) return null;
   final lang = ref.watch(settingsProvider).lang;
   final offset = ref.watch(dayOffsetProvider);

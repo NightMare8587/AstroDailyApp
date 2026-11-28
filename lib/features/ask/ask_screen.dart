@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../premium/paywall_page.dart';
 
 class AskScreen extends ConsumerWidget {
   const AskScreen({super.key});
@@ -131,7 +133,12 @@ class _ChatState extends ConsumerState<_Chat> {
       if (problem != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13)),
+          child: Row(children: [
+            Expanded(child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13))),
+            // The free messages are used up: the way on is Premium.
+            if (st.problem == AskProblem.limit && ref.watch(isPremiumProvider) != true)
+              TextButton(key: const ValueKey('ask-premium'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())), child: Text(s.seePremium)),
+          ]),
         ),
       if (st.remaining != null)
         Padding(
@@ -206,14 +213,6 @@ class _Suggestions extends ConsumerWidget {
   }
 }
 
-/// Your own messages: the app's blue, violet and pink, deep enough that white text reads clearly (contrast above 5:1; the
-/// bright glow used elsewhere has a pale cyan end where white text is hard to read).
-const _mineGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFF1E6AD8), Color(0xFF6446E6), Color(0xFFD01C78)],
-  stops: [0, .52, 1],
-);
 
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.text, required this.mine});
@@ -230,7 +229,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          gradient: mine ? _mineGradient : null,
+          gradient: mine ? Night.glowDeep : null,
           color: mine ? null : Night.surface,
           borderRadius: BorderRadius.circular(20),
           border: mine ? null : Border.all(color: Night.line),

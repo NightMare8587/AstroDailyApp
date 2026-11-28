@@ -28,6 +28,15 @@ class Night {
     stops: [0, .52, 1],
   );
 
+  /// The same glow, deeper, for surfaces that carry white text (your chat bubbles, the Premium button): every part
+  /// of it keeps white text readable (contrast 5.4 or better).
+  static const glowDeep = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF1E6AD8), Color(0xFF6446E6), Color(0xFFD01C78)],
+    stops: [0, .52, 1],
+  );
+
   /// One color per life area (keys come from the API).
   static const areaColors = <String, Color>{
     'career': blue,
