@@ -255,6 +255,17 @@ class FakeApi extends ApiClient {
   final textCalls = <(String, DateTime?)>[];
   String dailyText = 'A steady day. Take one thing at a time.';
 
+  String loveText = 'You value loyalty and calm companionship.';
+  bool loveFails = false;
+  int loveCalls = 0;
+
+  @override
+  Future<String> loveReading({required String lang}) async {
+    loveCalls++;
+    if (loveFails) throw ApiException('status', status: 503);
+    return loveText;
+  }
+
   @override
   Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
     textCalls.add((lang, date));

@@ -13,14 +13,26 @@ const _abbrHi = {'Sun': 'सू', 'Moon': 'चं', 'Mars': 'मं', 'Mercury':
 /// The short letters used for a planet in the diagrams and on the cards (Su, Mo, Ma ... or सू, चं, मं ...).
 String planetAbbr(String key, String lang) => (lang == 'hi' ? _abbrHi : _abbrEn)[key] ?? key.substring(0, 2);
 
-/// Which chart to draw: the birth chart (Rashi, D1) or the Navamsa (D9).
-bool _isNavamsa(String chart) => chart == 'navamsa';
+/// The charts that can be drawn: 'rashi' (the birth chart), 'moon' (the same signs with the Moon's sign as house 1),
+/// 'navamsa' (D9), 'saptamsa' (D7, children) and 'dashamsa' (D10, career).
+const chartKinds = ['rashi', 'moon', 'navamsa', 'saptamsa', 'dashamsa'];
 
 /// The sign a planet is in, in the chosen chart.
-int _signOf(KPlanet p, String chart) => _isNavamsa(chart) ? p.navamsaSign : p.sign.number;
+int _signOf(KPlanet p, String chart) => switch (chart) {
+      'navamsa' => p.navamsaSign,
+      'saptamsa' => p.saptamsaSign,
+      'dashamsa' => p.dashamsaSign,
+      _ => p.sign.number, // the birth chart and the Moon chart use the birth signs
+    };
 
-/// The Lagna sign of the chosen chart.
-int lagnaOf(Kundli k, String chart) => _isNavamsa(chart) ? k.lagna.navamsaSign : k.lagna.sign.number;
+/// The Lagna sign of the chosen chart (for the Moon chart, the Moon's sign).
+int lagnaOf(Kundli k, String chart) => switch (chart) {
+      'navamsa' => k.lagna.navamsaSign,
+      'saptamsa' => k.lagna.saptamsaSign,
+      'dashamsa' => k.lagna.dashamsaSign,
+      'moon' => k.planet('Moon').sign.number,
+      _ => k.lagna.sign.number,
+    };
 
 String _label(KPlanet p, String lang) => planetAbbr(p.key, lang) + (p.retrograde ? '(R)' : '');
 
@@ -58,7 +70,7 @@ const southCells = <int, (int, int)>{
 class ChartDiagram extends StatelessWidget {
   const ChartDiagram({super.key, required this.kundli, required this.lang, required this.style, required this.ascLabel, this.chart = 'rashi'});
   final Kundli kundli;
-  final String chart; // rashi | navamsa
+  final String chart; // one of chartKinds
   final String lang;
   final String style;
   final String ascLabel;

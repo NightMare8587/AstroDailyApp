@@ -20,8 +20,35 @@ class ChartSchemePage extends ConsumerWidget {
     final s = settings.s;
     final style = ref.watch(chartStyleProvider);
 
-    Widget pill(String key, String label, String value, {bool isChart = false}) {
-      final on = (isChart ? chart : style) == value;
+    String kindLabel(String c) => switch (c) {
+          'moon' => s.chartMoon,
+          'navamsa' => s.chartNavamsa,
+          'saptamsa' => s.chartSaptamsa,
+          'dashamsa' => s.chartDashamsa,
+          _ => s.chartRashi,
+        };
+
+    Widget chip(String key, String label, String value) {
+      final on = chart == value;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        child: GestureDetector(
+          key: ValueKey(key),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => ref.read(chartKindProvider.notifier).set(value),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(color: on ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+          ),
+        ),
+      );
+    }
+
+    Widget pill(String key, String label, String value) {
+      final on = style == value;
       return Expanded(
         child: Semantics(
           button: true,
@@ -30,7 +57,7 @@ class ChartSchemePage extends ConsumerWidget {
           child: GestureDetector(
             key: ValueKey(key),
             behavior: HitTestBehavior.opaque,
-            onTap: () => isChart ? ref.read(chartKindProvider.notifier).set(value) : ref.read(chartStyleProvider.notifier).set(value),
+            onTap: () => ref.read(chartStyleProvider.notifier).set(value),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
@@ -50,11 +77,9 @@ class ChartSchemePage extends ConsumerWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                child: Row(children: [pill('chart-rashi', s.chartRashi, 'rashi', isChart: true), pill('chart-navamsa', s.chartNavamsa, 'navamsa', isChart: true)]),
-              ),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final c in chartKinds) chip('chart-$c', kindLabel(c), c),
+              ]),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(3),
@@ -63,9 +88,9 @@ class ChartSchemePage extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(style == 'south' ? s.schemeSouthNote : s.schemeNorthNote, key: const ValueKey('scheme-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
-              if (chart == 'navamsa') ...[
+              if (chart != 'rashi') ...[
                 const SizedBox(height: 8),
-                Text(s.navamsaNote, key: const ValueKey('navamsa-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
+                Text(switch (chart) { 'moon' => s.moonNote, 'saptamsa' => s.saptamsaNote, 'dashamsa' => s.dashamsaNote, _ => s.navamsaNote }, key: ValueKey('$chart-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
               ],
               const SizedBox(height: 14),
               Container(
@@ -74,7 +99,7 @@ class ChartSchemePage extends ConsumerWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 340),
-                    child: ChartDiagram(kundli: kundli, lang: settings.lang, style: style, ascLabel: s.ascShort, chart: chart),
+                    child: ChartDiagram(kundli: kundli, lang: settings.lang, style: style, ascLabel: chart == 'moon' ? '' : s.ascShort, chart: chart),
                   ),
                 ),
               ),

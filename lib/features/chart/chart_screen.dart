@@ -14,6 +14,7 @@ import '../auth/birth_details_page.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
 import 'chart_scheme_page.dart';
+import 'love_page.dart';
 import 'meaning_page.dart';
 
 class ChartScreen extends ConsumerWidget {
@@ -323,6 +324,37 @@ class _Core extends StatelessWidget {
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Material(
+          color: Night.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
+          child: InkWell(
+            key: const ValueKey('core-love'),
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LovePage())),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(children: [
+                PlanetIcon('Venus', size: 52),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                      child: Text(s.loveTag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(s.loveCardTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, color: Night.muted),
+              ]),
+            ),
+          ),
+        ),
+      ),
       card('core-sun', 'Sun', s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
           () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.house)),
       card('core-moon', 'Moon', s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,

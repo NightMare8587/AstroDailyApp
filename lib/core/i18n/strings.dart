@@ -114,6 +114,17 @@ class Strings {
   String get chartRashi => _t('chartRashi');
   String get chartNavamsa => _t('chartNavamsa');
   String get navamsaNote => _t('navamsaNote');
+  String get chartMoon => _t('chartMoon');
+  String get chartSaptamsa => _t('chartSaptamsa');
+  String get chartDashamsa => _t('chartDashamsa');
+  String get moonNote => _t('moonNote');
+  String get saptamsaNote => _t('saptamsaNote');
+  String get dashamsaNote => _t('dashamsaNote');
+  String get loveCardTitle => _t('loveCardTitle');
+  String get loveTag => _t('loveTag');
+  String get loveTitle => _t('loveTitle');
+  String get loveWriting => _t('loveWriting');
+  String get loveFailed => _t('loveFailed');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -311,6 +322,17 @@ class Strings {
       'chartRashi': 'Birth chart',
       'chartNavamsa': 'Navamsa',
       'navamsaNote': 'Navamsa (D9) splits every sign into nine parts. It is read for marriage, partnerships and the inner strength of each planet. You read it the same way, but it has its own Lagna.',
+      'chartMoon': 'Moon chart',
+      'chartSaptamsa': 'D7 Children',
+      'chartDashamsa': 'D10 Career',
+      'moonNote': 'The Moon chart uses the same planets and signs, but counts from your Moon sign instead of your Lagna. It shows how things feel to you inside.',
+      'saptamsaNote': 'D7 (Saptamsa) splits every sign into seven parts. It is read for children and the family you build. You read it the same way, but it has its own Lagna.',
+      'dashamsaNote': 'D10 (Dashamsa) splits every sign into ten parts. It is read for career and standing in the world. You read it the same way, but it has its own Lagna.',
+      'loveCardTitle': 'Find your soulmate',
+      'loveTag': 'Based on your chart',
+      'loveTitle': 'Love and partnership',
+      'loveWriting': 'Reading your chart…',
+      'loveFailed': 'We could not write your reading just now.',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -505,6 +527,17 @@ class Strings {
       'chartRashi': 'जन्म कुंडली',
       'chartNavamsa': 'नवांश',
       'navamsaNote': 'नवांश (D9) हर राशि को नौ भागों में बाँटता है। इसे विवाह, साझेदारी और हर ग्रह की भीतरी शक्ति के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'chartMoon': 'चंद्र कुंडली',
+      'chartSaptamsa': 'D7 संतान',
+      'chartDashamsa': 'D10 करियर',
+      'moonNote': 'चंद्र कुंडली में ग्रह और राशियाँ वही रहती हैं, पर गिनती लग्न की जगह आपकी चंद्र राशि से होती है। यह दिखाती है कि भीतर से आपको चीज़ें कैसी लगती हैं।',
+      'saptamsaNote': 'D7 (सप्तांश) हर राशि को सात भागों में बाँटता है। इसे संतान और अपने बनाए परिवार के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'dashamsaNote': 'D10 (दशांश) हर राशि को दस भागों में बाँटता है। इसे करियर और समाज में स्थान के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'loveCardTitle': 'अपना जीवनसाथी खोजें',
+      'loveTag': 'आपकी कुंडली पर आधारित',
+      'loveTitle': 'प्रेम और साझेदारी',
+      'loveWriting': 'आपकी कुंडली पढ़ी जा रही है…',
+      'loveFailed': 'अभी आपका पाठ नहीं लिखा जा सका।',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',

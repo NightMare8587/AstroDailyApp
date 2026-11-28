@@ -286,6 +286,14 @@ class ApiClient {
     return text.trim();
   }
 
+  /// The written love and partnership reading for the signed-in person's own chart.
+  Future<String> loveReading({required String lang}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/reading/love', query: {'lang': lang}));
+    final text = j['text'];
+    if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
+    return text.trim();
+  }
+
   Future<void> logout() async {
     final refresh = _session.refreshToken;
     if (refresh == null) return;

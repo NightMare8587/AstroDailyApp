@@ -33,15 +33,20 @@ class ChartStyleController extends Notifier<String> {
 
 final chartStyleProvider = NotifierProvider<ChartStyleController, String>(ChartStyleController.new);
 
-/// 'rashi' (the birth chart) or 'navamsa' (D9): which chart is shown on the Chart scheme page. Remembered on the phone.
+/// Which chart is shown on the Chart scheme page: rashi, moon, navamsa, saptamsa or dashamsa. Remembered on the phone.
 class ChartKindController extends Notifier<String> {
   static const _key = 'chart_kind';
 
   @override
-  String build() => ref.watch(sharedPreferencesProvider).getString(_key) == 'navamsa' ? 'navamsa' : 'rashi';
+  String build() {
+    final saved = ref.watch(sharedPreferencesProvider).getString(_key);
+    return _kinds.contains(saved) ? saved! : 'rashi';
+  }
+
+  static const _kinds = ['rashi', 'moon', 'navamsa', 'saptamsa', 'dashamsa'];
 
   Future<void> set(String kind) async {
-    if (kind != 'rashi' && kind != 'navamsa') return;
+    if (!_kinds.contains(kind)) return;
     state = kind;
     await ref.read(sharedPreferencesProvider).setString(_key, kind);
   }
@@ -52,4 +57,10 @@ final chartKindProvider = NotifierProvider<ChartKindController, String>(ChartKin
 /// The calendar for one month, (year, month).
 final calendarProvider = FutureProvider.autoDispose.family<CalendarMonth, (int, int)>((ref, ym) {
   return ref.watch(apiClientProvider).calendarMonth(ym.$1, ym.$2);
+});
+
+/// The written love and partnership reading for the signed-in person's own chart (built once by the server).
+final loveReadingProvider = FutureProvider.autoDispose<String>(retry: (_, _) => null, (ref) {
+  final lang = ref.watch(settingsProvider).lang;
+  return ref.watch(apiClientProvider).loveReading(lang: lang);
 });

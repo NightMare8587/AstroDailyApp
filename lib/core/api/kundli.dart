@@ -30,7 +30,7 @@ class Meaning {
 }
 
 class KPlanet {
-  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, required this.navamsaSign, this.dignity, this.meaning});
+  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, required this.navamsaSign, required this.saptamsaSign, required this.dashamsaSign, this.dignity, this.meaning});
   final String key; // Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu
   final Named name;
   final SignRef sign;
@@ -40,6 +40,8 @@ class KPlanet {
   final int house;
   final bool retrograde;
   final int navamsaSign; // the sign it is in in the Navamsa (D9) chart, 1..12
+  final int saptamsaSign; // ... in the D7 chart (children)
+  final int dashamsaSign; // ... in the D10 chart (career)
   final String? dignity; // own | exalted | debilitated | null
   final Meaning? meaning;
 
@@ -53,15 +55,19 @@ class KPlanet {
         house: j['house'] as int,
         retrograde: j['retrograde'] as bool,
         navamsaSign: SignRef.fromJson(j['navamsa_sign'] as Map<String, dynamic>).number,
+        saptamsaSign: SignRef.fromJson(j['saptamsa_sign'] as Map<String, dynamic>).number,
+        dashamsaSign: SignRef.fromJson(j['dashamsa_sign'] as Map<String, dynamic>).number,
         dignity: j['dignity'] as String?,
         meaning: Meaning.fromJson(j['meaning']),
       );
 }
 
 class KLagna {
-  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.navamsaSign, this.meaning});
+  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.navamsaSign, required this.saptamsaSign, required this.dashamsaSign, this.meaning});
   final SignRef sign;
   final int navamsaSign; // the Lagna's sign in the Navamsa (D9) chart
+  final int saptamsaSign; // ... D7
+  final int dashamsaSign; // ... D10
   final double degree;
   final SignRef nakshatra;
   final int pada;
@@ -73,6 +79,8 @@ class KLagna {
         nakshatra: SignRef.fromJson(j['nakshatra'] as Map<String, dynamic>),
         pada: j['pada'] as int,
         navamsaSign: SignRef.fromJson(j['navamsa_sign'] as Map<String, dynamic>).number,
+        saptamsaSign: SignRef.fromJson(j['saptamsa_sign'] as Map<String, dynamic>).number,
+        dashamsaSign: SignRef.fromJson(j['dashamsa_sign'] as Map<String, dynamic>).number,
         meaning: Meaning.fromJson(j['meaning']),
       );
 }

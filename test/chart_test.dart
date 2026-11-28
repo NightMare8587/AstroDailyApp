@@ -97,6 +97,29 @@ void main() {
       }
     });
 
+    test('the Moon chart counts from the Moon sign; D7 and D10 use their own signs and Lagna', () {
+      // Moon in Cancer: house 1 is Cancer, so the Sun (also Cancer) is in house 1, Mars and Venus (Gemini) in house 12.
+      final moon = labelsByHouse(sample(), 'en', 'moon');
+      expect(moon[1], ['Su', 'Mo']);
+      expect(moon[12], ['Ma', 'Ve']);
+      expect(moon[9], ['Sa(R)', 'Ke(R)']);
+      expect(lagnaOf(sample(), 'moon'), 4);
+      final d7 = labelsByHouse(sample(), 'en', 'saptamsa');
+      expect(lagnaOf(sample(), 'saptamsa'), 9);
+      expect(d7[1], ['Sa(R)', 'Ke(R)']);
+      expect(d7[7], ['Mo', 'Ra(R)']);
+      final d10 = labelsByHouse(sample(), 'en', 'dashamsa');
+      expect(lagnaOf(sample(), 'dashamsa'), 10);
+      expect(d10[12], ['Su', 'Ma']);
+      expect(d10[3], ['Me', 'Sa(R)']);
+      expect(d10[10], ['Ve', 'Ra(R)']);
+      expect(d10[4], ['Ju(R)', 'Ke(R)']);
+      for (final c in chartKinds) {
+        expect(labelsByHouse(sample(), 'en', c).values.expand((e) => e).length, 9, reason: c);
+        expect(labelsBySign(sample(), 'en', c).values.expand((e) => e).length, 9, reason: c);
+      }
+    });
+
     test('every planet is drawn exactly once, in both styles', () {
       for (final m in [labelsByHouse(sample(), 'en'), labelsBySign(sample(), 'en')]) {
         expect(m.values.expand((e) => e).length, 9);
@@ -255,6 +278,37 @@ void main() {
       expect(k('navamsa-note'), findsOneWidget);
     });
 
+    testWidgets('Chart scheme offers the Moon chart, D7 and D10 with a note each', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      for (final (key, text) in [('moon', 'counts from your Moon sign'), ('saptamsa', 'D7 (Saptamsa)'), ('dashamsa', 'D10 (Dashamsa)')]) {
+        await tester.tap(k('chart-$key'));
+        await tester.pumpAndSettle();
+        expect(k('$key-note'), findsOneWidget, reason: key);
+        expect(find.textContaining(text), findsOneWidget, reason: key);
+        expect(k('diagram-north'), findsOneWidget);
+      }
+      await tester.tap(k('chart-rashi'));
+      await tester.pumpAndSettle();
+      expect(k('moon-note'), findsNothing);
+    });
+
+    testWidgets('the soulmate card opens the love reading; a failure can be retried', (tester) async {
+      final api = FakeApi()..loveFails = true;
+      await openChart(tester, api: api);
+      expect(find.text('Find your soulmate'), findsOneWidget);
+      expect(find.text('Based on your chart'), findsOneWidget);
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      expect(k('love-failed'), findsOneWidget);
+      api.loveFails = false;
+      await tester.tap(k('love-retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('You value loyalty and calm companionship.'), findsOneWidget);
+      expect(api.loveCalls, 2);
+    });
+
     testWidgets('a saved South choice is used when the app starts', (tester) async {
       await openChart(tester, prefs: {'chart_style': 'south'});
       await tester.tap(k('chart-scheme'));
@@ -308,7 +362,7 @@ void main() {
       expect(find.descendant(of: k('meaning-house'), matching: find.text(moon.inHouse!.en)), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(k('core-lagna'));
+      await tapKey(tester, const ValueKey('core-lagna'));
       await tester.pumpAndSettle();
       final lagna = sample().lagna.meaning!;
       expect(find.descendant(of: k('meaning-body'), matching: find.text(lagna.about.en)), findsOneWidget);
@@ -365,7 +419,9 @@ void main() {
       (json['lagna'] as Map<String, dynamic>)['meaning'] = null;
       final api = FakeApi()..kundliJson = json;
       await openChart(tester, api: api);
-      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+      for (final c in ['core-sun', 'core-moon', 'core-lagna']) {
+        expect(find.descendant(of: k(c), matching: find.byIcon(Icons.chevron_right_rounded)), findsNothing, reason: c);
+      }
       await tester.tap(k('core-sun'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('meaning-title')), findsNothing);
