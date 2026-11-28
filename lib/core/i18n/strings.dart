@@ -256,6 +256,14 @@ class Strings {
   String get chartSignIn => _t('chartSignIn');
   String get chartNext => _t('chartNext');
   String get askSignIn => _t('askSignIn');
+  String get askHint => _t('askHint');
+  String get askSend => _t('askSend');
+  String get askThinking => _t('askThinking');
+  String get askLimit => _t('askLimit');
+  String get askDown => _t('askDown');
+  String get askFailed => _t('askFailed');
+  String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
+  List<String> get askSuggestions => [for (var i = 1; i <= 4; i++) _t('askSug$i')];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
 
@@ -510,6 +518,17 @@ class Strings {
       'chartSignIn': 'Sign in and add your birth details to see your chart.',
       'chartNext': 'Your birth chart view is the next thing we are building.',
       'askSignIn': 'Sign in to ask the guide about your day and chart.',
+      'askHint': 'Ask about your day or chart',
+      'askSend': 'Send',
+      'askThinking': 'Thinking…',
+      'askLimit': 'You have used today\'s messages. Please come back tomorrow.',
+      'askDown': 'The guide is not available right now. Please try again shortly.',
+      'askFailed': 'That did not go through. Please try again.',
+      'askLeft': '{n} messages left today',
+      'askSug1': 'How is my day today?',
+      'askSug2': 'What are my good times today?',
+      'askSug3': 'What does my chart say about love?',
+      'askSug4': 'What does my current dasha mean?',
       'notSet': 'Not set',
       'yourDay': 'Your day',
     },
@@ -761,6 +780,17 @@ class Strings {
       'chartSignIn': 'अपनी कुंडली देखने के लिए साइन इन करें और जन्म विवरण जोड़ें।',
       'chartNext': 'आपकी कुंडली का दृश्य अगला काम है, जो हम बना रहे हैं।',
       'askSignIn': 'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
+      'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
+      'askSend': 'भेजें',
+      'askThinking': 'सोच रहा हूँ…',
+      'askLimit': 'आज के संदेश पूरे हो गए। कृपया कल फिर आइए।',
+      'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
+      'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
+      'askLeft': 'आज {n} संदेश बचे हैं',
+      'askSug1': 'मेरा आज का दिन कैसा रहेगा?',
+      'askSug2': 'आज मेरे शुभ समय कौन से हैं?',
+      'askSug3': 'मेरी कुंडली प्रेम के बारे में क्या कहती है?',
+      'askSug4': 'मेरी वर्तमान दशा का क्या मतलब है?',
       'notSet': 'तय नहीं',
       'yourDay': 'आपका दिन',
     },

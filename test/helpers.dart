@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/calendar.dart';
+import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
 import 'package:astrodaily/core/api/kundli.dart';
@@ -268,6 +269,25 @@ class FakeApi extends ApiClient {
     if (loveFails) throw ApiException('status', status: 503);
     final j = jsonDecode(File('test/fixtures/love.json').readAsStringSync()) as Map<String, dynamic>;
     return LoveReading(text: loveText, facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>));
+  }
+
+  List<ChatMessage> chatSaved = [];
+  bool chatLoadFails = false;
+  int? chatSendStatus; // when set, a send fails with this status
+  int chatLeft = 29;
+  final chatSent = <String>[];
+
+  @override
+  Future<ChatHistory> chatHistory() async {
+    if (chatLoadFails) throw ApiException('status', status: 500);
+    return ChatHistory(id: 'c1', messages: List.of(chatSaved));
+  }
+
+  @override
+  Future<ChatReply> sendChat(String conversationId, String text, {required String lang}) async {
+    if (chatSendStatus != null) throw ApiException('status', status: chatSendStatus);
+    chatSent.add(text);
+    return ChatReply(message: ChatMessage(role: 'assistant', text: 'A calm answer to: $text'), remaining: chatLeft);
   }
 
   final planetCardCalls = <(String, DateTime?)>[];

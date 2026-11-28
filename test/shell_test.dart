@@ -14,7 +14,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('tab-2')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('ask-text')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-input')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();

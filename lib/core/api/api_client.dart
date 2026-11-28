@@ -6,6 +6,7 @@ import '../auth/session.dart';
 import '../config.dart';
 import 'calendar.dart';
 import 'kundli.dart';
+import 'chat.dart';
 import 'love.dart';
 import 'match.dart';
 import 'models.dart';
@@ -306,6 +307,41 @@ class ApiClient {
     if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
     try {
       return LoveReading(text: text.trim(), facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>));
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The signed-in person's ongoing chat with the guide: the latest one, or a new one if there is none yet.
+  Future<ChatHistory> chatHistory() async {
+    final r = await _session.send('GET', '/v1/chat/conversations');
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    final List list;
+    try {
+      list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+    final String id;
+    if (list.isEmpty) {
+      final c = await _json(await _session.send('POST', '/v1/chat/conversations', body: <String, dynamic>{}), ok: 201);
+      id = c['id'] as String;
+    } else {
+      id = (list.first as Map<String, dynamic>)['id'] as String;
+    }
+    final j = await _json(await _session.send('GET', '/v1/chat/conversations/$id'));
+    try {
+      return ChatHistory(id: id, messages: [for (final m in j['messages'] as List) ChatMessage.fromJson(m as Map<String, dynamic>)]);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Sends one message and returns the guide's reply (the server answers 429 at the daily limit, 503 if the model is down).
+  Future<ChatReply> sendChat(String conversationId, String text, {required String lang}) async {
+    final j = await _json(await _session.send('POST', '/v1/chat/conversations/$conversationId/messages', body: {'text': text, 'lang': lang}));
+    try {
+      return ChatReply(message: ChatMessage.fromJson(j['reply'] as Map<String, dynamic>), remaining: j['remaining_today'] as int);
     } catch (_) {
       throw ApiException('bad response');
     }

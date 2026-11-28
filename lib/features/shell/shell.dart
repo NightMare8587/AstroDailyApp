@@ -17,6 +17,7 @@ class Shell extends ConsumerStatefulWidget {
 
 class _ShellState extends ConsumerState<Shell> {
   int _tab = 0;
+  bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +31,7 @@ class _ShellState extends ConsumerState<Shell> {
     return Scaffold(
       backgroundColor: Night.night950,
       body: StarryBackground(
-        child: IndexedStack(index: _tab, children: const [TodayScreen(), ChartScreen(), AskScreen(), MeScreen()]),
+        child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) const AskScreen() else const SizedBox.shrink(), const MeScreen()]),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(color: Color(0xD908071A), border: Border(top: BorderSide(color: Night.line))),
@@ -47,7 +48,10 @@ class _ShellState extends ConsumerState<Shell> {
                     label: items[i].$2,
                     child: InkWell(
                       key: ValueKey('tab-$i'),
-                      onTap: () => setState(() => _tab = i),
+                      onTap: () => setState(() {
+                        _tab = i;
+                        if (i == 2) _askOpened = true;
+                      }),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Container(
                           width: 34,

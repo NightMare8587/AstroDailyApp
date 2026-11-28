@@ -1,5 +1,6 @@
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/api/chat.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -366,10 +367,62 @@ void main() {
       expect(find.text('Lagna · Leo'), findsOneWidget); // the chart itself is drawn
     });
 
-    testWidgets('Ask: signed in shows the coming-soon note', (tester) async {
-      await launchSignedIn(tester, consentedUser);
+    testWidgets('Ask: signed in shows suggestions; tapping one sends it and the reply and count appear', (tester) async {
+      final h = await launchSignedIn(tester, consentedUser);
       await tapKey(tester, const ValueKey('tab-2'));
-      expect(find.textContaining('Sign-in comes first'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-suggestion-3')), findsOneWidget);
+      await tapKey(tester, const ValueKey('ask-suggestion-0'));
+      await tester.pumpAndSettle();
+      expect(h.api.chatSent, ['How is my day today?']);
+      expect(find.text('A calm answer to: How is my day today?'), findsOneWidget);
+      expect(find.text('29 messages left today'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-suggestion-0')), findsNothing);
+    });
+
+    testWidgets('Ask: typing a message sends it; earlier messages are shown when the chat opens', (tester) async {
+      final api = FakeApi()
+        ..account = consentedUser
+        ..chatSaved = const [ChatMessage(role: 'user', text: 'Earlier question'), ChatMessage(role: 'assistant', text: 'Earlier answer')];
+      final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, api: api, store: MemoryTokenStore()..value = savedSession(consentedUser));
+      await tapKey(tester, const ValueKey('tab-2'));
+      expect(find.text('Earlier question'), findsOneWidget);
+      expect(find.text('Earlier answer'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('ask-input')), 'Is today good for a talk?');
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(h.api.chatSent, ['Is today good for a talk?']);
+      expect(find.text('A calm answer to: Is today good for a talk?'), findsOneWidget);
+    });
+
+    testWidgets('Ask: a failed send says why, keeps the text in the box, and can be sent again', (tester) async {
+      final h = await launchSignedIn(tester, consentedUser);
+      await tapKey(tester, const ValueKey('tab-2'));
+      h.api.chatSendStatus = 503;
+      await tester.enterText(find.byKey(const ValueKey('ask-input')), 'Hello guide');
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not available right now'), findsOneWidget);
+      expect(find.text('Hello guide'), findsOneWidget); // back in the box
+      h.api.chatSendStatus = 429;
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('come back tomorrow'), findsOneWidget);
+      h.api.chatSendStatus = null;
+      await tapKey(tester, const ValueKey('ask-send'));
+      await tester.pumpAndSettle();
+      expect(find.text('A calm answer to: Hello guide'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-problem')), findsNothing);
+    });
+
+    testWidgets('Ask: a chat that fails to load can be retried', (tester) async {
+      final h = await launchSignedIn(tester, consentedUser);
+      h.api.chatLoadFails = true;
+      await tapKey(tester, const ValueKey('tab-2'));
+      expect(find.byKey(const ValueKey('ask-load-failed')), findsOneWidget);
+      h.api.chatLoadFails = false;
+      await tapKey(tester, const ValueKey('ask-retry'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('ask-suggestion-0')), findsOneWidget);
     });
   });
 }

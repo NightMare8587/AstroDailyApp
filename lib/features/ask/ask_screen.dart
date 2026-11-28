@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -14,21 +15,207 @@ class AskScreen extends ConsumerWidget {
     final signedIn = ref.watch(authProvider.select((a) => a.signedIn));
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.ask, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
-          const SizedBox(height: 22),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.comingSoon.toUpperCase(), style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.2)),
-              const SizedBox(height: 8),
-              Text(signedIn ? s.askSoon : s.askSignIn, key: const ValueKey('ask-text'), style: const TextStyle(height: 1.55)),
-            ]),
+          const SizedBox(height: 16),
+          Expanded(
+            child: signedIn
+                ? const _Chat()
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
+                      child: Text(s.askSignIn, key: const ValueKey('ask-text'), style: const TextStyle(height: 1.55)),
+                    ),
+                  ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+class _Chat extends ConsumerStatefulWidget {
+  const _Chat();
+
+  @override
+  ConsumerState<_Chat> createState() => _ChatState();
+}
+
+class _ChatState extends ConsumerState<_Chat> {
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
+  Future<void> _send(String text) async {
+    final t = text.trim();
+    if (t.isEmpty) return;
+    _text.clear();
+    final ok = await ref.read(askProvider.notifier).send(t);
+    if (!ok && mounted && _text.text.isEmpty) _text.text = t; // put it back so it can be sent again
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(settingsProvider).s;
+    final st = ref.watch(askProvider);
+    ref.listen(askProvider.select((a) => (a.messages.length, a.sending)), (_, _) => _toEnd());
+    if (st.loading) {
+      return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
+    }
+    if (st.loadFailed) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(s.loadError, key: const ValueKey('ask-load-failed'), style: const TextStyle(color: Night.muted)),
+          const SizedBox(height: 12),
+          TextButton(key: const ValueKey('ask-retry'), onPressed: () => ref.read(askProvider.notifier).load(), child: Text(s.retry)),
+        ]),
+      );
+    }
+    final problem = switch (st.problem) {
+      AskProblem.limit => s.askLimit,
+      AskProblem.down => s.askDown,
+      AskProblem.other => s.askFailed,
+      null => null,
+    };
+    return Column(children: [
+      Expanded(
+        child: st.messages.isEmpty && !st.sending
+            ? _Suggestions(onPick: _send)
+            : ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 8), children: [
+                for (final m in st.messages) _Bubble(text: m.text, mine: m.mine),
+                if (st.sending) const _Typing(),
+              ]),
+      ),
+      if (problem != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13)),
+        ),
+      if (st.remaining != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(s.askLeft(st.remaining!), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('ask-input'),
+              controller: _text,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 1000,
+              buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: s.askHint,
+                hintStyle: TextStyle(color: Night.muted.withValues(alpha: .55)),
+                filled: true,
+                fillColor: Night.surface,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
+              ),
+              onSubmitted: _send,
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton.filled(
+            key: const ValueKey('ask-send'),
+            tooltip: s.askSend,
+            onPressed: st.sending ? null : () => _send(_text.text),
+            icon: const Icon(Icons.arrow_upward_rounded),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class _Suggestions extends ConsumerWidget {
+  const _Suggestions({required this.onPick});
+  final void Function(String) onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    return ListView(children: [
+      for (var i = 0; i < s.askSuggestions.length; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: InkWell(
+            key: ValueKey('ask-suggestion-$i'),
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => onPick(s.askSuggestions[i]),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
+              child: Text(s.askSuggestions[i]),
+            ),
+          ),
+        ),
+    ]);
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.mine});
+  final String text;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width * .78;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: width),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: mine ? Night.glow : null,
+          color: mine ? null : Night.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: mine ? null : Border.all(color: Night.line),
+        ),
+        child: SelectableText(text, style: const TextStyle(height: 1.5)),
+      ),
+    );
+  }
+}
+
+class _Typing extends ConsumerWidget {
+  const _Typing();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        key: const ValueKey('ask-typing'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+        child: Text(s.askThinking, style: const TextStyle(color: Night.muted)),
       ),
     );
   }
