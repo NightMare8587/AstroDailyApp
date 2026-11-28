@@ -107,4 +107,56 @@ void main() {
     }
     expect(colors.length, fixtureCard().areas.length, reason: 'areas must be told apart by color');
   });
+
+  group('written horoscope', () {
+    const me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
+    Future<FakeApi> openToday(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api}) async {
+      final a = api ?? FakeApi();
+      a.profiles.add(me);
+      await pumpApp(tester, api: a, prefs: prefs);
+      return a;
+    }
+
+    testWidgets('the Today tab shows the written paragraph under the times', (tester) async {
+      final api = await openToday(tester);
+      expect(find.byKey(const ValueKey('daily-text')), findsOneWidget);
+      expect(find.text('Your horoscope for today'), findsOneWidget);
+      expect(find.text('A steady day. Take one thing at a time.'), findsOneWidget);
+      expect(api.textCalls.single.$2, isNull); // today: no date sent
+    });
+
+    testWidgets('Tomorrow asks for tomorrow\'s paragraph', (tester) async {
+      final api = await openToday(tester);
+      await tester.tap(find.text('Tomorrow'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your horoscope for tomorrow'), findsOneWidget);
+      final asked = api.textCalls.last.$2!;
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      expect([asked.year, asked.month, asked.day], [tomorrow.year, tomorrow.month, tomorrow.day]);
+    });
+
+    testWidgets('a failed paragraph does not break the rest of the day, and Retry works', (tester) async {
+      final a = FakeApi()..dailyTextFails = true;
+      await openToday(tester, api: a);
+      expect(find.byKey(const ValueKey('daily-text-error')), findsOneWidget);
+      expect(find.text('Suits today'.toUpperCase()), findsOneWidget);
+      a.dailyTextFails = false;
+      await tester.tap(find.byKey(const ValueKey('daily-text-retry')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('daily-text-error')), findsNothing);
+      expect(find.byKey(const ValueKey('daily-text-body')), findsOneWidget);
+    });
+
+    testWidgets('in Hindi it asks for Hindi', (tester) async {
+      final api = await openToday(tester, prefs: {'lang': 'hi'});
+      expect(api.textCalls.single.$1, 'hi');
+      expect(find.text('आज का आपका राशिफल'), findsOneWidget);
+    });
+
+    testWidgets('someone with only a Moon sign (no chart) gets no written paragraph', (tester) async {
+      final api = await pumpApp(tester, prefs: {'rashi': 4});
+      expect(find.byKey(const ValueKey('daily-text')), findsNothing);
+      expect(api.textCalls, isEmpty);
+    });
+  });
 }

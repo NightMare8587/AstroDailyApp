@@ -117,3 +117,12 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
       return null;
   }
 });
+
+/// The written horoscope for today or tomorrow. Only the signed-in person's own chart has one.
+final dailyTextProvider = FutureProvider.autoDispose<String?>((ref) async {
+  if (ref.watch(todayModeProvider) != TodayMode.personal) return null;
+  final lang = ref.watch(settingsProvider).lang;
+  final offset = ref.watch(dayOffsetProvider);
+  final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
+  return ref.watch(apiClientProvider).dailyHoroscopeText(lang: lang, date: date);
+});

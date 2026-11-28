@@ -175,6 +175,10 @@ class _CardBody extends StatelessWidget {
           if (avoid != null) Expanded(child: TimeTile(caption: s.goEasyTime, window: avoid, color: Night.rose)),
         ]),
       ],
+      if (personal) ...[
+        const SizedBox(height: 14),
+        const _HoroscopeText(),
+      ],
       const SizedBox(height: 14),
       SuggestionCard(title: s.suitsToday, color: Night.teal, items: card.dos),
       const SizedBox(height: 12),
@@ -186,6 +190,36 @@ class _CardBody extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(s.englishWording, style: const TextStyle(color: Night.muted, fontSize: 11.5))),
       Text(card.disclaimer.of(lang), style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.5)),
     ]);
+  }
+}
+
+/// The written paragraph for the day. The server builds it the first time and keeps it, so it does not change.
+class _HoroscopeText extends ConsumerWidget {
+  const _HoroscopeText();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final offset = ref.watch(dayOffsetProvider);
+    final text = ref.watch(dailyTextProvider);
+    return Container(
+      key: const ValueKey('daily-text'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(offset == 0 ? s.horoscopeToday : s.horoscopeTomorrow, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        text.when(
+          loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))),
+          error: (e, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.loadError, key: const ValueKey('daily-text-error'), style: const TextStyle(color: Night.muted, height: 1.5)),
+            TextButton(key: const ValueKey('daily-text-retry'), onPressed: () => ref.invalidate(dailyTextProvider), child: Text(s.retry)),
+          ]),
+          data: (t) => Text(t ?? '', key: const ValueKey('daily-text-body'), style: const TextStyle(fontSize: 14, height: 1.6, color: Night.muted)),
+        ),
+      ]),
+    );
   }
 }
 

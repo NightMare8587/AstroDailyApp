@@ -253,6 +253,18 @@ class ApiClient {
     }
   }
 
+  /// The written horoscope for the signed-in person's own profile (built once per day by the server).
+  Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
+    final q = <String, String>{'lang': lang};
+    if (date != null) {
+      q['date'] = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    }
+    final j = await _json(await _session.send('GET', '/v1/me/horoscope/text', query: q));
+    final text = j['text'];
+    if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
+    return text.trim();
+  }
+
   Future<void> logout() async {
     final refresh = _session.refreshToken;
     if (refresh == null) return;
