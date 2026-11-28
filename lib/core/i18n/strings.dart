@@ -51,6 +51,35 @@ class Strings {
   String get signInTitle => _t('signInTitle');
   String get signInBody => _t('signInBody');
   String get continueGoogle => _t('continueGoogle');
+  String get continueLabel => _t('continueLabel');
+  String get launchTitle => _t('launchTitle');
+  String get launchSub => _t('launchSub');
+  String get launchNext => _t('launchNext');
+  String get setupTitle => _t('setupTitle');
+  String get setupSub => _t('setupSub');
+  String get firstName => _t('firstName');
+  String get lastName => _t('lastName');
+  String get dob => _t('dob');
+  String get gender => _t('gender');
+  String get phFirst => _t('phFirst');
+  String get phLast => _t('phLast');
+  String get phDob => _t('phDob');
+  String get dobHint => _t('dobHint');
+  String get genderHint => _t('genderHint');
+  String get female => _t('female');
+  String get male => _t('male');
+  String get other => _t('other');
+  String get saving => _t('saving');
+  String get tryAgain => _t('tryAgain');
+  String get needAll => _t('needAll');
+  String get needDob => _t('needDob');
+  String get errFirst => _t('errFirst');
+  String get errLast => _t('errLast');
+  String get errDobFuture => _t('errDobFuture');
+  String get errDobOld => _t('errDobOld');
+  String get errDobShort => _t('errDobShort');
+  String get setupFailed => _t('setupFailed');
+  String get pickBirthDate => _t('pickBirthDate');
   String get signInFailed => _t('signInFailed');
   String get signInNetwork => _t('signInNetwork');
   String get signOut => _t('signOut');
@@ -137,6 +166,35 @@ class Strings {
       'signInTitle': 'Sign in',
       'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
+      'continueLabel': 'Continue',
+      'launchTitle': 'Twelve signs. One for you.',
+      'launchSub': 'Sign in for a daily card made for your Moon sign and birth chart.',
+      'launchNext': 'Next, you will see how we use your data.',
+      'setupTitle': 'Tell us a little about you',
+      'setupSub': 'Your birth date sets your Moon sign and today\'s card.',
+      'firstName': 'First name',
+      'lastName': 'Last name',
+      'dob': 'Date of birth',
+      'gender': 'Gender',
+      'phFirst': 'Your first name',
+      'phLast': 'Your last name',
+      'phDob': 'DD / MM / YYYY',
+      'dobHint': 'Used only to find your Moon sign.',
+      'genderHint': 'Optional. Prefer not to say is fine.',
+      'female': 'Female',
+      'male': 'Male',
+      'other': 'Other',
+      'saving': 'Saving',
+      'tryAgain': 'Try again',
+      'needAll': 'Add your name and birth date to continue.',
+      'needDob': 'Add your birth date to continue.',
+      'errFirst': 'Enter your first name.',
+      'errLast': 'Enter your last name.',
+      'errDobFuture': 'Birth date cannot be in the future.',
+      'errDobOld': 'Enter a valid birth date.',
+      'errDobShort': 'Enter the full date as DD / MM / YYYY.',
+      'setupFailed': 'Could not save. Check your connection and try again.',
+      'pickBirthDate': 'Choose your birth date',
       'signInFailed': 'Could not sign in. Please try again.',
       'signInNetwork': 'No connection. Check your internet and try again.',
       'signOut': 'Sign out',
@@ -220,6 +278,35 @@ class Strings {
       'signInTitle': 'साइन इन',
       'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
+      'continueLabel': 'आगे बढ़ें',
+      'launchTitle': 'बारह राशियाँ। एक आपकी।',
+      'launchSub': 'अपनी चंद्र राशि और जन्म कुंडली का रोज़ का कार्ड पाने के लिए साइन इन करें।',
+      'launchNext': 'अगले चरण में आप देखेंगे कि हम आपका डेटा कैसे इस्तेमाल करते हैं।',
+      'setupTitle': 'अपने बारे में थोड़ा बताइए',
+      'setupSub': 'आपकी जन्म तिथि से आपकी चंद्र राशि और आज का कार्ड तय होता है।',
+      'firstName': 'पहला नाम',
+      'lastName': 'उपनाम',
+      'dob': 'जन्म तिथि',
+      'gender': 'लिंग',
+      'phFirst': 'आपका पहला नाम',
+      'phLast': 'आपका उपनाम',
+      'phDob': 'दिन / माह / वर्ष',
+      'dobHint': 'सिर्फ़ आपकी चंद्र राशि जानने के लिए।',
+      'genderHint': 'वैकल्पिक। बताना न चाहें तो ठीक है।',
+      'female': 'महिला',
+      'male': 'पुरुष',
+      'other': 'अन्य',
+      'saving': 'सहेज रहे हैं',
+      'tryAgain': 'फिर कोशिश करें',
+      'needAll': 'आगे बढ़ने के लिए नाम और जन्म तिथि भरें।',
+      'needDob': 'आगे बढ़ने के लिए जन्म तिथि भरें।',
+      'errFirst': 'पहला नाम लिखिए।',
+      'errLast': 'उपनाम लिखिए।',
+      'errDobFuture': 'जन्म तिथि आज के बाद की नहीं हो सकती।',
+      'errDobOld': 'सही जन्म तिथि लिखिए।',
+      'errDobShort': 'पूरी तारीख दिन / माह / वर्ष में लिखिए।',
+      'setupFailed': 'सहेजा नहीं जा सका। इंटरनेट जाँचकर फिर कोशिश करें।',
+      'pickBirthDate': 'अपनी जन्म तिथि चुनिए',
       'signInFailed': 'साइन इन नहीं हो सका। कृपया फिर कोशिश करें।',
       'signInNetwork': 'कनेक्शन नहीं है। इंटरनेट जाँचकर फिर कोशिश करें।',
       'signOut': 'साइन आउट',

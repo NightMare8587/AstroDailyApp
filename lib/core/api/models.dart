@@ -38,10 +38,27 @@ class Place {
 }
 
 class AppUser {
-  const AppUser({required this.id, required this.email, this.name, this.language = 'en', this.consentVersion, this.homePlace});
+  const AppUser({
+    required this.id,
+    required this.email,
+    this.name,
+    this.firstName,
+    this.lastName,
+    this.dateOfBirth,
+    this.gender,
+    this.onboarded = false,
+    this.language = 'en',
+    this.consentVersion,
+    this.homePlace,
+  });
   final String id;
   final String email;
-  final String? name;
+  final String? name; // the Google name: only a suggestion for the setup page
+  final String? firstName;
+  final String? lastName;
+  final String? dateOfBirth; // YYYY-MM-DD
+  final String? gender; // female | male | other | null
+  final bool onboarded; // first name, last name and birth date are filled in
   final String language;
   final String? consentVersion; // null until the privacy terms are accepted
   final Place? homePlace;
@@ -49,12 +66,20 @@ class AppUser {
   bool get consented => consentVersion != null;
 
   /// A friendly first name for greetings, falling back to the part of the email before the @.
-  String get displayName => (name != null && name!.trim().isNotEmpty) ? name!.trim() : email.split('@').first;
+  String get displayName {
+    if (firstName != null && firstName!.trim().isNotEmpty) return firstName!.trim();
+    return (name != null && name!.trim().isNotEmpty) ? name!.trim() : email.split('@').first;
+  }
 
   factory AppUser.fromJson(Map<String, dynamic> j) => AppUser(
         id: j['id'] as String,
         email: j['email'] as String,
         name: j['name'] as String?,
+        firstName: j['first_name'] as String?,
+        lastName: j['last_name'] as String?,
+        dateOfBirth: j['date_of_birth'] as String?,
+        gender: j['gender'] as String?,
+        onboarded: (j['onboarded'] ?? false) as bool,
         language: (j['language'] ?? 'en') as String,
         consentVersion: j['consent_version'] as String?,
         homePlace: j['home_place'] == null ? null : Place.fromJson(j['home_place'] as Map<String, dynamic>),
@@ -64,6 +89,11 @@ class AppUser {
         'id': id,
         'email': email,
         'name': name,
+        'first_name': firstName,
+        'last_name': lastName,
+        'date_of_birth': dateOfBirth,
+        'gender': gender,
+        'onboarded': onboarded,
         'language': language,
         'consent_version': consentVersion,
         'home_place': homePlace?.toJson(),

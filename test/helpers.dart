@@ -9,6 +9,7 @@ import 'package:astrodaily/core/auth/google_auth.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/state/auth.dart';
 import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/features/auth/launch_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,7 @@ class FakeApi extends ApiClient {
   bool meOffline = false;
   bool deleteFails = false;
   bool updateFails = false;
+  Completer<void>? holdUpdate; // when set, updateMe answers only once the test completes it
   bool createFails = false;
   Map<String, Object?>? lastCreate;
   Map<String, Object?>? lastUpdate;
@@ -91,13 +93,39 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<AppUser> updateMe({String? language, String? consentVersion, int? homePlaceId, bool clearHomePlace = false}) async {
+  Future<AppUser> updateMe({
+    String? language,
+    String? consentVersion,
+    int? homePlaceId,
+    bool clearHomePlace = false,
+    String? firstName,
+    String? lastName,
+    String? dateOfBirth,
+    String? gender,
+    bool clearGender = false,
+  }) async {
     if (updateFails) throw ApiException('status', status: 500);
-    log.add('update:${[if (language != null) 'lang=$language', if (consentVersion != null) 'consent=$consentVersion', if (homePlaceId != null) 'home=$homePlaceId', if (clearHomePlace) 'home=null'].join(',')}');
-    lastUpdate = {'language': language, 'consent': consentVersion, 'home': homePlaceId, 'clear': clearHomePlace};
+    log.add('update:${[if (language != null) 'lang=$language', if (consentVersion != null) 'consent=$consentVersion', if (homePlaceId != null) 'home=$homePlaceId', if (clearHomePlace) 'home=null', if (firstName != null) 'first=$firstName', if (lastName != null) 'last=$lastName', if (dateOfBirth != null) 'dob=$dateOfBirth', if (gender != null) 'gender=$gender', if (clearGender) 'gender=null'].join(',')}');
+    if (holdUpdate != null) await holdUpdate!.future;
+    lastUpdate = {'language': language, 'consent': consentVersion, 'home': homePlaceId, 'clear': clearHomePlace, 'first': firstName, 'last': lastName, 'dob': dateOfBirth, 'gender': gender};
     final a = account!;
     final place = homePlaceId == null ? (clearHomePlace ? null : a.homePlace) : allPlaces.firstWhere((p) => p.id == homePlaceId, orElse: () => Place(id: homePlaceId, name: 'Place $homePlaceId'));
-    account = AppUser(id: a.id, email: a.email, name: a.name, language: language ?? a.language, consentVersion: consentVersion ?? a.consentVersion, homePlace: place);
+    final first = firstName ?? a.firstName;
+    final last = lastName ?? a.lastName;
+    final dob = dateOfBirth ?? a.dateOfBirth;
+    account = AppUser(
+      id: a.id,
+      email: a.email,
+      name: a.name,
+      firstName: first,
+      lastName: last,
+      dateOfBirth: dob,
+      gender: clearGender ? null : (gender ?? a.gender),
+      onboarded: first != null && last != null && dob != null,
+      language: language ?? a.language,
+      consentVersion: consentVersion ?? a.consentVersion,
+      homePlace: place,
+    );
     return account!;
   }
 
@@ -201,6 +229,7 @@ Future<Harness> pumpAuthApp(
       apiClientProvider.overrideWithValue(h.api),
       googleAuthProvider.overrideWithValue(h.google),
       tokenStoreProvider.overrideWithValue(h.store),
+      zodiacAnimatedProvider.overrideWithValue(false),
     ],
     child: const AstroDailyApp(),
   ));
@@ -208,9 +237,29 @@ Future<Harness> pumpAuthApp(
   return h;
 }
 
-/// Most tests are not about sign-in, so this starts signed out (the city question counts as answered).
+/// A person who has signed in, agreed to the terms and finished the setup page.
+const readyUser = AppUser(
+  id: 'u1',
+  email: 'asha@example.com',
+  name: 'Asha Verma',
+  firstName: 'Asha',
+  lastName: 'Verma',
+  dateOfBirth: '1990-01-02',
+  onboarded: true,
+  consentVersion: consentVersion,
+);
+
+/// Most tests are not about sign-in, so this opens the app as [readyUser] with a saved session (no birth profile,
+/// so Today works from the Moon sign). The city question counts as answered unless [prefs] say otherwise.
 Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api}) async {
-  final h = await pumpAuthApp(tester, prefs: prefs, api: api);
+  final a = api ?? FakeApi();
+  // The account's language wins over the phone's, so the account follows what the test sets on the phone.
+  final user = AppUser(
+    id: readyUser.id, email: readyUser.email, name: readyUser.name, firstName: readyUser.firstName, lastName: readyUser.lastName,
+    dateOfBirth: readyUser.dateOfBirth, onboarded: true, consentVersion: readyUser.consentVersion, language: (prefs['lang'] as String?) ?? 'en',
+  );
+  a.account = user;
+  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user));
   return h.api;
 }
 

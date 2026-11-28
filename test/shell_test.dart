@@ -10,7 +10,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('tab-1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('chart-sign-in')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chart-add-birth')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('tab-2')));
     await tester.pumpAndSettle();

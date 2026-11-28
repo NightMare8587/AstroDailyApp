@@ -35,7 +35,7 @@ SCREENSHOTS=1 flutter test test/screens_test.dart --update-goldens   # PNGs in t
   their **personal card** (`/v1/me/horoscope`) instead of the Moon-sign card. Language and home city are saved to the
   account and adopted on sign-in from another phone. Sign out and "Delete my account" (with confirmation) are on Me.
 - **Chart** shows the saved birth details (the chart view itself is next). **Ask** is a placeholder.
-- Fonts (Manrope, Noto Sans Devanagari, SIL OFL) are bundled in `assets/fonts`, so nothing is fetched at runtime.
+- Fonts (Manrope, Noto Sans Devanagari, and the 12 zodiac signs cut from Noto Sans Symbols; all SIL OFL) are bundled in `assets/fonts`, so nothing is fetched at runtime.
 
 ## Notes
 

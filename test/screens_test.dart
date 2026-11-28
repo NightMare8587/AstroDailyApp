@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/auth/token_store.dart';
+
 import 'helpers.dart';
 
 /// Renders the main screens to PNG files for a visual check:
@@ -19,6 +22,8 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
+  final zodiac = FontLoader('ZodiacSymbols')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/NotoSansSymbols-Zodiac.ttf').readAsBytesSync())));
+  await zodiac.load();
   await loadIcons();
 }
 
@@ -75,5 +80,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await shot(tester, 'city_hi');
+  });
+
+  testWidgets('launch and setup', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1080, 2400);
+    await pumpAuthApp(tester);
+    tester.view.physicalSize = const Size(1080, 2400);
+    await tester.pumpAndSettle();
+    await shot(tester, 'launch_en');
+    await tester.tap(find.byKey(const ValueKey('launch-lang-hi')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'launch_hi');
+  });
+
+  testWidgets('setup states', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1080, 2400);
+    const user = AppUser(id: 'u1', email: 'asha@example.com', consentVersion: '2026-11');
+    final api = FakeApi()..account = user;
+    await pumpAuthApp(tester, api: api, store: MemoryTokenStore()..value = savedSession(user));
+    tester.view.physicalSize = const Size(1080, 2400);
+    await tester.pumpAndSettle();
+    await shot(tester, 'setup_empty');
+    await tester.enterText(find.byKey(const ValueKey('setup-first')), 'Asha');
+    await tester.enterText(find.byKey(const ValueKey('setup-dob')), '31021996');
+    await tester.tap(find.byKey(const ValueKey('setup-first')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'setup_errors');
+    await tester.enterText(find.byKey(const ValueKey('setup-last')), 'Verma');
+    await tester.enterText(find.byKey(const ValueKey('setup-dob')), '14081996');
+    await tester.tap(find.byKey(const ValueKey('gender-female')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'setup_ready');
   });
 }

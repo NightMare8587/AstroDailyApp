@@ -125,12 +125,27 @@ class ApiClient {
   }
 
   /// Only the fields given change. Pass [clearHomePlace] to remove the home city.
-  Future<AppUser> updateMe({String? language, String? consentVersion, int? homePlaceId, bool clearHomePlace = false}) async {
+  Future<AppUser> updateMe({
+    String? language,
+    String? consentVersion,
+    int? homePlaceId,
+    bool clearHomePlace = false,
+    String? firstName,
+    String? lastName,
+    String? dateOfBirth, // YYYY-MM-DD
+    String? gender,
+    bool clearGender = false,
+  }) async {
     final body = <String, Object?>{
       'language': ?language,
       'consent_version': ?consentVersion,
       'home_place_id': ?homePlaceId,
       if (clearHomePlace) 'home_place_id': null,
+      'first_name': ?firstName,
+      'last_name': ?lastName,
+      'date_of_birth': ?dateOfBirth,
+      'gender': ?gender,
+      if (clearGender) 'gender': null,
     };
     final j = await _json(await _session.send('PATCH', '/v1/me', body: body));
     await _session.cacheUser(j);

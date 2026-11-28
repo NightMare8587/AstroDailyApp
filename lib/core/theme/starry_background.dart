@@ -36,7 +36,8 @@ class StarryBackground extends StatelessWidget {
         ),
       ),
       const IgnorePointer(child: CustomPaint(painter: _Stars())),
-      child,
+      // Ink (tiles, ripples) paints on the nearest Material. Without this it would paint on one behind the sky.
+      Material(type: MaterialType.transparency, child: child),
     ]);
   }
 }

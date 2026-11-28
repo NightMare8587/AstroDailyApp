@@ -38,6 +38,9 @@ class AuthState {
   bool get signedIn => status == AuthStatus.signedIn && user != null;
   bool get needsConsent => signedIn && !user!.consented;
 
+  /// Agreed to the terms, but has not filled in the setup page (name, birth date) yet.
+  bool get needsSetup => signedIn && user!.consented && !user!.onboarded;
+
   AuthState copyWith({AuthStatus? status, AppUser? user, bool? busy, AuthProblem? problem, bool clearUser = false}) => AuthState(
         status: status ?? this.status,
         user: clearUser ? null : (user ?? this.user),
@@ -125,6 +128,26 @@ class AuthController extends Notifier<AuthState> {
       return true;
     } catch (_) {
       state = state.copyWith(busy: false, problem: AuthProblem.failed); // shown inline on the consent screen
+      return false;
+    }
+  }
+
+  /// Saves the setup page. True when saved; on failure [problem] is set and the page shows it.
+  Future<bool> saveSetup({required String firstName, required String lastName, required String dateOfBirth, String? gender}) async {
+    if (state.busy || !state.signedIn) return false;
+    state = state.copyWith(busy: true, problem: AuthProblem.none);
+    try {
+      final user = await _api.updateMe(
+        firstName: firstName,
+        lastName: lastName,
+        dateOfBirth: dateOfBirth,
+        gender: gender,
+        clearGender: gender == null,
+      );
+      state = AuthState(status: AuthStatus.signedIn, user: user);
+      return true;
+    } catch (_) {
+      state = state.copyWith(busy: false, problem: AuthProblem.failed);
       return false;
     }
   }

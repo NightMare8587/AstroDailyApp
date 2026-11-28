@@ -78,6 +78,9 @@ flutter:
           weight: 700
         - asset: assets/fonts/Manrope-ExtraBold.ttf
           weight: 800
+    - family: ZodiacSymbols   # the 12 zodiac signs only (Noto Sans Symbols, SIL OFL), so no phone swaps them for emoji
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols-Zodiac.ttf
     - family: NotoSansDevanagari
       fonts:
         - asset: assets/fonts/NotoSansDevanagari-Regular.ttf

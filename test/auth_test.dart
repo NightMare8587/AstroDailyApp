@@ -6,14 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
 const newUser = AppUser(id: 'u1', email: 'asha@example.com', name: 'Asha Verma');
-const consentedUser = AppUser(id: 'u1', email: 'asha@example.com', name: 'Asha Verma', consentVersion: '2026-11');
+const consentedUser = readyUser;
 const puneJson = '{"id":1259229,"name":"Pune","name_hi":"पुणे","state":"Maharashtra","district":"Pune Division"}';
 const me = ValueKey('tab-3');
 
 Future<void> goToMe(WidgetTester tester) => tapKey(tester, me);
 
-AppUser consentedIn(String lang, {Place? home}) =>
-    AppUser(id: 'u1', email: 'asha@example.com', name: 'Asha Verma', language: lang, consentVersion: '2026-11', homePlace: home);
+AppUser consentedIn(String lang, {Place? home}) => AppUser(
+    id: 'u1', email: 'asha@example.com', name: 'Asha Verma', firstName: 'Asha', lastName: 'Verma', dateOfBirth: '1990-01-02', onboarded: true,
+    language: lang, consentVersion: '2026-11', homePlace: home);
 
 /// Launches already signed in (a session saved from an earlier launch), with the server agreeing.
 Future<Harness> launchSignedIn(WidgetTester tester, AppUser user, {Map<String, Object> prefs = const {'rashi': 4}, bool withProfile = false}) {
@@ -25,18 +26,17 @@ Future<Harness> launchSignedIn(WidgetTester tester, AppUser user, {Map<String, O
 
 void main() {
   group('signing in', () {
-    testWidgets('signed out: Today still works from the Moon sign, and Me offers sign-in', (tester) async {
+    testWidgets('signed out: the launch screen is all there is, and nothing is sent to the server', (tester) async {
       final h = await pumpAuthApp(tester, prefs: {'rashi': 4});
-      expect(find.text('Cancer'), findsOneWidget);
-      await goToMe(tester);
+      expect(find.byKey(const ValueKey('launch-title')), findsOneWidget);
       expect(find.byKey(const ValueKey('sign-in')), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tab-0')), findsNothing); // the app itself is behind the sign-in
       expect(h.api.log, isEmpty);
     });
 
     testWidgets('closing the Google picker is not an error', (tester) async {
       final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, google: FakeGoogle()..token = null);
-      await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-in'));
       expect(h.google.signIns, 1);
       expect(h.api.log, isEmpty); // nothing was sent to our server
@@ -48,7 +48,6 @@ void main() {
       final google = FakeGoogle()..fails = true;
       final api = FakeApi();
       await pumpAuthApp(tester, prefs: {'rashi': 4}, google: google, api: api);
-      await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-in'));
       expect(find.text('Could not sign in. Please try again.'), findsOneWidget);
 
@@ -65,19 +64,16 @@ void main() {
 
     testWidgets('a successful sign-in sends the Google token and shows the account', (tester) async {
       final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, api: FakeApi()..loginResult = consentedUser);
-      await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-in'));
       expect(h.api.log.first, 'login:google-token-1');
-      expect(find.text('Asha Verma'), findsOneWidget);
+      expect(find.byKey(const ValueKey('sign-in')), findsNothing); // the launch screen is gone
+      await goToMe(tester);
+      expect(find.text('Asha'), findsOneWidget);
       expect(find.text('asha@example.com'), findsOneWidget);
-      expect(find.byKey(const ValueKey('sign-in')), findsNothing);
     });
 
     testWidgets('signing in twice quickly sends one login', (tester) async {
       final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, api: FakeApi()..loginResult = consentedUser);
-      await goToMe(tester);
-      await tester.ensureVisible(find.byKey(const ValueKey('sign-in')));
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sign-in')));
       await tester.tap(find.byKey(const ValueKey('sign-in')), warnIfMissed: false);
       await tester.pumpAndSettle();
@@ -88,7 +84,6 @@ void main() {
   group('consent', () {
     Future<Harness> signInNewUser(WidgetTester tester) async {
       final h = await pumpAuthApp(tester, prefs: {'rashi': 4, 'home_place': puneJson, 'lang': 'en'}, api: FakeApi()..loginResult = newUser);
-      await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-in'));
       return h;
     }
@@ -107,7 +102,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.api.log.where((l) => l.startsWith('update')), ['update:consent=2026-11', 'update:lang=en,home=1259229']);
       expect(find.text('Before we begin'), findsNothing);
-      expect(find.byKey(const ValueKey('tab-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('setup-title')), findsOneWidget); // next comes the setup page
     });
 
     testWidgets('declining signs out and keeps the person out', (tester) async {
@@ -118,8 +113,7 @@ void main() {
       expect(h.google.signOuts, 1);
       expect(h.store.value, isNull);
       expect(find.text('Before we begin'), findsNothing);
-      await goToMe(tester);
-      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget); // back on the launch screen
     });
 
     testWidgets('if saving fails the consent screen stays and nothing is assumed', (tester) async {
@@ -144,7 +138,6 @@ void main() {
     testWidgets('the consent text is in Hindi when the phone is', (tester) async {
       final api = FakeApi()..loginResult = newUser;
       await pumpAuthApp(tester, prefs: {'rashi': 4, 'lang': 'hi'}, api: api);
-      await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-in'));
       expect(find.text('शुरू करने से पहले'), findsOneWidget);
       expect(find.text('मैं सहमत हूँ'), findsOneWidget);
@@ -240,8 +233,7 @@ void main() {
       final store = MemoryTokenStore()..value = savedSession(consentedUser);
       await pumpAuthApp(tester, prefs: {'rashi': 4}, api: api, store: store);
       expect(store.value, isNull);
-      await goToMe(tester);
-      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget); // asked to sign in again
     });
 
     testWidgets('offline at launch keeps the saved account instead of signing out', (tester) async {
@@ -263,10 +255,8 @@ void main() {
       expect(h.api.log, contains('logout'));
       expect(h.google.signOuts, 1);
       expect(h.store.value, isNull);
-      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget);
-      await tapKey(tester, const ValueKey('tab-0'));
+      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget); // back on the launch screen
       expect(find.byKey(const ValueKey('personal-tag')), findsNothing);
-      expect(find.text('Cancer'), findsOneWidget);
     });
 
     testWidgets('delete asks first; cancel keeps the account', (tester) async {
@@ -304,11 +294,13 @@ void main() {
       expect(h.store.value, isNotNull);
     });
 
-    testWidgets('language and city changes are saved to the account only when signed in', (tester) async {
-      // signed out: nothing is sent
+    testWidgets('the language switch on the launch screen changes the text and sends nothing', (tester) async {
       final out = await pumpAuthApp(tester, prefs: {'rashi': 4});
-      await goToMe(tester);
-      await tapKey(tester, const ValueKey('lang-hi'));
+      expect(find.text('Twelve signs.'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('launch-lang-hi')));
+      await tester.pumpAndSettle();
+      expect(find.text('बारह राशियाँ।'), findsOneWidget);
+      expect(find.text('Google से जारी रखें'), findsOneWidget);
       expect(out.api.log, isEmpty);
     });
 
@@ -332,12 +324,6 @@ void main() {
   });
 
   group('the other tabs', () {
-    testWidgets('Chart: signed out asks you to sign in', (tester) async {
-      await pumpAuthApp(tester, prefs: {'rashi': 4});
-      await tapKey(tester, const ValueKey('tab-1'));
-      expect(find.byKey(const ValueKey('chart-sign-in')), findsOneWidget);
-    });
-
     testWidgets('Chart: signed in without birth details offers to add them', (tester) async {
       await launchSignedIn(tester, consentedUser);
       await tapKey(tester, const ValueKey('tab-1'));
@@ -349,12 +335,6 @@ void main() {
       await tapKey(tester, const ValueKey('tab-1'));
       expect(find.byKey(const ValueKey('chart-birth')), findsOneWidget);
       expect(find.text('1990-05-15  10:00'), findsOneWidget);
-    });
-
-    testWidgets('Ask: signed out asks you to sign in', (tester) async {
-      await pumpAuthApp(tester, prefs: {'rashi': 4});
-      await tapKey(tester, const ValueKey('tab-2'));
-      expect(find.text('Sign in to ask the guide about your day and chart.'), findsOneWidget);
     });
 
     testWidgets('Ask: signed in shows the coming-soon note', (tester) async {
