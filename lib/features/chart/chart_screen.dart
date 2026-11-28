@@ -437,21 +437,46 @@ class _Dasha extends StatelessWidget {
     }
   }
 
+  /// How far through the period today is, 0..1 (the dates are the birth place's own calendar days).
+  double _progress(KPeriod p) {
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final total = p.end.difference(p.start).inHours;
+    if (total <= 0) return 1;
+    return (today.difference(p.start).inHours / total).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = kundli.dasha;
-    Widget running(String caption, KPeriod? p) => p == null
+
+    Widget bar(double value, {double height = 6}) => ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: Stack(children: [
+            Container(height: height, color: Colors.white.withValues(alpha: .08)),
+            FractionallySizedBox(widthFactor: value, child: Container(height: height, decoration: const BoxDecoration(gradient: Night.glow))),
+          ]),
+        );
+
+    Widget running(String caption, KPeriod? p, {required double icon, required double nameSize}) => p == null
         ? const SizedBox.shrink()
         : Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.lord.of(lang), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  Text(caption, style: const TextStyle(fontSize: 12.5, color: Night.muted)),
-                ]),
-              ),
-              Text(s.untilDate.replaceAll('{d}', _date(p.end)), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                SizedBox(width: 58, child: Center(child: PlanetIcon(p.lord.en, size: icon))),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(p.lord.of(lang), style: TextStyle(fontSize: nameSize, fontWeight: FontWeight.w800)),
+                    Text(caption, style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                Flexible(child: Text(s.untilDate.replaceAll('{d}', _date(p.end)), textAlign: TextAlign.end, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: Night.muted))),
+              ]),
+              const SizedBox(height: 10),
+              bar(_progress(p)),
             ]),
           );
 
@@ -461,35 +486,59 @@ class _Dasha extends StatelessWidget {
           key: const ValueKey('dasha-running'),
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Night.line),
+            gradient: const RadialGradient(center: Alignment(-0.9, -0.9), radius: 1.4, colors: [Color(0x553A2B93), Night.surface]),
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.runningPeriod.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-            const SizedBox(height: 12),
-            running(s.mahadasha, d.mahadasha),
-            running(s.antardasha, d.antardasha),
-            running(s.pratyantar, d.pratyantardasha),
+            const SizedBox(height: 14),
+            running(s.mahadasha, d.mahadasha, icon: 58, nameSize: 20),
+            running(s.antardasha, d.antardasha, icon: 40, nameSize: 16),
+            running(s.pratyantar, d.pratyantardasha, icon: 32, nameSize: 14.5),
           ]),
         ),
       Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(s.allPeriods.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
-          const SizedBox(height: 8),
-          for (final m in d.mahadashas)
+          const SizedBox(height: 10),
+          for (final (i, m) in d.mahadashas.indexed)
             Builder(builder: (context) {
               final now = d.mahadasha != null && d.mahadasha!.start == m.start;
-              return Padding(
+              final past = d.mahadasha != null && !m.end.isAfter(d.mahadasha!.start); // already over
+              final last = i == d.mahadashas.length - 1;
+              return IntrinsicHeight(
                 key: ValueKey(now ? 'dasha-now' : 'dasha-${m.start.year}'),
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Row(children: [
-                  Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: now ? Night.cyan : Colors.white24, boxShadow: now ? const [BoxShadow(color: Night.cyan, blurRadius: 8)] : null)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(m.lord.of(lang), style: TextStyle(fontSize: 14, fontWeight: now ? FontWeight.w700 : FontWeight.w500))),
-                  Text('${m.start.year} – ${m.end.year}', style: const TextStyle(fontSize: 12.5, color: Night.muted)),
-                ]),
+                child: Opacity(
+                  opacity: past ? 0.5 : 1,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    SizedBox(
+                      width: 44,
+                      child: Column(children: [
+                        Container(
+                          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: now ? [BoxShadow(color: Night.cyan.withValues(alpha: .55), blurRadius: 14, spreadRadius: 1)] : null),
+                          child: PlanetIcon(m.lord.en, size: now ? 44 : 34),
+                        ),
+                        if (!last) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 4), color: Colors.white.withValues(alpha: .12))),
+                      ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 14, top: 6),
+                        child: Row(children: [
+                          Expanded(child: Text(m.lord.of(lang), style: TextStyle(fontSize: now ? 16 : 14.5, fontWeight: now ? FontWeight.w800 : FontWeight.w600))),
+                          Text('${m.start.year} – ${m.end.year}', style: TextStyle(fontSize: 12.5, color: now ? Night.text : Night.muted)),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                ),
               );
             }),
         ]),
