@@ -1,0 +1,253 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/match.dart';
+import '../../core/api/models.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/state/auth.dart';
+import '../../core/state/chart.dart';
+import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
+import '../../core/theme/tokens.dart';
+import '../auth/birth_details_page.dart';
+import '../auth/launch_screen.dart' show ZodiacRow;
+
+/// Choose who to match with: a saved person, or a new one.
+class MatchPage extends ConsumerWidget {
+  const MatchPage({super.key});
+
+  void _open(BuildContext context, BirthProfile p) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => MatchResultPage(profile: p)));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final profiles = ref.watch(profilesProvider).value ?? const <BirthProfile>[];
+    final me = primaryProfile(profiles);
+    final others = [for (final p in profiles) if (p.id != me?.id) p];
+    return Scaffold(
+      backgroundColor: Night.night950,
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.matchTitle)),
+      body: StarryBackground(
+        child: SafeArea(
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+            Text(s.matchPick, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Night.muted)),
+            const SizedBox(height: 10),
+            for (final p in others)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                  color: Night.surface,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Night.line)),
+                  child: InkWell(
+                    key: ValueKey('match-person-${p.id}'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: p.timeKnown ? () => _open(context, p) : null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(children: [
+                        const Icon(Icons.person_outline_rounded, color: Night.cyan),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(p.label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                            Text(p.timeKnown ? p.birthDate : s.matchNeedsTime, style: const TextStyle(fontSize: 12, color: Night.muted)),
+                          ]),
+                        ),
+                        if (p.timeKnown) const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            Material(
+              color: Night.surfaceRaised,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              child: InkWell(
+                key: const ValueKey('match-add'),
+                borderRadius: BorderRadius.circular(18),
+                onTap: () async {
+                  final saved = await Navigator.of(context).push<BirthProfile>(MaterialPageRoute(builder: (_) => const BirthDetailsPage(other: true)));
+                  if (saved == null) return;
+                  ref.invalidate(profilesProvider);
+                  if (context.mounted) _open(context, saved);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(children: [
+                    const Icon(Icons.add_rounded, color: Colors.white),
+                    const SizedBox(width: 12),
+                    Text(s.matchAdd, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+const _partIcons = {
+  'varna': Icons.self_improvement_rounded,
+  'vashya': Icons.sync_alt_rounded,
+  'tara': Icons.star_outline_rounded,
+  'yoni': Icons.favorite_border_rounded,
+  'graha_maitri': Icons.diversity_1_rounded,
+  'gana': Icons.psychology_alt_rounded,
+  'bhakoot': Icons.favorite_rounded,
+  'nadi': Icons.monitor_heart_outlined,
+};
+
+String _points(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
+/// The 36-point match between you and one other person: the total, and the eight parts with an icon each.
+class MatchResultPage extends ConsumerWidget {
+  const MatchResultPage({super.key, required this.profile});
+  final BirthProfile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
+    final lang = settings.lang;
+    final match = ref.watch(matchProvider(profile.id));
+    return Scaffold(
+      backgroundColor: Night.night950,
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.matchTitle)),
+      body: StarryBackground(
+        child: SafeArea(
+          child: match.when(
+            loading: () => const Center(child: CircularProgressIndicator(key: ValueKey('match-loading'))),
+            error: (_, _) => Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(s.matchFailed, key: const ValueKey('match-failed'), style: const TextStyle(color: Night.muted)),
+                const SizedBox(height: 12),
+                TextButton(key: const ValueKey('match-retry'), onPressed: () => ref.invalidate(matchProvider(profile.id)), child: Text(s.tryAgain)),
+              ]),
+            ),
+            data: (m) => ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+              _Header(m: m, lang: lang, s: s),
+              const SizedBox(height: 16),
+              for (final p in m.parts) _PartRow(part: p, lang: lang, s: s),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.m, required this.lang, required this.s});
+  final MatchResult m;
+  final String lang;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget person(MatchPerson p, String name) => Expanded(
+          child: Column(children: [
+            ShaderMask(
+              shaderCallback: (r) => Night.glow.createShader(r),
+              child: Text(ZodiacRow.glyphs[p.moonSign.number - 1], style: const TextStyle(fontFamily: 'ZodiacSymbols', fontSize: 34, height: 1.4, color: Colors.white)),
+            ),
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
+            Text('${p.moonSign.name.of(lang)} · ${p.nakshatra.name.of(lang)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Night.muted)),
+          ]),
+        );
+    return Container(
+      key: const ValueKey('match-header'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Night.line),
+        gradient: const RadialGradient(colors: [Color(0x803A2B93), Color(0x1A140F3D)], radius: 0.9),
+      ),
+      child: Column(children: [
+        SizedBox(
+          width: 150,
+          height: 150,
+          child: Stack(alignment: Alignment.center, children: [
+            CustomPaint(size: const Size(150, 150), painter: _RingPainter(m.total / m.max)),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(_points(m.total), key: const ValueKey('match-total'), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
+              Text('/ ${m.max}', style: const TextStyle(fontSize: 13, color: Night.muted)),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        Text(m.bandText.of(lang), key: const ValueKey('match-band'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          person(m.a, s.matchYou),
+          const Padding(padding: EdgeInsets.only(top: 14), child: Icon(Icons.favorite_rounded, size: 18, color: Night.rose)),
+          person(m.b, m.b.label),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.fraction);
+  final double fraction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final r = rect.deflate(8);
+    final track = Paint()..style = PaintingStyle.stroke..strokeWidth = 10..color = const Color(0x22FFFFFF);
+    canvas.drawArc(r, 0, math.pi * 2, false, track);
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..shader = const SweepGradient(colors: [Night.cyan, Color(0xFF8B5CF6), Night.rose], startAngle: 0, endAngle: math.pi * 2, transform: GradientRotation(-math.pi / 2)).createShader(rect);
+    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * fraction.clamp(0.0, 1.0), false, arc);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction;
+}
+
+class _PartRow extends StatelessWidget {
+  const _PartRow({required this.part, required this.lang, required this.s});
+  final MatchPart part;
+  final String lang;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final full = part.points >= part.max;
+    final color = full ? Night.teal : part.points == 0 ? Night.rose : Night.gold;
+    return Container(
+      key: ValueKey('match-part-${part.key}'),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
+      child: Row(children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.16)),
+          child: Icon(_partIcons[part.key] ?? Icons.circle_outlined, color: color, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(part.name.of(lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            Text(part.about.of(lang), style: const TextStyle(fontSize: 12, color: Night.muted)),
+            const SizedBox(height: 4),
+            Text('${part.a.of(lang)} · ${part.b.of(lang)}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB9ADFF))),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(s.matchPoints.replaceAll('{p}', _points(part.points)).replaceAll('{m}', '${part.max}'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
+      ]),
+    );
+  }
+}

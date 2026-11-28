@@ -1,0 +1,180 @@
+{
+  "date": "2026-11-28",
+  "lang": "en",
+  "cards": [
+    {
+      "area": "career",
+      "area_name": {
+        "en": "Career",
+        "hi": "करियर"
+      },
+      "planet": "Saturn",
+      "planet_name": {
+        "en": "Saturn",
+        "hi": "शनि"
+      },
+      "sign": {
+        "number": 7,
+        "en": "Libra",
+        "hi": "तुला"
+      },
+      "house": 3,
+      "dignity": null,
+      "retrograde": false,
+      "score": 4,
+      "headline": "Headline for career.",
+      "message": "A calm message for career.",
+      "meaning": {
+        "in_sign": {
+          "en": "Saturn in sign line.",
+          "hi": "चिह्न पंक्ति।"
+        },
+        "in_house": {
+          "en": "Saturn in house line.",
+          "hi": "भाव पंक्ति।"
+        }
+      },
+      "status": "draft"
+    },
+    {
+      "area": "money",
+      "area_name": {
+        "en": "Money",
+        "hi": "धन"
+      },
+      "planet": "Jupiter",
+      "planet_name": {
+        "en": "Jupiter",
+        "hi": "गुरु"
+      },
+      "sign": {
+        "number": 9,
+        "en": "Sagittarius",
+        "hi": "धनु"
+      },
+      "house": 5,
+      "dignity": null,
+      "retrograde": false,
+      "score": 3,
+      "headline": "Headline for money.",
+      "message": "A calm message for money.",
+      "meaning": {
+        "in_sign": {
+          "en": "Jupiter in sign line.",
+          "hi": "चिह्न पंक्ति।"
+        },
+        "in_house": {
+          "en": "Jupiter in house line.",
+          "hi": "भाव पंक्ति।"
+        }
+      },
+      "status": "draft"
+    },
+    {
+      "area": "relationships",
+      "area_name": {
+        "en": "Relationships",
+        "hi": "रिश्ते"
+      },
+      "planet": "Venus",
+      "planet_name": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      },
+      "sign": {
+        "number": 1,
+        "en": "Aries",
+        "hi": "मेष"
+      },
+      "house": 6,
+      "dignity": null,
+      "retrograde": false,
+      "score": 4,
+      "headline": "Headline for relationships.",
+      "message": "A calm message for relationships.",
+      "meaning": {
+        "in_sign": {
+          "en": "Venus in sign line.",
+          "hi": "चिह्न पंक्ति।"
+        },
+        "in_house": {
+          "en": "Venus in house line.",
+          "hi": "भाव पंक्ति।"
+        }
+      },
+      "status": "draft"
+    },
+    {
+      "area": "health",
+      "area_name": {
+        "en": "Health and energy",
+        "hi": "स्वास्थ्य और ऊर्जा"
+      },
+      "planet": "Mars",
+      "planet_name": {
+        "en": "Mars",
+        "hi": "मंगल"
+      },
+      "sign": {
+        "number": 12,
+        "en": "Pisces",
+        "hi": "मीन"
+      },
+      "house": 12,
+      "dignity": null,
+      "retrograde": false,
+      "score": 4,
+      "headline": "Headline for health.",
+      "message": "A calm message for health.",
+      "meaning": {
+        "in_sign": {
+          "en": "Mars in sign line.",
+          "hi": "चिह्न पंक्ति।"
+        },
+        "in_house": {
+          "en": "Mars in house line.",
+          "hi": "भाव पंक्ति।"
+        }
+      },
+      "status": "draft"
+    },
+    {
+      "area": "mind",
+      "area_name": {
+        "en": "Mind and learning",
+        "hi": "मन और सीख"
+      },
+      "planet": "Mercury",
+      "planet_name": {
+        "en": "Mercury",
+        "hi": "बुध"
+      },
+      "sign": {
+        "number": 12,
+        "en": "Pisces",
+        "hi": "मीन"
+      },
+      "house": 12,
+      "dignity": null,
+      "retrograde": false,
+      "score": 4,
+      "headline": "Headline for mind.",
+      "message": "A calm message for mind.",
+      "meaning": {
+        "in_sign": {
+          "en": "Mercury in sign line.",
+          "hi": "चिह्न पंक्ति।"
+        },
+        "in_house": {
+          "en": "Mercury in house line.",
+          "hi": "भाव पंक्ति।"
+        }
+      },
+      "status": "draft"
+    }
+  ],
+  "disclaimer": {
+    "en": "x",
+    "hi": "x"
+  }
+}

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/calendar.dart';
 import '../api/kundli.dart';
+import '../api/love.dart';
+import '../api/match.dart';
 import '../api/models.dart';
 import 'providers.dart';
 
@@ -60,7 +62,12 @@ final calendarProvider = FutureProvider.autoDispose.family<CalendarMonth, (int, 
 });
 
 /// The written love and partnership reading for the signed-in person's own chart (built once by the server).
-final loveReadingProvider = FutureProvider.autoDispose<String>(retry: (_, _) => null, (ref) {
+final loveReadingProvider = FutureProvider.autoDispose<LoveReading>(retry: (_, _) => null, (ref) {
   final lang = ref.watch(settingsProvider).lang;
   return ref.watch(apiClientProvider).loveReading(lang: lang);
+});
+
+/// The match between the signed-in person and one other saved profile.
+final matchProvider = FutureProvider.autoDispose.family<MatchResult, String>(retry: (_, _) => null, (ref, profileId) {
+  return ref.watch(apiClientProvider).matchWith(profileId);
 });

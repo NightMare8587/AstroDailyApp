@@ -125,6 +125,36 @@ class Strings {
   String get loveTitle => _t('loveTitle');
   String get loveWriting => _t('loveWriting');
   String get loveFailed => _t('loveFailed');
+  String get schemeNorthMoon => _t('schemeNorthMoon');
+  String get schemeSouthMoon => _t('schemeSouthMoon');
+  String get schemeNorthOwn => _t('schemeNorthOwn');
+  String get schemeSouthOwn => _t('schemeSouthOwn');
+  String get guideNorthMoon1 => _t('guideNorthMoon1');
+  String get guideSouthMoon1 => _t('guideSouthMoon1');
+  String get loveAscendant => _t('loveAscendant');
+  String get love7th => _t('love7th');
+  String get loveNavamsa => _t('loveNavamsa');
+  String get loveIn7th => _t('loveIn7th');
+  String get loveReadingTitle => _t('loveReadingTitle');
+  String get loveCompat => _t('loveCompat');
+  String get matchTitle => _t('matchTitle');
+  String get matchPick => _t('matchPick');
+  String get matchAdd => _t('matchAdd');
+  String get matchNeedsTime => _t('matchNeedsTime');
+  String get matchFailed => _t('matchFailed');
+  String get matchYou => _t('matchYou');
+  String get matchPoints => _t('matchPoints');
+  String get personTitle => _t('personTitle');
+  String get personName => _t('personName');
+  String get personNameMissing => _t('personNameMissing');
+  String get personNameMe => _t('personNameMe');
+  String get planetsToday => _t('planetsToday');
+  String get planetsTomorrow => _t('planetsTomorrow');
+  String get planetYour => _t('planetYour');
+  String get planetPlaced => _t('planetPlaced');
+  String get planetsWriting => _t('planetsWriting');
+  String get planetsFailed => _t('planetsFailed');
+  String get planetScore => _t('planetScore');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -333,6 +363,36 @@ class Strings {
       'loveTitle': 'Love and partnership',
       'loveWriting': 'Reading your chart…',
       'loveFailed': 'We could not write your reading just now.',
+      'schemeNorthMoon': 'North Indian: the houses stay fixed and the signs move. House 1, your Moon sign, is the top diamond.',
+      'schemeSouthMoon': 'South Indian: the signs stay fixed and the houses move. Your Moon sign is the highlighted box, house 1.',
+      'schemeNorthOwn': 'North Indian: the houses stay fixed and the signs move. House 1, this chart\'s own Lagna, is the top diamond.',
+      'schemeSouthOwn': 'South Indian: the signs stay fixed and the houses move. This chart\'s own Lagna sign is the box marked Asc.',
+      'guideNorthMoon1': 'The top diamond is house 1, your Moon sign. Count the other houses anticlockwise from it.',
+      'guideSouthMoon1': 'The highlighted box is house 1, your Moon sign. Count the other houses clockwise from it.',
+      'loveAscendant': '{s} Ascendant',
+      'love7th': '7th house',
+      'loveNavamsa': 'Navamsa Lagna',
+      'loveIn7th': 'In your 7th house',
+      'loveReadingTitle': 'Your reading',
+      'loveCompat': 'Check compatibility',
+      'matchTitle': 'Compatibility',
+      'matchPick': 'Choose a person',
+      'matchAdd': 'Add a person',
+      'matchNeedsTime': 'Needs birth time',
+      'matchFailed': 'We could not work out the match just now.',
+      'matchYou': 'You',
+      'matchPoints': '{p} of {m}',
+      'personTitle': 'Add a person',
+      'personName': 'Name',
+      'personNameMissing': 'Enter a name.',
+      'personNameMe': 'Choose a name other than Me.',
+      'planetsToday': 'Your planets today',
+      'planetsTomorrow': 'Your planets tomorrow',
+      'planetYour': 'YOUR {p}',
+      'planetPlaced': 'in {s} · {h}',
+      'planetsWriting': 'Reading your planets…',
+      'planetsFailed': 'We could not write your planet cards just now.',
+      'planetScore': '{n} out of 5',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -538,6 +598,36 @@ class Strings {
       'loveTitle': 'प्रेम और साझेदारी',
       'loveWriting': 'आपकी कुंडली पढ़ी जा रही है…',
       'loveFailed': 'अभी आपका पाठ नहीं लिखा जा सका।',
+      'schemeNorthMoon': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपकी चंद्र राशि, सबसे ऊपर का हीरा है।',
+      'schemeSouthMoon': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपकी चंद्र राशि वह चमकीला खाना है, भाव 1।',
+      'schemeNorthOwn': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, इस कुंडली का अपना लग्न, सबसे ऊपर का हीरा है।',
+      'schemeSouthOwn': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। इस कुंडली का अपना लग्न वह खाना है जिस पर ल लिखा है।',
+      'guideNorthMoon1': 'सबसे ऊपर का हीरा भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
+      'guideSouthMoon1': 'चमकीला खाना भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
+      'loveAscendant': '{s} लग्न',
+      'love7th': '7वाँ भाव',
+      'loveNavamsa': 'नवांश लग्न',
+      'loveIn7th': 'आपके 7वें भाव में',
+      'loveReadingTitle': 'आपका पाठ',
+      'loveCompat': 'कुंडली मिलान करें',
+      'matchTitle': 'कुंडली मिलान',
+      'matchPick': 'किसी को चुनें',
+      'matchAdd': 'व्यक्ति जोड़ें',
+      'matchNeedsTime': 'जन्म का समय चाहिए',
+      'matchFailed': 'अभी मिलान नहीं निकाला जा सका।',
+      'matchYou': 'आप',
+      'matchPoints': '{m} में से {p}',
+      'personTitle': 'व्यक्ति जोड़ें',
+      'personName': 'नाम',
+      'personNameMissing': 'नाम लिखें।',
+      'personNameMe': '"मैं" के अलावा कोई और नाम चुनें।',
+      'planetsToday': 'आज आपके ग्रह',
+      'planetsTomorrow': 'कल आपके ग्रह',
+      'planetYour': 'आपका {p}',
+      'planetPlaced': '{s} में · {h}',
+      'planetsWriting': 'आपके ग्रह पढ़े जा रहे हैं…',
+      'planetsFailed': 'अभी आपके ग्रह कार्ड नहीं लिखे जा सके।',
+      'planetScore': '5 में से {n}',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',

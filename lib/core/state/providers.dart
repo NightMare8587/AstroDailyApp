@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../api/api_client.dart';
 import 'auth.dart';
 import '../api/models.dart';
+import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
 import '../widget/widget_card.dart';
 import '../widget/widget_pin.dart';
@@ -130,6 +131,14 @@ final dailyTextProvider = FutureProvider.autoDispose<String?>((ref) async {
   final offset = ref.watch(dayOffsetProvider);
   final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
   return ref.watch(apiClientProvider).dailyHoroscopeText(lang: lang, date: date);
+});
+
+/// The day's five planet cards (today or tomorrow). Only the signed-in person's own chart has them.
+final planetCardsProvider = FutureProvider.autoDispose<List<PlanetCard>>(retry: (_, _) => null, (ref) async {
+  final lang = ref.watch(settingsProvider).lang;
+  final offset = ref.watch(dayOffsetProvider);
+  final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
+  return ref.watch(apiClientProvider).planetCards(lang: lang, date: date);
 });
 
 /// The home-screen widget, on Android. Null elsewhere (and in tests unless one is supplied).

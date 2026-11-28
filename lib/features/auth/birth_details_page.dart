@@ -8,9 +8,11 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart';
 
-/// Date, exact time and place of birth, saved as the person's own profile.
+/// Date, exact time and place of birth, saved as the person's own profile. With [other] it asks for a name too and
+/// saves another person (to match with); the saved profile is returned to the page that opened this one.
 class BirthDetailsPage extends ConsumerStatefulWidget {
-  const BirthDetailsPage({super.key});
+  const BirthDetailsPage({super.key, this.other = false});
+  final bool other;
   @override
   ConsumerState<BirthDetailsPage> createState() => _BirthDetailsPageState();
 }
@@ -19,8 +21,15 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
   DateTime? _date;
   TimeOfDay? _time;
   Place? _place;
+  final _name = TextEditingController();
   bool _saving = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
 
   String _fmtDate(DateTime d, String lang) {
     try {
@@ -60,6 +69,15 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
 
   Future<void> _save() async {
     final s = ref.read(settingsProvider).s;
+    final name = _name.text.trim();
+    if (widget.other && name.isEmpty) {
+      setState(() => _error = s.personNameMissing);
+      return;
+    }
+    if (widget.other && name.toLowerCase() == 'me') {
+      setState(() => _error = s.personNameMe);
+      return;
+    }
     if (_date == null || _time == null || _place == null) {
       setState(() => _error = s.birthIncomplete);
       return;
@@ -69,14 +87,14 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).createProfile(
-            label: 'Me',
+      final saved = await ref.read(apiClientProvider).createProfile(
+            label: widget.other ? name : 'Me',
             birthDate: '${_date!.year}-${_two(_date!.month)}-${_two(_date!.day)}',
             birthTime: '${_two(_time!.hour)}:${_two(_time!.minute)}',
             placeId: _place!.id,
           );
       ref.invalidate(profilesProvider);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(widget.other ? saved : null);
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -118,13 +136,26 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
 
     return Scaffold(
       backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.birthTitle)),
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(widget.other ? s.personTitle : s.birthTitle)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.birthHelp, style: const TextStyle(color: Night.muted, height: 1.5)),
-            const SizedBox(height: 20),
+            if (!widget.other) ...[
+              Text(s.birthHelp, style: const TextStyle(color: Night.muted, height: 1.5)),
+              const SizedBox(height: 20),
+            ] else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: TextField(
+                  key: const ValueKey('person-name'),
+                  controller: _name,
+                  enabled: !_saving,
+                  maxLength: 40,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: s.personName, counterText: ''),
+                ),
+              ),
             field(const ValueKey('birth-date'), s.birthDate, _date == null ? null : _fmtDate(_date!, settings.lang), s.pickDate, _pickDate, Icons.cake_outlined),
             field(const ValueKey('birth-time'), s.birthTime, _time == null ? null : '${_two(_time!.hour)}:${_two(_time!.minute)}', s.pickTime, _pickTime, Icons.schedule_rounded),
             field(const ValueKey('birth-place'), s.birthPlace, _place?.label(settings.lang), s.pickPlace, _pickPlace, Icons.place_outlined),

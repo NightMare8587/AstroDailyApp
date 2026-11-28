@@ -1,0 +1,209 @@
+{
+  "a": {
+    "label": "Asha",
+    "moon_sign": {
+      "en": "Cancer",
+      "hi": "कर्क",
+      "number": 4
+    },
+    "nakshatra": {
+      "en": "Pushya",
+      "hi": "पुष्य",
+      "number": 8
+    }
+  },
+  "b": {
+    "label": "Riya",
+    "moon_sign": {
+      "en": "Libra",
+      "hi": "तुला",
+      "number": 7
+    },
+    "nakshatra": {
+      "en": "Swati",
+      "hi": "स्वाति",
+      "number": 15
+    }
+  },
+  "total": 28.5,
+  "max": 36,
+  "band": "good",
+  "band_text": {
+    "en": "A good match",
+    "hi": "अच्छा मेल"
+  },
+  "parts": [
+    {
+      "key": "varna",
+      "name": {
+        "en": "Varna",
+        "hi": "वर्ण"
+      },
+      "about": {
+        "en": "How well your outlooks fit",
+        "hi": "आपके नज़रिए कितने मेल खाते हैं"
+      },
+      "points": 1.0,
+      "max": 1,
+      "a": {
+        "en": "Brahmin",
+        "hi": "ब्राह्मण"
+      },
+      "b": {
+        "en": "Shudra",
+        "hi": "शूद्र"
+      }
+    },
+    {
+      "key": "vashya",
+      "name": {
+        "en": "Vashya",
+        "hi": "वश्य"
+      },
+      "about": {
+        "en": "How easily you move each other",
+        "hi": "आप एक-दूसरे को कितनी सहजता से प्रभावित करते हैं"
+      },
+      "points": 1.5,
+      "max": 2,
+      "a": {
+        "en": "Jalachara",
+        "hi": "जलचर"
+      },
+      "b": {
+        "en": "Manava",
+        "hi": "मानव"
+      }
+    },
+    {
+      "key": "tara",
+      "name": {
+        "en": "Tara",
+        "hi": "तारा"
+      },
+      "about": {
+        "en": "How your birth stars get on",
+        "hi": "आपके जन्म नक्षत्र कितने सुहाते हैं"
+      },
+      "points": 1.5,
+      "max": 3,
+      "a": {
+        "en": "Pushya",
+        "hi": "पुष्य"
+      },
+      "b": {
+        "en": "Swati",
+        "hi": "स्वाति"
+      }
+    },
+    {
+      "key": "yoni",
+      "name": {
+        "en": "Yoni",
+        "hi": "योनि"
+      },
+      "about": {
+        "en": "Physical and intimate ease",
+        "hi": "शारीरिक और आत्मीय सहजता"
+      },
+      "points": 3.0,
+      "max": 4,
+      "a": {
+        "en": "Sheep",
+        "hi": "मेष"
+      },
+      "b": {
+        "en": "Buffalo",
+        "hi": "महिष"
+      }
+    },
+    {
+      "key": "graha_maitri",
+      "name": {
+        "en": "Graha Maitri",
+        "hi": "ग्रह मैत्री"
+      },
+      "about": {
+        "en": "Friendship between your minds",
+        "hi": "आपके मन की मित्रता"
+      },
+      "points": 0.5,
+      "max": 5,
+      "a": {
+        "en": "Moon",
+        "hi": "चंद्र"
+      },
+      "b": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      }
+    },
+    {
+      "key": "gana",
+      "name": {
+        "en": "Gana",
+        "hi": "गण"
+      },
+      "about": {
+        "en": "How your temperaments match",
+        "hi": "आपके स्वभाव कितने मिलते हैं"
+      },
+      "points": 6.0,
+      "max": 6,
+      "a": {
+        "en": "Deva",
+        "hi": "देव"
+      },
+      "b": {
+        "en": "Deva",
+        "hi": "देव"
+      }
+    },
+    {
+      "key": "bhakoot",
+      "name": {
+        "en": "Bhakoot",
+        "hi": "भकूट"
+      },
+      "about": {
+        "en": "Emotional bond and shared life",
+        "hi": "भावनात्मक बंधन और साझा जीवन"
+      },
+      "points": 7.0,
+      "max": 7,
+      "a": {
+        "en": "Cancer",
+        "hi": "कर्क"
+      },
+      "b": {
+        "en": "Libra",
+        "hi": "तुला"
+      }
+    },
+    {
+      "key": "nadi",
+      "name": {
+        "en": "Nadi",
+        "hi": "नाड़ी"
+      },
+      "about": {
+        "en": "Health and energy balance",
+        "hi": "स्वास्थ्य और ऊर्जा का संतुलन"
+      },
+      "points": 8.0,
+      "max": 8,
+      "a": {
+        "en": "Madhya",
+        "hi": "मध्य"
+      },
+      "b": {
+        "en": "Antya",
+        "hi": "अंत्य"
+      }
+    }
+  ],
+  "disclaimer": {
+    "en": "x",
+    "hi": "x"
+  }
+}

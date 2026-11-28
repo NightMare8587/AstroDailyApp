@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/planet_cards.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/state/providers.dart';
+import '../../core/theme/planet_icon.dart';
+import '../../core/theme/tokens.dart';
+
+/// The day's five planet cards as swipeable full-screen story cards: one life area each, with the planet that stands
+/// for it, where it sits in the person's chart, and the day's lines.
+class PlanetStoryPage extends ConsumerStatefulWidget {
+  const PlanetStoryPage({super.key, this.initialArea});
+  final String? initialArea;
+
+  @override
+  ConsumerState<PlanetStoryPage> createState() => _PlanetStoryPageState();
+}
+
+class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
+  final _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
+    final cards = ref.watch(planetCardsProvider);
+    return Scaffold(
+      backgroundColor: const Color(0xFF07050C),
+      body: SafeArea(
+        child: cards.when(
+          loading: () => Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const CircularProgressIndicator(key: ValueKey('planets-loading')),
+              const SizedBox(height: 16),
+              Text(s.planetsWriting, style: const TextStyle(color: Night.muted)),
+            ]),
+          ),
+          error: (_, _) => Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(s.planetsFailed, key: const ValueKey('planets-failed'), style: const TextStyle(color: Night.muted)),
+              const SizedBox(height: 12),
+              TextButton(key: const ValueKey('planets-retry'), onPressed: () => ref.invalidate(planetCardsProvider), child: Text(s.tryAgain)),
+            ]),
+          ),
+          data: (list) => Stack(children: [
+            PageView.builder(
+              key: const ValueKey('planet-pages'),
+              controller: _controller,
+              itemCount: list.length,
+              onPageChanged: (i) => setState(() => _page = i),
+              itemBuilder: (_, i) => PlanetStoryCard(card: list[i], lang: settings.lang, s: s),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 8,
+              child: Row(children: [
+                Expanded(
+                  child: Row(children: [
+                    for (var i = 0; i < list.length; i++)
+                      Expanded(
+                        child: Container(
+                          key: ValueKey('planet-dot-$i'),
+                          height: 3,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: i <= _page ? Colors.white : const Color(0x33FFFFFF)),
+                        ),
+                      ),
+                  ]),
+                ),
+                IconButton(key: const ValueKey('planets-close'), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Night.muted)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// One planet card.
+class PlanetStoryCard extends StatelessWidget {
+  const PlanetStoryCard({super.key, required this.card, required this.lang, required this.s});
+  final PlanetCard card;
+  final String lang;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Night.areaColor(card.area);
+    final area = lang == 'hi' ? card.areaName.of(lang) : card.areaName.of(lang).toUpperCase();
+    final planet = lang == 'hi' ? card.planetName.of(lang) : card.planetName.of(lang).toUpperCase();
+    final line = (card.inHouse ?? card.inSign)?.of(lang);
+    return Container(
+      key: ValueKey('planet-card-${card.area}'),
+      decoration: BoxDecoration(
+        gradient: RadialGradient(center: const Alignment(0, -0.35), radius: 0.9, colors: [color.withValues(alpha: 0.30), const Color(0xFF07050C)]),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(28, 40, 28, 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 64),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(area, key: const ValueKey('planet-area'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 3, color: color)),
+              const SizedBox(height: 22),
+              Container(
+                decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 60, spreadRadius: 6)]),
+                child: PlanetIcon(card.planet, size: 168),
+              ),
+              const SizedBox(height: 28),
+              Text(card.headline, key: const ValueKey('planet-headline'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontSize: 30, height: 1.2, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 20),
+              Text(s.planetYour.replaceAll('{p}', planet), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2.5, color: Color(0xFFE9B7A6))),
+              const SizedBox(height: 6),
+              Text(s.planetPlaced.replaceAll('{s}', card.sign.name.of(lang)).replaceAll('{h}', s.houseN.replaceAll('{n}', '${card.house}')),
+                  key: const ValueKey('planet-placed'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontStyle: FontStyle.italic, fontSize: 19)),
+              if (line != null) ...[
+                const SizedBox(height: 12),
+                Text(line, key: const ValueKey('planet-meaning'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontStyle: FontStyle.italic, fontSize: 15, height: 1.5, color: Night.muted)),
+              ],
+              const SizedBox(height: 22),
+              Container(
+                key: const ValueKey('planet-message'),
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withValues(alpha: 0.35))),
+                child: Column(children: [
+                  Text(card.message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, height: 1.5)),
+                  const SizedBox(height: 8),
+                  Text(s.planetScore.replaceAll('{n}', '${card.score}'), key: const ValueKey('planet-score'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

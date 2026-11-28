@@ -8,6 +8,9 @@ import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
 import 'package:astrodaily/core/api/kundli.dart';
+import 'package:astrodaily/core/api/love.dart';
+import 'package:astrodaily/core/api/match.dart';
+import 'package:astrodaily/core/api/planet_cards.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
@@ -260,10 +263,32 @@ class FakeApi extends ApiClient {
   int loveCalls = 0;
 
   @override
-  Future<String> loveReading({required String lang}) async {
+  Future<LoveReading> loveReading({required String lang}) async {
     loveCalls++;
     if (loveFails) throw ApiException('status', status: 503);
-    return loveText;
+    final j = jsonDecode(File('test/fixtures/love.json').readAsStringSync()) as Map<String, dynamic>;
+    return LoveReading(text: loveText, facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>));
+  }
+
+  final planetCardCalls = <(String, DateTime?)>[];
+  bool planetCardsFail = false;
+
+  @override
+  Future<List<PlanetCard>> planetCards({required String lang, DateTime? date}) async {
+    planetCardCalls.add((lang, date));
+    if (planetCardsFail) throw ApiException('status', status: 503);
+    final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+    return [for (final c in j['cards'] as List) PlanetCard.fromJson(c as Map<String, dynamic>)];
+  }
+
+  final matchCalls = <String>[];
+  bool matchFails = false;
+
+  @override
+  Future<MatchResult> matchWith(String profileId) async {
+    matchCalls.add(profileId);
+    if (matchFails) throw ApiException('status', status: 503);
+    return MatchResult.fromJson(jsonDecode(File('test/fixtures/match.json').readAsStringSync()) as Map<String, dynamic>);
   }
 
   @override

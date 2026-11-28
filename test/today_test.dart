@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
+import 'package:astrodaily/core/theme/planet_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,6 +126,57 @@ void main() {
       expect(find.text('Your horoscope for today'), findsOneWidget);
       expect(find.text('A steady day. Take one thing at a time.'), findsOneWidget);
       expect(api.textCalls.single.$2, isNull); // today: no date sent
+    });
+
+    testWidgets('the planet cards: an entry under the paragraph opens five swipeable cards, one per area', (tester) async {
+      final api = await openToday(tester);
+      await tapKey(tester, const ValueKey('planets-entry'));
+      expect(find.text('Your planets today'), findsNothing); // the entry is behind the full-screen cards
+      expect(api.planetCardCalls.single.$2, isNull);
+      final expected = [
+        ('career', 'CAREER', 'Saturn', 'SATURN'),
+        ('money', 'MONEY', 'Jupiter', 'JUPITER'),
+        ('relationships', 'RELATIONSHIPS', 'Venus', 'VENUS'),
+        ('health', 'HEALTH AND ENERGY', 'Mars', 'MARS'),
+        ('mind', 'MIND AND LEARNING', 'Mercury', 'MERCURY'),
+      ];
+      for (var i = 0; i < expected.length; i++) {
+        final (area, title, planet, upper) = expected[i];
+        expect(find.byKey(ValueKey('planet-card-$area')), findsOneWidget, reason: area);
+        expect(find.text(title), findsOneWidget);
+        expect(find.text('Headline for $area.'), findsOneWidget);
+        expect(find.text('YOUR $upper'), findsOneWidget);
+        expect(find.byType(PlanetIcon), findsOneWidget);
+        expect(find.text('$planet in house line.'), findsOneWidget);
+        expect(find.text('A calm message for $area.'), findsOneWidget);
+        if (i < expected.length - 1) {
+          await tester.drag(find.byKey(const ValueKey('planet-pages')), const Offset(-500, 0));
+          await tester.pumpAndSettle();
+        }
+      }
+      expect(find.text('in Pisces · House 12'), findsOneWidget); // the last card: Mercury in sign 12
+    });
+
+    testWidgets('the planet cards can be closed, and a failure can be retried', (tester) async {
+      final api = FakeApi()..planetCardsFail = true;
+      await openToday(tester, api: api);
+      await tapKey(tester, const ValueKey('planets-entry'));
+      expect(find.byKey(const ValueKey('planets-failed')), findsOneWidget);
+      api.planetCardsFail = false;
+      await tester.tap(find.byKey(const ValueKey('planets-retry')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('planet-card-career')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('planets-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('planets-entry')), findsOneWidget);
+    });
+
+    testWidgets('no planet cards without a birth time (the houses need it)', (tester) async {
+      final a = FakeApi();
+      a.profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', placeName: 'Pune', moonSign: 4));
+      await pumpApp(tester, api: a);
+      expect(find.byKey(const ValueKey('daily-text')), findsOneWidget);
+      expect(find.byKey(const ValueKey('planets-entry')), findsNothing);
     });
 
     testWidgets('while it is being written the card says so, with an animation', (tester) async {

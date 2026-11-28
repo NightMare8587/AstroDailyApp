@@ -6,7 +6,10 @@ import '../auth/session.dart';
 import '../config.dart';
 import 'calendar.dart';
 import 'kundli.dart';
+import 'love.dart';
+import 'match.dart';
 import 'models.dart';
+import 'planet_cards.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.status});
@@ -286,12 +289,42 @@ class ApiClient {
     return text.trim();
   }
 
-  /// The written love and partnership reading for the signed-in person's own chart.
-  Future<String> loveReading({required String lang}) async {
+  /// The written love and partnership reading for the signed-in person's own chart, with the facts behind it.
+  Future<LoveReading> loveReading({required String lang}) async {
     final j = await _json(await _session.send('GET', '/v1/me/reading/love', query: {'lang': lang}));
     final text = j['text'];
     if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
-    return text.trim();
+    try {
+      return LoveReading(text: text.trim(), facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>));
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The day's five planet cards for the signed-in person's own chart (written once a day by the server).
+  Future<List<PlanetCard>> planetCards({required String lang, DateTime? date}) async {
+    final q = <String, String>{'lang': lang};
+    if (date != null) {
+      q['date'] = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    }
+    final j = await _json(await _session.send('GET', '/v1/me/horoscope/planets', query: q));
+    try {
+      final cards = [for (final c in j['cards'] as List) PlanetCard.fromJson(c as Map<String, dynamic>)];
+      if (cards.isEmpty) throw ApiException('bad response');
+      return cards;
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The 36-point match between the signed-in person and another saved profile.
+  Future<MatchResult> matchWith(String profileId) async {
+    final j = await _json(await _session.send('GET', '/v1/me/match/$profileId'));
+    try {
+      return MatchResult.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
   }
 
   Future<void> logout() async {

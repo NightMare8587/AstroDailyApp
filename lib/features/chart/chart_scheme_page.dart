@@ -87,7 +87,7 @@ class ChartSchemePage extends ConsumerWidget {
                 child: Row(children: [pill('scheme-north', s.northStyle, 'north'), pill('scheme-south', s.southStyle, 'south')]),
               ),
               const SizedBox(height: 12),
-              Text(style == 'south' ? s.schemeSouthNote : s.schemeNorthNote, key: const ValueKey('scheme-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
+              Text(style == 'south' ? (chart == 'moon' ? s.schemeSouthMoon : chart == 'rashi' ? s.schemeSouthNote : s.schemeSouthOwn) : (chart == 'moon' ? s.schemeNorthMoon : chart == 'rashi' ? s.schemeNorthNote : s.schemeNorthOwn), key: const ValueKey('scheme-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
               if (chart != 'rashi') ...[
                 const SizedBox(height: 8),
                 Text(switch (chart) { 'moon' => s.moonNote, 'saptamsa' => s.saptamsaNote, 'dashamsa' => s.dashamsaNote, _ => s.navamsaNote }, key: ValueKey('$chart-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
@@ -117,7 +117,7 @@ class ChartSchemePage extends ConsumerWidget {
               const SizedBox(height: 22),
               Text(s.guideTitle, key: const ValueKey('scheme-guide'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Night.text)),
               const SizedBox(height: 10),
-              _Step(s.guideH1, style == 'south' ? s.guideSouth1 : s.guideNorth1),
+              _Step(s.guideH1, style == 'south' ? (chart == 'moon' ? s.guideSouthMoon1 : s.guideSouth1) : (chart == 'moon' ? s.guideNorthMoon1 : s.guideNorth1)),
               _Step(s.guideH2, style == 'south' ? s.guideSouth2 : s.guideNorth2),
               _Step(s.guideH3, s.guide3),
               _Step(s.guideH4, s.guide4),

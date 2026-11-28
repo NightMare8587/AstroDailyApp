@@ -1,0 +1,82 @@
+{
+  "lang": "en",
+  "text": "You value loyalty and calm companionship.",
+  "status": "draft",
+  "facts": {
+    "lagna": {
+      "number": 8,
+      "en": "Scorpio",
+      "hi": "वृश्चिक"
+    },
+    "seventh_sign": {
+      "number": 2,
+      "en": "Taurus",
+      "hi": "वृषभ"
+    },
+    "seventh_lord": {
+      "key": "Venus",
+      "name": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      },
+      "sign": {
+        "number": 1,
+        "en": "Aries",
+        "hi": "मेष"
+      },
+      "house": 6,
+      "dignity": null
+    },
+    "in_seventh": [
+      {
+        "key": "Sun",
+        "name": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        }
+      },
+      {
+        "key": "Jupiter",
+        "name": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        }
+      },
+      {
+        "key": "Saturn",
+        "name": {
+          "en": "Saturn",
+          "hi": "शनि"
+        }
+      }
+    ],
+    "venus": {
+      "key": "Venus",
+      "name": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      },
+      "sign": {
+        "number": 1,
+        "en": "Aries",
+        "hi": "मेष"
+      },
+      "house": 6,
+      "dignity": null
+    },
+    "navamsa_lagna": {
+      "number": 6,
+      "en": "Virgo",
+      "hi": "कन्या"
+    },
+    "navamsa_seventh": {
+      "number": 12,
+      "en": "Pisces",
+      "hi": "मीन"
+    }
+  },
+  "disclaimer": {
+    "en": "x",
+    "hi": "x"
+  }
+}

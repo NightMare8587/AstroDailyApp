@@ -294,6 +294,31 @@ void main() {
       expect(k('moon-note'), findsNothing);
     });
 
+    testWidgets('the house 1 line says what house 1 is in each chart, in both styles', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('House 1, your Lagna'), findsOneWidget);
+      await tester.tap(k('chart-moon'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('House 1, your Moon sign'), findsOneWidget);
+      await tester.ensureVisible(k('scheme-guide'));
+      expect(find.textContaining('top diamond is house 1, your Moon sign'), findsOneWidget);
+      await tester.ensureVisible(k('scheme-south'));
+      await tester.tap(k('scheme-south'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Your Moon sign is the highlighted box'), findsOneWidget);
+      expect(find.textContaining('Asc'), findsNothing);
+      await tester.ensureVisible(k('chart-dashamsa'));
+      await tester.tap(k('chart-dashamsa'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("This chart's own Lagna sign is the box marked Asc"), findsOneWidget);
+      await tester.ensureVisible(k('scheme-north'));
+      await tester.tap(k('scheme-north'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("House 1, this chart's own Lagna"), findsOneWidget);
+    });
+
     testWidgets('the soulmate card opens the love reading; a failure can be retried', (tester) async {
       final api = FakeApi()..loveFails = true;
       await openChart(tester, api: api);
@@ -307,6 +332,113 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You value loyalty and calm companionship.'), findsOneWidget);
       expect(api.loveCalls, 2);
+    });
+
+    testWidgets('the love page shows the chart facts as icons beside the paragraph', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      expect(find.text('Scorpio Ascendant'), findsOneWidget);
+      expect(find.descendant(of: k('love-7th'), matching: find.text('Taurus')), findsOneWidget);
+      expect(find.descendant(of: k('love-7th'), matching: find.text('7th house')), findsOneWidget);
+      expect(find.descendant(of: k('love-venus'), matching: find.byType(PlanetIcon)), findsOneWidget);
+      expect(find.descendant(of: k('love-venus'), matching: find.text('Aries')), findsOneWidget);
+      expect(find.descendant(of: k('love-navamsa'), matching: find.text('Virgo')), findsOneWidget);
+      await tester.ensureVisible(k('love-text'));
+      for (final p in ['Sun', 'Jupiter', 'Saturn']) {
+        expect(find.descendant(of: k('love-in7th-$p'), matching: find.byType(PlanetIcon)), findsOneWidget, reason: p);
+      }
+      expect(find.text('You value loyalty and calm companionship.'), findsOneWidget);
+    });
+
+    testWidgets('the love page in Hindi', (tester) async {
+      await openChart(tester, prefs: {'lang': 'hi'});
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      expect(find.text('वृश्चिक लग्न'), findsOneWidget);
+      expect(find.descendant(of: k('love-7th'), matching: find.text('वृषभ')), findsOneWidget);
+    });
+
+    testWidgets('compatibility: pick a saved person and see the 36-point match with its eight parts', (tester) async {
+      final api = FakeApi();
+      api.profiles.add(const BirthProfile(id: 'p2', label: 'Riya', birthDate: '1992-11-03', birthTime: '06:15', placeName: 'Pune'));
+      api.profiles.add(const BirthProfile(id: 'p3', label: 'Dad', birthDate: '1960-01-01', placeName: 'Pune'));
+      await openChart(tester, api: api);
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('love-compat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Riya'), findsOneWidget);
+      expect(find.text('Needs birth time'), findsOneWidget); // Dad has no birth time: not tappable
+      await tester.tap(k('match-person-p3'));
+      await tester.pumpAndSettle();
+      expect(api.matchCalls, isEmpty);
+      await tester.tap(k('match-person-p2'));
+      await tester.pumpAndSettle();
+      expect(api.matchCalls, ['p2']);
+      expect(find.text('28.5'), findsOneWidget);
+      expect(find.text('/ 36'), findsOneWidget);
+      expect(k('match-band'), findsOneWidget);
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('Riya'), findsOneWidget);
+      for (final (key, points) in [('varna', '1 of 1'), ('vashya', '1.5 of 2'), ('tara', '1.5 of 3'), ('yoni', '3 of 4'), ('graha_maitri', '0.5 of 5'), ('gana', '6 of 6'), ('bhakoot', '7 of 7'), ('nadi', '8 of 8')]) {
+        await tester.scrollUntilVisible(k('match-part-$key'), 200);
+        expect(find.descendant(of: k('match-part-$key'), matching: find.text(points)), findsOneWidget, reason: key);
+      }
+    });
+
+    testWidgets('compatibility: a failed match can be retried', (tester) async {
+      final api = FakeApi()..matchFails = true;
+      api.profiles.add(const BirthProfile(id: 'p2', label: 'Riya', birthDate: '1992-11-03', birthTime: '06:15', placeName: 'Pune'));
+      await openChart(tester, api: api);
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('love-compat'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('match-person-p2'));
+      await tester.pumpAndSettle();
+      expect(k('match-failed'), findsOneWidget);
+      api.matchFails = false;
+      await tester.tap(k('match-retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('28.5'), findsOneWidget);
+    });
+
+    testWidgets('compatibility: add a new person, then see their match', (tester) async {
+      final api = FakeApi();
+      await openChart(tester, api: api);
+      await tester.tap(k('core-love'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('love-compat'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('match-add'));
+      await tester.pumpAndSettle();
+      await tester.tap(k('birth-save')); // nothing filled in
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a name.'), findsOneWidget);
+      await tester.enterText(k('person-name'), 'Me');
+      await tester.tap(k('birth-save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a name other than Me.'), findsOneWidget);
+      await tester.enterText(k('person-name'), 'Riya');
+      for (final key in ['birth-date', 'birth-time']) {
+        await tester.tap(k(key));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('OK'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(k('birth-place'));
+      await tester.pumpAndSettle();
+      await tester.enterText(k('city-search'), 'pun');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('city-${pune.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(k('birth-save'));
+      await tester.pumpAndSettle();
+      expect(api.lastCreate!['label'], 'Riya');
+      expect(api.matchCalls, hasLength(1)); // straight to the result
+      expect(find.text('28.5'), findsOneWidget);
     });
 
     testWidgets('a saved South choice is used when the app starts', (tester) async {

@@ -5,12 +5,15 @@ import 'package:intl/intl.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/chart.dart' show primaryProfile;
 import '../../core/state/providers.dart';
+import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
 import '../calendar/calendar_page.dart';
 import '../me/moon_sign_picker.dart';
+import 'planet_story_page.dart';
 import 'widgets.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -189,6 +192,8 @@ class DayCardBody extends StatelessWidget {
       if (personal && showHoroscopeText) ...[
         const SizedBox(height: 14),
         const _HoroscopeText(),
+        const SizedBox(height: 12),
+        const _PlanetsEntry(),
       ],
       const SizedBox(height: 14),
       SuggestionCard(title: s.suitsToday, color: Night.teal, items: card.dos),
@@ -201,6 +206,43 @@ class DayCardBody extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(s.englishWording, style: const TextStyle(color: Night.muted, fontSize: 11.5))),
       Text(card.disclaimer.of(lang), style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.5)),
     ]);
+  }
+}
+
+/// The way into the day's swipeable planet cards. Only with a birth time: the planets' houses need it.
+class _PlanetsEntry extends ConsumerWidget {
+  const _PlanetsEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final offset = ref.watch(dayOffsetProvider);
+    final me = primaryProfile(ref.watch(profilesProvider).value ?? const []);
+    if (me == null || !me.timeKnown) return const SizedBox.shrink();
+    return Material(
+      color: Night.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
+      child: InkWell(
+        key: const ValueKey('planets-entry'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanetStoryPage())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            SizedBox(
+              width: 92,
+              height: 34,
+              child: Stack(children: [
+                for (final (i, p) in ['Saturn', 'Jupiter', 'Venus', 'Mars', 'Mercury'].indexed) Positioned(left: i * 14.0, child: PlanetIcon(p, size: 34)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(offset == 0 ? s.planetsToday : s.planetsTomorrow, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
