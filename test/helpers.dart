@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
@@ -79,6 +80,8 @@ class FakeApi extends ApiClient {
   bool checkFails = false;
   Completer<void>? holdSetup; // when set, setup answers only once the test completes it
   final checks = <Map<String, Object?>>[];
+  bool kundliFails = false;
+  final kundliCalls = <String>[];
   Call? lastPersonalCall;
 
   @override
@@ -173,6 +176,14 @@ class FakeApi extends ApiClient {
       ..clear()
       ..add(BirthProfile(id: 'p1', label: 'Me', birthDate: dateOfBirth, birthTime: birthTime, placeName: 'Pune, Maharashtra', moonSign: moonSign ?? 4));
     return account!;
+  }
+
+  @override
+  Future<Kundli> kundli(String profileId) async {
+    kundliCalls.add(profileId);
+    log.add('kundli');
+    if (kundliFails) throw ApiException('network');
+    return Kundli.fromJson(jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>);
   }
 
   @override

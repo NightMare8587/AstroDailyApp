@@ -1,0 +1,245 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:astrodaily/core/api/kundli.dart';
+import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/features/chart/chart_diagram.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+/// The sample chart: Asha, 14 Aug 1996, 07:45, Pune (a real answer from the server). Lagna Leo; Sun and Moon in Cancer
+/// in the 12th house; running periods Venus / Mercury / Moon.
+Kundli sample() => Kundli.fromJson(jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>);
+
+const profile = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4, nakshatra: 9, pada: 3);
+
+Finder k(String key) => find.byKey(ValueKey(key));
+
+Future<FakeApi> openChart(WidgetTester tester, {BirthProfile p = profile, Map<String, Object> prefs = const {}, FakeApi? api}) async {
+  final a = api ?? FakeApi();
+  a.profiles.add(p);
+  await pumpApp(tester, api: a, prefs: prefs);
+  await tester.tap(k('tab-1'));
+  await tester.pumpAndSettle();
+  return a;
+}
+
+void main() {
+  group('reading the chart', () {
+    test('lagna, planets and periods come through', () {
+      final c = sample();
+      expect(c.lagna.sign.number, 5);
+      expect(c.lagna.sign.name.en, 'Leo');
+      expect(c.planets, hasLength(9));
+      final moon = c.planet('Moon');
+      expect((moon.sign.number, moon.house, moon.nakshatra.name.en, moon.pada, moon.dignity), (4, 12, 'Ashlesha', 3, 'own'));
+      expect(c.planet('Saturn').retrograde, isTrue);
+      expect(c.dasha.mahadashas, hasLength(9));
+      expect(c.dasha.mahadasha!.lord.en, 'Venus');
+      expect(c.dasha.antardasha!.lord.en, 'Mercury');
+    });
+
+    test('a period\'s days are the days in the birth place, whatever zone the phone is in', () {
+      final p = sample().dasha.antardasha!;
+      expect((p.end.year, p.end.month, p.end.day), (2028, 5, 21));
+      expect(p.end.isUtc, isTrue);
+    });
+
+    test('elements: fire, earth, air, water, round again', () {
+      expect([for (var s = 1; s <= 12; s++) elementOf(s)], [0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]);
+    });
+
+    test('a chart with no running period (a date outside the 120 years) still reads', () {
+      final j = jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>;
+      (j['dasha'] as Map<String, dynamic>)['current'] = null;
+      final c = Kundli.fromJson(j);
+      expect(c.dasha.mahadasha, isNull);
+      expect(c.dasha.mahadashas, hasLength(9));
+    });
+  });
+
+  group('the diagrams', () {
+    test('house 1 is the lagna sign and the signs run on in order', () {
+      expect([for (var h = 1; h <= 12; h++) signInHouse(5, h)], [5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4]);
+      expect(signInHouse(12, 2), 1);
+    });
+
+    test('planets are listed under their house and their sign', () {
+      final byHouse = labelsByHouse(sample(), 'en');
+      expect(byHouse[12], ['Su', 'Mo']);
+      expect(byHouse[1], ['Me']);
+      expect(byHouse[8], ['Sa(R)', 'Ke(R)']); // retrograde planets are marked
+      final bySign = labelsBySign(sample(), 'en');
+      expect(bySign[4], ['Su', 'Mo']);
+      expect(bySign[3], ['Ma', 'Ve']);
+      expect(bySign[9], ['Ju(R)']);
+      expect(labelsByHouse(sample(), 'hi')[12], ['सू', 'चं']);
+    });
+
+    test('every planet is drawn exactly once, in both styles', () {
+      for (final m in [labelsByHouse(sample(), 'en'), labelsBySign(sample(), 'en')]) {
+        expect(m.values.expand((e) => e).length, 9);
+      }
+    });
+
+    test('the South Indian square has all twelve signs in twelve different cells', () {
+      expect(southCells.keys.toSet(), {for (var i = 1; i <= 12; i++) i});
+      expect(southCells.values.toSet(), hasLength(12));
+      expect(southCells[12], (0, 0)); // Pisces top left
+      expect(southCells[1], (0, 1)); // then Aries
+      expect(southCells[9], (3, 0)); // Sagittarius bottom left
+    });
+  });
+
+  group('the Chart tab', () {
+    testWidgets('shows who it is, the lagna wheel and the core cards', (tester) async {
+      final api = await openChart(tester);
+      expect(api.kundliCalls, ['p1']);
+      expect(find.text('Asha'), findsOneWidget);
+      expect(find.text('14 Aug 1996 · 7:45 AM · Pune'), findsOneWidget);
+      expect(find.text('Lagna · Leo'), findsOneWidget);
+      // the four labels around the wheel
+      expect(find.descendant(of: k('wheel-moon'), matching: find.text('Cancer')), findsOneWidget);
+      expect(find.descendant(of: k('wheel-sun'), matching: find.text('Cancer')), findsOneWidget);
+      expect(find.descendant(of: k('wheel-star'), matching: find.text('Ashlesha')), findsOneWidget);
+      expect(find.descendant(of: k('wheel-element'), matching: find.text('Fire')), findsOneWidget); // Leo is a fire sign
+      // the core cards
+      expect(find.text('Sun in Cancer'), findsOneWidget);
+      expect(find.text('Moon in Cancer'), findsOneWidget);
+      expect(find.text('Lagna in Leo'), findsOneWidget);
+      expect(find.text('House 12'), findsNWidgets(2));
+      expect(find.text('House 1'), findsOneWidget);
+      expect(find.text('Ego, life purpose'), findsOneWidget);
+      expect(find.text('Emotional needs'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
+    });
+
+    testWidgets('the switch moves between Core, Planets and Dasha, one at a time', (tester) async {
+      await openChart(tester);
+      expect(k('core-sun'), findsOneWidget);
+      expect(k('planet-Sun'), findsNothing);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      expect(k('core-sun'), findsNothing);
+      expect(k('planet-Sun'), findsOneWidget);
+      await tester.tap(k('seg-dasha'));
+      await tester.pumpAndSettle();
+      expect(k('planet-Sun'), findsNothing);
+      expect(k('dasha-running'), findsOneWidget);
+      await tester.tap(k('seg-core'));
+      await tester.pumpAndSettle();
+      expect(k('core-sun'), findsOneWidget);
+    });
+
+    testWidgets('Planets: sign, degree, birth star and pada, house, and the retro and own-sign tags', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      for (final key in ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu']) {
+        await tester.ensureVisible(k('planet-$key'));
+        expect(k('planet-$key'), findsOneWidget, reason: key);
+      }
+      expect(find.descendant(of: k('planet-Moon'), matching: find.text('Cancer 25° · Ashlesha 3')), findsOneWidget);
+      expect(find.descendant(of: k('planet-Moon'), matching: find.text('Own sign')), findsOneWidget);
+      expect(find.descendant(of: k('planet-Jupiter'), matching: find.text('Retro')), findsOneWidget);
+      expect(find.descendant(of: k('planet-Jupiter'), matching: find.text('Own sign')), findsOneWidget);
+      expect(find.descendant(of: k('planet-Sun'), matching: find.text('Retro')), findsNothing);
+      expect(find.descendant(of: k('planet-Saturn'), matching: find.text('House 8')), findsOneWidget);
+    });
+
+    testWidgets('Dasha: the three running periods with their end dates, and today marked in the list', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('seg-dasha'));
+      await tester.pumpAndSettle();
+      expect(find.text('RUNNING PERIOD'), findsOneWidget);
+      expect(find.descendant(of: k('dasha-running'), matching: find.text('until 21 Jul 2029')), findsOneWidget);
+      expect(find.descendant(of: k('dasha-running'), matching: find.text('until 21 May 2028')), findsOneWidget);
+      expect(find.descendant(of: k('dasha-running'), matching: find.text('until 21 Dec 2026')), findsOneWidget);
+      expect(find.descendant(of: k('dasha-running'), matching: find.text('Venus')), findsOneWidget);
+      await tester.ensureVisible(k('dasha-now'));
+      expect(find.descendant(of: k('dasha-now'), matching: find.text('Venus')), findsOneWidget);
+      expect(find.descendant(of: k('dasha-now'), matching: find.text('2009 – 2029')), findsOneWidget);
+    });
+
+    testWidgets('Chart scheme opens the diagram; North is the default and South is remembered', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chart scheme'), findsWidgets);
+      expect(k('diagram-north'), findsOneWidget);
+      expect(k('diagram-south'), findsNothing);
+      await tester.tap(k('scheme-south'));
+      await tester.pumpAndSettle();
+      expect(k('diagram-south'), findsOneWidget);
+      expect(k('diagram-north'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(k('diagram-south'), findsOneWidget); // the choice was kept
+    });
+
+    testWidgets('a saved South choice is used when the app starts', (tester) async {
+      await openChart(tester, prefs: {'chart_style': 'south'});
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(k('diagram-south'), findsOneWidget);
+    });
+
+    testWidgets('in Hindi the names, labels and dates are in Hindi', (tester) async {
+      await openChart(tester, prefs: {'lang': 'hi'});
+      expect(find.text('सिंह में लग्न'), findsOneWidget);
+      expect(find.text('कर्क में सूर्य'), findsOneWidget);
+      expect(find.text('कर्क में चंद्र'), findsOneWidget);
+      expect(find.text('भाव 12'), findsNWidgets(2));
+      expect(find.text('जन्म नक्षत्र'), findsOneWidget);
+      expect(find.descendant(of: k('wheel-element'), matching: find.text('अग्नि')), findsOneWidget);
+      await tester.tap(k('seg-dasha'));
+      await tester.pumpAndSettle();
+      expect(find.text('चल रही दशा'.toUpperCase()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed load says so and Retry asks again', (tester) async {
+      final api = FakeApi()..kundliFails = true;
+      await openChart(tester, api: api);
+      expect(k('chart-error'), findsOneWidget);
+      api.kundliFails = false;
+      await tester.tap(k('chart-retry'));
+      await tester.pumpAndSettle();
+      expect(k('chart-error'), findsNothing);
+      expect(k('core-sun'), findsOneWidget);
+    });
+
+    testWidgets('without a birth time there is no chart request: only the Moon sign and what is missing', (tester) async {
+      final api = await openChart(tester, p: const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', placeName: 'Pune, Maharashtra', moonSign: 4));
+      expect(api.kundliCalls, isEmpty);
+      expect(find.text('YOUR MOON SIGN'), findsOneWidget);
+      expect(find.descendant(of: k('chart-moon-only'), matching: find.text('Cancer')), findsOneWidget);
+      expect(find.text('The full chart needs your birth time'), findsOneWidget);
+      expect(find.text('14 Aug 1996 · Pune'), findsOneWidget);
+      expect(k('chart-scheme'), findsNothing);
+    });
+
+    testWidgets('the person\'s own profile is used, not a family member\'s', (tester) async {
+      final api = FakeApi();
+      api.profiles.add(const BirthProfile(id: 'mom', label: 'Mom', birthDate: '1960-01-01', birthTime: '06:00', placeName: 'Delhi, Delhi', moonSign: 1));
+      await openChart(tester, api: api); // adds the "Me" profile second
+      expect(api.kundliCalls, ['p1']);
+    });
+
+    testWidgets('on a narrow phone with big text the wheel and the cards do not overflow', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await openChart(tester);
+      tester.view.physicalSize = const Size(960, 1920);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -132,4 +132,27 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'moon_choice');
   });
+
+  testWidgets('chart', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    tester.view.physicalSize = const Size(1080, 2400);
+    final api = FakeApi()..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4));
+    await pumpApp(tester, api: api);
+    tester.view.physicalSize = const Size(1080, 2400);
+    await tester.tap(find.byKey(const ValueKey('tab-1')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_core');
+    await tester.tap(find.byKey(const ValueKey('seg-planets')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_planets');
+    await tester.tap(find.byKey(const ValueKey('seg-dasha')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_dasha');
+    await tester.tap(find.byKey(const ValueKey('chart-scheme')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_north');
+    await tester.tap(find.byKey(const ValueKey('scheme-south')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_south');
+  });
 }

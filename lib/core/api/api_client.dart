@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/session.dart';
 import '../config.dart';
+import 'kundli.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -198,6 +199,18 @@ class ApiClient {
     final j = await _json(await _session.send('POST', '/v1/me/setup', body: body));
     await _session.cacheUser(j);
     return AppUser.fromJson(j);
+  }
+
+  /// The birth chart of a saved profile. Throws an [ApiException] with status 409 when the birth time is not known.
+  Future<Kundli> kundli(String profileId) async {
+    final r = await _session.send('GET', '/v1/profiles/$profileId/kundli');
+    try {
+      return Kundli.fromJson(await _json(r));
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException('bad response');
+    }
   }
 
   Future<List<BirthProfile>> listProfiles() async {

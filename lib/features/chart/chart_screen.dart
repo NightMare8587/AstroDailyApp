@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/api/kundli.dart';
 import '../../core/api/models.dart';
+import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
+import '../auth/launch_screen.dart' show ZodiacRow;
+import 'chart_diagram.dart';
+import 'chart_scheme_page.dart';
 
 class ChartScreen extends ConsumerWidget {
   const ChartScreen({super.key});
@@ -23,13 +30,15 @@ class ChartScreen extends ConsumerWidget {
           child: child,
         );
 
-    final Widget body;
+    Widget page(Widget child) => SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [child]));
+
     if (!auth.signedIn || !auth.user!.consented) {
-      body = card(Text(s.chartSignIn, key: const ValueKey('chart-sign-in'), style: const TextStyle(height: 1.55)));
-    } else if (profiles.isLoading) {
-      body = const Center(child: Padding(padding: EdgeInsets.only(top: 60), child: CircularProgressIndicator()));
-    } else if ((profiles.value ?? const <BirthProfile>[]).isEmpty) {
-      body = card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      return page(card(Text(s.chartSignIn, key: const ValueKey('chart-sign-in'), style: const TextStyle(height: 1.55))));
+    }
+    if (profiles.isLoading) return const SafeArea(child: Center(child: CircularProgressIndicator()));
+    final profile = primaryProfile(profiles.value ?? const []);
+    if (profile == null) {
+      return page(card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.addBirth, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 6),
         Text(s.addBirthBody, style: const TextStyle(color: Night.muted, height: 1.5)),
@@ -39,28 +48,400 @@ class ChartScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage())),
           child: Text(s.addBirth),
         ),
-      ]));
-    } else {
-      final p = profiles.value!.first;
-      body = card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.yourBirth.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-        const SizedBox(height: 8),
-        Text(p.birthTime == null ? p.birthDate : '${p.birthDate}  ${p.birthTime}', key: const ValueKey('chart-birth'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-        if (p.placeName != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(p.placeName!, style: const TextStyle(color: Night.muted))),
-        const SizedBox(height: 14),
-        Text(s.chartNext, style: const TextStyle(color: Night.muted, height: 1.5)),
+      ])));
+    }
+
+    final name = auth.user!.displayName;
+    if (!profile.timeKnown) {
+      // No birth time: no lagna, houses or periods. Only the Moon sign is known.
+      final sign = profile.moonSign;
+      final lang = ref.watch(settingsProvider).lang;
+      return page(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _ProfileRow(name: name, profile: profile, lang: lang),
+        const SizedBox(height: 16),
+        if (sign != null)
+          Container(
+            key: const ValueKey('chart-moon-only'),
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+            child: Column(children: [
+              Text(s.yourMoonSign.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+              const SizedBox(height: 10),
+              Text(moonSigns[sign - 1].of(lang), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        const SizedBox(height: 12),
+        card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.chartNeedsTime, key: const ValueKey('chart-needs-time'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 6),
+          Text(s.chartNeedsTimeBody, style: const TextStyle(color: Night.muted, height: 1.5, fontSize: 13)),
+        ])),
       ]));
     }
 
+    final chart = ref.watch(kundliProvider(profile.id));
+    return chart.when(
+      loading: () => const SafeArea(child: Center(child: CircularProgressIndicator())),
+      error: (e, _) => page(card(Column(children: [
+        Text(s.loadError, key: const ValueKey('chart-error'), textAlign: TextAlign.center),
+        const SizedBox(height: 14),
+        FilledButton(key: const ValueKey('chart-retry'), onPressed: () => ref.invalidate(kundliProvider(profile.id)), child: Text(s.retry)),
+      ]))),
+      data: (k) => _ChartBody(name: name, profile: profile, kundli: k),
+    );
+  }
+}
+
+/// "14 Aug 1996 · 7:45 AM · Pune".
+String birthLine(BirthProfile p, String lang) {
+  final parts = <String>[];
+  final d = DateTime.tryParse(p.birthDate);
+  if (d != null) {
+    try {
+      parts.add(DateFormat('d MMM y', lang).format(d));
+    } catch (_) {
+      parts.add(p.birthDate);
+    }
+  }
+  final t = p.birthTime;
+  if (t != null) {
+    final h = int.parse(t.substring(0, 2)), m = t.substring(3, 5);
+    parts.add('${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? 'AM' : 'PM'}');
+  }
+  final place = p.placeName?.split(',').first.trim();
+  if (place != null && place.isNotEmpty) parts.add(place);
+  return parts.join(' · ');
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({required this.name, required this.profile, required this.lang});
+  final String name;
+  final BirthProfile profile;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(gradient: Night.glow, shape: BoxShape.circle),
+          child: Text(name.characters.first.toUpperCase(), style: const TextStyle(color: Night.night950, fontWeight: FontWeight.w800, fontSize: 18)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, key: const ValueKey('chart-name'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(birthLine(profile, lang), key: const ValueKey('chart-birth'), style: const TextStyle(fontSize: 12, color: Night.muted), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+      ]);
+}
+
+class _ChartBody extends ConsumerStatefulWidget {
+  const _ChartBody({required this.name, required this.profile, required this.kundli});
+  final String name;
+  final BirthProfile profile;
+  final Kundli kundli;
+
+  @override
+  ConsumerState<_ChartBody> createState() => _ChartBodyState();
+}
+
+class _ChartBodyState extends ConsumerState<_ChartBody> {
+  int _tab = 0; // 0 core, 1 planets, 2 dasha
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
+    final lang = settings.lang;
+    final k = widget.kundli;
+
+    Widget seg(int i, String key, String label) {
+      final on = _tab == i;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          label: label,
+          child: GestureDetector(
+            key: ValueKey(key),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _tab = i),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+              child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+            ),
+          ),
+        ),
+      );
+    }
+
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
+        _ProfileRow(name: widget.name, profile: widget.profile, lang: lang),
+        const SizedBox(height: 6),
+        _Wheel(kundli: k, s: s, lang: lang, onScheme: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChartSchemePage(kundli: k)))),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+          child: Row(children: [seg(0, 'seg-core', s.segCore), seg(1, 'seg-planets', s.segPlanets), seg(2, 'seg-dasha', s.segDasha)]),
+        ),
+        const SizedBox(height: 14),
+        if (_tab == 0) _Core(kundli: k, s: s, lang: lang),
+        if (_tab == 1) _Planets(kundli: k, s: s, lang: lang),
+        if (_tab == 2) _Dasha(kundli: k, s: s, lang: lang),
+      ]),
+    );
+  }
+}
+
+/// The lagna sign as a big glowing glyph, with the Moon sign, birth star, Sun sign and element around it.
+class _Wheel extends StatelessWidget {
+  const _Wheel({required this.kundli, required this.s, required this.lang, required this.onScheme});
+  final Kundli kundli;
+  final Strings s;
+  final String lang;
+  final VoidCallback onScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final moon = kundli.planet('Moon'), sun = kundli.planet('Sun');
+    final lagnaSign = kundli.lagna.sign;
+    final element = [s.elFire, s.elEarth, s.elAir, s.elWater][elementOf(lagnaSign.number)];
+
+    Widget label(String caption, String value, {bool right = false}) => Column(
+          crossAxisAlignment: right ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Text(caption, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6F6C99), height: 1.25)),
+            Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ],
+        );
+
+    return SizedBox(
+      height: 262,
+      child: Stack(alignment: Alignment.center, children: [
+        Container(width: 216, height: 216, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x1FCDBFFF)))),
+        Container(
+          width: 176,
+          height: 176,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0x38CDBFFF)),
+            gradient: const RadialGradient(colors: [Color(0x803A2B93), Color(0x1A140F3D)], stops: [0, .66]),
+          ),
+        ),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          ShaderMask(
+            shaderCallback: (r) => Night.glow.createShader(r),
+            child: Text(ZodiacRow.glyphs[lagnaSign.number - 1], key: const ValueKey('wheel-glyph'), style: const TextStyle(fontFamily: 'ZodiacSymbols', fontSize: 66, height: 1.4, color: Colors.white)), // a tall line box, so the whole glyph gets the colour
+          ),
+          const SizedBox(height: 0),
+          Text('${s.wheelLagna} · ${lagnaSign.name.of(lang)}', key: const ValueKey('wheel-lagna'), style: const TextStyle(fontSize: 12, color: Night.muted)),
+        ]),
+        Positioned(left: 0, top: 36, width: 100, child: KeyedSubtree(key: const ValueKey('wheel-moon'), child: label(s.wheelMoon, moon.sign.name.of(lang)))),
+        Positioned(right: 0, top: 36, width: 100, child: KeyedSubtree(key: const ValueKey('wheel-star'), child: label(s.wheelStar, moon.nakshatra.name.of(lang), right: true))),
+        Positioned(left: 0, bottom: 52, width: 100, child: KeyedSubtree(key: const ValueKey('wheel-sun'), child: label(s.wheelSun, sun.sign.name.of(lang)))),
+        Positioned(right: 0, bottom: 52, width: 100, child: KeyedSubtree(key: const ValueKey('wheel-element'), child: label(s.wheelElement, element, right: true))),
+        Positioned(
+          bottom: 0,
+          child: GestureDetector(
+            key: const ValueKey('chart-scheme'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onScheme,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              decoration: BoxDecoration(color: const Color(0x388B5CF6), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0x8C8B5CF6))),
+              child: Text(s.chartScheme, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFE4DCFF))),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A round placeholder for the planet picture: the planet's letters. Pictures come later.
+class _Badge extends StatelessWidget {
+  const _Badge(this.text, {this.size = 48});
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: Night.surfaceRaised, shape: BoxShape.circle, border: Border.all(color: Night.line)),
+        child: Text(text, style: TextStyle(fontSize: size * .28, fontWeight: FontWeight.w800, color: const Color(0xFFCDBFFF))),
+      );
+}
+
+String _inSign(Strings s, String planet, String sign) => s.inSign.replaceAll('{p}', planet).replaceAll('{s}', sign);
+
+class _Core extends StatelessWidget {
+  const _Core({required this.kundli, required this.s, required this.lang});
+  final Kundli kundli;
+  final Strings s;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget card(String key, String badge, String tag, String title, String sub) => Container(
+          key: ValueKey(key),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+          child: Row(children: [
+            _Badge(badge),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                  child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
+                ),
+                const SizedBox(height: 5),
+                Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
+              ]),
+            ),
+          ]),
+        );
+
+    final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
+    return Column(children: [
+      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}')),
+      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}')),
+      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1')),
+    ]);
+  }
+}
+
+class _Planets extends StatelessWidget {
+  const _Planets({required this.kundli, required this.s, required this.lang});
+  final Kundli kundli;
+  final Strings s;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tag(String text, Color color) => Container(
+          margin: const EdgeInsets.only(left: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
+          child: Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color)),
+        );
+    final rows = <Widget>[];
+    for (var i = 0; i < kundli.planets.length; i++) {
+      final p = kundli.planets[i];
+      final dignity = switch (p.dignity) { 'own' => s.ownSign, 'exalted' => s.exalted, 'debilitated' => s.debilitated, _ => null };
+      rows.add(Container(
+        key: ValueKey('planet-${p.key}'),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(border: i == kundli.planets.length - 1 ? null : const Border(bottom: BorderSide(color: Night.line))),
+        child: Row(children: [
+          _Badge(planetAbbr(p.key, lang), size: 34),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // A Wrap, so the tags drop to a second line instead of overflowing on a narrow phone or with big text.
+              Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 3, children: [
+                Text(p.name.of(lang), style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                if (p.retrograde) tag(s.retro, Night.rose),
+                if (dignity != null) tag(dignity, Night.teal),
+              ]),
+              Text('${p.sign.name.of(lang)} ${p.degree.round()}° · ${p.nakshatra.name.of(lang)} ${p.pada}', style: const TextStyle(fontSize: 12, color: Night.muted)),
+            ]),
+          ),
+          Text(s.houseN.replaceAll('{n}', '${p.house}'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+        ]),
+      ));
+    }
+    return Container(
+      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
+      child: Column(children: rows),
+    );
+  }
+}
+
+class _Dasha extends StatelessWidget {
+  const _Dasha({required this.kundli, required this.s, required this.lang});
+  final Kundli kundli;
+  final Strings s;
+  final String lang;
+
+  String _date(DateTime d) {
+    try {
+      return DateFormat('d MMM y', lang).format(d);
+    } catch (_) {
+      return d.toIso8601String().substring(0, 10);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = kundli.dasha;
+    Widget running(String caption, KPeriod? p) => p == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(p.lord.of(lang), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(caption, style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+                ]),
+              ),
+              Text(s.untilDate.replaceAll('{d}', _date(p.end)), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+            ]),
+          );
+
+    return Column(children: [
+      if (d.mahadasha != null)
+        Container(
+          key: const ValueKey('dasha-running'),
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.runningPeriod.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+            const SizedBox(height: 12),
+            running(s.mahadasha, d.mahadasha),
+            running(s.antardasha, d.antardasha),
+            running(s.pratyantar, d.pratyantardasha),
+          ]),
+        ),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.chart, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
-          const SizedBox(height: 22),
-          body,
+          Text(s.allPeriods.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+          const SizedBox(height: 8),
+          for (final m in d.mahadashas)
+            Builder(builder: (context) {
+              final now = d.mahadasha != null && d.mahadasha!.start == m.start;
+              return Padding(
+                key: ValueKey(now ? 'dasha-now' : 'dasha-${m.start.year}'),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(children: [
+                  Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: now ? Night.cyan : Colors.white24, boxShadow: now ? const [BoxShadow(color: Night.cyan, blurRadius: 8)] : null)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(m.lord.of(lang), style: TextStyle(fontSize: 14, fontWeight: now ? FontWeight.w700 : FontWeight.w500))),
+                  Text('${m.start.year} – ${m.end.year}', style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+                ]),
+              );
+            }),
         ]),
       ),
-    );
+    ]);
   }
 }

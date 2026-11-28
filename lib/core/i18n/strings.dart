@@ -50,6 +50,41 @@ class Strings {
   String get signInBody => _t('signInBody');
   String get continueGoogle => _t('continueGoogle');
   String get continueLabel => _t('continueLabel');
+  String get chartScheme => _t('chartScheme');
+  String get segCore => _t('segCore');
+  String get segPlanets => _t('segPlanets');
+  String get segDasha => _t('segDasha');
+  String get wheelMoon => _t('wheelMoon');
+  String get wheelStar => _t('wheelStar');
+  String get wheelSun => _t('wheelSun');
+  String get wheelElement => _t('wheelElement');
+  String get wheelLagna => _t('wheelLagna');
+  String get elFire => _t('elFire');
+  String get elEarth => _t('elEarth');
+  String get elAir => _t('elAir');
+  String get elWater => _t('elWater');
+  String get tagSun => _t('tagSun');
+  String get tagMoon => _t('tagMoon');
+  String get tagLagna => _t('tagLagna');
+  String get inSign => _t('inSign');
+  String get houseN => _t('houseN');
+  String get retro => _t('retro');
+  String get ownSign => _t('ownSign');
+  String get exalted => _t('exalted');
+  String get debilitated => _t('debilitated');
+  String get runningPeriod => _t('runningPeriod');
+  String get mahadasha => _t('mahadasha');
+  String get antardasha => _t('antardasha');
+  String get pratyantar => _t('pratyantar');
+  String get untilDate => _t('untilDate');
+  String get allPeriods => _t('allPeriods');
+  String get northStyle => _t('northStyle');
+  String get southStyle => _t('southStyle');
+  String get ascShort => _t('ascShort');
+  String get lagnaWord => _t('lagnaWord');
+  String get chartNeedsTime => _t('chartNeedsTime');
+  String get chartNeedsTimeBody => _t('chartNeedsTimeBody');
+  String get yourMoonSign => _t('yourMoonSign');
   String get unknownTime => _t('unknownTime');
   String get phTime => _t('phTime');
   String get am => _t('am');
@@ -176,6 +211,41 @@ class Strings {
       'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
       'continueLabel': 'Continue',
+      'chartScheme': 'Chart scheme',
+      'segCore': 'Core',
+      'segPlanets': 'Planets',
+      'segDasha': 'Dasha',
+      'wheelMoon': 'Moon sign',
+      'wheelStar': 'Birth star',
+      'wheelSun': 'Sun sign',
+      'wheelElement': 'Element',
+      'wheelLagna': 'Lagna',
+      'elFire': 'Fire',
+      'elEarth': 'Earth',
+      'elAir': 'Air',
+      'elWater': 'Water',
+      'tagSun': 'Ego, life purpose',
+      'tagMoon': 'Emotional needs',
+      'tagLagna': 'Appearance',
+      'inSign': '{p} in {s}',
+      'houseN': 'House {n}',
+      'retro': 'Retro',
+      'ownSign': 'Own sign',
+      'exalted': 'Exalted',
+      'debilitated': 'Debilitated',
+      'runningPeriod': 'Running period',
+      'mahadasha': 'Main period',
+      'antardasha': 'Sub-period',
+      'pratyantar': 'Sub-sub-period',
+      'untilDate': 'until {d}',
+      'allPeriods': 'All main periods',
+      'northStyle': 'North',
+      'southStyle': 'South',
+      'ascShort': 'Asc',
+      'lagnaWord': 'Lagna',
+      'chartNeedsTime': 'The full chart needs your birth time',
+      'chartNeedsTimeBody': 'Without it we cannot place your lagna, houses or running period.',
+      'yourMoonSign': 'Your Moon sign',
       'unknownTime': 'I don\'t know my birth time',
       'phTime': 'HH : MM',
       'am': 'AM',
@@ -299,6 +369,41 @@ class Strings {
       'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
       'continueLabel': 'आगे बढ़ें',
+      'chartScheme': 'कुंडली चार्ट',
+      'segCore': 'मुख्य',
+      'segPlanets': 'ग्रह',
+      'segDasha': 'दशा',
+      'wheelMoon': 'चंद्र राशि',
+      'wheelStar': 'जन्म नक्षत्र',
+      'wheelSun': 'सूर्य राशि',
+      'wheelElement': 'तत्व',
+      'wheelLagna': 'लग्न',
+      'elFire': 'अग्नि',
+      'elEarth': 'पृथ्वी',
+      'elAir': 'वायु',
+      'elWater': 'जल',
+      'tagSun': 'अहं, जीवन का उद्देश्य',
+      'tagMoon': 'भावनात्मक ज़रूरतें',
+      'tagLagna': 'व्यक्तित्व और रूप',
+      'inSign': '{s} में {p}',
+      'houseN': 'भाव {n}',
+      'retro': 'वक्री',
+      'ownSign': 'स्वराशि',
+      'exalted': 'उच्च',
+      'debilitated': 'नीच',
+      'runningPeriod': 'चल रही दशा',
+      'mahadasha': 'महादशा',
+      'antardasha': 'अंतर्दशा',
+      'pratyantar': 'प्रत्यंतर दशा',
+      'untilDate': '{d} तक',
+      'allPeriods': 'सभी महादशाएँ',
+      'northStyle': 'उत्तर',
+      'southStyle': 'दक्षिण',
+      'ascShort': 'ल',
+      'lagnaWord': 'लग्न',
+      'chartNeedsTime': 'पूरी कुंडली के लिए जन्म का समय चाहिए',
+      'chartNeedsTimeBody': 'इसके बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
+      'yourMoonSign': 'आपकी चंद्र राशि',
       'unknownTime': 'मुझे अपने जन्म का समय नहीं पता',
       'phTime': 'घं : मि',
       'am': 'AM',

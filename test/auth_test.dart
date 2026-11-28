@@ -362,7 +362,8 @@ void main() {
       await launchSignedIn(tester, consentedUser, withProfile: true);
       await tapKey(tester, const ValueKey('tab-1'));
       expect(find.byKey(const ValueKey('chart-birth')), findsOneWidget);
-      expect(find.text('1990-05-15  10:00'), findsOneWidget);
+      expect(find.text('15 May 1990 · 10:00 AM · Pune'), findsOneWidget);
+      expect(find.text('Lagna · Leo'), findsOneWidget); // the chart itself is drawn
     });
 
     testWidgets('Ask: signed in shows the coming-soon note', (tester) async {

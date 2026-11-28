@@ -106,7 +106,8 @@ void main() {
       ..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1990-05-15', placeName: 'Pune, Maharashtra', moonSign: 4));
     await pumpApp(tester, api: api);
     await tapKey(tester, const ValueKey('tab-1'));
-    expect(find.text('1990-05-15'), findsOneWidget);
+    expect(find.text('15 May 1990 · Pune'), findsOneWidget);
     expect(find.textContaining('null'), findsNothing);
+    expect(find.text('The full chart needs your birth time'), findsOneWidget);
   });
 }
