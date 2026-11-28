@@ -25,6 +25,21 @@ void main() {
     expect(find.textContaining('For reflection only'), findsOneWidget);
   });
 
+  testWidgets('the good time and the go-easy time come right after the scores, before the long text', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
+    final c = fixtureCard();
+    final lastBar = tester.getBottomLeft(find.text('Mind and learning')).dy;
+    final good = tester.getTopLeft(find.text('Good time')).dy;
+    final easy = tester.getTopLeft(find.text('Go easy')).dy;
+    final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase())).dy;
+    final goEasyOn = tester.getTopLeft(find.text('Go easy on'.toUpperCase())).dy;
+    expect(good, greaterThan(lastBar)); // under the area scores
+    expect(good, lessThan(suits));
+    expect(easy, lessThan(goEasyOn));
+    expect(good, easy); // side by side
+    expect(find.text(c.best.first.range), findsOneWidget);
+  });
+
   testWidgets('a saved Moon sign loads straight away', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 9});
     expect(api.calls.single.rashi, 9);
