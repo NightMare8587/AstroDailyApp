@@ -62,3 +62,29 @@ web client id the backend already trusts):
 3. No `google-services.json` is needed for sign-in. It is needed later for push notifications (Firebase).
 4. **iOS** additionally needs an iOS OAuth client: its id in `Info.plist` as `GIDClientID` and the reversed id as a URL
    scheme. Not done yet.
+
+## Release signing
+
+The release keystore is created once, kept outside the repo, and backed up (losing it can mean never being able to
+update the app). Generate it yourself so the passwords stay with you:
+
+```
+mkdir -p ~/keystores
+keytool -genkeypair -v -keystore ~/keystores/astrodaily-release.jks -alias astrodaily \
+  -keyalg RSA -keysize 2048 -validity 10000 -storetype PKCS12
+```
+
+Then create `android/key.properties` (git-ignored) with:
+
+```
+storeFile=/Users/<you>/keystores/astrodaily-release.jks
+storePassword=<the password you chose>
+keyAlias=astrodaily
+keyPassword=<the same password, for PKCS12>
+```
+
+`flutter build apk --release` (or `appbundle`) then signs with it; without `key.properties` it signs with the debug key
+and prints a warning. Read the certificate fingerprints (public, safe to share) with
+`keytool -list -v -keystore ~/keystores/astrodaily-release.jks -alias astrodaily` and register the **SHA-1** in an
+Android OAuth client for `com.consumers.astrodaily` in Google Cloud. With **Play App Signing** (recommended), Google
+re-signs the app for users: also register the *App signing key* SHA-1 shown in Play Console, Setup, App signing.
