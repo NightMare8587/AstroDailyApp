@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
 import 'package:flutter/material.dart';
@@ -123,6 +125,19 @@ void main() {
       expect(find.text('Your horoscope for today'), findsOneWidget);
       expect(find.text('A steady day. Take one thing at a time.'), findsOneWidget);
       expect(api.textCalls.single.$2, isNull); // today: no date sent
+    });
+
+    testWidgets('while it is being written the card says so, with an animation', (tester) async {
+      final a = FakeApi()..holdDailyText = Completer<void>();
+      a.profiles.add(me);
+      await pumpApp(tester, api: a, settle: false);
+      expect(find.byKey(const ValueKey('daily-text-building')), findsOneWidget);
+      expect(find.text('Building your horoscope for today'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 900)); // the animation moves without error
+      a.holdDailyText!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('daily-text-building')), findsNothing);
+      expect(find.byKey(const ValueKey('daily-text-body')), findsOneWidget);
     });
 
     testWidgets('Tomorrow asks for tomorrow\'s paragraph', (tester) async {

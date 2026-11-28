@@ -217,12 +217,14 @@ class FakeApi extends ApiClient {
   }
 
   bool dailyTextFails = false;
+  Completer<void>? holdDailyText;
   final textCalls = <(String, DateTime?)>[];
   String dailyText = 'A steady day. Take one thing at a time.';
 
   @override
   Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
     textCalls.add((lang, date));
+    if (holdDailyText != null) await holdDailyText!.future;
     if (dailyTextFails) throw ApiException('status', status: 503);
     return dailyText;
   }
@@ -304,6 +306,7 @@ Future<Harness> pumpAuthApp(
   FakeGoogle? google,
   MemoryTokenStore? store,
   List<Override> overrides = const [],
+  bool settle = true, // false when something on screen animates forever (a loading animation)
 }) async {
   await initializeDateFormatting();
   SharedPreferences.setMockInitialValues({'city_asked': true, ...prefs});
@@ -323,7 +326,13 @@ Future<Harness> pumpAuthApp(
     ],
     child: const AstroDailyApp(),
   ));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
   return h;
 }
 
@@ -341,7 +350,7 @@ const readyUser = AppUser(
 
 /// Most tests are not about sign-in, so this opens the app as [readyUser] with a saved session (no birth profile,
 /// so Today works from the Moon sign). The city question counts as answered unless [prefs] say otherwise.
-Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api}) async {
+Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, bool settle = true}) async {
   final a = api ?? FakeApi();
   // The account's language wins over the phone's, so the account follows what the test sets on the phone.
   final user = AppUser(
@@ -349,7 +358,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const 
     dateOfBirth: readyUser.dateOfBirth, onboarded: true, consentVersion: readyUser.consentVersion, language: (prefs['lang'] as String?) ?? 'en',
   );
   a.account = user;
-  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user));
+  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), settle: settle);
   return h.api;
 }
 

@@ -211,13 +211,62 @@ class _HoroscopeText extends ConsumerWidget {
         Text(offset == 0 ? s.horoscopeToday : s.horoscopeTomorrow, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         text.when(
-          loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))),
+          loading: () => _Building(label: offset == 0 ? s.buildingToday : s.buildingTomorrow),
           error: (e, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.loadError, key: const ValueKey('daily-text-error'), style: const TextStyle(color: Night.muted, height: 1.5)),
             TextButton(key: const ValueKey('daily-text-retry'), onPressed: () => ref.invalidate(dailyTextProvider), child: Text(s.retry)),
           ]),
           data: (t) => Text(t ?? '', key: const ValueKey('daily-text-body'), style: const TextStyle(fontSize: 14, height: 1.6, color: Night.muted)),
         ),
+      ]),
+    );
+  }
+}
+
+/// Shown while the server writes the day's horoscope (the first open of the day can take half a minute).
+class _Building extends StatefulWidget {
+  const _Building({required this.label});
+  final String label;
+  @override
+  State<_Building> createState() => _BuildingState();
+}
+
+class _BuildingState extends State<_Building> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: const ValueKey('daily-text-building'),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(children: [
+        SizedBox(
+          height: 46,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              // Three stars light up one after the other, then start again.
+              Widget star(double phase, double size) {
+                final v = ((_c.value - phase) % 1.0);
+                final glow = v < .35 ? (1 - (v / .35 - .5).abs() * 2).clamp(0.0, 1.0) : 0.0;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  child: Opacity(opacity: .25 + .75 * glow, child: Transform.scale(scale: .8 + .35 * glow, child: Icon(Icons.auto_awesome, size: size, color: const Color(0xFFB9ADFF)))),
+                );
+              }
+
+              return Row(mainAxisAlignment: MainAxisAlignment.center, children: [star(0, 20), star(.2, 28), star(.4, 20)]);
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(widget.label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.5, color: Night.muted)),
       ]),
     );
   }

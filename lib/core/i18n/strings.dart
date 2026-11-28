@@ -12,6 +12,8 @@ class Strings {
   String get tomorrow => _t('tomorrow');
   String get horoscopeToday => _t('horoscopeToday');
   String get horoscopeTomorrow => _t('horoscopeTomorrow');
+  String get buildingToday => _t('buildingToday');
+  String get buildingTomorrow => _t('buildingTomorrow');
   String get chart => _t('chart');
   String get ask => _t('ask');
   String get me => _t('me');
@@ -176,6 +178,8 @@ class Strings {
       'tomorrow': 'Tomorrow',
       'horoscopeToday': 'Your horoscope for today',
       'horoscopeTomorrow': 'Your horoscope for tomorrow',
+      'buildingToday': 'Building your horoscope for today',
+      'buildingTomorrow': 'Building your horoscope for tomorrow',
       'chart': 'Chart',
       'ask': 'Ask',
       'me': 'Me',
@@ -337,6 +341,8 @@ class Strings {
       'tomorrow': 'कल',
       'horoscopeToday': 'आज का आपका राशिफल',
       'horoscopeTomorrow': 'कल का आपका राशिफल',
+      'buildingToday': 'आज का आपका राशिफल बन रहा है',
+      'buildingTomorrow': 'कल का आपका राशिफल बन रहा है',
       'chart': 'कुंडली',
       'ask': 'पूछें',
       'me': 'मैं',
