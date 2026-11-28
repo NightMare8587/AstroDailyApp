@@ -6,7 +6,6 @@ import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/features/chart/chart_diagram.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:astrodaily/features/chart/meanings.dart';
 
 import 'helpers.dart';
 
@@ -224,30 +223,65 @@ void main() {
       expect(k('chart-scheme'), findsNothing);
     });
 
-    testWidgets('tapping a core card opens what it means, for the body and for its sign', (tester) async {
+    testWidgets('tapping a core card opens the text the server sent: the body, its sign and its house', (tester) async {
       await openChart(tester);
       await tester.tap(k('core-moon'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('meaning-title')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('meaning-body')), matching: find.textContaining('The Moon is the mind')), findsOneWidget);
-      expect(find.byKey(const ValueKey('meaning-sign')), findsOneWidget);
+      final moon = sample().planet('Moon').meaning!;
+      expect(find.descendant(of: k('meaning-body'), matching: find.text(moon.about.en)), findsOneWidget);
+      expect(find.descendant(of: k('meaning-sign'), matching: find.text(moon.inSign.en)), findsOneWidget);
+      expect(find.descendant(of: k('meaning-house'), matching: find.text(moon.inHouse!.en)), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(k('core-lagna'));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byKey(const ValueKey('meaning-body')), matching: find.textContaining('Lagna (ascendant)')), findsOneWidget);
+      final lagna = sample().lagna.meaning!;
+      expect(find.descendant(of: k('meaning-body'), matching: find.text(lagna.about.en)), findsOneWidget);
+      expect(find.descendant(of: k('meaning-sign'), matching: find.text(lagna.inSign.en)), findsOneWidget);
+      expect(k('meaning-house'), findsNothing); // the Lagna is the first house itself
     });
 
-    test('every core point has a meaning for all twelve signs, in English and Hindi', () {
-      for (final body in ['Sun', 'Moon', 'Lagna']) {
-        expect(bodyMeaning[body]!.en, isNotEmpty);
-        expect(bodyMeaning[body]!.hi, isNotEmpty);
-        expect(signMeaning[body], hasLength(12));
-        for (final m in signMeaning[body]!) {
-          expect(m.en.trim(), isNotEmpty);
-          expect(m.hi.trim(), isNotEmpty);
-        }
+    testWidgets('every planet row opens its own text', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      for (final key in ['Mars', 'Rahu']) {
+        await tapKey(tester, ValueKey('planet-$key'));
+        final m = sample().planet(key).meaning!;
+        expect(find.descendant(of: k('meaning-body'), matching: find.text(m.about.en)), findsOneWidget);
+        expect(find.descendant(of: k('meaning-house'), matching: find.text(m.inHouse!.en)), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
       }
+    });
+
+    testWidgets('in Hindi the Hindi text is shown', (tester) async {
+      await openChart(tester, prefs: {'lang': 'hi'});
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('planet-Venus'));
+      expect(find.text(sample().planet('Venus').meaning!.about.hi), findsOneWidget);
+    });
+
+    testWidgets('a planet the server sent no text for is only facts: no arrow, nothing opens', (tester) async {
+      final json = jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>;
+      for (final p in json['planets'] as List) {
+        (p as Map<String, dynamic>)['meaning'] = null;
+      }
+      (json['lagna'] as Map<String, dynamic>)['meaning'] = null;
+      final api = FakeApi()..kundliJson = json;
+      await openChart(tester, api: api);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+      await tester.tap(k('core-sun'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('meaning-title')), findsNothing);
+      await tester.tap(k('seg-planets'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+      await tester.tap(k('planet-Mars'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('meaning-title')), findsNothing);
     });
 
     testWidgets('Add birth time: a time-only page saves into the same profile and the chart then loads', (tester) async {

@@ -178,12 +178,14 @@ class FakeApi extends ApiClient {
     return account!;
   }
 
+  Map<String, dynamic>? kundliJson; // a different chart answer for one test
+
   @override
   Future<Kundli> kundli(String profileId) async {
     kundliCalls.add(profileId);
     log.add('kundli');
     if (kundliFails) throw ApiException('network');
-    return Kundli.fromJson(jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>);
+    return Kundli.fromJson(kundliJson ?? jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>);
   }
 
   @override

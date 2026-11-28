@@ -1,1241 +1,1388 @@
 {
- "birth": {
-  "local_datetime": "1996-08-14T07:45:00+05:30",
-  "utc_datetime": "1996-08-14T02:15:00Z",
-  "timezone": "Asia/Kolkata",
-  "utc_offset_minutes": 330,
-  "latitude": 18.51957,
-  "longitude": 73.85535,
-  "place": null
- },
- "warnings": [],
- "ayanamsa_lahiri": 23.80984495370126,
- "node": "mean",
- "lagna": {
-  "longitude": 137.5953606696067,
-  "sign": {
-   "en": "Leo",
-   "hi": "सिंह",
-   "number": 5
+  "birth": {
+    "local_datetime": "1996-08-14T07:45:00+05:30",
+    "utc_datetime": "1996-08-14T02:15:00Z",
+    "timezone": "Asia/Kolkata",
+    "utc_offset_minutes": 330,
+    "latitude": 18.51957,
+    "longitude": 73.85535,
+    "place": null
   },
-  "degree_in_sign": 17.59536066960669,
-  "nakshatra": {
-   "en": "Purva Phalguni",
-   "hi": "पूर्वा फाल्गुनी",
-   "number": 11
-  },
-  "pada": 2,
-  "navamsa_sign": {
-   "en": "Virgo",
-   "hi": "कन्या",
-   "number": 6
-  }
- },
- "planets": [
-  {
-   "key": "Sun",
-   "name": {
-    "en": "Sun",
-    "hi": "सूर्य"
-   },
-   "longitude": 117.76387706525601,
-   "sign": {
-    "en": "Cancer",
-    "hi": "कर्क",
-    "number": 4
-   },
-   "degree_in_sign": 27.76387706525601,
-   "nakshatra": {
-    "en": "Ashlesha",
-    "hi": "आश्लेषा",
-    "number": 9
-   },
-   "pada": 4,
-   "house": 12,
-   "retrograde": false,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Pisces",
-    "hi": "मीन",
-    "number": 12
-   }
-  },
-  {
-   "key": "Moon",
-   "name": {
-    "en": "Moon",
-    "hi": "चंद्र"
-   },
-   "longitude": 115.34549186023916,
-   "sign": {
-    "en": "Cancer",
-    "hi": "कर्क",
-    "number": 4
-   },
-   "degree_in_sign": 25.345491860239164,
-   "nakshatra": {
-    "en": "Ashlesha",
-    "hi": "आश्लेषा",
-    "number": 9
-   },
-   "pada": 3,
-   "house": 12,
-   "retrograde": false,
-   "dignity": "own",
-   "navamsa_sign": {
-    "en": "Aquarius",
-    "hi": "कुंभ",
-    "number": 11
-   }
-  },
-  {
-   "key": "Mars",
-   "name": {
-    "en": "Mars",
-    "hi": "मंगल"
-   },
-   "longitude": 79.03508597849255,
-   "sign": {
-    "en": "Gemini",
-    "hi": "मिथुन",
-    "number": 3
-   },
-   "degree_in_sign": 19.035085978492546,
-   "nakshatra": {
-    "en": "Ardra",
-    "hi": "आर्द्रा",
-    "number": 6
-   },
-   "pada": 4,
-   "house": 11,
-   "retrograde": false,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Pisces",
-    "hi": "मीन",
-    "number": 12
-   }
-  },
-  {
-   "key": "Mercury",
-   "name": {
-    "en": "Mercury",
-    "hi": "बुध"
-   },
-   "longitude": 143.99580815254902,
-   "sign": {
-    "en": "Leo",
-    "hi": "सिंह",
-    "number": 5
-   },
-   "degree_in_sign": 23.995808152549017,
-   "nakshatra": {
-    "en": "Purva Phalguni",
-    "hi": "पूर्वा फाल्गुनी",
-    "number": 11
-   },
-   "pada": 4,
-   "house": 1,
-   "retrograde": false,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Scorpio",
-    "hi": "वृश्चिक",
-    "number": 8
-   }
-  },
-  {
-   "key": "Jupiter",
-   "name": {
-    "en": "Jupiter",
-    "hi": "गुरु"
-   },
-   "longitude": 254.66554124893395,
-   "sign": {
-    "en": "Sagittarius",
-    "hi": "धनु",
-    "number": 9
-   },
-   "degree_in_sign": 14.665541248933948,
-   "nakshatra": {
-    "en": "Purva Ashadha",
-    "hi": "पूर्वाषाढ़ा",
-    "number": 20
-   },
-   "pada": 1,
-   "house": 5,
-   "retrograde": true,
-   "dignity": "own",
-   "navamsa_sign": {
-    "en": "Leo",
-    "hi": "सिंह",
-    "number": 5
-   }
-  },
-  {
-   "key": "Venus",
-   "name": {
-    "en": "Venus",
-    "hi": "शुक्र"
-   },
-   "longitude": 72.18035916813658,
-   "sign": {
-    "en": "Gemini",
-    "hi": "मिथुन",
-    "number": 3
-   },
-   "degree_in_sign": 12.180359168136576,
-   "nakshatra": {
-    "en": "Ardra",
-    "hi": "आर्द्रा",
-    "number": 6
-   },
-   "pada": 2,
-   "house": 11,
-   "retrograde": false,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Capricorn",
-    "hi": "मकर",
-    "number": 10
-   }
-  },
-  {
-   "key": "Saturn",
-   "name": {
-    "en": "Saturn",
-    "hi": "शनि"
-   },
-   "longitude": 343.0208544927745,
-   "sign": {
-    "en": "Pisces",
-    "hi": "मीन",
-    "number": 12
-   },
-   "degree_in_sign": 13.020854492774504,
-   "nakshatra": {
-    "en": "Uttara Bhadrapada",
-    "hi": "उत्तरभाद्रपदा",
-    "number": 26
-   },
-   "pada": 3,
-   "house": 8,
-   "retrograde": true,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Libra",
-    "hi": "तुला",
-    "number": 7
-   }
-  },
-  {
-   "key": "Rahu",
-   "name": {
-    "en": "Rahu",
-    "hi": "राहु"
-   },
-   "longitude": 166.65408832899172,
-   "sign": {
-    "en": "Virgo",
-    "hi": "कन्या",
-    "number": 6
-   },
-   "degree_in_sign": 16.65408832899172,
-   "nakshatra": {
-    "en": "Hasta",
-    "hi": "हस्त",
-    "number": 13
-   },
-   "pada": 2,
-   "house": 2,
-   "retrograde": true,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Taurus",
-    "hi": "वृषभ",
-    "number": 2
-   }
-  },
-  {
-   "key": "Ketu",
-   "name": {
-    "en": "Ketu",
-    "hi": "केतु"
-   },
-   "longitude": 346.65408832899175,
-   "sign": {
-    "en": "Pisces",
-    "hi": "मीन",
-    "number": 12
-   },
-   "degree_in_sign": 16.654088328991747,
-   "nakshatra": {
-    "en": "Uttara Bhadrapada",
-    "hi": "उत्तरभाद्रपदा",
-    "number": 26
-   },
-   "pada": 4,
-   "house": 8,
-   "retrograde": true,
-   "dignity": null,
-   "navamsa_sign": {
-    "en": "Scorpio",
-    "hi": "वृश्चिक",
-    "number": 8
-   }
-  }
- ],
- "houses": [
-  {
-   "house": 1,
-   "sign": {
-    "en": "Leo",
-    "hi": "सिंह",
-    "number": 5
-   },
-   "lord": {
-    "en": "Sun",
-    "hi": "सूर्य"
-   },
-   "planets": [
-    "Mercury"
-   ]
-  },
-  {
-   "house": 2,
-   "sign": {
-    "en": "Virgo",
-    "hi": "कन्या",
-    "number": 6
-   },
-   "lord": {
-    "en": "Mercury",
-    "hi": "बुध"
-   },
-   "planets": [
-    "Rahu"
-   ]
-  },
-  {
-   "house": 3,
-   "sign": {
-    "en": "Libra",
-    "hi": "तुला",
-    "number": 7
-   },
-   "lord": {
-    "en": "Venus",
-    "hi": "शुक्र"
-   },
-   "planets": []
-  },
-  {
-   "house": 4,
-   "sign": {
-    "en": "Scorpio",
-    "hi": "वृश्चिक",
-    "number": 8
-   },
-   "lord": {
-    "en": "Mars",
-    "hi": "मंगल"
-   },
-   "planets": []
-  },
-  {
-   "house": 5,
-   "sign": {
-    "en": "Sagittarius",
-    "hi": "धनु",
-    "number": 9
-   },
-   "lord": {
-    "en": "Jupiter",
-    "hi": "गुरु"
-   },
-   "planets": [
-    "Jupiter"
-   ]
-  },
-  {
-   "house": 6,
-   "sign": {
-    "en": "Capricorn",
-    "hi": "मकर",
-    "number": 10
-   },
-   "lord": {
-    "en": "Saturn",
-    "hi": "शनि"
-   },
-   "planets": []
-  },
-  {
-   "house": 7,
-   "sign": {
-    "en": "Aquarius",
-    "hi": "कुंभ",
-    "number": 11
-   },
-   "lord": {
-    "en": "Saturn",
-    "hi": "शनि"
-   },
-   "planets": []
-  },
-  {
-   "house": 8,
-   "sign": {
-    "en": "Pisces",
-    "hi": "मीन",
-    "number": 12
-   },
-   "lord": {
-    "en": "Jupiter",
-    "hi": "गुरु"
-   },
-   "planets": [
-    "Saturn",
-    "Ketu"
-   ]
-  },
-  {
-   "house": 9,
-   "sign": {
-    "en": "Aries",
-    "hi": "मेष",
-    "number": 1
-   },
-   "lord": {
-    "en": "Mars",
-    "hi": "मंगल"
-   },
-   "planets": []
-  },
-  {
-   "house": 10,
-   "sign": {
-    "en": "Taurus",
-    "hi": "वृषभ",
-    "number": 2
-   },
-   "lord": {
-    "en": "Venus",
-    "hi": "शुक्र"
-   },
-   "planets": []
-  },
-  {
-   "house": 11,
-   "sign": {
-    "en": "Gemini",
-    "hi": "मिथुन",
-    "number": 3
-   },
-   "lord": {
-    "en": "Mercury",
-    "hi": "बुध"
-   },
-   "planets": [
-    "Mars",
-    "Venus"
-   ]
-  },
-  {
-   "house": 12,
-   "sign": {
-    "en": "Cancer",
-    "hi": "कर्क",
-    "number": 4
-   },
-   "lord": {
-    "en": "Moon",
-    "hi": "चंद्र"
-   },
-   "planets": [
-    "Sun",
-    "Moon"
-   ]
-  }
- ],
- "dasha": {
-  "system": "vimshottari",
-  "year_length_days": 365.25,
-  "balance_at_birth": {
-   "lord": {
-    "en": "Mercury",
-    "hi": "बुध"
-   },
-   "years_total": 17,
-   "fraction_elapsed": 0.650911889517937,
-   "years_remaining": 5.934497878195071
-  },
-  "mahadashas": [
-   {
-    "lord": {
-     "en": "Mercury",
-     "hi": "बुध"
+  "warnings": [],
+  "ayanamsa_lahiri": 23.80984495370126,
+  "node": "mean",
+  "lagna": {
+    "longitude": 137.5953606696067,
+    "sign": {
+      "en": "Leo",
+      "hi": "सिंह",
+      "number": 5
     },
-    "start": "1985-07-21T15:33:30.240929+05:30",
-    "end": "2002-07-21T21:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "1985-07-21T15:33:30.240929+05:30",
-      "end": "1987-12-18T07:00:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "1987-12-18T07:00:30.240929+05:30",
-      "end": "1988-12-14T11:57:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "1988-12-14T11:57:30.240929+05:30",
-      "end": "1991-10-15T08:57:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "1991-10-15T08:57:30.240929+05:30",
-      "end": "1992-08-20T20:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
-      },
-      "start": "1992-08-20T20:03:30.240929+05:30",
-      "end": "1994-01-20T06:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
-      },
-      "start": "1994-01-20T06:33:30.240929+05:30",
-      "end": "1995-01-17T11:30:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
-      },
-      "start": "1995-01-17T11:30:30.240929+05:30",
-      "end": "1997-08-05T20:48:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
-      },
-      "start": "1997-08-05T20:48:30.240929+05:30",
-      "end": "1999-11-11T18:24:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
-      },
-      "start": "1999-11-11T18:24:30.240929+05:30",
-      "end": "2002-07-21T21:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Ketu",
-     "hi": "केतु"
+    "degree_in_sign": 17.59536066960669,
+    "nakshatra": {
+      "en": "Purva Phalguni",
+      "hi": "पूर्वा फाल्गुनी",
+      "number": 11
     },
-    "start": "2002-07-21T21:33:30.240929+05:30",
-    "end": "2009-07-21T15:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2002-07-21T21:33:30.240929+05:30",
-      "end": "2002-12-18T01:00:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2002-12-18T01:00:30.240929+05:30",
-      "end": "2004-02-17T04:00:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "2004-02-17T04:00:30.240929+05:30",
-      "end": "2004-06-24T00:06:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
-      },
-      "start": "2004-06-24T00:06:30.240929+05:30",
-      "end": "2005-01-23T01:36:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
-      },
-      "start": "2005-01-23T01:36:30.240929+05:30",
-      "end": "2005-06-21T05:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
-      },
-      "start": "2005-06-21T05:03:30.240929+05:30",
-      "end": "2006-07-09T17:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
-      },
-      "start": "2006-07-09T17:21:30.240929+05:30",
-      "end": "2007-06-15T14:57:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
-      },
-      "start": "2007-06-15T14:57:30.240929+05:30",
-      "end": "2008-07-24T10:36:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "2008-07-24T10:36:30.240929+05:30",
-      "end": "2009-07-21T15:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Venus",
-     "hi": "शुक्र"
+    "pada": 2,
+    "navamsa_sign": {
+      "en": "Virgo",
+      "hi": "कन्या",
+      "number": 6
     },
-    "start": "2009-07-21T15:33:30.240929+05:30",
-    "end": "2029-07-21T15:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
+    "meaning": {
+      "about": {
+        "en": "The Lagna (ascendant) is the sign that was rising on the eastern horizon at the moment you were born. It shows your body, your first impression and your approach to life, and it is the starting point of the twelve houses.",
+        "hi": "लग्न वह राशि है जो आपके जन्म के क्षण पूर्वी क्षितिज पर उदय हो रही थी। यह आपका शरीर, पहला प्रभाव और जीवन के प्रति दृष्टिकोण दिखाता है, और बारह भावों की शुरुआत यहीं से होती है।"
       },
-      "start": "2009-07-21T15:33:30.240929+05:30",
-      "end": "2012-11-20T03:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
+      "in_sign": {
+        "en": "You come across as confident and dignified, a natural presence in a room.",
+        "hi": "आप आत्मविश्वासी और गरिमामय लगते हैं, किसी भी सभा में आपकी उपस्थिति दिखती है।"
       },
-      "start": "2012-11-20T03:33:30.240929+05:30",
-      "end": "2013-11-20T09:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
+      "in_house": null,
+      "status": "draft"
+    }
+  },
+  "planets": [
+    {
+      "key": "Sun",
+      "name": {
+        "en": "Sun",
+        "hi": "सूर्य"
       },
-      "start": "2013-11-20T09:33:30.240929+05:30",
-      "end": "2015-07-22T03:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
+      "longitude": 117.76387706525601,
+      "sign": {
+        "en": "Cancer",
+        "hi": "कर्क",
+        "number": 4
       },
-      "start": "2015-07-22T03:33:30.240929+05:30",
-      "end": "2016-09-20T06:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+      "degree_in_sign": 27.76387706525601,
+      "nakshatra": {
+        "en": "Ashlesha",
+        "hi": "आश्लेषा",
+        "number": 9
       },
-      "start": "2016-09-20T06:33:30.240929+05:30",
-      "end": "2019-09-21T00:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+      "pada": 4,
+      "house": 12,
+      "retrograde": false,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Pisces",
+        "hi": "मीन",
+        "number": 12
       },
-      "start": "2019-09-21T00:33:30.240929+05:30",
-      "end": "2022-05-22T00:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
-      },
-      "start": "2022-05-22T00:33:30.240929+05:30",
-      "end": "2025-07-21T15:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "2025-07-21T15:33:30.240929+05:30",
-      "end": "2028-05-21T12:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2028-05-21T12:33:30.240929+05:30",
-      "end": "2029-07-21T15:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Sun",
-     "hi": "सूर्य"
+      "meaning": {
+        "about": {
+          "en": "In Vedic astrology the Sun is the soul (atma). It shows your core self: confidence, vitality, purpose, and how you deal with authority and with father figures.",
+          "hi": "वैदिक ज्योतिष में सूर्य आत्मा है। यह आपका मूल स्वभाव दिखाता है: आत्मविश्वास, ऊर्जा, उद्देश्य, और अधिकारियों व पिता समान लोगों के साथ आपका व्यवहार।"
+        },
+        "in_sign": {
+          "en": "Caring and protective. Your sense of self is tied to family, home and feelings.",
+          "hi": "देखभाल करने वाले और रक्षक। आपकी पहचान परिवार, घर और भावनाओं से जुड़ी होती है।"
+        },
+        "in_house": {
+          "en": "In house 12, the themes of self, confidence and purpose work through rest, solitude, spending, foreign places and letting go.",
+          "hi": "बारहवें भाव में स्वयं, आत्मविश्वास और उद्देश्य के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2029-07-21T15:33:30.240929+05:30",
-    "end": "2035-07-22T03:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
+    {
+      "key": "Moon",
+      "name": {
+        "en": "Moon",
+        "hi": "चंद्र"
       },
-      "start": "2029-07-21T15:33:30.240929+05:30",
-      "end": "2029-11-08T05:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
+      "longitude": 115.34549186023916,
+      "sign": {
+        "en": "Cancer",
+        "hi": "कर्क",
+        "number": 4
       },
-      "start": "2029-11-08T05:21:30.240929+05:30",
-      "end": "2030-05-09T20:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
+      "degree_in_sign": 25.345491860239164,
+      "nakshatra": {
+        "en": "Ashlesha",
+        "hi": "आश्लेषा",
+        "number": 9
       },
-      "start": "2030-05-09T20:21:30.240929+05:30",
-      "end": "2030-09-14T16:27:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+      "pada": 3,
+      "house": 12,
+      "retrograde": false,
+      "dignity": "own",
+      "navamsa_sign": {
+        "en": "Aquarius",
+        "hi": "कुंभ",
+        "number": 11
       },
-      "start": "2030-09-14T16:27:30.240929+05:30",
-      "end": "2031-08-09T09:51:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
-      },
-      "start": "2031-08-09T09:51:30.240929+05:30",
-      "end": "2032-05-27T14:39:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
-      },
-      "start": "2032-05-27T14:39:30.240929+05:30",
-      "end": "2033-05-09T14:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "2033-05-09T14:21:30.240929+05:30",
-      "end": "2034-03-16T01:27:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2034-03-16T01:27:30.240929+05:30",
-      "end": "2034-07-21T21:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2034-07-21T21:33:30.240929+05:30",
-      "end": "2035-07-22T03:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Moon",
-     "hi": "चंद्र"
+      "meaning": {
+        "about": {
+          "en": "The Moon is the mind. It shows how you feel and react, what makes you feel safe, and your bond with your mother. Its sign is your Moon sign (rashi), the one used for daily predictions and for the dasha periods.",
+          "hi": "चंद्रमा मन है। यह दिखाता है कि आप कैसा महसूस करते हैं और कैसे प्रतिक्रिया देते हैं, किस बात से सुरक्षित लगता है, और माँ से आपका जुड़ाव। इसकी राशि आपकी चंद्र राशि है, जिससे दैनिक फल और दशा देखी जाती है।"
+        },
+        "in_sign": {
+          "en": "Deeply sensitive and nurturing. You need home and a sense of belonging.",
+          "hi": "गहरे संवेदनशील और पालन करने वाले। आपको घर और अपनेपन का एहसास चाहिए।"
+        },
+        "in_house": {
+          "en": "In house 12, the themes of mind, feelings and comfort work through rest, solitude, spending, foreign places and letting go.",
+          "hi": "बारहवें भाव में मन, भावनाओं और सुकून के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2035-07-22T03:33:30.240929+05:30",
-    "end": "2045-07-21T15:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
+    {
+      "key": "Mars",
+      "name": {
+        "en": "Mars",
+        "hi": "मंगल"
       },
-      "start": "2035-07-22T03:33:30.240929+05:30",
-      "end": "2036-05-21T12:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
+      "longitude": 79.03508597849255,
+      "sign": {
+        "en": "Gemini",
+        "hi": "मिथुन",
+        "number": 3
       },
-      "start": "2036-05-21T12:33:30.240929+05:30",
-      "end": "2036-12-20T14:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+      "degree_in_sign": 19.035085978492546,
+      "nakshatra": {
+        "en": "Ardra",
+        "hi": "आर्द्रा",
+        "number": 6
       },
-      "start": "2036-12-20T14:03:30.240929+05:30",
-      "end": "2038-06-21T11:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+      "pada": 4,
+      "house": 11,
+      "retrograde": false,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Pisces",
+        "hi": "मीन",
+        "number": 12
       },
-      "start": "2038-06-21T11:03:30.240929+05:30",
-      "end": "2039-10-21T11:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
-      },
-      "start": "2039-10-21T11:03:30.240929+05:30",
-      "end": "2041-05-21T18:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "2041-05-21T18:33:30.240929+05:30",
-      "end": "2042-10-21T05:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2042-10-21T05:03:30.240929+05:30",
-      "end": "2043-05-22T06:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2043-05-22T06:33:30.240929+05:30",
-      "end": "2045-01-20T00:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "2045-01-20T00:33:30.240929+05:30",
-      "end": "2045-07-21T15:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Mars",
-     "hi": "मंगल"
+      "meaning": {
+        "about": {
+          "en": "Mars is energy and courage. It shows how you take action, handle conflict and push through effort, and it relates to siblings and property.",
+          "hi": "मंगल ऊर्जा और साहस है। यह दिखाता है कि आप कैसे कदम उठाते हैं, टकराव को कैसे संभालते हैं और मेहनत कैसे करते हैं; यह भाई-बहन और संपत्ति से भी जुड़ा है।"
+        },
+        "in_sign": {
+          "en": "In Gemini, the themes of energy, courage and drive work curiously and quickly, through talking, learning and variety.",
+          "hi": "मिथुन में ऊर्जा, साहस और उत्साह के विषय जिज्ञासा और तेज़ी से, बातचीत, सीखने और विविधता के ज़रिए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 11, the themes of energy, courage and drive work through gains, friends, networks and fulfilment of wishes.",
+          "hi": "ग्यारहवें भाव में ऊर्जा, साहस और उत्साह के विषय लाभ, मित्र, संपर्क और इच्छाओं की पूर्ति के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2045-07-21T15:33:30.240929+05:30",
-    "end": "2052-07-21T09:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
+    {
+      "key": "Mercury",
+      "name": {
+        "en": "Mercury",
+        "hi": "बुध"
       },
-      "start": "2045-07-21T15:33:30.240929+05:30",
-      "end": "2045-12-17T19:00:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+      "longitude": 143.99580815254902,
+      "sign": {
+        "en": "Leo",
+        "hi": "सिंह",
+        "number": 5
       },
-      "start": "2045-12-17T19:00:30.240929+05:30",
-      "end": "2047-01-05T07:18:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+      "degree_in_sign": 23.995808152549017,
+      "nakshatra": {
+        "en": "Purva Phalguni",
+        "hi": "पूर्वा फाल्गुनी",
+        "number": 11
       },
-      "start": "2047-01-05T07:18:30.240929+05:30",
-      "end": "2047-12-12T04:54:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
+      "pada": 4,
+      "house": 1,
+      "retrograde": false,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Scorpio",
+        "hi": "वृश्चिक",
+        "number": 8
       },
-      "start": "2047-12-12T04:54:30.240929+05:30",
-      "end": "2049-01-20T00:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
-      },
-      "start": "2049-01-20T00:33:30.240929+05:30",
-      "end": "2050-01-17T05:30:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2050-01-17T05:30:30.240929+05:30",
-      "end": "2050-06-15T08:57:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2050-06-15T08:57:30.240929+05:30",
-      "end": "2051-08-15T11:57:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "2051-08-15T11:57:30.240929+05:30",
-      "end": "2051-12-21T08:03:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
-      },
-      "start": "2051-12-21T08:03:30.240929+05:30",
-      "end": "2052-07-21T09:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Rahu",
-     "hi": "राहु"
+      "meaning": {
+        "about": {
+          "en": "Mercury is the intellect. It shows how you think, speak, learn and trade, and how quickly you pick things up.",
+          "hi": "बुध बुद्धि है। यह दिखाता है कि आप कैसे सोचते, बोलते, सीखते और लेन-देन करते हैं, और बातें कितनी जल्दी समझते हैं।"
+        },
+        "in_sign": {
+          "en": "In Leo, the themes of thinking, speech and learning work warmly and proudly, wanting to be seen and to lead.",
+          "hi": "सिंह में सोच, वाणी और सीखने के विषय गर्मजोशी और स्वाभिमान से, आगे आने और नेतृत्व करने की चाह के साथ काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 1, the themes of thinking, speech and learning work through your body, personality and first impression.",
+          "hi": "पहले भाव में सोच, वाणी और सीखने के विषय आपके शरीर, व्यक्तित्व और पहले प्रभाव के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2052-07-21T09:33:30.240929+05:30",
-    "end": "2070-07-21T21:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+    {
+      "key": "Jupiter",
+      "name": {
+        "en": "Jupiter",
+        "hi": "गुरु"
       },
-      "start": "2052-07-21T09:33:30.240929+05:30",
-      "end": "2055-04-03T13:45:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+      "longitude": 254.66554124893395,
+      "sign": {
+        "en": "Sagittarius",
+        "hi": "धनु",
+        "number": 9
       },
-      "start": "2055-04-03T13:45:30.240929+05:30",
-      "end": "2057-08-27T04:09:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
+      "degree_in_sign": 14.665541248933948,
+      "nakshatra": {
+        "en": "Purva Ashadha",
+        "hi": "पूर्वाषाढ़ा",
+        "number": 20
       },
-      "start": "2057-08-27T04:09:30.240929+05:30",
-      "end": "2060-07-03T03:15:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
+      "pada": 1,
+      "house": 5,
+      "retrograde": true,
+      "dignity": "own",
+      "navamsa_sign": {
+        "en": "Leo",
+        "hi": "सिंह",
+        "number": 5
       },
-      "start": "2060-07-03T03:15:30.240929+05:30",
-      "end": "2063-01-20T12:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
-      },
-      "start": "2063-01-20T12:33:30.240929+05:30",
-      "end": "2064-02-08T00:51:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2064-02-08T00:51:30.240929+05:30",
-      "end": "2067-02-07T18:51:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "2067-02-07T18:51:30.240929+05:30",
-      "end": "2068-01-02T12:15:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
-      },
-      "start": "2068-01-02T12:15:30.240929+05:30",
-      "end": "2069-07-03T09:15:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
-      },
-      "start": "2069-07-03T09:15:30.240929+05:30",
-      "end": "2070-07-21T21:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Jupiter",
-     "hi": "गुरु"
+      "meaning": {
+        "about": {
+          "en": "Jupiter is wisdom and growth. It shows where you find guidance, luck and generosity, and it relates to teachers, learning and family values.",
+          "hi": "गुरु ज्ञान और विकास है। यह दिखाता है कि आपको मार्गदर्शन, सौभाग्य और उदारता कहाँ मिलती है; यह गुरु, शिक्षा और पारिवारिक मूल्यों से जुड़ा है।"
+        },
+        "in_sign": {
+          "en": "In Sagittarius, the themes of wisdom, growth and guidance work hopefully and openly, drawn to learning, travel and meaning.",
+          "hi": "धनु में ज्ञान, विकास और मार्गदर्शन के विषय आशा और खुलेपन से, सीखने, यात्रा और अर्थ की ओर खिंचते हुए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 5, the themes of wisdom, growth and guidance work through creativity, children, learning and romance.",
+          "hi": "पाँचवें भाव में ज्ञान, विकास और मार्गदर्शन के विषय रचनात्मकता, संतान, विद्या और प्रेम के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2070-07-21T21:33:30.240929+05:30",
-    "end": "2086-07-21T21:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+    {
+      "key": "Venus",
+      "name": {
+        "en": "Venus",
+        "hi": "शुक्र"
       },
-      "start": "2070-07-21T21:33:30.240929+05:30",
-      "end": "2072-09-08T02:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
+      "longitude": 72.18035916813658,
+      "sign": {
+        "en": "Gemini",
+        "hi": "मिथुन",
+        "number": 3
       },
-      "start": "2072-09-08T02:21:30.240929+05:30",
-      "end": "2075-03-22T09:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
+      "degree_in_sign": 12.180359168136576,
+      "nakshatra": {
+        "en": "Ardra",
+        "hi": "आर्द्रा",
+        "number": 6
       },
-      "start": "2075-03-22T09:33:30.240929+05:30",
-      "end": "2077-06-27T07:09:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
+      "pada": 2,
+      "house": 11,
+      "retrograde": false,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Capricorn",
+        "hi": "मकर",
+        "number": 10
       },
-      "start": "2077-06-27T07:09:30.240929+05:30",
-      "end": "2078-06-03T04:45:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
-      },
-      "start": "2078-06-03T04:45:30.240929+05:30",
-      "end": "2081-02-01T04:45:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
-      },
-      "start": "2081-02-01T04:45:30.240929+05:30",
-      "end": "2081-11-20T09:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
-      },
-      "start": "2081-11-20T09:33:30.240929+05:30",
-      "end": "2083-03-22T09:33:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
-      },
-      "start": "2083-03-22T09:33:30.240929+05:30",
-      "end": "2084-02-26T07:09:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
-      },
-      "start": "2084-02-26T07:09:30.240929+05:30",
-      "end": "2086-07-21T21:33:30.240929+05:30"
-     }
-    ]
-   },
-   {
-    "lord": {
-     "en": "Saturn",
-     "hi": "शनि"
+      "meaning": {
+        "about": {
+          "en": "Venus is love and comfort. It shows how you relate to others, what you find beautiful, and your approach to pleasure, art and money.",
+          "hi": "शुक्र प्रेम और सुख है। यह दिखाता है कि आप दूसरों से कैसे जुड़ते हैं, आपको क्या सुंदर लगता है, और सुख, कला व धन के प्रति आपका नज़रिया।"
+        },
+        "in_sign": {
+          "en": "In Gemini, the themes of love, comfort and beauty work curiously and quickly, through talking, learning and variety.",
+          "hi": "मिथुन में प्रेम, सुख और सुंदरता के विषय जिज्ञासा और तेज़ी से, बातचीत, सीखने और विविधता के ज़रिए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 11, the themes of love, comfort and beauty work through gains, friends, networks and fulfilment of wishes.",
+          "hi": "ग्यारहवें भाव में प्रेम, सुख और सुंदरता के विषय लाभ, मित्र, संपर्क और इच्छाओं की पूर्ति के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
     },
-    "start": "2086-07-21T21:33:30.240929+05:30",
-    "end": "2105-07-22T15:33:30.240929+05:30",
-    "antardashas": [
-     {
-      "lord": {
-       "en": "Saturn",
-       "hi": "शनि"
+    {
+      "key": "Saturn",
+      "name": {
+        "en": "Saturn",
+        "hi": "शनि"
       },
-      "start": "2086-07-21T21:33:30.240929+05:30",
-      "end": "2089-07-24T16:36:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mercury",
-       "hi": "बुध"
+      "longitude": 343.0208544927745,
+      "sign": {
+        "en": "Pisces",
+        "hi": "मीन",
+        "number": 12
       },
-      "start": "2089-07-24T16:36:30.240929+05:30",
-      "end": "2092-04-02T19:45:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Ketu",
-       "hi": "केतु"
+      "degree_in_sign": 13.020854492774504,
+      "nakshatra": {
+        "en": "Uttara Bhadrapada",
+        "hi": "उत्तरभाद्रपदा",
+        "number": 26
       },
-      "start": "2092-04-02T19:45:30.240929+05:30",
-      "end": "2093-05-12T15:24:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Venus",
-       "hi": "शुक्र"
+      "pada": 3,
+      "house": 8,
+      "retrograde": true,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Libra",
+        "hi": "तुला",
+        "number": 7
       },
-      "start": "2093-05-12T15:24:30.240929+05:30",
-      "end": "2096-07-12T06:24:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Sun",
-       "hi": "सूर्य"
+      "meaning": {
+        "about": {
+          "en": "Saturn is discipline and time. It shows where you work hard and slowly, learn patience and build things that last.",
+          "hi": "शनि अनुशासन और समय है। यह दिखाता है कि आप कहाँ धीरे-धीरे और कड़ी मेहनत करते हैं, धैर्य सीखते हैं और टिकाऊ चीज़ें बनाते हैं।"
+        },
+        "in_sign": {
+          "en": "In Pisces, the themes of discipline, patience and duty work gently and intuitively, drawn to compassion and the inner life.",
+          "hi": "मीन में अनुशासन, धैर्य और कर्तव्य के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 8, the themes of discipline, patience and duty work through change, shared resources, research and the hidden side of things.",
+          "hi": "आठवें भाव में अनुशासन, धैर्य और कर्तव्य के विषय बदलाव, साझा संसाधन, शोध और चीज़ों का छिपा पक्ष के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
+    },
+    {
+      "key": "Rahu",
+      "name": {
+        "en": "Rahu",
+        "hi": "राहु"
       },
-      "start": "2096-07-12T06:24:30.240929+05:30",
-      "end": "2097-06-24T06:06:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Moon",
-       "hi": "चंद्र"
+      "longitude": 166.65408832899172,
+      "sign": {
+        "en": "Virgo",
+        "hi": "कन्या",
+        "number": 6
       },
-      "start": "2097-06-24T06:06:30.240929+05:30",
-      "end": "2099-01-23T13:36:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Mars",
-       "hi": "मंगल"
+      "degree_in_sign": 16.65408832899172,
+      "nakshatra": {
+        "en": "Hasta",
+        "hi": "हस्त",
+        "number": 13
       },
-      "start": "2099-01-23T13:36:30.240929+05:30",
-      "end": "2100-03-04T09:15:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Rahu",
-       "hi": "राहु"
+      "pada": 2,
+      "house": 2,
+      "retrograde": true,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Taurus",
+        "hi": "वृषभ",
+        "number": 2
       },
-      "start": "2100-03-04T09:15:30.240929+05:30",
-      "end": "2103-01-09T08:21:30.240929+05:30"
-     },
-     {
-      "lord": {
-       "en": "Jupiter",
-       "hi": "गुरु"
+      "meaning": {
+        "about": {
+          "en": "Rahu is ambition and the pull of the new. It shows where you reach beyond the familiar and where you may feel restless or hungry for more. It is a shadow point (a lunar node), not a physical planet.",
+          "hi": "राहु महत्वाकांक्षा और नएपन का खिंचाव है। यह दिखाता है कि आप कहाँ जाने-पहचाने से आगे बढ़ना चाहते हैं और कहाँ बेचैनी या और पाने की चाह रहती है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+        },
+        "in_sign": {
+          "en": "In Virgo, the themes of ambition, appetite and the new work carefully and analytically, improving things through detail.",
+          "hi": "कन्या में महत्वाकांक्षा, चाह और नएपन के विषय सावधानी और विश्लेषण से, बारीकी के ज़रिए चीज़ें बेहतर करते हुए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 2, the themes of ambition, appetite and the new work through money, family and speech.",
+          "hi": "दूसरे भाव में महत्वाकांक्षा, चाह और नएपन के विषय धन, परिवार और वाणी के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
+    },
+    {
+      "key": "Ketu",
+      "name": {
+        "en": "Ketu",
+        "hi": "केतु"
       },
-      "start": "2103-01-09T08:21:30.240929+05:30",
-      "end": "2105-07-22T15:33:30.240929+05:30"
-     }
-    ]
-   }
+      "longitude": 346.65408832899175,
+      "sign": {
+        "en": "Pisces",
+        "hi": "मीन",
+        "number": 12
+      },
+      "degree_in_sign": 16.654088328991747,
+      "nakshatra": {
+        "en": "Uttara Bhadrapada",
+        "hi": "उत्तरभाद्रपदा",
+        "number": 26
+      },
+      "pada": 4,
+      "house": 8,
+      "retrograde": true,
+      "dignity": null,
+      "navamsa_sign": {
+        "en": "Scorpio",
+        "hi": "वृश्चिक",
+        "number": 8
+      },
+      "meaning": {
+        "about": {
+          "en": "Ketu is detachment and inner insight. It shows where you need less, let go easily or turn inward. It is a shadow point (a lunar node), not a physical planet.",
+          "hi": "केतु वैराग्य और भीतरी समझ है। यह दिखाता है कि आपको कहाँ कम की ज़रूरत है, कहाँ छोड़ना आसान है या मन भीतर मुड़ता है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+        },
+        "in_sign": {
+          "en": "In Pisces, the themes of detachment, insight and letting go work gently and intuitively, drawn to compassion and the inner life.",
+          "hi": "मीन में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+        },
+        "in_house": {
+          "en": "In house 8, the themes of detachment, insight and letting go work through change, shared resources, research and the hidden side of things.",
+          "hi": "आठवें भाव में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय बदलाव, साझा संसाधन, शोध और चीज़ों का छिपा पक्ष के माध्यम से काम करते हैं।"
+        },
+        "status": "draft"
+      }
+    }
   ],
-  "as_of": "2026-11-28T12:00:00+05:30",
-  "current": {
-   "mahadasha": {
-    "lord": {
-     "en": "Venus",
-     "hi": "शुक्र"
+  "houses": [
+    {
+      "house": 1,
+      "sign": {
+        "en": "Leo",
+        "hi": "सिंह",
+        "number": 5
+      },
+      "lord": {
+        "en": "Sun",
+        "hi": "सूर्य"
+      },
+      "planets": [
+        "Mercury"
+      ]
     },
-    "start": "2009-07-21T15:33:30.240929+05:30",
-    "end": "2029-07-21T15:33:30.240929+05:30"
-   },
-   "antardasha": {
-    "lord": {
-     "en": "Mercury",
-     "hi": "बुध"
+    {
+      "house": 2,
+      "sign": {
+        "en": "Virgo",
+        "hi": "कन्या",
+        "number": 6
+      },
+      "lord": {
+        "en": "Mercury",
+        "hi": "बुध"
+      },
+      "planets": [
+        "Rahu"
+      ]
     },
-    "start": "2025-07-21T15:33:30.240929+05:30",
-    "end": "2028-05-21T12:33:30.240929+05:30"
-   },
-   "pratyantardasha": {
-    "lord": {
-     "en": "Moon",
-     "hi": "चंद्र"
+    {
+      "house": 3,
+      "sign": {
+        "en": "Libra",
+        "hi": "तुला",
+        "number": 7
+      },
+      "lord": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      },
+      "planets": []
     },
-    "start": "2026-09-25T20:18:30.240929+05:30",
-    "end": "2026-12-21T02:03:30.240929+05:30"
-   }
+    {
+      "house": 4,
+      "sign": {
+        "en": "Scorpio",
+        "hi": "वृश्चिक",
+        "number": 8
+      },
+      "lord": {
+        "en": "Mars",
+        "hi": "मंगल"
+      },
+      "planets": []
+    },
+    {
+      "house": 5,
+      "sign": {
+        "en": "Sagittarius",
+        "hi": "धनु",
+        "number": 9
+      },
+      "lord": {
+        "en": "Jupiter",
+        "hi": "गुरु"
+      },
+      "planets": [
+        "Jupiter"
+      ]
+    },
+    {
+      "house": 6,
+      "sign": {
+        "en": "Capricorn",
+        "hi": "मकर",
+        "number": 10
+      },
+      "lord": {
+        "en": "Saturn",
+        "hi": "शनि"
+      },
+      "planets": []
+    },
+    {
+      "house": 7,
+      "sign": {
+        "en": "Aquarius",
+        "hi": "कुंभ",
+        "number": 11
+      },
+      "lord": {
+        "en": "Saturn",
+        "hi": "शनि"
+      },
+      "planets": []
+    },
+    {
+      "house": 8,
+      "sign": {
+        "en": "Pisces",
+        "hi": "मीन",
+        "number": 12
+      },
+      "lord": {
+        "en": "Jupiter",
+        "hi": "गुरु"
+      },
+      "planets": [
+        "Saturn",
+        "Ketu"
+      ]
+    },
+    {
+      "house": 9,
+      "sign": {
+        "en": "Aries",
+        "hi": "मेष",
+        "number": 1
+      },
+      "lord": {
+        "en": "Mars",
+        "hi": "मंगल"
+      },
+      "planets": []
+    },
+    {
+      "house": 10,
+      "sign": {
+        "en": "Taurus",
+        "hi": "वृषभ",
+        "number": 2
+      },
+      "lord": {
+        "en": "Venus",
+        "hi": "शुक्र"
+      },
+      "planets": []
+    },
+    {
+      "house": 11,
+      "sign": {
+        "en": "Gemini",
+        "hi": "मिथुन",
+        "number": 3
+      },
+      "lord": {
+        "en": "Mercury",
+        "hi": "बुध"
+      },
+      "planets": [
+        "Mars",
+        "Venus"
+      ]
+    },
+    {
+      "house": 12,
+      "sign": {
+        "en": "Cancer",
+        "hi": "कर्क",
+        "number": 4
+      },
+      "lord": {
+        "en": "Moon",
+        "hi": "चंद्र"
+      },
+      "planets": [
+        "Sun",
+        "Moon"
+      ]
+    }
+  ],
+  "dasha": {
+    "system": "vimshottari",
+    "year_length_days": 365.25,
+    "balance_at_birth": {
+      "lord": {
+        "en": "Mercury",
+        "hi": "बुध"
+      },
+      "years_total": 17,
+      "fraction_elapsed": 0.650911889517937,
+      "years_remaining": 5.934497878195071
+    },
+    "mahadashas": [
+      {
+        "lord": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "start": "1985-07-21T15:33:30.240929+05:30",
+        "end": "2002-07-21T21:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "1985-07-21T15:33:30.240929+05:30",
+            "end": "1987-12-18T07:00:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "1987-12-18T07:00:30.240929+05:30",
+            "end": "1988-12-14T11:57:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "1988-12-14T11:57:30.240929+05:30",
+            "end": "1991-10-15T08:57:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "1991-10-15T08:57:30.240929+05:30",
+            "end": "1992-08-20T20:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "1992-08-20T20:03:30.240929+05:30",
+            "end": "1994-01-20T06:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "1994-01-20T06:33:30.240929+05:30",
+            "end": "1995-01-17T11:30:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "1995-01-17T11:30:30.240929+05:30",
+            "end": "1997-08-05T20:48:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "1997-08-05T20:48:30.240929+05:30",
+            "end": "1999-11-11T18:24:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "1999-11-11T18:24:30.240929+05:30",
+            "end": "2002-07-21T21:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Ketu",
+          "hi": "केतु"
+        },
+        "start": "2002-07-21T21:33:30.240929+05:30",
+        "end": "2009-07-21T15:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2002-07-21T21:33:30.240929+05:30",
+            "end": "2002-12-18T01:00:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2002-12-18T01:00:30.240929+05:30",
+            "end": "2004-02-17T04:00:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2004-02-17T04:00:30.240929+05:30",
+            "end": "2004-06-24T00:06:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2004-06-24T00:06:30.240929+05:30",
+            "end": "2005-01-23T01:36:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2005-01-23T01:36:30.240929+05:30",
+            "end": "2005-06-21T05:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2005-06-21T05:03:30.240929+05:30",
+            "end": "2006-07-09T17:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2006-07-09T17:21:30.240929+05:30",
+            "end": "2007-06-15T14:57:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2007-06-15T14:57:30.240929+05:30",
+            "end": "2008-07-24T10:36:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2008-07-24T10:36:30.240929+05:30",
+            "end": "2009-07-21T15:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "start": "2009-07-21T15:33:30.240929+05:30",
+        "end": "2029-07-21T15:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2009-07-21T15:33:30.240929+05:30",
+            "end": "2012-11-20T03:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2012-11-20T03:33:30.240929+05:30",
+            "end": "2013-11-20T09:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2013-11-20T09:33:30.240929+05:30",
+            "end": "2015-07-22T03:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2015-07-22T03:33:30.240929+05:30",
+            "end": "2016-09-20T06:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2016-09-20T06:33:30.240929+05:30",
+            "end": "2019-09-21T00:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2019-09-21T00:33:30.240929+05:30",
+            "end": "2022-05-22T00:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2022-05-22T00:33:30.240929+05:30",
+            "end": "2025-07-21T15:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2025-07-21T15:33:30.240929+05:30",
+            "end": "2028-05-21T12:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2028-05-21T12:33:30.240929+05:30",
+            "end": "2029-07-21T15:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        },
+        "start": "2029-07-21T15:33:30.240929+05:30",
+        "end": "2035-07-22T03:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2029-07-21T15:33:30.240929+05:30",
+            "end": "2029-11-08T05:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2029-11-08T05:21:30.240929+05:30",
+            "end": "2030-05-09T20:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2030-05-09T20:21:30.240929+05:30",
+            "end": "2030-09-14T16:27:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2030-09-14T16:27:30.240929+05:30",
+            "end": "2031-08-09T09:51:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2031-08-09T09:51:30.240929+05:30",
+            "end": "2032-05-27T14:39:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2032-05-27T14:39:30.240929+05:30",
+            "end": "2033-05-09T14:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2033-05-09T14:21:30.240929+05:30",
+            "end": "2034-03-16T01:27:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2034-03-16T01:27:30.240929+05:30",
+            "end": "2034-07-21T21:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2034-07-21T21:33:30.240929+05:30",
+            "end": "2035-07-22T03:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "start": "2035-07-22T03:33:30.240929+05:30",
+        "end": "2045-07-21T15:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2035-07-22T03:33:30.240929+05:30",
+            "end": "2036-05-21T12:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2036-05-21T12:33:30.240929+05:30",
+            "end": "2036-12-20T14:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2036-12-20T14:03:30.240929+05:30",
+            "end": "2038-06-21T11:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2038-06-21T11:03:30.240929+05:30",
+            "end": "2039-10-21T11:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2039-10-21T11:03:30.240929+05:30",
+            "end": "2041-05-21T18:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2041-05-21T18:33:30.240929+05:30",
+            "end": "2042-10-21T05:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2042-10-21T05:03:30.240929+05:30",
+            "end": "2043-05-22T06:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2043-05-22T06:33:30.240929+05:30",
+            "end": "2045-01-20T00:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2045-01-20T00:33:30.240929+05:30",
+            "end": "2045-07-21T15:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Mars",
+          "hi": "मंगल"
+        },
+        "start": "2045-07-21T15:33:30.240929+05:30",
+        "end": "2052-07-21T09:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2045-07-21T15:33:30.240929+05:30",
+            "end": "2045-12-17T19:00:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2045-12-17T19:00:30.240929+05:30",
+            "end": "2047-01-05T07:18:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2047-01-05T07:18:30.240929+05:30",
+            "end": "2047-12-12T04:54:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2047-12-12T04:54:30.240929+05:30",
+            "end": "2049-01-20T00:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2049-01-20T00:33:30.240929+05:30",
+            "end": "2050-01-17T05:30:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2050-01-17T05:30:30.240929+05:30",
+            "end": "2050-06-15T08:57:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2050-06-15T08:57:30.240929+05:30",
+            "end": "2051-08-15T11:57:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2051-08-15T11:57:30.240929+05:30",
+            "end": "2051-12-21T08:03:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2051-12-21T08:03:30.240929+05:30",
+            "end": "2052-07-21T09:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Rahu",
+          "hi": "राहु"
+        },
+        "start": "2052-07-21T09:33:30.240929+05:30",
+        "end": "2070-07-21T21:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2052-07-21T09:33:30.240929+05:30",
+            "end": "2055-04-03T13:45:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2055-04-03T13:45:30.240929+05:30",
+            "end": "2057-08-27T04:09:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2057-08-27T04:09:30.240929+05:30",
+            "end": "2060-07-03T03:15:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2060-07-03T03:15:30.240929+05:30",
+            "end": "2063-01-20T12:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2063-01-20T12:33:30.240929+05:30",
+            "end": "2064-02-08T00:51:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2064-02-08T00:51:30.240929+05:30",
+            "end": "2067-02-07T18:51:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2067-02-07T18:51:30.240929+05:30",
+            "end": "2068-01-02T12:15:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2068-01-02T12:15:30.240929+05:30",
+            "end": "2069-07-03T09:15:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2069-07-03T09:15:30.240929+05:30",
+            "end": "2070-07-21T21:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        },
+        "start": "2070-07-21T21:33:30.240929+05:30",
+        "end": "2086-07-21T21:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2070-07-21T21:33:30.240929+05:30",
+            "end": "2072-09-08T02:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2072-09-08T02:21:30.240929+05:30",
+            "end": "2075-03-22T09:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2075-03-22T09:33:30.240929+05:30",
+            "end": "2077-06-27T07:09:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2077-06-27T07:09:30.240929+05:30",
+            "end": "2078-06-03T04:45:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2078-06-03T04:45:30.240929+05:30",
+            "end": "2081-02-01T04:45:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2081-02-01T04:45:30.240929+05:30",
+            "end": "2081-11-20T09:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2081-11-20T09:33:30.240929+05:30",
+            "end": "2083-03-22T09:33:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2083-03-22T09:33:30.240929+05:30",
+            "end": "2084-02-26T07:09:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2084-02-26T07:09:30.240929+05:30",
+            "end": "2086-07-21T21:33:30.240929+05:30"
+          }
+        ]
+      },
+      {
+        "lord": {
+          "en": "Saturn",
+          "hi": "शनि"
+        },
+        "start": "2086-07-21T21:33:30.240929+05:30",
+        "end": "2105-07-22T15:33:30.240929+05:30",
+        "antardashas": [
+          {
+            "lord": {
+              "en": "Saturn",
+              "hi": "शनि"
+            },
+            "start": "2086-07-21T21:33:30.240929+05:30",
+            "end": "2089-07-24T16:36:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mercury",
+              "hi": "बुध"
+            },
+            "start": "2089-07-24T16:36:30.240929+05:30",
+            "end": "2092-04-02T19:45:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Ketu",
+              "hi": "केतु"
+            },
+            "start": "2092-04-02T19:45:30.240929+05:30",
+            "end": "2093-05-12T15:24:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Venus",
+              "hi": "शुक्र"
+            },
+            "start": "2093-05-12T15:24:30.240929+05:30",
+            "end": "2096-07-12T06:24:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Sun",
+              "hi": "सूर्य"
+            },
+            "start": "2096-07-12T06:24:30.240929+05:30",
+            "end": "2097-06-24T06:06:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Moon",
+              "hi": "चंद्र"
+            },
+            "start": "2097-06-24T06:06:30.240929+05:30",
+            "end": "2099-01-23T13:36:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Mars",
+              "hi": "मंगल"
+            },
+            "start": "2099-01-23T13:36:30.240929+05:30",
+            "end": "2100-03-04T09:15:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Rahu",
+              "hi": "राहु"
+            },
+            "start": "2100-03-04T09:15:30.240929+05:30",
+            "end": "2103-01-09T08:21:30.240929+05:30"
+          },
+          {
+            "lord": {
+              "en": "Jupiter",
+              "hi": "गुरु"
+            },
+            "start": "2103-01-09T08:21:30.240929+05:30",
+            "end": "2105-07-22T15:33:30.240929+05:30"
+          }
+        ]
+      }
+    ],
+    "as_of": "2026-11-28T12:00:00+05:30",
+    "current": {
+      "mahadasha": {
+        "lord": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "start": "2009-07-21T15:33:30.240929+05:30",
+        "end": "2029-07-21T15:33:30.240929+05:30"
+      },
+      "antardasha": {
+        "lord": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "start": "2025-07-21T15:33:30.240929+05:30",
+        "end": "2028-05-21T12:33:30.240929+05:30"
+      },
+      "pratyantardasha": {
+        "lord": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "start": "2026-09-25T20:18:30.240929+05:30",
+        "end": "2026-12-21T02:03:30.240929+05:30"
+      }
+    }
   }
- }
 }

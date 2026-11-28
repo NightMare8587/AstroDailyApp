@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api/kundli.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
-import 'meanings.dart';
 
-/// What a core point (Sun, Moon or Lagna) stands for, and what its sign adds. The text is a draft for review.
+/// What a planet (or the Lagna) stands for, and what its sign and house add. The text comes from the server.
 class MeaningPage extends StatelessWidget {
-  const MeaningPage({super.key, required this.body, required this.bodyName, required this.sign, required this.signName, required this.house, required this.lang, required this.s});
-  final String body; // 'Sun' | 'Moon' | 'Lagna'
+  const MeaningPage({super.key, required this.meaning, required this.bodyName, required this.signName, required this.house, required this.lang, required this.s});
+  final Meaning meaning;
   final String bodyName, signName, lang;
-  final int sign, house;
+  final int? house; // null for the Lagna
   final Strings s;
 
   @override
@@ -32,8 +32,9 @@ class MeaningPage extends StatelessWidget {
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(title, key: const ValueKey('meaning-title'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-          section(const ValueKey('meaning-body'), bodyName, bodyMeaning[body]!.of(lang)),
-          section(const ValueKey('meaning-sign'), title, signMeaning[body]![sign - 1].of(lang)),
+          section(const ValueKey('meaning-body'), bodyName, meaning.about.of(lang)),
+          section(const ValueKey('meaning-sign'), title, meaning.inSign.of(lang)),
+          if (meaning.inHouse != null && house != null) section(const ValueKey('meaning-house'), s.houseN.replaceAll('{n}', '$house'), meaning.inHouse!.of(lang)),
         ]),
       ),
     );

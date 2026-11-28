@@ -300,7 +300,7 @@ class _Core extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card(String key, String badge, String tag, String title, String sub, VoidCallback onTap) => Padding(
+    Widget card(String key, String badge, String tag, String title, String sub, Meaning? meaning, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
             color: Night.surface,
@@ -308,7 +308,7 @@ class _Core extends StatelessWidget {
             child: InkWell(
               key: ValueKey(key),
               borderRadius: BorderRadius.circular(20),
-              onTap: onTap,
+              onTap: meaning == null ? null : onTap, // no text for it (yet): nothing to open
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
@@ -326,24 +326,24 @@ class _Core extends StatelessWidget {
                       Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
                     ]),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                  if (meaning != null) const Icon(Icons.chevron_right_rounded, color: Night.muted),
                 ]),
               ),
             ),
           ),
         );
 
-    void open(String body, String bodyName, int sign, String signName, int house) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => MeaningPage(body: body, bodyName: bodyName, sign: sign, signName: signName, house: house, lang: lang, s: s)));
+    void open(Meaning meaning, String bodyName, String signName, int? house) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => MeaningPage(meaning: meaning, bodyName: bodyName, signName: signName, house: house, lang: lang, s: s)));
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
-      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'),
-          () => open('Sun', sun.name.of(lang), sun.sign.number, sun.sign.name.of(lang), sun.house)),
-      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'),
-          () => open('Moon', moon.name.of(lang), moon.sign.number, moon.sign.name.of(lang), moon.house)),
-      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'),
-          () => open('Lagna', s.wheelLagna, kundli.lagna.sign.number, kundli.lagna.sign.name.of(lang), 1)),
+      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
+          () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.house)),
+      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,
+          () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.house)),
+      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
+          () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), null)),
     ]);
   }
 }
@@ -366,10 +366,18 @@ class _Planets extends StatelessWidget {
     for (var i = 0; i < kundli.planets.length; i++) {
       final p = kundli.planets[i];
       final dignity = switch (p.dignity) { 'own' => s.ownSign, 'exalted' => s.exalted, 'debilitated' => s.debilitated, _ => null };
+      final meaning = p.meaning;
       rows.add(Container(
-        key: ValueKey('planet-${p.key}'),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(border: i == kundli.planets.length - 1 ? null : const Border(bottom: BorderSide(color: Night.line))),
+        child: InkWell(
+        key: ValueKey('planet-${p.key}'),
+        // The text for a planet comes from the server; with none (yet) the row is just facts and does not open.
+        onTap: meaning == null
+            ? null
+            : () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), house: p.house, lang: lang, s: s))),
+        child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(children: [
           _Badge(planetAbbr(p.key, lang), size: 34),
           const SizedBox(width: 10),
@@ -385,7 +393,10 @@ class _Planets extends StatelessWidget {
             ]),
           ),
           Text(s.houseN.replaceAll('{n}', '${p.house}'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+          if (meaning != null) const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
         ]),
+        ),
+        ),
       ));
     }
     return Container(

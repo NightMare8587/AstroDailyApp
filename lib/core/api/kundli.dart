@@ -9,8 +9,28 @@ class SignRef {
   factory SignRef.fromJson(Map<String, dynamic> j) => SignRef(j['number'] as int, Named(j['en'] as String, (j['hi'] ?? '') as String));
 }
 
+/// What a body stands for and what its sign and house add (from the server; draft until a reviewer approves it).
+class Meaning {
+  const Meaning({required this.about, required this.inSign, this.inHouse, required this.status});
+  final Named about;
+  final Named inSign;
+  final Named? inHouse; // not for the Lagna
+  final String status; // draft | reviewed
+
+  static Meaning? fromJson(Object? j) {
+    if (j is! Map<String, dynamic>) return null;
+    final house = j['in_house'];
+    return Meaning(
+      about: Named.fromJson(j['about'] as Map<String, dynamic>),
+      inSign: Named.fromJson(j['in_sign'] as Map<String, dynamic>),
+      inHouse: house is Map<String, dynamic> ? Named.fromJson(house) : null,
+      status: (j['status'] as String?) ?? 'draft',
+    );
+  }
+}
+
 class KPlanet {
-  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, this.dignity});
+  const KPlanet({required this.key, required this.name, required this.sign, required this.degree, required this.nakshatra, required this.pada, required this.house, required this.retrograde, this.dignity, this.meaning});
   final String key; // Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu
   final Named name;
   final SignRef sign;
@@ -20,6 +40,7 @@ class KPlanet {
   final int house;
   final bool retrograde;
   final String? dignity; // own | exalted | debilitated | null
+  final Meaning? meaning;
 
   factory KPlanet.fromJson(Map<String, dynamic> j) => KPlanet(
         key: j['key'] as String,
@@ -31,21 +52,24 @@ class KPlanet {
         house: j['house'] as int,
         retrograde: j['retrograde'] as bool,
         dignity: j['dignity'] as String?,
+        meaning: Meaning.fromJson(j['meaning']),
       );
 }
 
 class KLagna {
-  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada});
+  const KLagna({required this.sign, required this.degree, required this.nakshatra, required this.pada, this.meaning});
   final SignRef sign;
   final double degree;
   final SignRef nakshatra;
   final int pada;
+  final Meaning? meaning;
 
   factory KLagna.fromJson(Map<String, dynamic> j) => KLagna(
         sign: SignRef.fromJson(j['sign'] as Map<String, dynamic>),
         degree: (j['degree_in_sign'] as num).toDouble(),
         nakshatra: SignRef.fromJson(j['nakshatra'] as Map<String, dynamic>),
         pada: j['pada'] as int,
+        meaning: Meaning.fromJson(j['meaning']),
       );
 }
 

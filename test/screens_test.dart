@@ -170,5 +170,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('scheme-south')));
     await tester.pumpAndSettle();
     await shot(tester, 'chart_south');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('seg-planets')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('planet-Mars')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'chart_meaning');
   });
 }
