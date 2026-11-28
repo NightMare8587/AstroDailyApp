@@ -206,6 +206,15 @@ class _Suggestions extends ConsumerWidget {
   }
 }
 
+/// Your own messages: the app's blue, violet and pink, deep enough that white text reads clearly (contrast above 5:1; the
+/// bright glow used elsewhere has a pale cyan end where white text is hard to read).
+const _mineGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF1E6AD8), Color(0xFF6446E6), Color(0xFFD01C78)],
+  stops: [0, .52, 1],
+);
+
 class _Bubble extends StatelessWidget {
   const _Bubble({required this.text, required this.mine});
   final String text;
@@ -221,12 +230,12 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          gradient: mine ? Night.glow : null,
+          gradient: mine ? _mineGradient : null,
           color: mine ? null : Night.surface,
           borderRadius: BorderRadius.circular(20),
           border: mine ? null : Border.all(color: Night.line),
         ),
-        child: SelectableText(text, style: const TextStyle(height: 1.5)),
+        child: SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null)),
       ),
     );
   }

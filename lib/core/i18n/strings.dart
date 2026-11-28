@@ -18,6 +18,10 @@ class Strings {
   String get easyDay => _t('easyDay');
   String get fullMoon => _t('fullMoon');
   String get newMoon => _t('newMoon');
+  String get festivals => _t('festivals');
+  String get transitAlerts => _t('transitAlerts');
+  String get transitAlertsNote => _t('transitAlertsNote');
+  String get notifyDenied => _t('notifyDenied');
   String get spEkadashi => _t('special_ekadashi');
   String get spPradosh => _t('special_pradosh');
   String get spSankashti => _t('special_sankashti');
@@ -284,6 +288,10 @@ class Strings {
       'easyDay': 'Go-easy day',
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
+      'festivals': 'Festivals',
+      'transitAlerts': 'Planet change alerts',
+      'transitAlertsNote': 'A message when a planet changes sign or turns retrograde.',
+      'notifyDenied': 'To get alerts, allow notifications for AstroDaily in your phone settings.',
       'special_ekadashi': 'Ekadashi',
       'special_pradosh': 'Pradosh',
       'special_sankashti': 'Sankashti Chaturthi',
@@ -550,6 +558,10 @@ class Strings {
       'easyDay': 'सँभलकर चलने का दिन',
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
+      'festivals': 'त्योहार',
+      'transitAlerts': 'ग्रह परिवर्तन अलर्ट',
+      'transitAlertsNote': 'जब कोई ग्रह राशि बदलता है या वक्री होता है, तब संदेश।',
+      'notifyDenied': 'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',
       'special_ekadashi': 'एकादशी',
       'special_pradosh': 'प्रदोष',
       'special_sankashti': 'संकष्टी चतुर्थी',

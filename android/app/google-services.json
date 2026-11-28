@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "589723614697",
+    "project_id": "astrodaily-60818",
+    "storage_bucket": "astrodaily-60818.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:589723614697:android:2d9026d6db99fc35f4df78",
+        "android_client_info": {
+          "package_name": "com.consumers.astrodaily"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFWvj822DiiLUCEh_VYO3qJMEATgM_r84"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

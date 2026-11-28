@@ -124,6 +124,21 @@ class ApiClient {
     }
   }
 
+  /// Whether planet change alerts are on for this account.
+  Future<bool> transitAlertsOn() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return j['transit_enabled'] == true;
+  }
+
+  Future<void> setTransitAlerts(bool on) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'transit_enabled': on}));
+  }
+
+  /// Tells the server where to send this phone's messages. Safe to repeat: the same token is just refreshed.
+  Future<void> registerDevice(String token) async {
+    await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android'}), ok: 201); // 201 Created
+  }
+
   Future<AppUser> me() async {
     final j = await _json(await _session.send('GET', '/v1/me'));
     await _session.cacheUser(j);

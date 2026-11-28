@@ -27,6 +27,7 @@ class _DayPageState extends ConsumerState<DayPage> {
     final lang = settings.lang;
     final d = widget.day;
     final tags = <String>[
+      for (final f in d.festivals) f.of(lang),
       '${d.tithiName.of(lang)} · ${d.paksha == 'shukla' ? s.shukla : s.krishna}',
       if (d.moon == 'full') s.fullMoon,
       if (d.moon == 'new') s.newMoon,

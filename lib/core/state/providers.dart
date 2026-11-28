@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
+import '../push/push_service.dart';
 import 'auth.dart';
 import '../api/models.dart';
 import '../api/planet_cards.dart';
@@ -182,3 +183,53 @@ final widgetSyncProvider = Provider<void>((ref) {
 
 /// "Add the widget to the home screen". Null where there is no widget (everything but Android).
 final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null);
+
+/// Push messages. Null where there are none (everything but Android).
+final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
+
+/// Planet change alerts: on or off for this account. Turning on asks the phone for permission first.
+class TransitAlerts extends AsyncNotifier<bool> {
+  /// Set when the person said no to the phone's permission question.
+  bool denied = false;
+
+  @override
+  Future<bool> build() async {
+    final push = ref.watch(pushServiceProvider);
+    if (push == null) return false;
+    final api = ref.read(apiClientProvider);
+    final on = await api.transitAlertsOn();
+    if (on) {
+      try {
+        final token = await push.currentToken(); // the token can change; keep the server's copy fresh
+        if (token != null) await api.registerDevice(token);
+      } catch (_) {} // a failed refresh must not hide the switch
+    }
+    return on;
+  }
+
+  Future<void> set(bool on) async {
+    final push = ref.read(pushServiceProvider);
+    if (push == null) return;
+    final api = ref.read(apiClientProvider);
+    denied = false;
+    final before = state;
+    try {
+      if (on) {
+        final token = await push.enable();
+        if (token == null) {
+          denied = true;
+          ref.notifyListeners();
+          return;
+        }
+        await api.registerDevice(token);
+      }
+      await api.setTransitAlerts(on);
+      state = AsyncData(on);
+    } catch (e) {
+      state = before;
+      rethrow;
+    }
+  }
+}
+
+final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(TransitAlerts.new);

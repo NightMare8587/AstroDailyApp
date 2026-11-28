@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
@@ -79,8 +80,49 @@ class MeScreen extends ConsumerWidget {
             ),
           ),
         ],
+        if (ref.watch(pushServiceProvider) != null) ...[
+          const SizedBox(height: 28),
+          _TransitAlertsRow(s: s),
+        ],
         const SizedBox(height: 28),
         Text(s.about, style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5)),
+      ]),
+    );
+  }
+}
+
+class _TransitAlertsRow extends ConsumerWidget {
+  const _TransitAlertsRow({required this.s});
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alerts = ref.watch(transitAlertsProvider);
+    final ctl = ref.read(transitAlertsProvider.notifier);
+    Future<void> change(bool on) async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await ctl.set(on);
+        if (ctl.denied) messenger.showSnackBar(SnackBar(key: const ValueKey('alerts-denied'), content: Text(s.notifyDenied), duration: const Duration(seconds: 6)));
+      } catch (_) {
+        messenger.showSnackBar(SnackBar(key: const ValueKey('alerts-error'), content: Text(s.loadError)));
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
+      child: Row(children: [
+        const Icon(Icons.notifications_none_rounded, size: 20, color: Night.cyan),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.transitAlerts, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(s.transitAlertsNote, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
+          ]),
+        ),
+        Switch(key: const ValueKey('me-transit-alerts'), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
       ]),
     );
   }

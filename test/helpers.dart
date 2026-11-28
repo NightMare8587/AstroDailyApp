@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/calendar.dart';
+import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
@@ -205,9 +206,27 @@ class FakeApi extends ApiClient {
           paksha: d <= 10 ? 'shukla' : 'krishna',
           moon: d == 10 ? 'full' : d == 20 ? 'new' : null,
           special: d == 10 ? 'special_purnima' : d == 11 ? 'special_ekadashi' : null,
+          festivals: d == 14 ? const [Named('Diwali (Lakshmi Puja)', 'दिवाली (लक्ष्मी पूजा)')] : const [],
         ),
     ]);
   }
+
+  // ---- push alerts
+  bool transitOn = false;
+  bool alertsFail = false;
+  final registeredTokens = <String>[];
+
+  @override
+  Future<bool> transitAlertsOn() async => transitOn;
+
+  @override
+  Future<void> setTransitAlerts(bool on) async {
+    if (alertsFail) throw ApiException('network');
+    transitOn = on;
+  }
+
+  @override
+  Future<void> registerDevice(String token) async => registeredTokens.add(token);
 
   Map<String, dynamic>? kundliJson; // a different chart answer for one test
 
@@ -572,4 +591,21 @@ class FakeWidgetPinner implements WidgetPinner {
     requests++;
     return supported;
   }
+}
+
+/// A phone whose notification permission answer is set by the test.
+class FakePush implements PushService {
+  FakePush({this.allowed = true});
+  bool allowed;
+  int asked = 0;
+  static const token = 'fake-fcm-token-aaaaaaaaaaaaaaaaaaaa';
+
+  @override
+  Future<String?> enable() async {
+    asked++;
+    return allowed ? token : null;
+  }
+
+  @override
+  Future<String?> currentToken() async => allowed ? token : null;
 }

@@ -30,7 +30,8 @@ void main() {
       'month': '2026-12',
       'days': [
         {'date': '2026-12-01', 'score': 4, 'tithi': 15, 'tithi_name': {'en': 'Purnima', 'hi': 'पूर्णिमा'}, 'paksha': 'shukla', 'moon': 'full', 'special': 'special_purnima'},
-        {'date': '2026-12-02', 'score': 2, 'tithi': 16, 'tithi_name': {'en': 'Pratipada', 'hi': 'प्रतिपदा'}, 'paksha': 'krishna', 'moon': null, 'special': null},
+        {'date': '2026-12-02', 'score': 2, 'tithi': 16, 'tithi_name': {'en': 'Pratipada', 'hi': 'प्रतिपदा'}, 'paksha': 'krishna', 'moon': null, 'special': null,
+          'festivals': [{'en': 'Diwali (Lakshmi Puja)', 'hi': 'दिवाली (लक्ष्मी पूजा)'}]},
       ],
     });
     expect((m.year, m.month), (2026, 12));
@@ -38,6 +39,8 @@ void main() {
     expect(m.day(1)!.isGood, isTrue);
     expect(m.day(2)!.isEasy, isTrue);
     expect(m.day(3), isNull);
+    expect(m.day(1)!.festivals, isEmpty); // an answer without the field still reads
+    expect(m.day(2)!.festivals.single.of('hi'), 'दिवाली (लक्ष्मी पूजा)');
     expect(ringFor(m.day(1)!), Night.gold); // a full moon outranks a good day
     expect(ringFor(m.day(2)!), Night.rose);
   });
@@ -89,6 +92,23 @@ void main() {
     expect([asked.year, asked.month, asked.day], [now.year, now.month, 11]);
     expect(find.text('SUITS TODAY'), findsOneWidget); // the day's card
     expect(k('daily-text'), findsNothing); // the written paragraph is only for today and tomorrow
+  });
+
+  testWidgets('a festival day has a dot, appears in the month list, and shows its name on the day page', (tester) async {
+    await openCalendar(tester);
+    expect(k('cal-fest-14'), findsOneWidget);
+    expect(k('cal-fest-13'), findsNothing);
+    expect(find.descendant(of: k('cal-festivals'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
+    await tester.tap(k('cal-fest-row-14'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: k('day-tags'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
+  });
+
+  testWidgets('a day without a festival shows no festival tag', (tester) async {
+    await openCalendar(tester);
+    await tester.tap(k('cal-day-5'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: k('day-tags'), matching: find.text('Diwali (Lakshmi Puja)')), findsNothing);
   });
 
   testWidgets('a full moon day says so once and shows its tithi', (tester) async {

@@ -113,6 +113,21 @@ void main() {
       expect(await store.read(), isNull);
     });
 
+    test('registerDevice posts the token and accepts 201 Created; the alert switch reads and writes transit_enabled', () async {
+      final (api, reqs, _) = await signedIn((req) {
+        if (req.url.path == '/v1/me/devices') return http.Response(jsonEncode({'id': 'd1', 'platform': 'android', 'active': true}), 201);
+        return http.Response(jsonEncode({'transit_enabled': req.method == 'PUT' ? jsonDecode(req.body)['transit_enabled'] : true}), 200);
+      });
+      await api.registerDevice('tok-aaaaaaaaaaaaaaaaaaaaaaaa');
+      expect(reqs.last.method, 'POST');
+      expect(jsonDecode(reqs.last.body), {'token': 'tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'platform': 'android'});
+      expect(await api.transitAlertsOn(), isTrue);
+      await api.setTransitAlerts(false);
+      expect(reqs.last.method, 'PUT');
+      expect(reqs.last.url.path, '/v1/me/notifications');
+      expect(jsonDecode(reqs.last.body), {'transit_enabled': false});
+    });
+
     test('updateMe sends only what changed; clearing the home city sends an explicit null', () async {
       final (api, reqs, _) = await signedIn((_) => http.Response(jsonEncode(userJson), 200));
       await api.updateMe(consentVersion: '2026-11');

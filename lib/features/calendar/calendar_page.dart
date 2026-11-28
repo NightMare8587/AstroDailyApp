@@ -81,12 +81,42 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 color: isToday ? const Color(0xFF7C6CF0) : null,
                 border: ring == null ? null : Border.all(color: ring, width: 1.6),
               ),
-              child: Text('${d.date.day}', style: TextStyle(fontSize: 14, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500)),
+              child: Stack(alignment: Alignment.center, children: [
+                Text('${d.date.day}', style: TextStyle(fontSize: 14, fontWeight: isToday ? FontWeight.w800 : FontWeight.w500)),
+                if (d.festivals.isNotEmpty)
+                  Positioned(bottom: 1, child: Container(key: ValueKey('cal-fest-${d.date.day}'), width: 4, height: 4, decoration: const BoxDecoration(shape: BoxShape.circle, color: _full))),
+              ]),
             ),
           ),
         ));
       }
       return GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 6, children: cells);
+    }
+
+    Widget festivalList(CalendarMonth m) {
+      final withFestival = [for (final d in m.days) if (d.festivals.isNotEmpty) d];
+      if (withFestival.isEmpty) return const SizedBox.shrink();
+      return Container(
+        key: const ValueKey('cal-festivals'),
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s.festivals, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          for (final d in withFestival)
+            InkWell(
+              key: ValueKey('cal-fest-row-${d.date.day}'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DayPage(day: d))),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  SizedBox(width: 56, child: Text(_fmt('d MMM', d.date, lang), style: const TextStyle(fontSize: 13, color: Night.muted))),
+                  Expanded(child: Text(d.festivals.map((f) => f.of(lang)).join(' · '), style: const TextStyle(fontSize: 14))),
+                ]),
+              ),
+            ),
+        ]),
+      );
     }
 
     Widget legendItem(Color c, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -133,6 +163,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
               legendItem(_newMoon, s.newMoon),
             ]),
           ),
+          if (data.value != null) festivalList(data.value!),
         ]),
       ),
     );
