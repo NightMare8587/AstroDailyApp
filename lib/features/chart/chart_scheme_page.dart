@@ -54,7 +54,9 @@ class ChartSchemePage extends ConsumerWidget {
                 decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
                 child: Row(children: [pill('scheme-north', s.northStyle, 'north'), pill('scheme-south', s.southStyle, 'south')]),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              Text(style == 'south' ? s.schemeSouthNote : s.schemeNorthNote, key: const ValueKey('scheme-note'), style: const TextStyle(fontSize: 13, height: 1.45, color: Night.muted)),
+              const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
@@ -65,10 +67,46 @@ class ChartSchemePage extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 18),
+              Text(s.planetLetters, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Night.muted)),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final p in kundli.planets)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.line)),
+                    child: Text('${planetAbbr(p.key, settings.lang)} · ${p.name.of(settings.lang)}', style: const TextStyle(fontSize: 12.5, color: Night.text)),
+                  ),
+              ]),
+              const SizedBox(height: 22),
+              Text(s.guideTitle, key: const ValueKey('scheme-guide'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Night.text)),
+              const SizedBox(height: 10),
+              _Step(s.guideH1, style == 'south' ? s.guideSouth1 : s.guideNorth1),
+              _Step(s.guideH2, style == 'south' ? s.guideSouth2 : s.guideNorth2),
+              _Step(s.guideH3, s.guide3),
+              _Step(s.guideH4, s.guide4),
             ]),
           ),
         ),
       ),
     );
   }
+}
+
+class _Step extends StatelessWidget {
+  const _Step(this.title, this.body);
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
+          const SizedBox(height: 4),
+          Text(body, style: const TextStyle(fontSize: 13.5, height: 1.45, color: Night.text)),
+        ]),
+      );
 }

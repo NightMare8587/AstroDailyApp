@@ -182,6 +182,23 @@ void main() {
       expect(k('diagram-south'), findsOneWidget); // the choice was kept
     });
 
+    testWidgets('Chart scheme explains the chart: a note, planet letters and the reading steps, per style', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('chart-scheme'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('the houses stay fixed'), findsOneWidget);
+      await tester.ensureVisible(k('scheme-guide'));
+      expect(find.text('How to read your chart'), findsOneWidget);
+      expect(find.textContaining('top diamond is house 1'), findsOneWidget);
+      expect(find.text('Su · Sun'), findsOneWidget);
+      await tester.ensureVisible(k('scheme-south'));
+      await tester.tap(k('scheme-south'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('the signs stay fixed'), findsOneWidget);
+      await tester.ensureVisible(k('scheme-guide'));
+      expect(find.textContaining('marked Asc is house 1'), findsOneWidget);
+    });
+
     testWidgets('a saved South choice is used when the app starts', (tester) async {
       await openChart(tester, prefs: {'chart_style': 'south'});
       await tester.tap(k('chart-scheme'));

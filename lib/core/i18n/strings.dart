@@ -97,6 +97,20 @@ class Strings {
   String get pratyantar => _t('pratyantar');
   String get untilDate => _t('untilDate');
   String get allPeriods => _t('allPeriods');
+  String get schemeNorthNote => _t('schemeNorthNote');
+  String get schemeSouthNote => _t('schemeSouthNote');
+  String get planetLetters => _t('planetLetters');
+  String get guideTitle => _t('guideTitle');
+  String get guideNorth1 => _t('guideNorth1');
+  String get guideSouth1 => _t('guideSouth1');
+  String get guideNorth2 => _t('guideNorth2');
+  String get guideSouth2 => _t('guideSouth2');
+  String get guide3 => _t('guide3');
+  String get guide4 => _t('guide4');
+  String get guideH1 => _t('guideH1');
+  String get guideH2 => _t('guideH2');
+  String get guideH3 => _t('guideH3');
+  String get guideH4 => _t('guideH4');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -277,6 +291,20 @@ class Strings {
       'pratyantar': 'Sub-sub-period',
       'untilDate': 'until {d}',
       'allPeriods': 'All main periods',
+      'schemeNorthNote': 'North Indian: the houses stay fixed and the signs move. House 1, your Lagna, is the top diamond.',
+      'schemeSouthNote': 'South Indian: the signs stay fixed and the houses move. Your Lagna sign is the box marked Asc.',
+      'planetLetters': 'Planet letters',
+      'guideTitle': 'How to read your chart',
+      'guideNorth1': 'The top diamond is house 1. Count the other houses anticlockwise from it.',
+      'guideSouth1': 'The box marked Asc is house 1. Count the other houses clockwise from it.',
+      'guideNorth2': 'The small number in each house is its sign, from 1 (Aries) to 12 (Pisces).',
+      'guideSouth2': 'The boxes never move: Pisces is top left, then the signs run clockwise.',
+      'guide3': 'The letters are the planets sitting in that house. (R) means the planet is retrograde.',
+      'guide4': 'A planet speaks through the house it sits in and its sign. Open the Planets list on the Chart tab for what each one means.',
+      'guideH1': '1. Find your Lagna',
+      'guideH2': '2. Read the numbers',
+      'guideH3': '3. Find the planets',
+      'guideH4': '4. Put it together',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -454,6 +482,20 @@ class Strings {
       'pratyantar': 'प्रत्यंतर दशा',
       'untilDate': '{d} तक',
       'allPeriods': 'सभी महादशाएँ',
+      'schemeNorthNote': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपका लग्न, सबसे ऊपर का हीरा है।',
+      'schemeSouthNote': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपका लग्न वह खाना है जिस पर ल लिखा है।',
+      'planetLetters': 'ग्रहों के अक्षर',
+      'guideTitle': 'अपनी कुंडली कैसे पढ़ें',
+      'guideNorth1': 'सबसे ऊपर का हीरा भाव 1 है। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
+      'guideSouth1': 'जिस खाने पर ल लिखा है वह भाव 1 है। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
+      'guideNorth2': 'हर भाव का छोटा अंक उसकी राशि है, 1 (मेष) से 12 (मीन) तक।',
+      'guideSouth2': 'खाने कभी नहीं हिलते: मीन ऊपर बाएँ है, फिर राशियाँ घड़ी की दिशा में चलती हैं।',
+      'guide3': 'अक्षर उस भाव में बैठे ग्रह हैं। (R) का मतलब ग्रह वक्री है।',
+      'guide4': 'ग्रह अपने भाव और अपनी राशि के अनुसार फल देता है। हर ग्रह का अर्थ जानने के लिए कुंडली टैब की ग्रह सूची खोलें।',
+      'guideH1': '1. अपना लग्न खोजें',
+      'guideH2': '2. अंक पढ़ें',
+      'guideH3': '3. ग्रह खोजें',
+      'guideH4': '4. सब जोड़कर देखें',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',
