@@ -101,7 +101,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
         ]),
     };
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.showTitle) ...[
         Text(s.chooseCity, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 24)),
         const SizedBox(height: 8),
@@ -129,12 +129,10 @@ class _CityPickerState extends ConsumerState<CityPicker> {
       ),
       const SizedBox(height: 8),
       body,
-      if (widget.onSkip != null) ...[
+      if (widget.onSkip != null && widget.skipLabel != null) ...[
         const SizedBox(height: 8),
-        TextButton(key: const ValueKey('city-skip'), onPressed: widget.onSkip, child: Text(widget.skipLabel ?? s.skipCity)),
+        TextButton(key: const ValueKey('city-skip'), onPressed: widget.onSkip, child: Text(widget.skipLabel!)),
       ],
-      const SizedBox(height: 12),
-      Text(s.placeCredit, style: const TextStyle(color: Night.muted, fontSize: 11)),
     ]);
   }
 }

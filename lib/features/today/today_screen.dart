@@ -38,14 +38,19 @@ class TodayScreen extends ConsumerWidget {
     }
 
     if (settings.homePlace == null && !settings.cityAsked) {
+      // The city is needed (sunrise, sunset and the good and avoid times come from it), so there is no way to skip it.
       return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          child: CityPicker(
-            onPicked: (p) => ref.read(settingsProvider.notifier).setHomePlace(p),
-            onSkip: () => ref.read(settingsProvider.notifier).useDefaultCity(),
+        child: CustomScrollView(slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                child: CityPicker(onPicked: (p) => ref.read(settingsProvider.notifier).setHomePlace(p)),
+              ),
+            ),
           ),
-        ),
+        ]),
       );
     }
 

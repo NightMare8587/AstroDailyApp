@@ -42,10 +42,8 @@ class Strings {
   String get typeMore => _t('typeMore');
   String get noCity => _t('noCity');
   String get searchError => _t('searchError');
-  String get skipCity => _t('skipCity');
   String get useDefaultCity => _t('useDefaultCity');
   String get defaultCity => _t('defaultCity');
-  String get placeCredit => _t('placeCredit');
   String get changeCity => _t('changeCity');
   String get account => _t('account');
   String get signInTitle => _t('signInTitle');
@@ -164,16 +162,14 @@ class Strings {
       'englishWording': 'Some lines are shown in English for now.',
       'theme': 'Night',
       'homeCity': 'Home city',
-      'chooseCity': 'Where are you?',
-      'cityHelp': 'Pick your city once. Sunrise, sunset and the good and avoid times are worked out for it. No location permission needed.',
+      'chooseCity': 'Where do you currently live?',
+      'cityHelp': 'This helps in getting correct information about sunrise and sunset.',
       'searchCity': 'Search your city',
       'typeMore': 'Type at least two letters.',
       'noCity': 'No city found. Try another spelling, or the nearest big city.',
       'searchError': 'Could not search. Check your connection and try again.',
-      'skipCity': 'Skip for now (use New Delhi)',
       'useDefaultCity': 'Use New Delhi instead',
       'defaultCity': 'New Delhi',
-      'placeCredit': 'Place data from GeoNames (CC BY 4.0)',
       'changeCity': 'Change city',
       'account': 'Account',
       'signInTitle': 'Sign in',
@@ -289,16 +285,14 @@ class Strings {
       'englishWording': 'कुछ पंक्तियाँ अभी अंग्रेज़ी में दिखाई गई हैं।',
       'theme': 'रात्रि',
       'homeCity': 'अपना शहर',
-      'chooseCity': 'आप कहाँ हैं?',
-      'cityHelp': 'अपना शहर एक बार चुनें। सूर्योदय, सूर्यास्त और शुभ व अशुभ समय उसी के अनुसार निकाले जाते हैं। लोकेशन की अनुमति नहीं चाहिए।',
+      'chooseCity': 'आप अभी कहाँ रहते हैं?',
+      'cityHelp': 'इससे सूर्योदय और सूर्यास्त की सही जानकारी मिलती है।',
       'searchCity': 'अपना शहर खोजें',
       'typeMore': 'कम से कम दो अक्षर लिखें।',
       'noCity': 'कोई शहर नहीं मिला। दूसरी वर्तनी या पास का बड़ा शहर आज़माएँ।',
       'searchError': 'खोज नहीं हो सकी। कनेक्शन जाँचकर फिर कोशिश करें।',
-      'skipCity': 'अभी छोड़ें (नई दिल्ली लगेगी)',
       'useDefaultCity': 'नई दिल्ली ही रखें',
       'defaultCity': 'नई दिल्ली',
-      'placeCredit': 'स्थान डेटा: GeoNames (CC BY 4.0)',
       'changeCity': 'शहर बदलें',
       'account': 'खाता',
       'signInTitle': 'साइन इन',

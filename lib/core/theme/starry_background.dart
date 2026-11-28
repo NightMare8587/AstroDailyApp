@@ -5,19 +5,36 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 
 /// Deep indigo sky with a violet glow at the top and a fixed scatter of faint stars.
-class StarryBackground extends StatelessWidget {
+class StarryBackground extends StatefulWidget {
   const StarryBackground({super.key, required this.child});
   final Widget child;
 
   @override
+  State<StarryBackground> createState() => _StarryBackgroundState();
+}
+
+class _StarryBackgroundState extends State<StarryBackground> {
+  /// The height this sky has with the keyboard closed.
+  double? _closedHeight;
+
+  @override
   Widget build(BuildContext context) {
+    final child = widget.child;
     // When the keyboard opens the screen above it gets shorter, and a sky drawn to that height would squeeze: the
-    // glow and the stars would slide and bunch up. So the sky is always drawn at the height the screen has with the
-    // keyboard closed (the shrunk height plus the keyboard), pinned to the top, and the extra is simply cut off.
+    // glow and the stars would slide and bunch up. So the sky keeps the height it has with the keyboard closed,
+    // pinned to the top, and the keyboard simply covers the lower part.
     return LayoutBuilder(builder: (context, c) {
       // Read the keyboard from the window itself: the Scaffold has already taken it out of MediaQuery for its body.
       final view = View.of(context);
-      final height = c.maxHeight + view.viewInsets.bottom / view.devicePixelRatio;
+      final keyboard = view.viewInsets.bottom / view.devicePixelRatio;
+      // Closed: this is the height (and it is remembered, so a turn of the phone is picked up). Open: use the
+      // remembered one, because a bottom bar means "shorter height plus keyboard" is not the same as before.
+      if (keyboard == 0) {
+        _closedHeight = c.maxHeight;
+      } else {
+        _closedHeight ??= c.maxHeight + keyboard;
+      }
+      final height = _closedHeight!;
       return Stack(fit: StackFit.expand, children: [
         Positioned(
           top: 0,

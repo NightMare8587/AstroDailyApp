@@ -25,9 +25,27 @@ void main() {
   testWidgets('after the Moon sign the app asks for a city before showing the card', (tester) async {
     final api = await onboardingAtCityStep(tester);
     expect(api.calls, isEmpty);
-    expect(find.text('Where are you?'), findsOneWidget);
-    expect(find.textContaining('No location permission needed'), findsOneWidget);
-    expect(find.text('Place data from GeoNames (CC BY 4.0)'), findsOneWidget);
+    expect(find.text('Where do you currently live?'), findsOneWidget);
+    expect(find.text('This helps in getting correct information about sunrise and sunset.'), findsOneWidget);
+    expect(find.textContaining('GeoNames'), findsNothing); // the data credit is not shown to the user
+    expect(find.byKey(const ValueKey('city-skip')), findsNothing); // the city is needed: no way to skip it
+    expect(find.textContaining('Skip'), findsNothing);
+    expect(find.textContaining('New Delhi'), findsNothing);
+  });
+
+  testWidgets('the city step is in the middle of the screen', (tester) async {
+    await onboardingAtCityStep(tester);
+    final title = tester.getCenter(find.text('Where do you currently live?')).dy;
+    final search = tester.getCenter(find.byKey(const ValueKey('city-search'))).dy;
+    final middle = (title + search) / 2; // the middle of the block of title and search box
+    expect(middle, closeTo(tester.view.physicalSize.height / tester.view.devicePixelRatio / 2, 140));
+    expect(title, greaterThan(200)); // not up at the top
+  });
+
+  testWidgets('the city step is in Hindi when the phone is', (tester) async {
+    await onboardingAtCityStep(tester, prefs: {'lang': 'hi'});
+    expect(find.text('आप अभी कहाँ रहते हैं?'), findsOneWidget);
+    expect(find.text('इससे सूर्योदय और सूर्यास्त की सही जानकारी मिलती है।'), findsOneWidget);
   });
 
   testWidgets('searching and picking a city loads the card for that place and remembers it', (tester) async {
@@ -42,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.single.placeId, pune.id);
     expect(find.text('Pune, Maharashtra'), findsOneWidget); // the chip on Today
-    expect(find.text('Where are you?'), findsNothing);
+    expect(find.text('Where do you currently live?'), findsNothing);
 
     // a fresh launch with the saved settings goes straight to the card for Pune
     final api2 = await pumpApp(tester, prefs: {
@@ -50,16 +68,6 @@ void main() {
       'home_place': '{"id":1259229,"name":"Pune","name_hi":"पुणे","state":"Maharashtra","district":"Pune Division"}',
     });
     expect(api2.calls.single.placeId, pune.id);
-  });
-
-  testWidgets('skip uses the default city and is not asked again', (tester) async {
-    final api = await onboardingAtCityStep(tester);
-    await tester.tap(find.byKey(const ValueKey('city-skip')));
-    await tester.pumpAndSettle();
-    expect(api.calls.single.placeId, isNull);
-    expect(find.text('New Delhi'), findsWidgets);
-    final api2 = await pumpApp(tester, prefs: {'rashi': 4}); // city_asked now defaults to true; check the stored flag path
-    expect(api2.calls.single.placeId, isNull);
   });
 
   testWidgets('fewer than two letters never calls the server', (tester) async {
@@ -112,7 +120,7 @@ void main() {
 
   testWidgets('Hindi: searches by Hindi name and shows Hindi city names', (tester) async {
     final api = await onboardingAtCityStep(tester, prefs: {'lang': 'hi'});
-    expect(find.text('आप कहाँ हैं?'), findsOneWidget);
+    expect(find.text('आप अभी कहाँ रहते हैं?'), findsOneWidget);
     await type(tester, 'पुणे');
     expect(api.searches, ['पुणे']);
     expect(find.text('पुणे, Maharashtra'), findsOneWidget);
