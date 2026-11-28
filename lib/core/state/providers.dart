@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +10,7 @@ import '../api/api_client.dart';
 import 'auth.dart';
 import '../api/models.dart';
 import '../i18n/strings.dart';
+import '../widget/widget_card.dart';
 
 /// Overridden in main() with the real instance (and in tests with a fake one).
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
@@ -125,4 +129,20 @@ final dailyTextProvider = FutureProvider.autoDispose<String?>((ref) async {
   final offset = ref.watch(dayOffsetProvider);
   final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
   return ref.watch(apiClientProvider).dailyHoroscopeText(lang: lang, date: date);
+});
+
+/// The home-screen widget, on Android. Null elsewhere (and in tests unless one is supplied).
+final widgetBridgeProvider = Provider<WidgetBridge?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetBridge() : null);
+
+/// Keeps the widget in step with today's card: when today's card (and later its written paragraph) arrives, the picture
+/// is redrawn and handed to the widget. Only today's card, and only the person's own chart, goes to the widget.
+final widgetSyncProvider = Provider<void>((ref) {
+  final bridge = ref.watch(widgetBridgeProvider);
+  if (bridge == null) return;
+  if (ref.watch(todayModeProvider) != TodayMode.personal || ref.watch(dayOffsetProvider) != 0) return;
+  final card = ref.watch(cardProvider).value;
+  if (card == null) return;
+  final paragraph = ref.watch(dailyTextProvider).value;
+  final data = buildWidgetCardData(card: card, paragraph: paragraph, lang: ref.watch(settingsProvider).lang);
+  unawaited(bridge.update(data));
 });

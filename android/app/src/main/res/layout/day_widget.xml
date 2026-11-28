@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- The day card, drawn by the app as a picture so it matches the app. -->
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="@string/widget_description" />
+
+    <!-- Shown until the app has made today's card (first time, or a new day). -->
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_empty_bg"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/widget_open_app"
+        android:textColor="#B9ADFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

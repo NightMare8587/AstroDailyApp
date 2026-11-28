@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/calendar.dart';
+import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
@@ -377,7 +378,7 @@ const readyUser = AppUser(
 
 /// Most tests are not about sign-in, so this opens the app as [readyUser] with a saved session (no birth profile,
 /// so Today works from the Moon sign). The city question counts as answered unless [prefs] say otherwise.
-Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, bool settle = true}) async {
+Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, bool settle = true, List<Override> overrides = const []}) async {
   final a = api ?? FakeApi();
   // The account's language wins over the phone's, so the account follows what the test sets on the phone.
   final user = AppUser(
@@ -385,7 +386,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const 
     dateOfBirth: readyUser.dateOfBirth, onboarded: true, consentVersion: readyUser.consentVersion, language: (prefs['lang'] as String?) ?? 'en',
   );
   a.account = user;
-  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), settle: settle);
+  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), settle: settle, overrides: overrides);
   return h.api;
 }
 
@@ -422,4 +423,11 @@ Future<void> completeBirthDetails(WidgetTester tester, {String time = '0745', bo
     await tester.tap(find.byKey(ValueKey('place-${pune.id}')));
     await tester.pumpAndSettle();
   }
+}
+
+/// Stands in for the phone's home-screen widget and records what it was given.
+class FakeWidgetBridge implements WidgetBridge {
+  final updates = <WidgetCardData>[];
+  @override
+  Future<void> update(WidgetCardData data) async => updates.add(data);
 }

@@ -1,0 +1,126 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/core/widget/widget_card.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+import 'helpers.dart';
+import 'screens_test.dart' show loadFonts;
+
+const me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
+
+DayCard card() => DayCard.fromJson(Map<String, dynamic>.from(fixtureJson())
+  ..['subject'] = {'type': 'profile', 'rashi': 6, 'rashi_name': {'en': 'Virgo', 'hi': 'कन्या'}, 'profile_id': 'p1'});
+
+void main() {
+  group('what the widget shows', () {
+    test('in English: the date, the sign, the score, the paragraph and the good time', () {
+      final d = buildWidgetCardData(card: card(), paragraph: '  A steady day.  ', lang: 'en');
+      expect(d.sign, 'Virgo');
+      expect(d.score, card().score);
+      expect(d.line, 'A steady day.');
+      expect(d.outOf, 'OUT OF 5');
+      expect(d.goodLabel, 'Good time');
+      expect(d.goodRange, card().best.first.range);
+      expect(d.isoDate, card().date);
+      expect(d.dateText, isNotEmpty);
+    });
+
+    test('in Hindi the words are Hindi', () {
+      final d = buildWidgetCardData(card: card(), paragraph: null, lang: 'hi');
+      expect(d.sign, 'कन्या');
+      expect(d.outOf, '5 में से');
+      expect(d.goodLabel, 'शुभ समय');
+    });
+
+    test('until the paragraph arrives the first suggestion is the line', () {
+      final c = card();
+      final d = buildWidgetCardData(card: c, paragraph: null, lang: 'en');
+      expect(d.line, c.dos.first.display);
+      expect(buildWidgetCardData(card: c, paragraph: '   ', lang: 'en').line, c.dos.first.display);
+    });
+
+    test('the same content compares equal, a changed line does not', () {
+      final a = buildWidgetCardData(card: card(), paragraph: 'One.', lang: 'en');
+      expect(a, buildWidgetCardData(card: card(), paragraph: 'One.', lang: 'en'));
+      expect(a == buildWidgetCardData(card: card(), paragraph: 'Two.', lang: 'en'), isFalse);
+    });
+  });
+
+  group('the picture', () {
+    testWidgets('is a real PNG, in English and Hindi, with and without a good time or a line', (tester) async {
+      await tester.runAsync(() async {
+        for (final lang in ['en', 'hi']) {
+          final full = await renderWidgetCard(buildWidgetCardData(card: card(), paragraph: 'A steady day. Take one thing at a time.', lang: lang));
+          expect(full.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]); // PNG signature
+          expect(full.length, greaterThan(5000));
+        }
+        const bare = WidgetCardData(isoDate: '2026-11-28', weekday: 'Saturday', dateText: '28 Nov', sign: '', score: 0, outOf: 'out of 5', line: '', goodLabel: 'Good time', goodRange: null, lang: 'en');
+        expect((await renderWidgetCard(bare)).length, greaterThan(1000));
+      });
+    });
+
+    testWidgets('screenshot of the card', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+      await tester.runAsync(() async {
+        await loadFonts();
+        await initializeDateFormatting();
+        for (final lang in ['en', 'hi']) {
+          final png = await renderWidgetCard(buildWidgetCardData(card: card(), paragraph: lang == 'en' ? 'Today brings a steady flow. Career and relationships stand out, so use the supportive window to get important things done.' : 'आज का दिन स्थिर रहेगा। करियर और रिश्ते आगे रहेंगे, इसलिए ज़रूरी काम शुभ समय में निपटा लें।', lang: lang));
+          File('test/screens/widget_card_$lang.png').writeAsBytesSync(png);
+        }
+      });
+    });
+  });
+
+  group('keeping the widget in step', () {
+    Future<(FakeApi, FakeWidgetBridge)> open(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, bool profile = true}) async {
+      final a = api ?? FakeApi();
+      if (profile) a.profiles.add(me);
+      final bridge = FakeWidgetBridge();
+      await pumpApp(tester, api: a, prefs: prefs, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      return (a, bridge);
+    }
+
+    testWidgets('today\'s card and its paragraph reach the widget', (tester) async {
+      final (_, bridge) = await open(tester);
+      expect(bridge.updates, isNotEmpty);
+      final last = bridge.updates.last;
+      expect(last.line, 'A steady day. Take one thing at a time.'); // the paragraph, not just a suggestion
+      expect(last.sign, isNotEmpty);
+      expect(last.isoDate, card().date);
+    });
+
+    testWidgets('the first update is not held up waiting for the paragraph', (tester) async {
+      final api = FakeApi()..holdDailyText = Completer<void>();
+      api.profiles.add(me);
+      final bridge = FakeWidgetBridge();
+      await pumpApp(tester, api: api, settle: false, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      expect(bridge.updates, isNotEmpty);
+      expect(bridge.updates.first.line, card().dos.first.display);
+      api.holdDailyText!.complete();
+      await tester.pumpAndSettle();
+      expect(bridge.updates.last.line, 'A steady day. Take one thing at a time.');
+    });
+
+    testWidgets('tomorrow is never sent to the widget', (tester) async {
+      final (_, bridge) = await open(tester);
+      final before = bridge.updates.length;
+      await tester.tap(find.text('Tomorrow'));
+      await tester.pumpAndSettle();
+      expect(bridge.updates.length, before);
+    });
+
+    testWidgets('someone with only a Moon sign (no chart) gets nothing on the widget', (tester) async {
+      final (_, bridge) = await open(tester, prefs: {'rashi': 4}, profile: false);
+      expect(bridge.updates, isEmpty);
+    });
+
+    testWidgets('where there is no widget (the default off Android) nothing happens and nothing breaks', (tester) async {
+      await pumpApp(tester, api: FakeApi()..profiles.add(me));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
