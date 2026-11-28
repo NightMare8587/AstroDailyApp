@@ -6,6 +6,7 @@ import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/features/chart/chart_diagram.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:astrodaily/features/chart/meanings.dart';
 
 import 'helpers.dart';
 
@@ -221,6 +222,63 @@ void main() {
       expect(find.text('The full chart needs your birth time'), findsOneWidget);
       expect(find.text('14 Aug 1996 · Pune'), findsOneWidget);
       expect(k('chart-scheme'), findsNothing);
+    });
+
+    testWidgets('tapping a core card opens what it means, for the body and for its sign', (tester) async {
+      await openChart(tester);
+      await tester.tap(k('core-moon'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('meaning-title')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('meaning-body')), matching: find.textContaining('The Moon is the mind')), findsOneWidget);
+      expect(find.byKey(const ValueKey('meaning-sign')), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(k('core-lagna'));
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byKey(const ValueKey('meaning-body')), matching: find.textContaining('Lagna (ascendant)')), findsOneWidget);
+    });
+
+    test('every core point has a meaning for all twelve signs, in English and Hindi', () {
+      for (final body in ['Sun', 'Moon', 'Lagna']) {
+        expect(bodyMeaning[body]!.en, isNotEmpty);
+        expect(bodyMeaning[body]!.hi, isNotEmpty);
+        expect(signMeaning[body], hasLength(12));
+        for (final m in signMeaning[body]!) {
+          expect(m.en.trim(), isNotEmpty);
+          expect(m.hi.trim(), isNotEmpty);
+        }
+      }
+    });
+
+    testWidgets('Add birth time: a time-only page saves into the same profile and the chart then loads', (tester) async {
+      final api = await openChart(tester, p: const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', placeName: 'Pune, Maharashtra', moonSign: 4));
+      await tapKey(tester, const ValueKey('chart-add-time'));
+      await tester.pumpAndSettle();
+      // nothing to save until a valid time is typed
+      await tester.tap(k('time-save'));
+      await tester.pump();
+      expect(api.lastSetTime, isNull);
+      await tester.enterText(k('time-only'), '0745');
+      await tester.pump();
+      await tester.tap(k('time-save'));
+      await tester.pumpAndSettle();
+      expect(api.lastSetTime, {'id': 'p1', 'time': '07:45'});
+      expect(api.profiles, hasLength(1));
+      expect(k('chart-needs-time'), findsNothing);
+      expect(k('core-sun'), findsOneWidget);
+    });
+
+    testWidgets('Add birth time: a failed save keeps the page open and says so', (tester) async {
+      final api = await openChart(tester, p: const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', placeName: 'Pune, Maharashtra', moonSign: 4));
+      api.timeFails = true;
+      await tapKey(tester, const ValueKey('chart-add-time'));
+      await tester.pumpAndSettle();
+      await tester.enterText(k('time-only'), '0745');
+      await tester.pump();
+      await tester.tap(k('time-save'));
+      await tester.pumpAndSettle();
+      expect(k('time-failed'), findsOneWidget);
+      expect(k('time-save'), findsOneWidget);
     });
 
     testWidgets('the person\'s own profile is used, not a family member\'s', (tester) async {

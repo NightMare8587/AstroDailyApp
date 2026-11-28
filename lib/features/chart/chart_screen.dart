@@ -11,8 +11,10 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
+import '../auth/setup_screen.dart' show BirthTimePage;
 import 'chart_diagram.dart';
 import 'chart_scheme_page.dart';
+import 'meaning_page.dart';
 
 class ChartScreen extends ConsumerWidget {
   const ChartScreen({super.key});
@@ -76,6 +78,12 @@ class ChartScreen extends ConsumerWidget {
           Text(s.chartNeedsTime, key: const ValueKey('chart-needs-time'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 6),
           Text(s.chartNeedsTimeBody, style: const TextStyle(color: Night.muted, height: 1.5, fontSize: 13)),
+          const SizedBox(height: 14),
+          FilledButton(
+            key: const ValueKey('chart-add-time'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BirthTimePage(profileId: profile.id))),
+            child: Text(s.addBirthTime),
+          ),
         ])),
       ]));
     }
@@ -292,34 +300,50 @@ class _Core extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card(String key, String badge, String tag, String title, String sub) => Container(
-          key: ValueKey(key),
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
-          child: Row(children: [
-            _Badge(badge),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                  child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
-                ),
-                const SizedBox(height: 5),
-                Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
-              ]),
+    Widget card(String key, String badge, String tag, String title, String sub, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: Night.surface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
+            child: InkWell(
+              key: ValueKey(key),
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  _Badge(badge),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                        child: Text(tag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                      Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                ]),
+              ),
             ),
-          ]),
+          ),
         );
+
+    void open(String body, String bodyName, int sign, String signName, int house) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => MeaningPage(body: body, bodyName: bodyName, sign: sign, signName: signName, house: house, lang: lang, s: s)));
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
-      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}')),
-      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}')),
-      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1')),
+      card('core-sun', planetAbbr('Sun', lang), s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'),
+          () => open('Sun', sun.name.of(lang), sun.sign.number, sun.sign.name.of(lang), sun.house)),
+      card('core-moon', planetAbbr('Moon', lang), s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'),
+          () => open('Moon', moon.name.of(lang), moon.sign.number, moon.sign.name.of(lang), moon.house)),
+      card('core-lagna', s.ascShort, s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'),
+          () => open('Lagna', s.wheelLagna, kundli.lagna.sign.number, kundli.lagna.sign.name.of(lang), 1)),
     ]);
   }
 }

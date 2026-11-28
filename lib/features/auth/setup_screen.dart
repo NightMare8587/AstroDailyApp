@@ -659,3 +659,94 @@ class _PlaceResults extends StatelessWidget {
     );
   }
 }
+
+/// Only the time of birth, for someone who left it out when they set up. Saved into the profile they already have.
+class BirthTimePage extends ConsumerStatefulWidget {
+  const BirthTimePage({super.key, required this.profileId});
+  final String profileId;
+  @override
+  ConsumerState<BirthTimePage> createState() => _BirthTimePageState();
+}
+
+class _BirthTimePageState extends ConsumerState<BirthTimePage> {
+  final _time = TextEditingController();
+  final _focus = FocusNode();
+  bool _pm = false, _busy = false, _failed = false, _touched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _time.addListener(() => setState(() {}));
+    _focus.addListener(() {
+      if (!_focus.hasFocus && mounted) setState(() => _touched = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _time.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  String? get _time24 => parseTime12(_time.text, pm: _pm);
+
+  Future<void> _save() async {
+    final t = _time24;
+    if (t == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(apiClientProvider).setBirthTime(widget.profileId, t);
+      ref.invalidate(profilesProvider);
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _failed = true;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(settingsProvider).s;
+    return Scaffold(
+      backgroundColor: Night.night950,
+      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.addBirthTime, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (_failed)
+              Container(
+                key: const ValueKey('time-failed'),
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                decoration: BoxDecoration(color: _err.withValues(alpha: .12), borderRadius: BorderRadius.circular(12), border: Border.all(color: _err.withValues(alpha: .4))),
+                child: Text(s.setupFailed, style: const TextStyle(fontSize: 13, height: 1.45, color: Color(0xFFFFD3DB))),
+              ),
+            _Field(
+              fieldKey: const ValueKey('time-only'),
+              label: s.birthTime,
+              hint: s.phTime,
+              controller: _time,
+              focus: _focus,
+              enabled: !_busy,
+              error: _touched && _time.text.isNotEmpty && _time24 == null ? s.errTime : null,
+              keyboard: TextInputType.number,
+              formatters: [TimeFormatter()],
+              trailing: _AmPm(pm: _pm, am: s.am, pmLabel: s.pm, enabled: !_busy, onChanged: (v) => setState(() => _pm = v)),
+            ),
+            const Spacer(),
+            PillButton(buttonKey: const ValueKey('time-save'), label: _failed ? s.tryAgain : s.save, saving: _busy, savingLabel: s.saving, ready: _time24 != null, onTap: _save),
+          ]),
+        ),
+      ),
+    );
+  }
+}

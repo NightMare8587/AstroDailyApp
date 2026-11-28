@@ -82,6 +82,7 @@ class Strings {
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
   String get lagnaWord => _t('lagnaWord');
+  String get addBirthTime => _t('addBirthTime');
   String get chartNeedsTime => _t('chartNeedsTime');
   String get chartNeedsTimeBody => _t('chartNeedsTimeBody');
   String get yourMoonSign => _t('yourMoonSign');
@@ -243,6 +244,7 @@ class Strings {
       'southStyle': 'South',
       'ascShort': 'Asc',
       'lagnaWord': 'Lagna',
+      'addBirthTime': 'Add your birth time',
       'chartNeedsTime': 'The full chart needs your birth time',
       'chartNeedsTimeBody': 'Without it we cannot place your lagna, houses or running period.',
       'yourMoonSign': 'Your Moon sign',
@@ -401,6 +403,7 @@ class Strings {
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',
       'lagnaWord': 'लग्न',
+      'addBirthTime': 'अपना जन्म का समय जोड़ें',
       'chartNeedsTime': 'पूरी कुंडली के लिए जन्म का समय चाहिए',
       'chartNeedsTimeBody': 'इसके बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
       'yourMoonSign': 'आपकी चंद्र राशि',

@@ -232,6 +232,12 @@ class ApiClient {
     return BirthProfile.fromJson(j);
   }
 
+  /// Sets the birth time of a saved profile (the server works the Moon sign out again).
+  Future<BirthProfile> setBirthTime(String profileId, String birthTime) async {
+    final j = await _json(await _session.send('PATCH', '/v1/profiles/$profileId', body: {'birth_time': birthTime}));
+    return BirthProfile.fromJson(j);
+  }
+
   /// The signed-in person's own card (their first profile): natal Moon, nakshatra, dasha, today's sky.
   Future<DayCard> myCard({required String lang, DateTime? date, int? placeId}) async {
     final q = <String, String>{'lang': lang};

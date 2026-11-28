@@ -202,6 +202,20 @@ class FakeApi extends ApiClient {
     return p;
   }
 
+  bool timeFails = false;
+  Map<String, String>? lastSetTime;
+
+  @override
+  Future<BirthProfile> setBirthTime(String profileId, String birthTime) async {
+    lastSetTime = {'id': profileId, 'time': birthTime};
+    if (timeFails) throw ApiException('status', status: 500);
+    final i = profiles.indexWhere((p) => p.id == profileId);
+    final old = profiles[i];
+    final p = BirthProfile(id: old.id, label: old.label, birthDate: old.birthDate, birthTime: birthTime, placeName: old.placeName, moonSign: old.moonSign);
+    profiles[i] = p;
+    return p;
+  }
+
   @override
   Future<DayCard> myCard({required String lang, DateTime? date, int? placeId}) async {
     log.add('myCard');
