@@ -91,22 +91,25 @@ void main() {
     testWidgets('no Google name: both names start empty', (tester) async {
       await openSetup(tester, user: const AppUser(id: 'u1', email: 'a@b.c', consentVersion: '2026-11'));
       expect(tester.widget<TextField>(k('setup-first')).controller!.text, '');
-      expect(find.text('Add your name and birth date to continue.'), findsOneWidget);
+      expect(find.textContaining('to continue.'), findsNothing); // no helper line under the button
       expect(continueEnabled(tester), isFalse);
     });
 
-    testWidgets('Continue stays off until the birth date is valid, and says what is missing', (tester) async {
+    testWidgets('Continue stays off until the date, the time (or "I don\'t know") and the place are all filled', (tester) async {
       final h = await openSetup(tester);
       expect(continueEnabled(tester), isFalse);
-      expect(find.text('Add your birth date to continue.'), findsOneWidget);
       await tester.tap(k('setup-continue'));
       await tester.pumpAndSettle();
-      expect(h.api.lastUpdate, isNull); // tapping it while off does nothing
+      expect(h.api.lastSetup, isNull); // tapping it while off does nothing
 
       await type(tester, 'setup-dob', '14081996');
       expect(find.text('14 / 08 / 1996'), findsOneWidget); // formatted as typed
+      expect(continueEnabled(tester), isFalse); // no time, no place
+      await type(tester, 'setup-time', '0745');
+      expect(find.text('07 : 45'), findsOneWidget);
+      expect(continueEnabled(tester), isFalse); // still no place
+      await completeBirthDetails(tester); // fills everything, including the place
       expect(continueEnabled(tester), isTrue);
-      expect(find.byKey(const ValueKey('setup-missing')), findsNothing);
     });
 
     testWidgets('errors show after the person leaves a field, with a message that says how to fix it', (tester) async {
@@ -127,54 +130,76 @@ void main() {
       expect(find.text('Enter a valid birth date.'), findsOneWidget);
       await type(tester, 'setup-dob', '1408');
       expect(find.text('Enter the full date as DD / MM / YYYY.'), findsOneWidget);
+
+      await type(tester, 'setup-time', '1375'); // hour 13 on a 12-hour clock
+      await tester.tap(k('setup-first'));
+      await tester.pump();
+      expect(find.text('Enter a valid time, for example 07 : 45.'), findsOneWidget);
     });
 
-    testWidgets('names are trimmed and saved with the birth date and gender, then the app opens', (tester) async {
+    testWidgets('everything is saved in one request, names trimmed, time as 24-hour, then the app opens', (tester) async {
       final h = await openSetup(tester);
       await type(tester, 'setup-first', '  Asha ');
-      await type(tester, 'setup-dob', '14081996');
+      await completeBirthDetails(tester, time: '0745');
       await tester.tap(k('gender-female'));
       await tester.pump();
       await tester.tap(k('setup-continue'));
       await tester.pumpAndSettle();
-      expect(h.api.lastUpdate!['first'], 'Asha');
-      expect(h.api.lastUpdate!['last'], 'Verma');
-      expect(h.api.lastUpdate!['dob'], '1996-08-14');
-      expect(h.api.lastUpdate!['gender'], 'female');
+      expect(h.api.lastSetup, {
+        'consent': null, 'language': null, 'home': null, 'first': 'Asha', 'last': 'Verma', 'dob': '1996-08-14',
+        'gender': 'female', 'time': '07:45', 'place': pune.id, 'moon': null,
+      });
+      expect(h.api.log.where((l) => l == 'check'), isEmpty); // a known time needs no check
       expect(k('setup-title'), findsNothing);
       expect(k('tab-0'), findsOneWidget); // on to the app
     });
 
+    testWidgets('AM and PM give the right 24-hour time', (tester) async {
+      expect(parseTime12('12 : 30', pm: false), '00:30'); // half past midnight
+      expect(parseTime12('12 : 30', pm: true), '12:30'); // half past noon
+      expect(parseTime12('07 : 45', pm: true), '19:45');
+      expect(parseTime12('11 : 59', pm: true), '23:59');
+      expect(parseTime12('00 : 30', pm: false), isNull);
+      expect(parseTime12('13 : 00', pm: false), isNull);
+      expect(parseTime12('07 : 60', pm: false), isNull);
+      expect(parseTime12('07 : 4', pm: false), isNull); // incomplete
+      final h = await openSetup(tester);
+      await completeBirthDetails(tester, time: '0745', pm: true);
+      await tester.tap(k('setup-continue'));
+      await tester.pumpAndSettle();
+      expect(h.api.lastSetup!['time'], '19:45');
+    });
+
     testWidgets('gender is optional: leaving it empty saves without one, and a second tap clears a choice', (tester) async {
       final h = await openSetup(tester);
-      await type(tester, 'setup-dob', '14081996');
+      await completeBirthDetails(tester);
       await tester.tap(k('gender-male'));
       await tester.pump();
       await tester.tap(k('gender-male')); // tap again: cleared
       await tester.pump();
       await tester.tap(k('setup-continue'));
       await tester.pumpAndSettle();
-      expect(h.api.log.where((l) => l.startsWith('update')).last, contains('gender=null'));
-      expect(h.api.lastUpdate!['gender'], isNull);
+      expect(h.api.lastSetup!['gender'], isNull);
       expect(h.api.account!.gender, isNull);
       expect(h.api.account!.onboarded, isTrue);
     });
 
     testWidgets('while saving, the fields lock, Continue shows Saving and cannot be tapped twice', (tester) async {
       final h = await openSetup(tester);
-      h.api.holdUpdate = Completer<void>();
-      await type(tester, 'setup-dob', '14081996');
+      h.api.holdSetup = Completer<void>();
+      await completeBirthDetails(tester);
       await tester.tap(k('setup-continue'));
       await tester.pump();
       expect(find.text('Saving'), findsOneWidget);
-      expect(tester.widget<TextField>(k('setup-first')).enabled, isFalse);
-      expect(tester.widget<TextField>(k('setup-dob')).enabled, isFalse);
+      for (final key in ['setup-first', 'setup-dob', 'setup-time', 'setup-place']) {
+        expect(tester.widget<TextField>(k(key)).enabled, isFalse, reason: key);
+      }
       await tester.tap(k('setup-continue'), warnIfMissed: false);
       await tester.tap(k('gender-male'), warnIfMissed: false);
       await tester.pump();
-      h.api.holdUpdate!.complete();
+      h.api.holdSetup!.complete();
       await tester.pumpAndSettle();
-      expect(h.api.log.where((l) => l.startsWith('update')), hasLength(1));
+      expect(h.api.log.where((l) => l == 'setup'), hasLength(1));
       expect(h.api.account!.gender, isNull); // the chip tapped while saving did nothing
     });
 
@@ -182,20 +207,32 @@ void main() {
       final h = await openSetup(tester);
       h.api.updateFails = true;
       await type(tester, 'setup-first', 'Asha');
-      await type(tester, 'setup-dob', '14081996');
+      await completeBirthDetails(tester);
       await tester.tap(k('setup-continue'));
       await tester.pumpAndSettle();
       expect(k('setup-failed'), findsOneWidget);
       expect(find.text('Could not save. Check your connection and try again.'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(find.text('14 / 08 / 1996'), findsOneWidget); // nothing lost
+      expect(find.text('07 : 45'), findsOneWidget);
+      expect(find.text('Pune, Maharashtra'), findsOneWidget);
       expect(k('setup-title'), findsOneWidget);
 
       h.api.updateFails = false;
-      await tester.tap(k('setup-continue'));
-      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('setup-continue'));
       expect(k('setup-failed'), findsNothing);
       expect(k('tab-0'), findsOneWidget);
+    });
+
+    testWidgets('with the keyboard open nothing overflows and the sky does not squeeze', (tester) async {
+      await openSetup(tester);
+      final before = tester.getSize(find.byKey(const ValueKey('sky')));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900); // a 300 dp keyboard on an 800 dp screen
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byKey(const ValueKey('sky'))), before);
+      expect(find.byKey(const ValueKey('setup-continue')), findsOneWidget);
     });
 
     testWidgets('an already set-up account never sees it', (tester) async {
@@ -204,29 +241,197 @@ void main() {
       expect(k('tab-0'), findsOneWidget);
     });
 
-    testWidgets('it is in Hindi when the phone is', (tester) async {
+    testWidgets('it is in Hindi when the phone is, and nothing overflows', (tester) async {
       await openSetup(tester, user: const AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma', language: 'hi', consentVersion: '2026-11'), prefs: {'lang': 'hi'});
       expect(find.text('अपने बारे में थोड़ा बताइए'), findsOneWidget);
       expect(find.text('आगे बढ़ें'), findsOneWidget);
-      expect(find.text('आगे बढ़ने के लिए जन्म तिथि भरें।'), findsOneWidget);
+      expect(find.text('जन्म का समय'), findsOneWidget);
+      expect(find.text('जन्म स्थान'), findsOneWidget);
+      expect(find.text('मुझे अपने जन्म का समय नहीं पता'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('time of birth', () {
+    testWidgets('"I don\'t know my birth time" dims the time field, says what happens, and needs no time', (tester) async {
+      final h = await openSetup(tester);
+      await completeBirthDetails(tester, unknownTime: true);
+      expect(tester.widget<TextField>(k('setup-time')).enabled, isFalse);
+      expect(k('setup-unknown-hint'), findsOneWidget);
+      expect(find.text('We will suggest your Moon sign from your birth date and name.'), findsOneWidget);
+      expect(continueEnabled(tester), isTrue); // no time needed
+      await tester.tap(k('setup-time-unknown')); // untick: the time is needed again
+      await tester.pump();
+      expect(k('setup-unknown-hint'), findsNothing);
+      expect(tester.widget<TextField>(k('setup-time')).enabled, isTrue);
+      expect(continueEnabled(tester), isFalse);
+      expect(h.api.log, isNot(contains('setup')));
+    });
+
+    testWidgets('a certain Moon sign is saved straight away, with no time and no question', (tester) async {
+      final h = await openSetup(tester);
+      h.api.checkResult = const MoonSignCheck(candidates: [11], needsChoice: false, moonSign: 11);
+      await completeBirthDetails(tester, unknownTime: true);
+      await tester.tap(k('setup-continue'));
+      await tester.pumpAndSettle();
+      expect(h.api.checks, [{'date': '1996-08-14', 'time': null, 'place': pune.id, 'name': 'Asha'}]);
+      expect(h.api.lastSetup!['time'], isNull);
+      expect(h.api.lastSetup!['moon'], isNull); // the server settles it
+      expect(k('moon-choice-title'), findsNothing);
+      expect(k('tab-0'), findsOneWidget);
+    });
+
+    testWidgets('a failed check says so on the setup page and saves nothing', (tester) async {
+      final h = await openSetup(tester);
+      h.api.checkFails = true;
+      await completeBirthDetails(tester, unknownTime: true);
+      await tester.tap(k('setup-continue'));
+      await tester.pumpAndSettle();
+      expect(k('setup-failed'), findsOneWidget);
+      expect(h.api.log, isNot(contains('setup')));
+      expect(k('setup-title'), findsOneWidget);
+    });
+  });
+
+  group('place of birth', () {
+    testWidgets('typing shows matching places, picking one fills the field, typing again clears the choice', (tester) async {
+      final h = await openSetup(tester);
+      await completeBirthDetails(tester, pickPlace: false);
+      expect(find.text('Used for your ascendant and time zone.'), findsOneWidget);
+      await tester.enterText(k('setup-place'), 'pun');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(h.api.searches, ['pun']);
+      expect(k('place-${pune.id}'), findsOneWidget);
+      expect(k('place-${punaura.id}'), findsOneWidget);
+      expect(find.text('Used for your ascendant and time zone.'), findsNothing); // the list takes its place
+      await tester.tap(k('place-${pune.id}'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pune, Maharashtra'), findsOneWidget);
+      expect(k('place-${pune.id}'), findsNothing); // the list is closed
+      expect(continueEnabled(tester), isTrue);
+
+      await tester.enterText(k('setup-place'), 'Pune, Maharashtr'); // editing means the earlier choice no longer stands
+      await tester.pump();
+      expect(continueEnabled(tester), isFalse);
+    });
+
+    testWidgets('fewer than two letters never calls the server; no match and errors each say what happened', (tester) async {
+      final h = await openSetup(tester);
+      await tester.enterText(k('setup-place'), 'p');
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(h.api.searches, isEmpty);
+
+      await tester.enterText(k('setup-place'), 'zzz');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(k('place-none'), findsOneWidget);
+
+      h.api.searchFail = true;
+      await tester.enterText(k('setup-place'), 'pune');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(k('place-error'), findsOneWidget);
+    });
+
+    testWidgets('it searches the Hindi names too, and shows Hindi place names', (tester) async {
+      await openSetup(tester, user: const AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma', language: 'hi', consentVersion: '2026-11'), prefs: {'lang': 'hi'});
+      await tester.enterText(k('setup-place'), 'पुणे');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(k('place-${pune.id}'));
+      await tester.pumpAndSettle();
+      expect(find.text('पुणे, Maharashtra'), findsOneWidget);
+    });
+  });
+
+  group('the two-sign question (unknown time, the Moon changed sign that day)', () {
+    // Aries and Taurus, and the name "Asha" starts with A, which points to Aries.
+    const two = MoonSignCheck(candidates: [1, 2], needsChoice: true, nameHint: NameHint(syllable: 'a', sign: 1));
+
+    Future<Harness> toTheQuestion(WidgetTester tester, MoonSignCheck check) async {
+      final h = await openSetup(tester);
+      h.api.checkResult = check;
+      await completeBirthDetails(tester, unknownTime: true);
+      await tester.tap(k('setup-continue'));
+      await tester.pumpAndSettle();
+      return h;
+    }
+
+    testWidgets('shows both signs with the date, and pre-selects the one the name points to', (tester) async {
+      final h = await toTheQuestion(tester, two);
+      expect(k('moon-choice-title'), findsOneWidget);
+      expect(find.text('Which is your Moon sign?'), findsOneWidget);
+      expect(find.textContaining('14 August 1996'), findsOneWidget);
+      expect(find.text('Aries'), findsWidgets);
+      expect(find.text('Taurus'), findsWidgets);
+      expect(find.text('Fits your name “A”'), findsOneWidget);
+      expect(find.text('Confirm Aries'), findsOneWidget); // pre-selected
+      expect(h.api.log, isNot(contains('setup'))); // nothing is saved until they confirm
+    });
+
+    testWidgets('confirming saves the chosen sign with the rest of the setup', (tester) async {
+      final h = await toTheQuestion(tester, two);
+      await tester.tap(k('moon-choice-2')); // they pick Taurus instead
+      await tester.pump();
+      expect(find.text('Confirm Taurus'), findsOneWidget);
+      await tester.tap(k('moon-choice-confirm'));
+      await tester.pumpAndSettle();
+      expect(h.api.lastSetup!['moon'], 2);
+      expect(h.api.lastSetup!['time'], isNull);
+      expect(k('tab-0'), findsOneWidget);
+    });
+
+    testWidgets('going back saves nothing and leaves the form as it was', (tester) async {
+      final h = await toTheQuestion(tester, two);
+      await tester.binding.handlePopRoute(); // the phone's back button
+      await tester.pumpAndSettle();
+      expect(k('setup-title'), findsOneWidget);
+      expect(h.api.log, isNot(contains('setup')));
+      expect(find.text('14 / 08 / 1996'), findsOneWidget);
+    });
+
+    testWidgets('without a name hint nothing is selected and Confirm waits for a choice', (tester) async {
+      final h = await toTheQuestion(tester, const MoonSignCheck(candidates: [4, 5], needsChoice: true));
+      expect(k('moon-choice-fits'), findsNothing);
+      expect(find.text('Confirm Cancer'), findsNothing);
+      await tester.tap(k('moon-choice-confirm'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(h.api.log, isNot(contains('setup'))); // disabled until they choose
+      await tester.tap(k('moon-choice-5'));
+      await tester.pump();
+      expect(find.text('Confirm Leo'), findsOneWidget);
+      await tester.tap(k('moon-choice-confirm'));
+      await tester.pumpAndSettle();
+      expect(h.api.lastSetup!['moon'], 5);
+    });
+
+    testWidgets('it is in Hindi when the phone is', (tester) async {
+      final h = await openSetup(tester, user: const AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma', language: 'hi', consentVersion: '2026-11'), prefs: {'lang': 'hi'});
+      h.api.checkResult = two;
+      await completeBirthDetails(tester, unknownTime: true);
+      await tester.tap(k('setup-continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('आपकी चंद्र राशि कौन सी है?'), findsOneWidget);
+      expect(find.text('मेष पक्का करें'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
   group('the whole first run', () {
-    testWidgets('launch, Google, consent, setup, then the app', (tester) async {
+    testWidgets('launch, Google, setup (which records agreement), then the app', (tester) async {
       final h = await pumpAuthApp(tester, api: FakeApi()..loginResult = consentedNew.copyForTest(consent: false));
       expect(k('launch-title'), findsOneWidget);
       await tester.tap(k('sign-in'));
       await tester.pumpAndSettle();
-      expect(find.text('Before we begin'), findsOneWidget);
-      await tester.tap(k('consent-accept'));
-      await tester.pumpAndSettle();
+      expect(find.text('Before we begin'), findsNothing); // no consent page: straight to setup
       expect(k('setup-title'), findsOneWidget);
-      await type(tester, 'setup-dob', '14081996');
+      await completeBirthDetails(tester);
       await tester.tap(k('setup-continue'));
       await tester.pumpAndSettle();
       expect(k('tab-0'), findsOneWidget);
-      expect(h.api.log.where((l) => l.startsWith('update')).length, 3); // consent, language and city, setup
+      expect(h.api.log.where((l) => l == 'setup'), hasLength(1)); // consent, language, city and details together
+      expect(h.api.lastSetup!['consent'], '2026-11');
     });
   });
 }

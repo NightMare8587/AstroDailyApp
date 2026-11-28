@@ -101,19 +101,61 @@ class AppUser {
 }
 
 class BirthProfile {
-  const BirthProfile({required this.id, required this.label, required this.birthDate, required this.birthTime, this.placeName});
+  const BirthProfile({
+    required this.id,
+    required this.label,
+    required this.birthDate,
+    this.birthTime,
+    this.placeName,
+    this.moonSign,
+    this.nakshatra,
+    this.pada,
+  });
   final String id;
   final String label;
   final String birthDate; // YYYY-MM-DD
-  final String birthTime; // HH:MM
+  final String? birthTime; // HH:MM, null when the person does not know it
   final String? placeName;
+  final int? moonSign; // 1..12
+  final int? nakshatra; // 1..27, only with a birth time
+  final int? pada;
+
+  bool get timeKnown => birthTime != null;
 
   factory BirthProfile.fromJson(Map<String, dynamic> j) => BirthProfile(
         id: j['id'] as String,
         label: j['label'] as String,
         birthDate: j['birth_date'] as String,
-        birthTime: (j['birth_time'] as String).substring(0, 5),
+        birthTime: (j['birth_time'] as String?)?.substring(0, 5),
         placeName: j['place_name'] as String?,
+        moonSign: j['moon_sign'] as int?,
+        nakshatra: j['nakshatra'] as int?,
+        pada: j['pada'] as int?,
+      );
+}
+
+/// Which of the two possible signs a first name points to (by its first syllable).
+class NameHint {
+  const NameHint({required this.syllable, required this.sign});
+  final String syllable;
+  final int sign; // 1..12
+
+  factory NameHint.fromJson(Map<String, dynamic> j) => NameHint(syllable: j['syllable'] as String, sign: j['sign'] as int);
+}
+
+/// What the server worked out about the Moon sign from the birth details (nothing is saved by asking).
+class MoonSignCheck {
+  const MoonSignCheck({required this.candidates, required this.needsChoice, this.moonSign, this.nameHint});
+  final List<int> candidates; // one sign, or two when the Moon changed sign on the birth date
+  final bool needsChoice;
+  final int? moonSign; // set when certain
+  final NameHint? nameHint;
+
+  factory MoonSignCheck.fromJson(Map<String, dynamic> j) => MoonSignCheck(
+        candidates: (j['candidates'] as List).cast<int>(),
+        needsChoice: j['needs_choice'] as bool,
+        moonSign: j['moon_sign'] as int?,
+        nameHint: j['name_hint'] == null ? null : NameHint.fromJson(j['name_hint'] as Map<String, dynamic>),
       );
 }
 

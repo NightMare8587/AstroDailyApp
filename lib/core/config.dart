@@ -13,4 +13,9 @@ class AppConfig {
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue: '1069476824745-37q7cv7r9i5gsf841c1ga5k8gbjhk6dh.apps.googleusercontent.com',
   );
+
+  /// The public Terms and Privacy pages (served by the backend). Override per build with `--dart-define=LEGAL_BASE_URL=...`.
+  static const legalBaseUrl = String.fromEnvironment('LEGAL_BASE_URL', defaultValue: '$apiBaseUrl/legal');
+  static const termsUrl = '$legalBaseUrl/terms';
+  static const privacyUrl = '$legalBaseUrl/privacy';
 }

@@ -81,66 +81,94 @@ void main() {
     });
   });
 
-  group('consent', () {
-    Future<Harness> signInNewUser(WidgetTester tester) async {
-      final h = await pumpAuthApp(tester, prefs: {'rashi': 4, 'home_place': puneJson, 'lang': 'en'}, api: FakeApi()..loginResult = newUser);
+  group('agreeing to the terms', () {
+    // There is no separate consent page. The launch screen says "By continuing you agree", and the first save on the
+    // setup page records it, together with the phone's language and city.
+    Future<Harness> signInNewUser(WidgetTester tester, {Map<String, Object>? prefs}) async {
+      final h = await pumpAuthApp(tester, prefs: prefs ?? {'rashi': 4, 'home_place': puneJson, 'lang': 'en'}, api: FakeApi()..loginResult = newUser);
       await tapKey(tester, const ValueKey('sign-in'));
       return h;
     }
 
-    testWidgets('a new account must agree before anything else is shown', (tester) async {
+    testWidgets('a new account goes straight to the setup page, with no consent page in between', (tester) async {
       await signInNewUser(tester);
-      expect(find.text('Before we begin'), findsOneWidget);
-      expect(find.byKey(const ValueKey('tab-0')), findsNothing); // the app itself is hidden
-      expect(find.textContaining('processed by Google Gemini'), findsOneWidget);
-      expect(find.textContaining('delete your account'), findsOneWidget);
-    });
-
-    testWidgets('agreeing saves consent, then gives the account the phone\'s language and city', (tester) async {
-      final h = await signInNewUser(tester);
-      await tester.tap(find.byKey(const ValueKey('consent-accept')));
-      await tester.pumpAndSettle();
-      expect(h.api.log.where((l) => l.startsWith('update')), ['update:consent=2026-11', 'update:lang=en,home=1259229']);
       expect(find.text('Before we begin'), findsNothing);
-      expect(find.byKey(const ValueKey('setup-title')), findsOneWidget); // next comes the setup page
+      expect(find.byKey(const ValueKey('setup-title')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tab-0')), findsNothing); // the app waits until setup is done
     });
 
-    testWidgets('declining signs out and keeps the person out', (tester) async {
+    testWidgets('nothing is recorded until the person taps Continue; then consent, language, city and details go in one request', (tester) async {
       final h = await signInNewUser(tester);
-      await tester.tap(find.byKey(const ValueKey('consent-decline')));
+      expect(h.api.log, isNot(contains('setup')));
+      expect(h.api.account!.consentVersion, isNull);
+      await completeBirthDetails(tester);
+      await tester.tap(find.byKey(const ValueKey('setup-continue')));
       await tester.pumpAndSettle();
-      expect(h.api.log, contains('logout'));
-      expect(h.google.signOuts, 1);
-      expect(h.store.value, isNull);
-      expect(find.text('Before we begin'), findsNothing);
-      expect(find.byKey(const ValueKey('sign-in')), findsOneWidget); // back on the launch screen
+      expect(h.api.log.where((l) => l == 'setup'), hasLength(1));
+      expect(h.api.lastSetup, {
+        'consent': '2026-11', 'language': 'en', 'home': 1259229, 'first': 'Asha', 'last': 'Verma', 'dob': '1996-08-14',
+        'gender': null, 'time': '07:45', 'place': pune.id, 'moon': null,
+      });
+      expect(h.api.account!.consentVersion, '2026-11');
+      expect(find.byKey(const ValueKey('tab-0')), findsOneWidget);
     });
 
-    testWidgets('if saving fails the consent screen stays and nothing is assumed', (tester) async {
+    testWidgets('if saving fails, nothing is recorded as agreed, and the retry records it', (tester) async {
       final h = await signInNewUser(tester);
       h.api.updateFails = true;
-      await tester.tap(find.byKey(const ValueKey('consent-accept')));
+      await completeBirthDetails(tester);
+      await tester.tap(find.byKey(const ValueKey('setup-continue')));
       await tester.pumpAndSettle();
-      expect(find.text('Before we begin'), findsOneWidget);
-      expect(find.byKey(const ValueKey('consent-error')), findsOneWidget);
+      expect(find.byKey(const ValueKey('setup-failed')), findsOneWidget);
+      expect(h.api.account!.consentVersion, isNull);
       h.api.updateFails = false;
-      await tester.tap(find.byKey(const ValueKey('consent-accept')));
+      await tapKey(tester, const ValueKey('setup-continue'));
       await tester.pumpAndSettle();
-      expect(find.text('Before we begin'), findsNothing);
-      expect(find.byKey(const ValueKey('consent-error')), findsNothing);
+      expect(h.api.account!.consentVersion, '2026-11');
+      expect(find.byKey(const ValueKey('tab-0')), findsOneWidget);
     });
 
-    testWidgets('an unconsented saved session lands on the consent screen at launch', (tester) async {
+    testWidgets('an unconsented saved session lands on the setup page at launch', (tester) async {
       await launchSignedIn(tester, newUser);
-      expect(find.text('Before we begin'), findsOneWidget);
+      expect(find.byKey(const ValueKey('setup-title')), findsOneWidget);
     });
 
-    testWidgets('the consent text is in Hindi when the phone is', (tester) async {
-      final api = FakeApi()..loginResult = newUser;
-      await pumpAuthApp(tester, prefs: {'rashi': 4, 'lang': 'hi'}, api: api);
-      await tapKey(tester, const ValueKey('sign-in'));
+    testWidgets('someone who already agreed earlier is only asked for the details, and consent is not sent again', (tester) async {
+      final user = AppUser(id: 'u1', email: 'asha@example.com', name: 'Asha Verma', consentVersion: '2026-11');
+      final h = await launchSignedIn(tester, user);
+      await completeBirthDetails(tester);
+      await tester.tap(find.byKey(const ValueKey('setup-continue')));
+      await tester.pumpAndSettle();
+      expect(h.api.lastSetup!['consent'], isNull);
+      expect(h.api.lastSetup!['language'], isNull);
+    });
+
+    testWidgets('the ? on the setup page opens the data page; I understood just closes it and records nothing', (tester) async {
+      final h = await signInNewUser(tester);
+      await tester.tap(find.byKey(const ValueKey('setup-info')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('data-use-title')), findsOneWidget);
+      expect(find.text('Before we begin'), findsOneWidget);
+      expect(find.textContaining('processed by Google Gemini'), findsOneWidget);
+      expect(find.textContaining('delete your account'), findsOneWidget);
+      expect(find.text('I understood'), findsOneWidget);
+      // one button only: no "agree" and no "sign out"
+      expect(find.text('I agree'), findsNothing);
+      expect(find.textContaining('sign out'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('data-use-ok')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('data-use-title')), findsNothing);
+      expect(find.byKey(const ValueKey('setup-title')), findsOneWidget); // back on the setup page
+      expect(h.api.log, isNot(contains('setup')));
+      expect(h.api.account!.consentVersion, isNull);
+    });
+
+    testWidgets('the data page is in Hindi when the phone is', (tester) async {
+      await signInNewUser(tester, prefs: {'rashi': 4, 'lang': 'hi'});
+      await tester.tap(find.byKey(const ValueKey('setup-info')));
+      await tester.pumpAndSettle();
       expect(find.text('शुरू करने से पहले'), findsOneWidget);
-      expect(find.text('मैं सहमत हूँ'), findsOneWidget);
+      expect(find.text('समझ गए'), findsOneWidget);
     });
   });
 

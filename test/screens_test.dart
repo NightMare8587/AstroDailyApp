@@ -103,6 +103,11 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     await tester.pumpAndSettle();
     await shot(tester, 'setup_empty');
+    await tester.tap(find.byKey(const ValueKey('setup-info')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'data_use');
+    await tester.tap(find.byKey(const ValueKey('data-use-ok')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('setup-first')), 'Asha');
     await tester.enterText(find.byKey(const ValueKey('setup-dob')), '31021996');
     await tester.tap(find.byKey(const ValueKey('setup-first')));
@@ -110,8 +115,21 @@ void main() {
     await shot(tester, 'setup_errors');
     await tester.enterText(find.byKey(const ValueKey('setup-last')), 'Verma');
     await tester.enterText(find.byKey(const ValueKey('setup-dob')), '14081996');
+    await tester.enterText(find.byKey(const ValueKey('setup-time')), '0745');
+    await tester.enterText(find.byKey(const ValueKey('setup-place')), 'pun');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await shot(tester, 'setup_place_search');
+    await tester.tap(find.byKey(ValueKey('place-${pune.id}')));
     await tester.tap(find.byKey(const ValueKey('gender-female')));
     await tester.pumpAndSettle();
     await shot(tester, 'setup_ready');
+    await tester.tap(find.byKey(const ValueKey('setup-time-unknown')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'setup_time_unknown');
+    api.checkResult = const MoonSignCheck(candidates: [1, 2], needsChoice: true, nameHint: NameHint(syllable: 'a', sign: 1));
+    await tester.tap(find.byKey(const ValueKey('setup-continue')));
+    await tester.pumpAndSettle();
+    await shot(tester, 'moon_choice');
   });
 }

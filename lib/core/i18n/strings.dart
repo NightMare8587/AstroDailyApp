@@ -52,9 +52,26 @@ class Strings {
   String get signInBody => _t('signInBody');
   String get continueGoogle => _t('continueGoogle');
   String get continueLabel => _t('continueLabel');
+  String get unknownTime => _t('unknownTime');
+  String get phTime => _t('phTime');
+  String get am => _t('am');
+  String get pm => _t('pm');
+  String get phPlace => _t('phPlace');
+  String get placeHint => _t('placeHint');
+  String get unknownTimeHint => _t('unknownTimeHint');
+  String get errTime => _t('errTime');
+  String get whichMoonTitle => _t('whichMoonTitle');
+  String get whichMoonSub => _t('whichMoonSub');
+  String get nameFits => _t('nameFits');
+  String get confirmSign => _t('confirmSign');
   String get launchTitle => _t('launchTitle');
   String get launchSub => _t('launchSub');
-  String get launchNext => _t('launchNext');
+  String get legalLead => _t('legalLead');
+  String get legalTerms => _t('legalTerms');
+  String get legalAnd => _t('legalAnd');
+  String get legalPrivacy => _t('legalPrivacy');
+  String get legalTail => _t('legalTail');
+  String get pageLoadFailed => _t('pageLoadFailed');
   String get setupTitle => _t('setupTitle');
   String get setupSub => _t('setupSub');
   String get firstName => _t('firstName');
@@ -64,15 +81,12 @@ class Strings {
   String get phFirst => _t('phFirst');
   String get phLast => _t('phLast');
   String get phDob => _t('phDob');
-  String get dobHint => _t('dobHint');
   String get genderHint => _t('genderHint');
   String get female => _t('female');
   String get male => _t('male');
   String get other => _t('other');
   String get saving => _t('saving');
   String get tryAgain => _t('tryAgain');
-  String get needAll => _t('needAll');
-  String get needDob => _t('needDob');
   String get errFirst => _t('errFirst');
   String get errLast => _t('errLast');
   String get errDobFuture => _t('errDobFuture');
@@ -95,9 +109,8 @@ class Strings {
   String get consentPoint2 => _t('consentPoint2');
   String get consentPoint3 => _t('consentPoint3');
   String get consentPoint4 => _t('consentPoint4');
-  String get accept => _t('accept');
-  String get decline => _t('decline');
-  String get consentFailed => _t('consentFailed');
+  String get understood => _t('understood');
+  String get dataUseInfo => _t('dataUseInfo');
   String get birthTitle => _t('birthTitle');
   String get birthHelp => _t('birthHelp');
   String get birthDate => _t('birthDate');
@@ -167,9 +180,26 @@ class Strings {
       'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
       'continueLabel': 'Continue',
+      'unknownTime': 'I don\'t know my birth time',
+      'phTime': 'HH : MM',
+      'am': 'AM',
+      'pm': 'PM',
+      'phPlace': 'Search city or town',
+      'placeHint': 'Used for your ascendant and time zone.',
+      'unknownTimeHint': 'We will suggest your Moon sign from your birth date and name.',
+      'errTime': 'Enter a valid time, for example 07 : 45.',
+      'whichMoonTitle': 'Which is your Moon sign?',
+      'whichMoonSub': 'On {date} the Moon moved from one sign to the next, and without a birth time we cannot tell which you were born under.',
+      'nameFits': 'Fits your name “{s}”',
+      'confirmSign': 'Confirm {sign}',
       'launchTitle': 'Twelve signs. One for you.',
       'launchSub': 'Sign in for a daily card made for your Moon sign and birth chart.',
-      'launchNext': 'Next, you will see how we use your data.',
+      'legalLead': 'By continuing you agree to our ',
+      'legalTerms': 'Terms and Conditions',
+      'legalAnd': ' and ',
+      'legalPrivacy': 'Privacy Policy',
+      'legalTail': '.',
+      'pageLoadFailed': 'Could not load this page. Check your connection.',
       'setupTitle': 'Tell us a little about you',
       'setupSub': 'Your birth date sets your Moon sign and today\'s card.',
       'firstName': 'First name',
@@ -179,15 +209,12 @@ class Strings {
       'phFirst': 'Your first name',
       'phLast': 'Your last name',
       'phDob': 'DD / MM / YYYY',
-      'dobHint': 'Used only to find your Moon sign.',
       'genderHint': 'Optional. Prefer not to say is fine.',
       'female': 'Female',
       'male': 'Male',
       'other': 'Other',
       'saving': 'Saving',
       'tryAgain': 'Try again',
-      'needAll': 'Add your name and birth date to continue.',
-      'needDob': 'Add your birth date to continue.',
       'errFirst': 'Enter your first name.',
       'errLast': 'Enter your last name.',
       'errDobFuture': 'Birth date cannot be in the future.',
@@ -210,9 +237,8 @@ class Strings {
       'consentPoint2': 'Your chat messages, with a short summary of your chart and day (never your name, email or birth date), are processed by Google Gemini to write answers.',
       'consentPoint3': 'Nobody else sees your birth details. We do not sell data and we show no ads.',
       'consentPoint4': 'You can delete your account and everything in it at any time from the Me tab.',
-      'accept': 'I agree',
-      'decline': 'No thanks, sign out',
-      'consentFailed': 'Could not save your choice. Please try again.',
+      'understood': 'I understood',
+      'dataUseInfo': 'How we use your data',
       'birthTitle': 'Your birth details',
       'birthHelp': 'Your chart is worked out from the date, exact time and place you were born. Family members can tell you the time if you are not sure.',
       'birthDate': 'Date of birth',
@@ -279,9 +305,26 @@ class Strings {
       'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
       'continueLabel': 'आगे बढ़ें',
+      'unknownTime': 'मुझे अपने जन्म का समय नहीं पता',
+      'phTime': 'घं : मि',
+      'am': 'AM',
+      'pm': 'PM',
+      'phPlace': 'शहर या कस्बा खोजें',
+      'placeHint': 'आपके लग्न और समय क्षेत्र के लिए।',
+      'unknownTimeHint': 'हम आपकी जन्म तिथि और नाम से आपकी चंद्र राशि सुझाएँगे।',
+      'errTime': 'सही समय लिखिए, जैसे 07 : 45।',
+      'whichMoonTitle': 'आपकी चंद्र राशि कौन सी है?',
+      'whichMoonSub': '{date} को चंद्रमा एक राशि से दूसरी राशि में गया था, और जन्म का समय न होने से हम नहीं बता सकते कि आप किसके अंतर्गत जन्मे।',
+      'nameFits': 'आपके नाम “{s}” से मेल खाता है',
+      'confirmSign': '{sign} पक्का करें',
       'launchTitle': 'बारह राशियाँ। एक आपकी।',
       'launchSub': 'अपनी चंद्र राशि और जन्म कुंडली का रोज़ का कार्ड पाने के लिए साइन इन करें।',
-      'launchNext': 'अगले चरण में आप देखेंगे कि हम आपका डेटा कैसे इस्तेमाल करते हैं।',
+      'legalLead': 'जारी रखकर आप हमारी ',
+      'legalTerms': 'शर्तें और नियम',
+      'legalAnd': ' और ',
+      'legalPrivacy': 'गोपनीयता नीति',
+      'legalTail': ' से सहमत होते हैं।',
+      'pageLoadFailed': 'यह पेज नहीं खुल सका। इंटरनेट जाँचें।',
       'setupTitle': 'अपने बारे में थोड़ा बताइए',
       'setupSub': 'आपकी जन्म तिथि से आपकी चंद्र राशि और आज का कार्ड तय होता है।',
       'firstName': 'पहला नाम',
@@ -291,15 +334,12 @@ class Strings {
       'phFirst': 'आपका पहला नाम',
       'phLast': 'आपका उपनाम',
       'phDob': 'दिन / माह / वर्ष',
-      'dobHint': 'सिर्फ़ आपकी चंद्र राशि जानने के लिए।',
       'genderHint': 'वैकल्पिक। बताना न चाहें तो ठीक है।',
       'female': 'महिला',
       'male': 'पुरुष',
       'other': 'अन्य',
       'saving': 'सहेज रहे हैं',
       'tryAgain': 'फिर कोशिश करें',
-      'needAll': 'आगे बढ़ने के लिए नाम और जन्म तिथि भरें।',
-      'needDob': 'आगे बढ़ने के लिए जन्म तिथि भरें।',
       'errFirst': 'पहला नाम लिखिए।',
       'errLast': 'उपनाम लिखिए।',
       'errDobFuture': 'जन्म तिथि आज के बाद की नहीं हो सकती।',
@@ -322,9 +362,8 @@ class Strings {
       'consentPoint2': 'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार (नाम, ईमेल या जन्म तिथि नहीं) उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं।',
       'consentPoint3': 'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
       'consentPoint4': 'आप कभी भी "मैं" टैब से अपना खाता और उसका सारा डेटा हटा सकते हैं।',
-      'accept': 'मैं सहमत हूँ',
-      'decline': 'नहीं, साइन आउट करें',
-      'consentFailed': 'आपका चुनाव सहेजा नहीं जा सका। कृपया फिर कोशिश करें।',
+      'understood': 'समझ गए',
+      'dataUseInfo': 'हम आपका डेटा कैसे इस्तेमाल करते हैं',
       'birthTitle': 'आपका जन्म विवरण',
       'birthHelp': 'आपकी कुंडली जन्म की तारीख़, सही समय और जगह से बनती है। समय पक्का न हो तो परिवार से पूछ लें।',
       'birthDate': 'जन्म तिथि',

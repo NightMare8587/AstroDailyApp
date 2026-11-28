@@ -36,10 +36,8 @@ class AuthState {
   final AuthProblem problem;
 
   bool get signedIn => status == AuthStatus.signedIn && user != null;
-  bool get needsConsent => signedIn && !user!.consented;
-
-  /// Agreed to the terms, but has not filled in the setup page (name, birth date) yet.
-  bool get needsSetup => signedIn && user!.consented && !user!.onboarded;
+  /// Has not filled in the setup page (name, birth date) yet. That page also records agreement to the terms.
+  bool get needsSetup => signedIn && !user!.onboarded;
 
   AuthState copyWith({AuthStatus? status, AppUser? user, bool? busy, AuthProblem? problem, bool clearUser = false}) => AuthState(
         status: status ?? this.status,
@@ -110,39 +108,54 @@ class AuthController extends Notifier<AuthState> {
 
   /// A returning person's saved language and city come from the account; a brand new account takes the phone's.
   Future<void> _adoptAccountSettings(AppUser user) async {
-    if (!user.consented) return; // pushed after consent, see acceptConsent
+    if (!user.consented) return; // a brand new account takes the phone's language and city, see saveSetup
     final settings = ref.read(settingsProvider.notifier);
     if (user.language != ref.read(settingsProvider).lang) await settings.setLang(user.language, syncAccount: false);
     if (user.homePlace != null) await settings.setHomePlace(user.homePlace!, syncAccount: false);
   }
 
-  Future<bool> acceptConsent() async {
-    if (state.busy || !state.signedIn) return false;
+  /// Asks the server which Moon sign the birth details give (null on failure; [problem] is then set).
+  Future<MoonSignCheck?> checkMoonSign({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
+    if (state.busy || !state.signedIn) return null;
     state = state.copyWith(busy: true, problem: AuthProblem.none);
     try {
-      var user = await _api.updateMe(consentVersion: consentVersion);
-      final s = ref.read(settingsProvider);
-      // Give the new account the phone's language and city (the server's defaults are English and none).
-      user = await _api.updateMe(language: s.lang, homePlaceId: s.homePlace?.id);
-      state = AuthState(status: AuthStatus.signedIn, user: user);
-      return true;
+      final check = await _api.moonSignCheck(birthDate: birthDate, birthTime: birthTime, placeId: placeId, firstName: firstName);
+      state = state.copyWith(busy: false);
+      return check;
     } catch (_) {
-      state = state.copyWith(busy: false, problem: AuthProblem.failed); // shown inline on the consent screen
-      return false;
+      state = state.copyWith(busy: false, problem: AuthProblem.failed);
+      return null;
     }
   }
 
   /// Saves the setup page. True when saved; on failure [problem] is set and the page shows it.
-  Future<bool> saveSetup({required String firstName, required String lastName, required String dateOfBirth, String? gender}) async {
+  /// The first save also records agreement to the terms (the person was told "By continuing you agree" on the launch
+  /// screen) and gives the new account the phone's language and city. It is one request: all of it happens or none.
+  Future<bool> saveSetup({
+    required String firstName,
+    required String lastName,
+    required String dateOfBirth,
+    String? gender,
+    String? birthTime,
+    required int birthPlaceId,
+    int? moonSign,
+  }) async {
     if (state.busy || !state.signedIn) return false;
     state = state.copyWith(busy: true, problem: AuthProblem.none);
     try {
-      final user = await _api.updateMe(
+      final first = !state.user!.consented;
+      final s = ref.read(settingsProvider);
+      final user = await _api.setup(
+        consentVersion: first ? consentVersion : null,
+        language: first ? s.lang : null,
+        homePlaceId: first ? s.homePlace?.id : null,
         firstName: firstName,
         lastName: lastName,
         dateOfBirth: dateOfBirth,
         gender: gender,
-        clearGender: gender == null,
+        birthTime: birthTime,
+        birthPlaceId: birthPlaceId,
+        moonSign: moonSign,
       );
       state = AuthState(status: AuthStatus.signedIn, user: user);
       return true;

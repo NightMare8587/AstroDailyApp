@@ -12,6 +12,7 @@ import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/features/auth/launch_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,6 +74,11 @@ class FakeApi extends ApiClient {
   bool createFails = false;
   Map<String, Object?>? lastCreate;
   Map<String, Object?>? lastUpdate;
+  Map<String, Object?>? lastSetup;
+  MoonSignCheck checkResult = const MoonSignCheck(candidates: [4], needsChoice: false, moonSign: 4);
+  bool checkFails = false;
+  Completer<void>? holdSetup; // when set, setup answers only once the test completes it
+  final checks = <Map<String, Object?>>[];
   Call? lastPersonalCall;
 
   @override
@@ -126,6 +132,46 @@ class FakeApi extends ApiClient {
       consentVersion: consentVersion ?? a.consentVersion,
       homePlace: place,
     );
+    return account!;
+  }
+
+  @override
+  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
+    checks.add({'date': birthDate, 'time': birthTime, 'place': placeId, 'name': firstName});
+    log.add('check');
+    if (checkFails) throw ApiException('network');
+    return checkResult;
+  }
+
+  @override
+  Future<AppUser> setup({
+    String? consentVersion,
+    String? language,
+    int? homePlaceId,
+    required String firstName,
+    required String lastName,
+    required String dateOfBirth,
+    String? gender,
+    String? birthTime,
+    required int birthPlaceId,
+    int? moonSign,
+  }) async {
+    log.add('setup');
+    if (updateFails) throw ApiException('status', status: 500);
+    if (holdSetup != null) await holdSetup!.future;
+    lastSetup = {
+      'consent': consentVersion, 'language': language, 'home': homePlaceId, 'first': firstName, 'last': lastName,
+      'dob': dateOfBirth, 'gender': gender, 'time': birthTime, 'place': birthPlaceId, 'moon': moonSign,
+    };
+    final a = account!;
+    account = AppUser(
+      id: a.id, email: a.email, name: a.name, firstName: firstName, lastName: lastName, dateOfBirth: dateOfBirth, gender: gender,
+      onboarded: true, language: language ?? a.language, consentVersion: consentVersion ?? a.consentVersion,
+      homePlace: homePlaceId == null ? a.homePlace : allPlaces.firstWhere((p) => p.id == homePlaceId, orElse: () => Place(id: homePlaceId, name: 'Place $homePlaceId')),
+    );
+    profiles
+      ..clear()
+      ..add(BirthProfile(id: 'p1', label: 'Me', birthDate: dateOfBirth, birthTime: birthTime, placeName: 'Pune, Maharashtra', moonSign: moonSign ?? 4));
     return account!;
   }
 
@@ -215,6 +261,7 @@ Future<Harness> pumpAuthApp(
   FakeApi? api,
   FakeGoogle? google,
   MemoryTokenStore? store,
+  List<Override> overrides = const [],
 }) async {
   await initializeDateFormatting();
   SharedPreferences.setMockInitialValues({'city_asked': true, ...prefs});
@@ -230,6 +277,7 @@ Future<Harness> pumpAuthApp(
       googleAuthProvider.overrideWithValue(h.google),
       tokenStoreProvider.overrideWithValue(h.store),
       zodiacAnimatedProvider.overrideWithValue(false),
+      ...overrides,
     ],
     child: const AstroDailyApp(),
   ));
@@ -269,4 +317,31 @@ Future<void> tapKey(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));
   await tester.pumpAndSettle();
+}
+
+/// Fills the rest of the setup page after the names: date of birth, time (or "I don't know"), and the place of birth
+/// (searches "pun" and taps Pune). The names come from the Google account.
+Future<void> completeBirthDetails(WidgetTester tester, {String time = '0745', bool pm = false, bool unknownTime = false, bool pickPlace = true}) async {
+  await tester.enterText(find.byKey(const ValueKey('setup-dob')), '14081996');
+  await tester.pump();
+  if (unknownTime) {
+    await tester.tap(find.byKey(const ValueKey('setup-time-unknown')));
+    await tester.pump();
+  } else {
+    await tester.enterText(find.byKey(const ValueKey('setup-time')), time);
+    await tester.pump();
+    if (pm) {
+      await tester.tap(find.byKey(const ValueKey('time-pm')));
+      await tester.pump();
+    }
+  }
+  if (pickPlace) {
+    await tester.enterText(find.byKey(const ValueKey('setup-place')), 'pun');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(ValueKey('place-${pune.id}'))); // big text can push the list below the screen
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('place-${pune.id}')));
+    await tester.pumpAndSettle();
+  }
 }

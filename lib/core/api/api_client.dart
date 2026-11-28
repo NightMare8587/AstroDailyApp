@@ -152,6 +152,54 @@ class ApiClient {
     return AppUser.fromJson(j);
   }
 
+  /// Asks which Moon sign the birth details give. Saves nothing.
+  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
+    final r = await _session.send('POST', '/v1/moon-sign', body: {
+      'birth_date': birthDate,
+      'birth_time': birthTime,
+      'place_id': placeId,
+      'first_name': firstName,
+    });
+    try {
+      return MoonSignCheck.fromJson(await _json(r));
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The whole setup page in one request: agreement (first time), language and city (first time), the person's details
+  /// and their own birth profile. All of it is saved, or none of it.
+  Future<AppUser> setup({
+    String? consentVersion,
+    String? language,
+    int? homePlaceId,
+    required String firstName,
+    required String lastName,
+    required String dateOfBirth, // YYYY-MM-DD
+    String? gender,
+    String? birthTime, // HH:MM, null when not known
+    required int birthPlaceId,
+    int? moonSign, // only when the time is unknown and the Moon changed sign that day
+  }) async {
+    final body = <String, Object?>{
+      'consent_version': ?consentVersion,
+      'language': ?language,
+      'home_place_id': ?homePlaceId,
+      'first_name': firstName,
+      'last_name': lastName,
+      'date_of_birth': dateOfBirth,
+      'gender': gender,
+      'birth_time': birthTime,
+      'birth_place_id': birthPlaceId,
+      'moon_sign': ?moonSign,
+    };
+    final j = await _json(await _session.send('POST', '/v1/me/setup', body: body));
+    await _session.cacheUser(j);
+    return AppUser.fromJson(j);
+  }
+
   Future<List<BirthProfile>> listProfiles() async {
     final r = await _session.send('GET', '/v1/profiles');
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);

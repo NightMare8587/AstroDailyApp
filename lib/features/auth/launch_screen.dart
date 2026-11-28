@@ -8,6 +8,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../legal/legal_web_page.dart';
 
 /// Tests turn the zodiac animation off (a looping timer would keep them from ever settling).
 final zodiacAnimatedProvider = Provider<bool>((ref) => true);
@@ -33,16 +34,16 @@ class LaunchScreen extends ConsumerWidget {
     Widget langPill() {
       Widget item(String code, String label) {
         final on = settings.lang == code;
-        return GestureDetector(
+        return Semantics(button: true, selected: on, label: label, child: GestureDetector(
           key: ValueKey('launch-lang-$code'),
           behavior: HitTestBehavior.opaque,
           onTap: () => ref.read(settingsProvider.notifier).setLang(code),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-            child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
           ),
-        );
+        ));
       }
 
       return Container(
@@ -63,18 +64,18 @@ class LaunchScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(24, 10, 24, 24),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    const Text('ASTRODAILY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 3)),
+                    const Text('ASTRODAILY', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 3)),
                     langPill(),
                   ]),
                   const Spacer(flex: 3),
-                  Text(_titleLines(s.launchTitle).$1, key: const ValueKey('launch-title'), style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2)),
+                  Text(_titleLines(s.launchTitle).$1, key: const ValueKey('launch-title'), style: const TextStyle(fontSize: 28, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2)),
                   ShaderMask(
                     shaderCallback: (r) => Night.glow.createShader(r),
-                    child: Text(_titleLines(s.launchTitle).$2, style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
+                    child: Text(_titleLines(s.launchTitle).$2, style: const TextStyle(fontSize: 28, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.2, color: Colors.white)),
                   ),
                   const SizedBox(height: 8),
-                  Text(s.launchSub, style: const TextStyle(fontSize: 13, height: 1.55, color: Night.muted)),
-                  const SizedBox(height: 30),
+                  Text(s.launchSub, style: const TextStyle(fontSize: 15, height: 1.55, color: Night.muted)),
+                  const SizedBox(height: 44),
                   ZodiacRow(animate: animate, hindi: s.isHindi),
                   const Spacer(flex: 4),
                   SizedBox(
@@ -91,19 +92,19 @@ class LaunchScreen extends ConsumerWidget {
                       child: auth.busy
                           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : Row(mainAxisSize: MainAxisSize.min, children: [
-                              const Text('G', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Night.blue)),
+                              const Text('G', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20, color: Night.blue)),
                               const SizedBox(width: 10),
-                              Flexible(child: Text(s.continueGoogle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+                              Flexible(child: Text(s.continueGoogle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
                             ]),
                     ),
                   ),
                   if (problem != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Center(child: Text(problem, key: const ValueKey('sign-in-problem'), textAlign: TextAlign.center, style: const TextStyle(color: Night.rose, fontSize: 12))),
+                      child: Center(child: Text(problem, key: const ValueKey('sign-in-problem'), textAlign: TextAlign.center, style: const TextStyle(color: Night.rose, fontSize: 14))),
                     ),
                   const SizedBox(height: 12),
-                  Center(child: Text(s.launchNext, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, height: 1.5, color: _faint))),
+                  const Center(child: LegalNote()),
                 ]),
               ),
             ),
@@ -176,7 +177,7 @@ class _ZodiacRowState extends State<ZodiacRow> with SingleTickerProviderStateMix
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: 'ZodiacSymbols',
-            fontSize: 24,
+            fontSize: 26,
             height: 1,
             color: on ? Colors.white : _faint,
             shadows: on ? const [Shadow(color: Color(0xE68B5CF6), blurRadius: 14)] : const [],
@@ -202,10 +203,13 @@ class _ZodiacRowState extends State<ZodiacRow> with SingleTickerProviderStateMix
         ),
         const SizedBox(height: 16),
         SizedBox(
-          height: 20,
+          height: 22,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
-            child: Text(widget.hindi ? sign.hi : sign.en, key: ValueKey('zodiac-name-$_lit-${widget.hindi}'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Night.muted)),
+            // The default layout centres each word in the width of the widest one while it fades, so a short word
+            // (Leo) drifts in from the middle and then jumps left. Pin both words to the left edge instead.
+            layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+            child: Text(widget.hindi ? sign.hi : sign.en, key: ValueKey('zodiac-name-$_lit-${widget.hindi}'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Night.muted)),
           ),
         ),
       ]),

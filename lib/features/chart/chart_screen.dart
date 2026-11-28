@@ -45,7 +45,7 @@ class ChartScreen extends ConsumerWidget {
       body = card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.yourBirth.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
         const SizedBox(height: 8),
-        Text('${p.birthDate}  ${p.birthTime}', key: const ValueKey('chart-birth'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+        Text(p.birthTime == null ? p.birthDate : '${p.birthDate}  ${p.birthTime}', key: const ValueKey('chart-birth'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         if (p.placeName != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(p.placeName!, style: const TextStyle(color: Night.muted))),
         const SizedBox(height: 14),
         Text(s.chartNext, style: const TextStyle(color: Night.muted, height: 1.5)),
