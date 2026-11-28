@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../api/models.dart';
+import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
 import '../theme/ring_gradient.dart';
 import '../theme/tokens.dart';
+import 'planet_widget_card.dart';
 import 'widget_background.dart';
 import 'widget_store.dart';
 
@@ -168,6 +170,12 @@ Future<Uint8List> renderWidgetCard(WidgetCardData d, {double scale = 2.5}) async
 abstract class WidgetBridge {
   Future<void> update(WidgetCardData data);
 
+  /// Whether a "Planet card" widget is on the home screen.
+  Future<bool> planetWidgetPresent();
+
+  /// Draws the day's five planet cards for the "Planet card" widget.
+  Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang);
+
   /// Keeps the widget fresh in the background: gets the widget token when needed and schedules the repeating job.
   Future<void> start({required Future<String> Function() newToken, required String lang});
 
@@ -185,6 +193,24 @@ class AndroidWidgetBridge implements WidgetBridge {
       await WidgetStore.save(await renderWidgetCard(data), data.isoDate);
     } catch (e) {
       debugPrint('widget update failed: $e'); // the widget is a nicety: never break the app for it
+    }
+  }
+
+  @override
+  Future<bool> planetWidgetPresent() async {
+    try {
+      return await WidgetStore.planetWidgetPresent();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang) async {
+    try {
+      await WidgetStore.savePlanets([for (final c in cards) await renderPlanetWidgetCard(planetWidgetCard(c, lang))], isoDate);
+    } catch (e) {
+      debugPrint('planet widget update failed: $e');
     }
   }
 

@@ -473,6 +473,14 @@ class FakeWidgetBridge implements WidgetBridge {
   final started = <String>[]; // the language each start asked for
   var stopped = 0;
   Future<String> Function()? lastNewToken;
+  var planetWidget = false; // is a "Planet card" widget on the home screen
+  final planetUpdates = <(List<PlanetCard>, String, String)>[];
+
+  @override
+  Future<bool> planetWidgetPresent() async => planetWidget;
+
+  @override
+  Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang) async => planetUpdates.add((cards, isoDate, lang));
 
   @override
   Future<void> update(WidgetCardData data) async => updates.add(data);

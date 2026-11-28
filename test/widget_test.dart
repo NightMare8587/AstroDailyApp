@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/core/widget/planet_widget_card.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +66,30 @@ void main() {
       });
     });
 
+    testWidgets('a planet card is a real PNG, in English and Hindi, for every area', (tester) async {
+      await tester.runAsync(() async {
+        final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+        for (final lang in ['en', 'hi']) {
+          final cards = planetWidgetCardsFromServer(j, lang);
+          expect(cards, hasLength(5));
+          for (final c in cards) {
+            final png = await renderPlanetWidgetCard(c);
+            expect(png.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+            expect(png.length, greaterThan(5000));
+          }
+        }
+      });
+    });
+
+    test('a planet card in words: the area title, the placement and the score', () {
+      final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+      final c = planetWidgetCardsFromServer(j, 'en').last; // mind: Mercury in sign 12, house 12
+      expect(c.areaTitle, 'MIND AND LEARNING');
+      expect(c.placed, 'Mercury · in Pisces · House 12');
+      expect(c.score, '4 out of 5');
+      expect(planetWidgetCardsFromServer(j, 'hi').last.score, '5 में से 4');
+    });
+
     testWidgets('screenshot of the card', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
       await tester.runAsync(() async {
         await loadFonts();
@@ -104,6 +130,33 @@ void main() {
       api.holdDailyText!.complete();
       await tester.pumpAndSettle();
       expect(bridge.updates.last.line, 'A steady day. Take one thing at a time.');
+    });
+
+    testWidgets('the planet widget gets the five cards, but only when one is on the home screen', (tester) async {
+      final (api, bridge) = await open(tester); // none on the home screen
+      expect(bridge.planetUpdates, isEmpty);
+      expect(api.planetCardCalls, isEmpty); // and nothing was asked of the server for it
+    });
+
+    testWidgets('with a planet widget on the home screen its five cards are fetched and handed over', (tester) async {
+      final api = FakeApi()..profiles.add(me);
+      final bridge = FakeWidgetBridge()..planetWidget = true;
+      await pumpApp(tester, api: api, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      expect(bridge.planetUpdates, hasLength(1));
+      final (cards, iso, lang) = bridge.planetUpdates.single;
+      expect(cards, hasLength(5));
+      expect(iso, card().date);
+      expect(lang, 'en');
+      expect(api.planetCardCalls.single.$2, isNull); // today
+    });
+
+    testWidgets('a planet widget that cannot be filled does not break the app', (tester) async {
+      final api = FakeApi()..profiles.add(me)..planetCardsFail = true;
+      final bridge = FakeWidgetBridge()..planetWidget = true;
+      await pumpApp(tester, api: api, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      expect(tester.takeException(), isNull);
+      expect(bridge.planetUpdates, isEmpty);
+      expect(bridge.updates, isNotEmpty); // the day widget was still drawn
     });
 
     testWidgets('tomorrow is never sent to the widget', (tester) async {

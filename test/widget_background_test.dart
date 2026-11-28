@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/widget/planet_widget_card.dart';
 import 'package:astrodaily/core/widget/widget_background.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/state/providers.dart';
@@ -37,7 +39,72 @@ final card = {
 
 WidgetConfig config([String lang = 'en', DateTime? at]) => WidgetConfig(token: 'tok', lang: lang, issuedAt: at ?? DateTime.now().toUtc());
 
+final planetsJson = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+
 void main() {
+  group('the planet widget refresh', () {
+    Future<(List<List<PlanetWidgetCard>>, int)> run({required MemoryConfigStore store, required bool present, required http.Response Function() answer}) async {
+      final drawn = <List<PlanetWidgetCard>>[];
+      var cleared = 0;
+      await refreshPlanetWidgetOnce(
+        store: store,
+        present: () async => present,
+        fetch: (t, l) async => answer(),
+        draw: (cards, iso) async => drawn.add(cards),
+        clear: () async => cleared++,
+      );
+      return (drawn, cleared);
+    }
+
+    test('draws the five cards when there is a widget and a token', () async {
+      final (drawn, cleared) = await run(store: MemoryConfigStore()..value = config(), present: true, answer: () => json(planetsJson));
+      expect(drawn.single, hasLength(5));
+      expect(cleared, 0);
+    });
+
+    test('does nothing at all (not even a request) without a planet widget or without a token', () async {
+      var asked = 0;
+      for (final (store, present) in [(MemoryConfigStore()..value = config(), false), (MemoryConfigStore(), true)]) {
+        await refreshPlanetWidgetOnce(
+          store: store,
+          present: () async => present,
+          fetch: (t, l) async {
+            asked++;
+            return json(planetsJson);
+          },
+          draw: (c, i) async => fail('drew'),
+          clear: () async => fail('cleared'),
+        );
+      }
+      expect(asked, 0);
+    });
+
+    test('no birth time (409) blanks the widget; any other failure leaves what is there', () async {
+      final store = MemoryConfigStore()..value = config();
+      var (drawn, cleared) = await run(store: store, present: true, answer: () => json({'detail': 'x'}, 409));
+      expect(drawn, isEmpty);
+      expect(cleared, 1);
+      for (final status in [500, 503, 401]) {
+        (drawn, cleared) = await run(store: store, present: true, answer: () => json({'detail': 'x'}, status));
+        expect(drawn, isEmpty, reason: '$status');
+        expect(cleared, 0, reason: '$status');
+      }
+      (drawn, cleared) = await run(store: store, present: true, answer: () => http.Response('not json', 200));
+      expect(drawn, isEmpty);
+      expect(cleared, 0);
+    });
+
+    test('a lost connection leaves it alone', () async {
+      await refreshPlanetWidgetOnce(
+        store: MemoryConfigStore()..value = config(),
+        present: () async => true,
+        fetch: (t, l) async => throw Exception('offline'),
+        draw: (c, i) async => fail('drew'),
+        clear: () async => fail('cleared'),
+      );
+    });
+  });
+
   group('reading the server card', () {
     test('paragraph, sign, score and the good time', () {
       final d = widgetCardDataFromServer(card, 'en');

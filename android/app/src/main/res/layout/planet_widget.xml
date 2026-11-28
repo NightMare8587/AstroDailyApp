@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/planet_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- The five planet cards, drawn by the app as pictures. They turn over by themselves every 7 seconds; a tap
+         turns to the next one at once. -->
+    <ViewFlipper
+        android:id="@+id/planet_flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="7000"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out">
+
+        <ImageView
+            android:id="@+id/planet_image_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/planet_widget_description" />
+        <ImageView
+            android:id="@+id/planet_image_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/planet_widget_description" />
+        <ImageView
+            android:id="@+id/planet_image_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/planet_widget_description" />
+        <ImageView
+            android:id="@+id/planet_image_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/planet_widget_description" />
+        <ImageView
+            android:id="@+id/planet_image_4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitCenter"
+            android:contentDescription="@string/planet_widget_description" />
+    </ViewFlipper>
+
+    <!-- Shown until the app has made today's cards (first time, or a new day). -->
+    <TextView
+        android:id="@+id/planet_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_empty_bg"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/widget_open_app"
+        android:textColor="#B9ADFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

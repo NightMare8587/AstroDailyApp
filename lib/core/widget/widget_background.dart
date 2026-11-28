@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../config.dart';
+import 'planet_widget_card.dart';
 import 'widget_card.dart';
 import 'widget_store.dart';
 
@@ -102,6 +103,34 @@ Future<RefreshOutcome> refreshWidgetOnce({
   return RefreshOutcome.drawn;
 }
 
+/// One background refresh of the "Planet card" widget, only when there is one on the home screen. Anything but a good
+/// answer leaves what is there; no birth time (409) blanks it. [fetch] and the others are parameters so this can be
+/// tested without a phone.
+Future<void> refreshPlanetWidgetOnce({
+  required WidgetConfigStore store,
+  required Future<bool> Function() present,
+  required Future<http.Response> Function(String token, String lang) fetch,
+  required Future<void> Function(List<PlanetWidgetCard> cards, String isoDate) draw,
+  required Future<void> Function() clear,
+}) async {
+  final config = await store.read();
+  if (config == null || !await present()) return;
+  final http.Response r;
+  try {
+    r = await fetch(config.token, config.lang);
+  } catch (_) {
+    return;
+  }
+  if (r.statusCode == 409) return clear();
+  if (r.statusCode != 200) return;
+  try {
+    final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+    await draw(planetWidgetCardsFromServer(j, config.lang), j['date'] as String);
+  } catch (_) {
+    return;
+  }
+}
+
 /// The fonts the app ships, loaded by hand: the background job has no app UI, so nothing else loads them.
 Future<void> loadAppFonts() async {
   final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
@@ -128,6 +157,15 @@ void widgetCallbackDispatcher() {
         draw: (data) async => WidgetStore.save(await renderWidgetCard(data), data.isoDate),
         clearWidget: WidgetStore.clear,
       );
+      if (outcome == RefreshOutcome.drawn) {
+        await refreshPlanetWidgetOnce(
+          store: SecureWidgetConfigStore(),
+          present: WidgetStore.planetWidgetPresent,
+          fetch: (token, lang) => http.get(Uri.parse('${AppConfig.apiBaseUrl}/v1/widget/planets?lang=$lang'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 90)),
+          draw: (cards, iso) async => WidgetStore.savePlanets([for (final c in cards) await renderPlanetWidgetCard(c)], iso),
+          clear: WidgetStore.clearPlanets,
+        );
+      }
       if (outcome == RefreshOutcome.signedOut) await Workmanager().cancelByUniqueName(_task);
       return outcome != RefreshOutcome.retry;
     } catch (e) {

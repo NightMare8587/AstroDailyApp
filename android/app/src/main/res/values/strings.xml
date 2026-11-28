@@ -3,4 +3,6 @@
     <string name="widget_name">AstroDaily: your day</string>
     <string name="widget_description">Your day at a glance: score, a line from your horoscope and the good time.</string>
     <string name="widget_open_app">Open AstroDaily to see today</string>
+    <string name="planet_widget_name">AstroDaily: planet card</string>
+    <string name="planet_widget_description">Your planets today, one card at a time. Tap to turn to the next.</string>
 </resources>

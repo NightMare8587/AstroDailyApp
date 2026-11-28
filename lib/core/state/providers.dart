@@ -146,6 +146,12 @@ final widgetBridgeProvider = Provider<WidgetBridge?>((ref) => (!kIsWeb && Platfo
 
 /// Keeps the widget in step with today's card: when today's card (and later its written paragraph) arrives, the picture
 /// is redrawn and handed to the widget. Only today's card, and only the person's own chart, goes to the widget.
+class _PushedKey {
+  String? key; // the day and language the planet cards were last handed to the widget for
+}
+
+final _planetPushed = Provider<_PushedKey>((ref) => _PushedKey());
+
 final widgetSyncProvider = Provider<void>((ref) {
   final bridge = ref.watch(widgetBridgeProvider);
   if (bridge == null) return;
@@ -157,6 +163,21 @@ final widgetSyncProvider = Provider<void>((ref) {
   unawaited(bridge.update(buildWidgetCardData(card: card, paragraph: paragraph, lang: lang)));
   // The widget then refreshes itself in the background (with its own narrow token, not the session).
   unawaited(bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang));
+  // The "Planet card" widget too, when one is on the home screen: nothing is fetched for a widget nobody has.
+  final key = '${card.date}|$lang';
+  final pushed = ref.read(_planetPushed);
+  if (pushed.key == key) return; // the card and then the paragraph arriving both land here: fetch the planets once
+  pushed.key = key;
+  unawaited(() async {
+    try {
+      if (!await bridge.planetWidgetPresent()) {
+        pushed.key = null; // a widget added later is filled the next time this runs
+        return;
+      }
+      final cards = await ref.read(apiClientProvider).planetCards(lang: lang);
+      await bridge.updatePlanets(cards, card.date, lang);
+    } catch (_) {} // a nicety: never break the app for it
+  }());
 });
 
 /// "Add the widget to the home screen". Null where there is no widget (everything but Android).
