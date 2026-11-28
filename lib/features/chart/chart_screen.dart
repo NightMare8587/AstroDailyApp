@@ -14,6 +14,8 @@ import '../auth/birth_details_page.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
 import 'chart_scheme_page.dart';
+import 'dasha_page.dart';
+import 'yogas_page.dart';
 import 'love_page.dart';
 import 'meaning_page.dart';
 
@@ -39,7 +41,12 @@ class ChartScreen extends ConsumerWidget {
       return page(card(Text(s.chartSignIn, key: const ValueKey('chart-sign-in'), style: const TextStyle(height: 1.55))));
     }
     if (profiles.isLoading) return const SafeArea(child: Center(child: CircularProgressIndicator()));
-    final profile = primaryProfile(profiles.value ?? const []);
+    final all = profiles.value ?? const <BirthProfile>[];
+    final me = primaryProfile(all);
+    final picked = ref.watch(chartProfileProvider);
+    final profile = all.where((p) => p.id == picked).firstOrNull ?? me;
+    final isMe = profile?.id == me?.id;
+    final chips = all.length > 1 ? _ProfileChips(profiles: all, selected: profile!.id, meId: me!.id, myName: auth.user!.displayName) : null;
     if (profile == null) {
       return page(card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.addBirth, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -54,12 +61,13 @@ class ChartScreen extends ConsumerWidget {
       ])));
     }
 
-    final name = auth.user!.displayName;
+    final name = isMe ? auth.user!.displayName : profile.label;
     if (!profile.timeKnown) {
       // No birth time: no lagna, houses or periods. Only the Moon sign is known.
       final sign = profile.moonSign;
       final lang = ref.watch(settingsProvider).lang;
       return page(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (chips != null) ...[chips, const SizedBox(height: 12)],
         _ProfileRow(name: name, profile: profile, lang: lang),
         const SizedBox(height: 16),
         if (sign != null)
@@ -97,7 +105,40 @@ class ChartScreen extends ConsumerWidget {
         const SizedBox(height: 14),
         FilledButton(key: const ValueKey('chart-retry'), onPressed: () => ref.invalidate(kundliProvider(profile.id)), child: Text(s.retry)),
       ]))),
-      data: (k) => _ChartBody(name: name, profile: profile, kundli: k),
+      data: (k) => _ChartBody(name: name, profile: profile, kundli: k, isMe: isMe, chips: chips),
+    );
+  }
+}
+
+/// Whose chart to show: you, and each person saved for matching.
+class _ProfileChips extends ConsumerWidget {
+  const _ProfileChips({required this.profiles, required this.selected, required this.meId, required this.myName});
+  final List<BirthProfile> profiles;
+  final String selected;
+  final String meId;
+  final String myName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ordered = [for (final p in profiles) if (p.id == meId) p, for (final p in profiles) if (p.id != meId) p];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final p in ordered)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              key: ValueKey('chart-person-${p.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(color: p.id == selected ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                child: Text(p.id == meId ? myName : p.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.id == selected ? Night.night950 : Night.muted)),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
@@ -149,10 +190,12 @@ class _ProfileRow extends StatelessWidget {
 }
 
 class _ChartBody extends ConsumerStatefulWidget {
-  const _ChartBody({required this.name, required this.profile, required this.kundli});
+  const _ChartBody({required this.name, required this.profile, required this.kundli, required this.isMe, this.chips});
   final String name;
   final BirthProfile profile;
   final Kundli kundli;
+  final bool isMe; // the signed-in person's own chart (the soulmate card is only for them)
+  final Widget? chips; // who's chart: shown when there is more than one person
 
   @override
   ConsumerState<_ChartBody> createState() => _ChartBodyState();
@@ -192,9 +235,10 @@ class _ChartBodyState extends ConsumerState<_ChartBody> {
 
     return SafeArea(
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
+        if (widget.chips != null) ...[widget.chips!, const SizedBox(height: 12)],
         _ProfileRow(name: widget.name, profile: widget.profile, lang: lang),
         const SizedBox(height: 6),
-        _Wheel(kundli: k, s: s, lang: lang, onScheme: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChartSchemePage(kundli: k)))),
+        _Wheel(kundli: k, s: s, lang: lang, onScheme: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChartSchemePage(kundli: k, profileId: widget.profile.id)))),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(3),
@@ -202,7 +246,7 @@ class _ChartBodyState extends ConsumerState<_ChartBody> {
           child: Row(children: [seg(0, 'seg-core', s.segCore), seg(1, 'seg-planets', s.segPlanets), seg(2, 'seg-dasha', s.segDasha)]),
         ),
         const SizedBox(height: 14),
-        if (_tab == 0) _Core(kundli: k, s: s, lang: lang),
+        if (_tab == 0) _Core(kundli: k, s: s, lang: lang, isMe: widget.isMe),
         if (_tab == 1) _Planets(kundli: k, s: s, lang: lang),
         if (_tab == 2) _Dasha(kundli: k, s: s, lang: lang),
       ]),
@@ -279,10 +323,11 @@ class _Wheel extends StatelessWidget {
 String _inSign(Strings s, String planet, String sign) => s.inSign.replaceAll('{p}', planet).replaceAll('{s}', sign);
 
 class _Core extends StatelessWidget {
-  const _Core({required this.kundli, required this.s, required this.lang});
+  const _Core({required this.kundli, required this.s, required this.lang, required this.isMe});
   final Kundli kundli;
   final Strings s;
   final String lang;
+  final bool isMe; // the soulmate card is the signed-in person's own
 
   @override
   Widget build(BuildContext context) {
@@ -324,6 +369,7 @@ class _Core extends StatelessWidget {
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
+      if (isMe)
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
@@ -361,6 +407,29 @@ class _Core extends StatelessWidget {
           () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.house)),
       card('core-lagna', 'Lagna', s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
           () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), null)),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Material(
+          color: Night.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
+          child: InkWell(
+            key: const ValueKey('core-yogas'),
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => YogasPage(kundli: kundli, lang: lang, s: s))),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(children: [
+                const Icon(Icons.auto_awesome_rounded, color: Night.gold),
+                const SizedBox(width: 12),
+                Expanded(child: Text(s.yogasTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
+                Text('${kundli.yogas.length}', key: const ValueKey('core-yogas-count'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Night.gold)),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: Night.muted),
+              ]),
+            ),
+          ),
+        ),
+      ),
     ]);
   }
 }
@@ -392,7 +461,7 @@ class _Planets extends StatelessWidget {
         onTap: meaning == null
             ? null
             : () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), house: p.house, lang: lang, s: s))),
+                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), house: p.house, lang: lang, s: s, planet: p, kundli: kundli))),
         child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(children: [
@@ -409,7 +478,11 @@ class _Planets extends StatelessWidget {
               Text('${p.sign.name.of(lang)} ${p.degree.round()}° · ${p.nakshatra.name.of(lang)} ${p.pada}', style: const TextStyle(fontSize: 12, color: Night.muted)),
             ]),
           ),
-          Text(s.houseN.replaceAll('{n}', '${p.house}'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(s.houseN.replaceAll('{n}', '${p.house}'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+            const SizedBox(height: 4),
+            StrengthDots(level: p.strength.level),
+          ]),
           if (meaning != null) const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
         ]),
         ),
@@ -436,6 +509,8 @@ class _Dasha extends StatelessWidget {
       return d.toIso8601String().substring(0, 10);
     }
   }
+
+  void _open(BuildContext context, KPeriod p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashaPeriodPage(period: p, lang: lang, s: s)));
 
   /// How far through the period today is, 0..1 (the dates are the birth place's own calendar days).
   double _progress(KPeriod p) {
@@ -495,7 +570,12 @@ class _Dasha extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.runningPeriod.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
             const SizedBox(height: 14),
-            running(s.mahadasha, d.mahadasha, icon: 58, nameSize: 20),
+            InkWell(
+              key: const ValueKey('dasha-open-running'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _open(context, d.mahadashas.firstWhere((m) => m.start == d.mahadasha!.start, orElse: () => d.mahadasha!)),
+              child: running(s.mahadasha, d.mahadasha, icon: 58, nameSize: 20),
+            ),
             running(s.antardasha, d.antardasha, icon: 40, nameSize: 16),
             running(s.pratyantar, d.pratyantardasha, icon: 32, nameSize: 14.5),
           ]),
@@ -512,8 +592,10 @@ class _Dasha extends StatelessWidget {
               final now = d.mahadasha != null && d.mahadasha!.start == m.start;
               final past = d.mahadasha != null && !m.end.isAfter(d.mahadasha!.start); // already over
               final last = i == d.mahadashas.length - 1;
-              return IntrinsicHeight(
+              return InkWell(
                 key: ValueKey(now ? 'dasha-now' : 'dasha-${m.start.year}'),
+                onTap: () => _open(context, m),
+                child: IntrinsicHeight(
                 child: Opacity(
                   opacity: past ? 0.5 : 1,
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -538,6 +620,7 @@ class _Dasha extends StatelessWidget {
                       ),
                     ),
                   ]),
+                ),
                 ),
               );
             }),

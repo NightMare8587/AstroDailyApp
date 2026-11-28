@@ -104,20 +104,41 @@ const _partIcons = {
 
 String _points(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
-/// The 36-point match between you and one other person: the total, and the eight parts with an icon each.
-class MatchResultPage extends ConsumerWidget {
+/// The 36-point match between you and one other person: the total, the written summary, and the eight parts with an
+/// icon each. Swap puts the other person in the first column of the tables.
+class MatchResultPage extends ConsumerStatefulWidget {
   const MatchResultPage({super.key, required this.profile});
   final BirthProfile profile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MatchResultPage> createState() => _MatchResultPageState();
+}
+
+class _MatchResultPageState extends ConsumerState<MatchResultPage> {
+  bool _swap = false;
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
-    final match = ref.watch(matchProvider(profile.id));
+    final key = (widget.profile.id, _swap);
+    final match = ref.watch(matchProvider(key));
     return Scaffold(
       backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.matchTitle)),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(s.matchTitle),
+        actions: [
+          IconButton(
+            key: const ValueKey('match-swap'),
+            tooltip: s.matchSwap,
+            onPressed: () => setState(() => _swap = !_swap),
+            icon: const Icon(Icons.swap_horiz_rounded),
+          ),
+        ],
+      ),
       body: StarryBackground(
         child: SafeArea(
           child: match.when(
@@ -126,17 +147,53 @@ class MatchResultPage extends ConsumerWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(s.matchFailed, key: const ValueKey('match-failed'), style: const TextStyle(color: Night.muted)),
                 const SizedBox(height: 12),
-                TextButton(key: const ValueKey('match-retry'), onPressed: () => ref.invalidate(matchProvider(profile.id)), child: Text(s.tryAgain)),
+                TextButton(key: const ValueKey('match-retry'), onPressed: () => ref.invalidate(matchProvider(key)), child: Text(s.tryAgain)),
               ]),
             ),
             data: (m) => ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
               _Header(m: m, lang: lang, s: s),
+              const SizedBox(height: 14),
+              _Summary(match: key, s: s),
               const SizedBox(height: 16),
               for (final p in m.parts) _PartRow(part: p, lang: lang, s: s),
             ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The written summary of the match, built once by the server. A failure here never hides the score.
+class _Summary extends ConsumerWidget {
+  const _Summary({required this.match, required this.s});
+  final (String, bool) match;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = ref.watch(matchSummaryProvider(match));
+    return Container(
+      key: const ValueKey('match-summary'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s.matchSummaryTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        text.when(
+          loading: () => Row(children: [
+            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, key: ValueKey('summary-loading'))),
+            const SizedBox(width: 10),
+            Expanded(child: Text(s.matchSummaryWriting, style: const TextStyle(color: Night.muted, fontSize: 13))),
+          ]),
+          error: (_, _) => Row(children: [
+            Expanded(child: Text(s.matchSummaryFailed, key: const ValueKey('summary-failed'), style: const TextStyle(color: Night.muted, fontSize: 13))),
+            TextButton(key: const ValueKey('summary-retry'), onPressed: () => ref.invalidate(matchSummaryProvider(match)), child: Text(s.tryAgain)),
+          ]),
+          data: (t) => Text(t, key: const ValueKey('summary-text'), style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xFFD9D5F5))),
+        ),
+      ]),
     );
   }
 }
@@ -183,9 +240,9 @@ class _Header extends StatelessWidget {
         Text(m.bandText.of(lang), key: const ValueKey('match-band'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          person(m.a, s.matchYou),
+          person(m.a, m.a.isYou ? s.matchYou : m.a.label),
           const Padding(padding: EdgeInsets.only(top: 14), child: Icon(Icons.favorite_rounded, size: 18, color: Night.rose)),
-          person(m.b, m.b.label),
+          person(m.b, m.b.isYou ? s.matchYou : m.b.label),
         ]),
       ]),
     );

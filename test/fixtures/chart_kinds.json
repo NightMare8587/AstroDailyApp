@@ -1,0 +1,1123 @@
+{
+  "moon": {
+    "kind": "moon",
+    "lagna": {
+      "en": "Cancer",
+      "hi": "कर्क",
+      "number": 4
+    },
+    "lagna_meaning": null,
+    "planets": [
+      {
+        "key": "Sun",
+        "name": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        },
+        "sign": {
+          "en": "Cancer",
+          "hi": "कर्क",
+          "number": 4
+        },
+        "house": 1,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "In Vedic astrology the Sun is the soul (atma). It shows your core self: confidence, vitality, purpose, and how you deal with authority and with father figures.",
+            "hi": "वैदिक ज्योतिष में सूर्य आत्मा है। यह आपका मूल स्वभाव दिखाता है: आत्मविश्वास, ऊर्जा, उद्देश्य, और अधिकारियों व पिता समान लोगों के साथ आपका व्यवहार।"
+          },
+          "in_sign": {
+            "en": "Caring and protective. Your sense of self is tied to family, home and feelings.",
+            "hi": "देखभाल करने वाले और रक्षक। आपकी पहचान परिवार, घर और भावनाओं से जुड़ी होती है।"
+          },
+          "in_house": {
+            "en": "In house 1, the themes of self, confidence and purpose work through your body, personality and first impression.",
+            "hi": "पहले भाव में स्वयं, आत्मविश्वास और उद्देश्य के विषय आपके शरीर, व्यक्तित्व और पहले प्रभाव के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Moon",
+        "name": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "sign": {
+          "en": "Cancer",
+          "hi": "कर्क",
+          "number": 4
+        },
+        "house": 1,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "The Moon is the mind. It shows how you feel and react, what makes you feel safe, and your bond with your mother. Its sign is your Moon sign (rashi), the one used for daily predictions and for the dasha periods.",
+            "hi": "चंद्रमा मन है। यह दिखाता है कि आप कैसा महसूस करते हैं और कैसे प्रतिक्रिया देते हैं, किस बात से सुरक्षित लगता है, और माँ से आपका जुड़ाव। इसकी राशि आपकी चंद्र राशि है, जिससे दैनिक फल और दशा देखी जाती है।"
+          },
+          "in_sign": {
+            "en": "Deeply sensitive and nurturing. You need home and a sense of belonging.",
+            "hi": "गहरे संवेदनशील और पालन करने वाले। आपको घर और अपनेपन का एहसास चाहिए।"
+          },
+          "in_house": {
+            "en": "In house 1, the themes of mind, feelings and comfort work through your body, personality and first impression.",
+            "hi": "पहले भाव में मन, भावनाओं और सुकून के विषय आपके शरीर, व्यक्तित्व और पहले प्रभाव के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mars",
+        "name": {
+          "en": "Mars",
+          "hi": "मंगल"
+        },
+        "sign": {
+          "en": "Gemini",
+          "hi": "मिथुन",
+          "number": 3
+        },
+        "house": 12,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mars is energy and courage. It shows how you take action, handle conflict and push through effort, and it relates to siblings and property.",
+            "hi": "मंगल ऊर्जा और साहस है। यह दिखाता है कि आप कैसे कदम उठाते हैं, टकराव को कैसे संभालते हैं और मेहनत कैसे करते हैं; यह भाई-बहन और संपत्ति से भी जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Gemini, the themes of energy, courage and drive work curiously and quickly, through talking, learning and variety.",
+            "hi": "मिथुन में ऊर्जा, साहस और उत्साह के विषय जिज्ञासा और तेज़ी से, बातचीत, सीखने और विविधता के ज़रिए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 12, the themes of energy, courage and drive work through rest, solitude, spending, foreign places and letting go.",
+            "hi": "बारहवें भाव में ऊर्जा, साहस और उत्साह के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mercury",
+        "name": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "sign": {
+          "en": "Leo",
+          "hi": "सिंह",
+          "number": 5
+        },
+        "house": 2,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mercury is the intellect. It shows how you think, speak, learn and trade, and how quickly you pick things up.",
+            "hi": "बुध बुद्धि है। यह दिखाता है कि आप कैसे सोचते, बोलते, सीखते और लेन-देन करते हैं, और बातें कितनी जल्दी समझते हैं।"
+          },
+          "in_sign": {
+            "en": "In Leo, the themes of thinking, speech and learning work warmly and proudly, wanting to be seen and to lead.",
+            "hi": "सिंह में सोच, वाणी और सीखने के विषय गर्मजोशी और स्वाभिमान से, आगे आने और नेतृत्व करने की चाह के साथ काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 2, the themes of thinking, speech and learning work through money, family and speech.",
+            "hi": "दूसरे भाव में सोच, वाणी और सीखने के विषय धन, परिवार और वाणी के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Jupiter",
+        "name": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        },
+        "sign": {
+          "en": "Sagittarius",
+          "hi": "धनु",
+          "number": 9
+        },
+        "house": 6,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Jupiter is wisdom and growth. It shows where you find guidance, luck and generosity, and it relates to teachers, learning and family values.",
+            "hi": "गुरु ज्ञान और विकास है। यह दिखाता है कि आपको मार्गदर्शन, सौभाग्य और उदारता कहाँ मिलती है; यह गुरु, शिक्षा और पारिवारिक मूल्यों से जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Sagittarius, the themes of wisdom, growth and guidance work hopefully and openly, drawn to learning, travel and meaning.",
+            "hi": "धनु में ज्ञान, विकास और मार्गदर्शन के विषय आशा और खुलेपन से, सीखने, यात्रा और अर्थ की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 6, the themes of wisdom, growth and guidance work through daily work, health habits, service and obstacles.",
+            "hi": "छठे भाव में ज्ञान, विकास और मार्गदर्शन के विषय रोज़ के काम, स्वास्थ्य की आदतें, सेवा और बाधाएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Venus",
+        "name": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "sign": {
+          "en": "Gemini",
+          "hi": "मिथुन",
+          "number": 3
+        },
+        "house": 12,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Venus is love and comfort. It shows how you relate to others, what you find beautiful, and your approach to pleasure, art and money.",
+            "hi": "शुक्र प्रेम और सुख है। यह दिखाता है कि आप दूसरों से कैसे जुड़ते हैं, आपको क्या सुंदर लगता है, और सुख, कला व धन के प्रति आपका नज़रिया।"
+          },
+          "in_sign": {
+            "en": "In Gemini, the themes of love, comfort and beauty work curiously and quickly, through talking, learning and variety.",
+            "hi": "मिथुन में प्रेम, सुख और सुंदरता के विषय जिज्ञासा और तेज़ी से, बातचीत, सीखने और विविधता के ज़रिए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 12, the themes of love, comfort and beauty work through rest, solitude, spending, foreign places and letting go.",
+            "hi": "बारहवें भाव में प्रेम, सुख और सुंदरता के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Saturn",
+        "name": {
+          "en": "Saturn",
+          "hi": "शनि"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 9,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Saturn is discipline and time. It shows where you work hard and slowly, learn patience and build things that last.",
+            "hi": "शनि अनुशासन और समय है। यह दिखाता है कि आप कहाँ धीरे-धीरे और कड़ी मेहनत करते हैं, धैर्य सीखते हैं और टिकाऊ चीज़ें बनाते हैं।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of discipline, patience and duty work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में अनुशासन, धैर्य और कर्तव्य के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 9, the themes of discipline, patience and duty work through luck, beliefs, teachers, higher learning and long journeys.",
+            "hi": "नौवें भाव में अनुशासन, धैर्य और कर्तव्य के विषय भाग्य, आस्था, गुरु, उच्च शिक्षा और लंबी यात्राएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Rahu",
+        "name": {
+          "en": "Rahu",
+          "hi": "राहु"
+        },
+        "sign": {
+          "en": "Virgo",
+          "hi": "कन्या",
+          "number": 6
+        },
+        "house": 3,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Rahu is ambition and the pull of the new. It shows where you reach beyond the familiar and where you may feel restless or hungry for more. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "राहु महत्वाकांक्षा और नएपन का खिंचाव है। यह दिखाता है कि आप कहाँ जाने-पहचाने से आगे बढ़ना चाहते हैं और कहाँ बेचैनी या और पाने की चाह रहती है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Virgo, the themes of ambition, appetite and the new work carefully and analytically, improving things through detail.",
+            "hi": "कन्या में महत्वाकांक्षा, चाह और नएपन के विषय सावधानी और विश्लेषण से, बारीकी के ज़रिए चीज़ें बेहतर करते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 3, the themes of ambition, appetite and the new work through courage, effort, siblings and communication.",
+            "hi": "तीसरे भाव में महत्वाकांक्षा, चाह और नएपन के विषय साहस, प्रयास, भाई-बहन और संवाद के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Ketu",
+        "name": {
+          "en": "Ketu",
+          "hi": "केतु"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 9,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Ketu is detachment and inner insight. It shows where you need less, let go easily or turn inward. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "केतु वैराग्य और भीतरी समझ है। यह दिखाता है कि आपको कहाँ कम की ज़रूरत है, कहाँ छोड़ना आसान है या मन भीतर मुड़ता है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of detachment, insight and letting go work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 9, the themes of detachment, insight and letting go work through luck, beliefs, teachers, higher learning and long journeys.",
+            "hi": "नौवें भाव में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय भाग्य, आस्था, गुरु, उच्च शिक्षा और लंबी यात्राएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      }
+    ]
+  },
+  "navamsa": {
+    "kind": "navamsa",
+    "lagna": {
+      "en": "Virgo",
+      "hi": "कन्या",
+      "number": 6
+    },
+    "lagna_meaning": {
+      "about": {
+        "en": "The Lagna (ascendant) is the sign that was rising on the eastern horizon at the moment you were born. It shows your body, your first impression and your approach to life, and it is the starting point of the twelve houses.",
+        "hi": "लग्न वह राशि है जो आपके जन्म के क्षण पूर्वी क्षितिज पर उदय हो रही थी। यह आपका शरीर, पहला प्रभाव और जीवन के प्रति दृष्टिकोण दिखाता है, और बारह भावों की शुरुआत यहीं से होती है।"
+      },
+      "in_sign": {
+        "en": "You come across as modest, neat and observant, careful in how you act.",
+        "hi": "आप विनम्र, सुव्यवस्थित और पैनी नज़र वाले लगते हैं, और सोच-समझकर चलते हैं।"
+      },
+      "in_house": null,
+      "status": "draft"
+    },
+    "planets": [
+      {
+        "key": "Sun",
+        "name": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 7,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "In Vedic astrology the Sun is the soul (atma). It shows your core self: confidence, vitality, purpose, and how you deal with authority and with father figures.",
+            "hi": "वैदिक ज्योतिष में सूर्य आत्मा है। यह आपका मूल स्वभाव दिखाता है: आत्मविश्वास, ऊर्जा, उद्देश्य, और अधिकारियों व पिता समान लोगों के साथ आपका व्यवहार।"
+          },
+          "in_sign": {
+            "en": "Gentle, imaginative and intuitive. You are drawn to compassion and the inner life.",
+            "hi": "कोमल, कल्पनाशील और सहज-बोध वाले। आप करुणा और भीतरी जीवन की ओर खिंचते हैं।"
+          },
+          "in_house": {
+            "en": "In house 7, the themes of self, confidence and purpose work through partnerships, marriage and close dealings with others.",
+            "hi": "सातवें भाव में स्वयं, आत्मविश्वास और उद्देश्य के विषय साझेदारी, विवाह और दूसरों से निकट व्यवहार के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Moon",
+        "name": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "sign": {
+          "en": "Aquarius",
+          "hi": "कुंभ",
+          "number": 11
+        },
+        "house": 6,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "The Moon is the mind. It shows how you feel and react, what makes you feel safe, and your bond with your mother. Its sign is your Moon sign (rashi), the one used for daily predictions and for the dasha periods.",
+            "hi": "चंद्रमा मन है। यह दिखाता है कि आप कैसा महसूस करते हैं और कैसे प्रतिक्रिया देते हैं, किस बात से सुरक्षित लगता है, और माँ से आपका जुड़ाव। इसकी राशि आपकी चंद्र राशि है, जिससे दैनिक फल और दशा देखी जाती है।"
+          },
+          "in_sign": {
+            "en": "Thoughtful and a little detached. You need friends and your own freedom.",
+            "hi": "विचारशील और थोड़े निर्लिप्त। आपको मित्र और अपनी आज़ादी चाहिए।"
+          },
+          "in_house": {
+            "en": "In house 6, the themes of mind, feelings and comfort work through daily work, health habits, service and obstacles.",
+            "hi": "छठे भाव में मन, भावनाओं और सुकून के विषय रोज़ के काम, स्वास्थ्य की आदतें, सेवा और बाधाएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mars",
+        "name": {
+          "en": "Mars",
+          "hi": "मंगल"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 7,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mars is energy and courage. It shows how you take action, handle conflict and push through effort, and it relates to siblings and property.",
+            "hi": "मंगल ऊर्जा और साहस है। यह दिखाता है कि आप कैसे कदम उठाते हैं, टकराव को कैसे संभालते हैं और मेहनत कैसे करते हैं; यह भाई-बहन और संपत्ति से भी जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of energy, courage and drive work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में ऊर्जा, साहस और उत्साह के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 7, the themes of energy, courage and drive work through partnerships, marriage and close dealings with others.",
+            "hi": "सातवें भाव में ऊर्जा, साहस और उत्साह के विषय साझेदारी, विवाह और दूसरों से निकट व्यवहार के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mercury",
+        "name": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "sign": {
+          "en": "Scorpio",
+          "hi": "वृश्चिक",
+          "number": 8
+        },
+        "house": 3,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mercury is the intellect. It shows how you think, speak, learn and trade, and how quickly you pick things up.",
+            "hi": "बुध बुद्धि है। यह दिखाता है कि आप कैसे सोचते, बोलते, सीखते और लेन-देन करते हैं, और बातें कितनी जल्दी समझते हैं।"
+          },
+          "in_sign": {
+            "en": "In Scorpio, the themes of thinking, speech and learning work intensely and privately, looking beneath the surface.",
+            "hi": "वृश्चिक में सोच, वाणी और सीखने के विषय तीव्रता और गोपनीयता से, सतह के नीचे झाँकते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 3, the themes of thinking, speech and learning work through courage, effort, siblings and communication.",
+            "hi": "तीसरे भाव में सोच, वाणी और सीखने के विषय साहस, प्रयास, भाई-बहन और संवाद के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Jupiter",
+        "name": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        },
+        "sign": {
+          "en": "Leo",
+          "hi": "सिंह",
+          "number": 5
+        },
+        "house": 12,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Jupiter is wisdom and growth. It shows where you find guidance, luck and generosity, and it relates to teachers, learning and family values.",
+            "hi": "गुरु ज्ञान और विकास है। यह दिखाता है कि आपको मार्गदर्शन, सौभाग्य और उदारता कहाँ मिलती है; यह गुरु, शिक्षा और पारिवारिक मूल्यों से जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Leo, the themes of wisdom, growth and guidance work warmly and proudly, wanting to be seen and to lead.",
+            "hi": "सिंह में ज्ञान, विकास और मार्गदर्शन के विषय गर्मजोशी और स्वाभिमान से, आगे आने और नेतृत्व करने की चाह के साथ काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 12, the themes of wisdom, growth and guidance work through rest, solitude, spending, foreign places and letting go.",
+            "hi": "बारहवें भाव में ज्ञान, विकास और मार्गदर्शन के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Venus",
+        "name": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "sign": {
+          "en": "Capricorn",
+          "hi": "मकर",
+          "number": 10
+        },
+        "house": 5,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Venus is love and comfort. It shows how you relate to others, what you find beautiful, and your approach to pleasure, art and money.",
+            "hi": "शुक्र प्रेम और सुख है। यह दिखाता है कि आप दूसरों से कैसे जुड़ते हैं, आपको क्या सुंदर लगता है, और सुख, कला व धन के प्रति आपका नज़रिया।"
+          },
+          "in_sign": {
+            "en": "In Capricorn, the themes of love, comfort and beauty work with discipline and patience, aiming at long goals.",
+            "hi": "मकर में प्रेम, सुख और सुंदरता के विषय अनुशासन और धैर्य से, लंबे लक्ष्यों की ओर काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 5, the themes of love, comfort and beauty work through creativity, children, learning and romance.",
+            "hi": "पाँचवें भाव में प्रेम, सुख और सुंदरता के विषय रचनात्मकता, संतान, विद्या और प्रेम के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Saturn",
+        "name": {
+          "en": "Saturn",
+          "hi": "शनि"
+        },
+        "sign": {
+          "en": "Libra",
+          "hi": "तुला",
+          "number": 7
+        },
+        "house": 2,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Saturn is discipline and time. It shows where you work hard and slowly, learn patience and build things that last.",
+            "hi": "शनि अनुशासन और समय है। यह दिखाता है कि आप कहाँ धीरे-धीरे और कड़ी मेहनत करते हैं, धैर्य सीखते हैं और टिकाऊ चीज़ें बनाते हैं।"
+          },
+          "in_sign": {
+            "en": "In Libra, the themes of discipline, patience and duty work fairly and sociably, looking for balance and partnership.",
+            "hi": "तुला में अनुशासन, धैर्य और कर्तव्य के विषय न्याय और मिलनसारी से, संतुलन और साझेदारी की तलाश में काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 2, the themes of discipline, patience and duty work through money, family and speech.",
+            "hi": "दूसरे भाव में अनुशासन, धैर्य और कर्तव्य के विषय धन, परिवार और वाणी के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Rahu",
+        "name": {
+          "en": "Rahu",
+          "hi": "राहु"
+        },
+        "sign": {
+          "en": "Taurus",
+          "hi": "वृषभ",
+          "number": 2
+        },
+        "house": 9,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Rahu is ambition and the pull of the new. It shows where you reach beyond the familiar and where you may feel restless or hungry for more. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "राहु महत्वाकांक्षा और नएपन का खिंचाव है। यह दिखाता है कि आप कहाँ जाने-पहचाने से आगे बढ़ना चाहते हैं और कहाँ बेचैनी या और पाने की चाह रहती है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Taurus, the themes of ambition, appetite and the new work steadily and practically, valuing comfort and security.",
+            "hi": "वृषभ में महत्वाकांक्षा, चाह और नएपन के विषय स्थिरता और व्यावहारिकता से, सुख और सुरक्षा को महत्व देते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 9, the themes of ambition, appetite and the new work through luck, beliefs, teachers, higher learning and long journeys.",
+            "hi": "नौवें भाव में महत्वाकांक्षा, चाह और नएपन के विषय भाग्य, आस्था, गुरु, उच्च शिक्षा और लंबी यात्राएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Ketu",
+        "name": {
+          "en": "Ketu",
+          "hi": "केतु"
+        },
+        "sign": {
+          "en": "Scorpio",
+          "hi": "वृश्चिक",
+          "number": 8
+        },
+        "house": 3,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Ketu is detachment and inner insight. It shows where you need less, let go easily or turn inward. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "केतु वैराग्य और भीतरी समझ है। यह दिखाता है कि आपको कहाँ कम की ज़रूरत है, कहाँ छोड़ना आसान है या मन भीतर मुड़ता है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Scorpio, the themes of detachment, insight and letting go work intensely and privately, looking beneath the surface.",
+            "hi": "वृश्चिक में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय तीव्रता और गोपनीयता से, सतह के नीचे झाँकते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 3, the themes of detachment, insight and letting go work through courage, effort, siblings and communication.",
+            "hi": "तीसरे भाव में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय साहस, प्रयास, भाई-बहन और संवाद के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      }
+    ]
+  },
+  "saptamsa": {
+    "kind": "saptamsa",
+    "lagna": {
+      "en": "Sagittarius",
+      "hi": "धनु",
+      "number": 9
+    },
+    "lagna_meaning": {
+      "about": {
+        "en": "The Lagna (ascendant) is the sign that was rising on the eastern horizon at the moment you were born. It shows your body, your first impression and your approach to life, and it is the starting point of the twelve houses.",
+        "hi": "लग्न वह राशि है जो आपके जन्म के क्षण पूर्वी क्षितिज पर उदय हो रही थी। यह आपका शरीर, पहला प्रभाव और जीवन के प्रति दृष्टिकोण दिखाता है, और बारह भावों की शुरुआत यहीं से होती है।"
+      },
+      "in_sign": {
+        "en": "You come across as open, cheerful and honest, with a love of freedom.",
+        "hi": "आप खुले, प्रसन्न और ईमानदार लगते हैं, और आज़ादी पसंद करते हैं।"
+      },
+      "in_house": null,
+      "status": "draft"
+    },
+    "planets": [
+      {
+        "key": "Sun",
+        "name": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        },
+        "sign": {
+          "en": "Cancer",
+          "hi": "कर्क",
+          "number": 4
+        },
+        "house": 8,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "In Vedic astrology the Sun is the soul (atma). It shows your core self: confidence, vitality, purpose, and how you deal with authority and with father figures.",
+            "hi": "वैदिक ज्योतिष में सूर्य आत्मा है। यह आपका मूल स्वभाव दिखाता है: आत्मविश्वास, ऊर्जा, उद्देश्य, और अधिकारियों व पिता समान लोगों के साथ आपका व्यवहार।"
+          },
+          "in_sign": {
+            "en": "Caring and protective. Your sense of self is tied to family, home and feelings.",
+            "hi": "देखभाल करने वाले और रक्षक। आपकी पहचान परिवार, घर और भावनाओं से जुड़ी होती है।"
+          },
+          "in_house": {
+            "en": "In house 8, the themes of self, confidence and purpose work through change, shared resources, research and the hidden side of things.",
+            "hi": "आठवें भाव में स्वयं, आत्मविश्वास और उद्देश्य के विषय बदलाव, साझा संसाधन, शोध और चीज़ों का छिपा पक्ष के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Moon",
+        "name": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "sign": {
+          "en": "Gemini",
+          "hi": "मिथुन",
+          "number": 3
+        },
+        "house": 7,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "The Moon is the mind. It shows how you feel and react, what makes you feel safe, and your bond with your mother. Its sign is your Moon sign (rashi), the one used for daily predictions and for the dasha periods.",
+            "hi": "चंद्रमा मन है। यह दिखाता है कि आप कैसा महसूस करते हैं और कैसे प्रतिक्रिया देते हैं, किस बात से सुरक्षित लगता है, और माँ से आपका जुड़ाव। इसकी राशि आपकी चंद्र राशि है, जिससे दैनिक फल और दशा देखी जाती है।"
+          },
+          "in_sign": {
+            "en": "A restless, lively mind. Talking, reading and moving around settle you.",
+            "hi": "चंचल और सक्रिय मन। बात करना, पढ़ना और घूमना आपको शांत करता है।"
+          },
+          "in_house": {
+            "en": "In house 7, the themes of mind, feelings and comfort work through partnerships, marriage and close dealings with others.",
+            "hi": "सातवें भाव में मन, भावनाओं और सुकून के विषय साझेदारी, विवाह और दूसरों से निकट व्यवहार के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mars",
+        "name": {
+          "en": "Mars",
+          "hi": "मंगल"
+        },
+        "sign": {
+          "en": "Libra",
+          "hi": "तुला",
+          "number": 7
+        },
+        "house": 11,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mars is energy and courage. It shows how you take action, handle conflict and push through effort, and it relates to siblings and property.",
+            "hi": "मंगल ऊर्जा और साहस है। यह दिखाता है कि आप कैसे कदम उठाते हैं, टकराव को कैसे संभालते हैं और मेहनत कैसे करते हैं; यह भाई-बहन और संपत्ति से भी जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Libra, the themes of energy, courage and drive work fairly and sociably, looking for balance and partnership.",
+            "hi": "तुला में ऊर्जा, साहस और उत्साह के विषय न्याय और मिलनसारी से, संतुलन और साझेदारी की तलाश में काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 11, the themes of energy, courage and drive work through gains, friends, networks and fulfilment of wishes.",
+            "hi": "ग्यारहवें भाव में ऊर्जा, साहस और उत्साह के विषय लाभ, मित्र, संपर्क और इच्छाओं की पूर्ति के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mercury",
+        "name": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "sign": {
+          "en": "Capricorn",
+          "hi": "मकर",
+          "number": 10
+        },
+        "house": 2,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mercury is the intellect. It shows how you think, speak, learn and trade, and how quickly you pick things up.",
+            "hi": "बुध बुद्धि है। यह दिखाता है कि आप कैसे सोचते, बोलते, सीखते और लेन-देन करते हैं, और बातें कितनी जल्दी समझते हैं।"
+          },
+          "in_sign": {
+            "en": "In Capricorn, the themes of thinking, speech and learning work with discipline and patience, aiming at long goals.",
+            "hi": "मकर में सोच, वाणी और सीखने के विषय अनुशासन और धैर्य से, लंबे लक्ष्यों की ओर काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 2, the themes of thinking, speech and learning work through money, family and speech.",
+            "hi": "दूसरे भाव में सोच, वाणी और सीखने के विषय धन, परिवार और वाणी के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Jupiter",
+        "name": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 4,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Jupiter is wisdom and growth. It shows where you find guidance, luck and generosity, and it relates to teachers, learning and family values.",
+            "hi": "गुरु ज्ञान और विकास है। यह दिखाता है कि आपको मार्गदर्शन, सौभाग्य और उदारता कहाँ मिलती है; यह गुरु, शिक्षा और पारिवारिक मूल्यों से जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of wisdom, growth and guidance work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में ज्ञान, विकास और मार्गदर्शन के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 4, the themes of wisdom, growth and guidance work through home, mother, property and inner peace.",
+            "hi": "चौथे भाव में ज्ञान, विकास और मार्गदर्शन के विषय घर, माँ, संपत्ति और मन की शांति के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Venus",
+        "name": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "sign": {
+          "en": "Leo",
+          "hi": "सिंह",
+          "number": 5
+        },
+        "house": 9,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Venus is love and comfort. It shows how you relate to others, what you find beautiful, and your approach to pleasure, art and money.",
+            "hi": "शुक्र प्रेम और सुख है। यह दिखाता है कि आप दूसरों से कैसे जुड़ते हैं, आपको क्या सुंदर लगता है, और सुख, कला व धन के प्रति आपका नज़रिया।"
+          },
+          "in_sign": {
+            "en": "In Leo, the themes of love, comfort and beauty work warmly and proudly, wanting to be seen and to lead.",
+            "hi": "सिंह में प्रेम, सुख और सुंदरता के विषय गर्मजोशी और स्वाभिमान से, आगे आने और नेतृत्व करने की चाह के साथ काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 9, the themes of love, comfort and beauty work through luck, beliefs, teachers, higher learning and long journeys.",
+            "hi": "नौवें भाव में प्रेम, सुख और सुंदरता के विषय भाग्य, आस्था, गुरु, उच्च शिक्षा और लंबी यात्राएँ के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Saturn",
+        "name": {
+          "en": "Saturn",
+          "hi": "शनि"
+        },
+        "sign": {
+          "en": "Sagittarius",
+          "hi": "धनु",
+          "number": 9
+        },
+        "house": 1,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Saturn is discipline and time. It shows where you work hard and slowly, learn patience and build things that last.",
+            "hi": "शनि अनुशासन और समय है। यह दिखाता है कि आप कहाँ धीरे-धीरे और कड़ी मेहनत करते हैं, धैर्य सीखते हैं और टिकाऊ चीज़ें बनाते हैं।"
+          },
+          "in_sign": {
+            "en": "In Sagittarius, the themes of discipline, patience and duty work hopefully and openly, drawn to learning, travel and meaning.",
+            "hi": "धनु में अनुशासन, धैर्य और कर्तव्य के विषय आशा और खुलेपन से, सीखने, यात्रा और अर्थ की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 1, the themes of discipline, patience and duty work through your body, personality and first impression.",
+            "hi": "पहले भाव में अनुशासन, धैर्य और कर्तव्य के विषय आपके शरीर, व्यक्तित्व और पहले प्रभाव के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Rahu",
+        "name": {
+          "en": "Rahu",
+          "hi": "राहु"
+        },
+        "sign": {
+          "en": "Gemini",
+          "hi": "मिथुन",
+          "number": 3
+        },
+        "house": 7,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Rahu is ambition and the pull of the new. It shows where you reach beyond the familiar and where you may feel restless or hungry for more. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "राहु महत्वाकांक्षा और नएपन का खिंचाव है। यह दिखाता है कि आप कहाँ जाने-पहचाने से आगे बढ़ना चाहते हैं और कहाँ बेचैनी या और पाने की चाह रहती है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Gemini, the themes of ambition, appetite and the new work curiously and quickly, through talking, learning and variety.",
+            "hi": "मिथुन में महत्वाकांक्षा, चाह और नएपन के विषय जिज्ञासा और तेज़ी से, बातचीत, सीखने और विविधता के ज़रिए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 7, the themes of ambition, appetite and the new work through partnerships, marriage and close dealings with others.",
+            "hi": "सातवें भाव में महत्वाकांक्षा, चाह और नएपन के विषय साझेदारी, विवाह और दूसरों से निकट व्यवहार के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Ketu",
+        "name": {
+          "en": "Ketu",
+          "hi": "केतु"
+        },
+        "sign": {
+          "en": "Sagittarius",
+          "hi": "धनु",
+          "number": 9
+        },
+        "house": 1,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Ketu is detachment and inner insight. It shows where you need less, let go easily or turn inward. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "केतु वैराग्य और भीतरी समझ है। यह दिखाता है कि आपको कहाँ कम की ज़रूरत है, कहाँ छोड़ना आसान है या मन भीतर मुड़ता है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Sagittarius, the themes of detachment, insight and letting go work hopefully and openly, drawn to learning, travel and meaning.",
+            "hi": "धनु में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय आशा और खुलेपन से, सीखने, यात्रा और अर्थ की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 1, the themes of detachment, insight and letting go work through your body, personality and first impression.",
+            "hi": "पहले भाव में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय आपके शरीर, व्यक्तित्व और पहले प्रभाव के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      }
+    ]
+  },
+  "dashamsa": {
+    "kind": "dashamsa",
+    "lagna": {
+      "en": "Capricorn",
+      "hi": "मकर",
+      "number": 10
+    },
+    "lagna_meaning": {
+      "about": {
+        "en": "The Lagna (ascendant) is the sign that was rising on the eastern horizon at the moment you were born. It shows your body, your first impression and your approach to life, and it is the starting point of the twelve houses.",
+        "hi": "लग्न वह राशि है जो आपके जन्म के क्षण पूर्वी क्षितिज पर उदय हो रही थी। यह आपका शरीर, पहला प्रभाव और जीवन के प्रति दृष्टिकोण दिखाता है, और बारह भावों की शुरुआत यहीं से होती है।"
+      },
+      "in_sign": {
+        "en": "You come across as serious, mature and responsible, a patient builder.",
+        "hi": "आप गंभीर, परिपक्व और ज़िम्मेदार लगते हैं, एक धैर्यवान निर्माता।"
+      },
+      "in_house": null,
+      "status": "draft"
+    },
+    "planets": [
+      {
+        "key": "Sun",
+        "name": {
+          "en": "Sun",
+          "hi": "सूर्य"
+        },
+        "sign": {
+          "en": "Sagittarius",
+          "hi": "धनु",
+          "number": 9
+        },
+        "house": 12,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "In Vedic astrology the Sun is the soul (atma). It shows your core self: confidence, vitality, purpose, and how you deal with authority and with father figures.",
+            "hi": "वैदिक ज्योतिष में सूर्य आत्मा है। यह आपका मूल स्वभाव दिखाता है: आत्मविश्वास, ऊर्जा, उद्देश्य, और अधिकारियों व पिता समान लोगों के साथ आपका व्यवहार।"
+          },
+          "in_sign": {
+            "en": "Hopeful, honest and drawn to learning, travel and meaning.",
+            "hi": "आशावादी, ईमानदार और सीखने, यात्रा व अर्थ की खोज की ओर आकर्षित।"
+          },
+          "in_house": {
+            "en": "In house 12, the themes of self, confidence and purpose work through rest, solitude, spending, foreign places and letting go.",
+            "hi": "बारहवें भाव में स्वयं, आत्मविश्वास और उद्देश्य के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Moon",
+        "name": {
+          "en": "Moon",
+          "hi": "चंद्र"
+        },
+        "sign": {
+          "en": "Scorpio",
+          "hi": "वृश्चिक",
+          "number": 8
+        },
+        "house": 11,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "The Moon is the mind. It shows how you feel and react, what makes you feel safe, and your bond with your mother. Its sign is your Moon sign (rashi), the one used for daily predictions and for the dasha periods.",
+            "hi": "चंद्रमा मन है। यह दिखाता है कि आप कैसा महसूस करते हैं और कैसे प्रतिक्रिया देते हैं, किस बात से सुरक्षित लगता है, और माँ से आपका जुड़ाव। इसकी राशि आपकी चंद्र राशि है, जिससे दैनिक फल और दशा देखी जाती है।"
+          },
+          "in_sign": {
+            "en": "Deep, guarded feelings with a strong memory and strong loyalty.",
+            "hi": "गहरी और छिपी हुई भावनाएँ, मज़बूत याददाश्त और गहरी निष्ठा।"
+          },
+          "in_house": {
+            "en": "In house 11, the themes of mind, feelings and comfort work through gains, friends, networks and fulfilment of wishes.",
+            "hi": "ग्यारहवें भाव में मन, भावनाओं और सुकून के विषय लाभ, मित्र, संपर्क और इच्छाओं की पूर्ति के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mars",
+        "name": {
+          "en": "Mars",
+          "hi": "मंगल"
+        },
+        "sign": {
+          "en": "Sagittarius",
+          "hi": "धनु",
+          "number": 9
+        },
+        "house": 12,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mars is energy and courage. It shows how you take action, handle conflict and push through effort, and it relates to siblings and property.",
+            "hi": "मंगल ऊर्जा और साहस है। यह दिखाता है कि आप कैसे कदम उठाते हैं, टकराव को कैसे संभालते हैं और मेहनत कैसे करते हैं; यह भाई-बहन और संपत्ति से भी जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Sagittarius, the themes of energy, courage and drive work hopefully and openly, drawn to learning, travel and meaning.",
+            "hi": "धनु में ऊर्जा, साहस और उत्साह के विषय आशा और खुलेपन से, सीखने, यात्रा और अर्थ की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 12, the themes of energy, courage and drive work through rest, solitude, spending, foreign places and letting go.",
+            "hi": "बारहवें भाव में ऊर्जा, साहस और उत्साह के विषय विश्राम, एकांत, खर्च, विदेश और छोड़ना के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Mercury",
+        "name": {
+          "en": "Mercury",
+          "hi": "बुध"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 3,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Mercury is the intellect. It shows how you think, speak, learn and trade, and how quickly you pick things up.",
+            "hi": "बुध बुद्धि है। यह दिखाता है कि आप कैसे सोचते, बोलते, सीखते और लेन-देन करते हैं, और बातें कितनी जल्दी समझते हैं।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of thinking, speech and learning work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में सोच, वाणी और सीखने के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 3, the themes of thinking, speech and learning work through courage, effort, siblings and communication.",
+            "hi": "तीसरे भाव में सोच, वाणी और सीखने के विषय साहस, प्रयास, भाई-बहन और संवाद के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Jupiter",
+        "name": {
+          "en": "Jupiter",
+          "hi": "गुरु"
+        },
+        "sign": {
+          "en": "Aries",
+          "hi": "मेष",
+          "number": 1
+        },
+        "house": 4,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Jupiter is wisdom and growth. It shows where you find guidance, luck and generosity, and it relates to teachers, learning and family values.",
+            "hi": "गुरु ज्ञान और विकास है। यह दिखाता है कि आपको मार्गदर्शन, सौभाग्य और उदारता कहाँ मिलती है; यह गुरु, शिक्षा और पारिवारिक मूल्यों से जुड़ा है।"
+          },
+          "in_sign": {
+            "en": "In Aries, the themes of wisdom, growth and guidance work boldly and directly, quick to start.",
+            "hi": "मेष में ज्ञान, विकास और मार्गदर्शन के विषय साहस और सीधेपन से, शुरुआत करने में तेज़ काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 4, the themes of wisdom, growth and guidance work through home, mother, property and inner peace.",
+            "hi": "चौथे भाव में ज्ञान, विकास और मार्गदर्शन के विषय घर, माँ, संपत्ति और मन की शांति के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Venus",
+        "name": {
+          "en": "Venus",
+          "hi": "शुक्र"
+        },
+        "sign": {
+          "en": "Libra",
+          "hi": "तुला",
+          "number": 7
+        },
+        "house": 10,
+        "retrograde": false,
+        "meaning": {
+          "about": {
+            "en": "Venus is love and comfort. It shows how you relate to others, what you find beautiful, and your approach to pleasure, art and money.",
+            "hi": "शुक्र प्रेम और सुख है। यह दिखाता है कि आप दूसरों से कैसे जुड़ते हैं, आपको क्या सुंदर लगता है, और सुख, कला व धन के प्रति आपका नज़रिया।"
+          },
+          "in_sign": {
+            "en": "In Libra, the themes of love, comfort and beauty work fairly and sociably, looking for balance and partnership.",
+            "hi": "तुला में प्रेम, सुख और सुंदरता के विषय न्याय और मिलनसारी से, संतुलन और साझेदारी की तलाश में काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 10, the themes of love, comfort and beauty work through career, status and your public role.",
+            "hi": "दसवें भाव में प्रेम, सुख और सुंदरता के विषय करियर, प्रतिष्ठा और आपकी सार्वजनिक भूमिका के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Saturn",
+        "name": {
+          "en": "Saturn",
+          "hi": "शनि"
+        },
+        "sign": {
+          "en": "Pisces",
+          "hi": "मीन",
+          "number": 12
+        },
+        "house": 3,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Saturn is discipline and time. It shows where you work hard and slowly, learn patience and build things that last.",
+            "hi": "शनि अनुशासन और समय है। यह दिखाता है कि आप कहाँ धीरे-धीरे और कड़ी मेहनत करते हैं, धैर्य सीखते हैं और टिकाऊ चीज़ें बनाते हैं।"
+          },
+          "in_sign": {
+            "en": "In Pisces, the themes of discipline, patience and duty work gently and intuitively, drawn to compassion and the inner life.",
+            "hi": "मीन में अनुशासन, धैर्य और कर्तव्य के विषय कोमलता और सहज-बोध से, करुणा और भीतरी जीवन की ओर खिंचते हुए काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 3, the themes of discipline, patience and duty work through courage, effort, siblings and communication.",
+            "hi": "तीसरे भाव में अनुशासन, धैर्य और कर्तव्य के विषय साहस, प्रयास, भाई-बहन और संवाद के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Rahu",
+        "name": {
+          "en": "Rahu",
+          "hi": "राहु"
+        },
+        "sign": {
+          "en": "Libra",
+          "hi": "तुला",
+          "number": 7
+        },
+        "house": 10,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Rahu is ambition and the pull of the new. It shows where you reach beyond the familiar and where you may feel restless or hungry for more. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "राहु महत्वाकांक्षा और नएपन का खिंचाव है। यह दिखाता है कि आप कहाँ जाने-पहचाने से आगे बढ़ना चाहते हैं और कहाँ बेचैनी या और पाने की चाह रहती है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Libra, the themes of ambition, appetite and the new work fairly and sociably, looking for balance and partnership.",
+            "hi": "तुला में महत्वाकांक्षा, चाह और नएपन के विषय न्याय और मिलनसारी से, संतुलन और साझेदारी की तलाश में काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 10, the themes of ambition, appetite and the new work through career, status and your public role.",
+            "hi": "दसवें भाव में महत्वाकांक्षा, चाह और नएपन के विषय करियर, प्रतिष्ठा और आपकी सार्वजनिक भूमिका के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      },
+      {
+        "key": "Ketu",
+        "name": {
+          "en": "Ketu",
+          "hi": "केतु"
+        },
+        "sign": {
+          "en": "Aries",
+          "hi": "मेष",
+          "number": 1
+        },
+        "house": 4,
+        "retrograde": true,
+        "meaning": {
+          "about": {
+            "en": "Ketu is detachment and inner insight. It shows where you need less, let go easily or turn inward. It is a shadow point (a lunar node), not a physical planet.",
+            "hi": "केतु वैराग्य और भीतरी समझ है। यह दिखाता है कि आपको कहाँ कम की ज़रूरत है, कहाँ छोड़ना आसान है या मन भीतर मुड़ता है। यह एक छाया बिंदु (चंद्र पात) है, भौतिक ग्रह नहीं।"
+          },
+          "in_sign": {
+            "en": "In Aries, the themes of detachment, insight and letting go work boldly and directly, quick to start.",
+            "hi": "मेष में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय साहस और सीधेपन से, शुरुआत करने में तेज़ काम करते हैं।"
+          },
+          "in_house": {
+            "en": "In house 4, the themes of detachment, insight and letting go work through home, mother, property and inner peace.",
+            "hi": "चौथे भाव में वैराग्य, अंतर्दृष्टि और छोड़ने के विषय घर, माँ, संपत्ति और मन की शांति के माध्यम से काम करते हैं।"
+          },
+          "status": "draft"
+        }
+      }
+    ]
+  }
+}

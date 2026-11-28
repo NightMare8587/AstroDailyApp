@@ -67,7 +67,26 @@ final loveReadingProvider = FutureProvider.autoDispose<LoveReading>(retry: (_, _
   return ref.watch(apiClientProvider).loveReading(lang: lang);
 });
 
-/// The match between the signed-in person and one other saved profile.
-final matchProvider = FutureProvider.autoDispose.family<MatchResult, String>(retry: (_, _) => null, (ref, profileId) {
-  return ref.watch(apiClientProvider).matchWith(profileId);
+/// The match between the signed-in person and one other saved profile: (the other person's profile id, swapped).
+final matchProvider = FutureProvider.autoDispose.family<MatchResult, (String, bool)>(retry: (_, _) => null, (ref, key) {
+  return ref.watch(apiClientProvider).matchWith(key.$1, swap: key.$2);
 });
+
+/// The written summary of that match, built once by the server.
+final matchSummaryProvider = FutureProvider.autoDispose.family<String, (String, bool)>(retry: (_, _) => null, (ref, key) {
+  return ref.watch(apiClientProvider).matchSummary(key.$1, lang: ref.watch(settingsProvider).lang, swap: key.$2);
+});
+
+/// Another chart (Moon chart, Navamsa, D7, D10) of a saved profile, with a reading for each planet: (profile id, kind).
+final chartKindDataProvider = FutureProvider.autoDispose.family<ChartKindData, (String, String)>(retry: (_, _) => null, (ref, key) {
+  return ref.watch(apiClientProvider).chartKind(key.$1, key.$2);
+});
+
+/// Whose chart the Chart tab shows: a saved profile's id, or null for the signed-in person's own.
+class ChartProfileController extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void select(String? id) => state = id;
+}
+
+final chartProfileProvider = NotifierProvider<ChartProfileController, String?>(ChartProfileController.new);

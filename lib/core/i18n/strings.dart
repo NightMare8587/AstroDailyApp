@@ -155,6 +155,22 @@ class Strings {
   String get planetsWriting => _t('planetsWriting');
   String get planetsFailed => _t('planetsFailed');
   String get planetScore => _t('planetScore');
+  String get dashaSubs => _t('dashaSubs');
+  String get yogasTitle => _t('yogasTitle');
+  String get yogasNone => _t('yogasNone');
+  String get yogaKindYoga => _t('yogaKindYoga');
+  String get yogaKindDosha => _t('yogaKindDosha');
+  String get yogaKindPhase => _t('yogaKindPhase');
+  String get strengthTitle => _t('strengthTitle');
+  String get aspectsTitle => _t('aspectsTitle');
+  String get aspectsText => _t('aspectsText');
+  String get aspectsNone => _t('aspectsNone');
+  String get readingsTitle => _t('readingsTitle');
+  String get chartLagnaRow => _t('chartLagnaRow');
+  String get matchSwap => _t('matchSwap');
+  String get matchSummaryTitle => _t('matchSummaryTitle');
+  String get matchSummaryWriting => _t('matchSummaryWriting');
+  String get matchSummaryFailed => _t('matchSummaryFailed');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -393,6 +409,22 @@ class Strings {
       'planetsWriting': 'Reading your planets…',
       'planetsFailed': 'We could not write your planet cards just now.',
       'planetScore': '{n} out of 5',
+      'dashaSubs': 'Sub-periods',
+      'yogasTitle': 'Yogas and doshas',
+      'yogasNone': 'None of the common yogas or doshas show up in this chart.',
+      'yogaKindYoga': 'Yoga',
+      'yogaKindDosha': 'Dosha',
+      'yogaKindPhase': 'Phase',
+      'strengthTitle': 'Strength',
+      'aspectsTitle': 'Looks at',
+      'aspectsText': 'It looks at houses {h}, where these stand: {p}.',
+      'aspectsNone': 'It looks at houses {h}, where no planet stands.',
+      'readingsTitle': 'Planets in this chart',
+      'chartLagnaRow': 'First house',
+      'matchSwap': 'Swap',
+      'matchSummaryTitle': 'In words',
+      'matchSummaryWriting': 'Writing the summary…',
+      'matchSummaryFailed': 'We could not write the summary just now.',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -628,6 +660,22 @@ class Strings {
       'planetsWriting': 'आपके ग्रह पढ़े जा रहे हैं…',
       'planetsFailed': 'अभी आपके ग्रह कार्ड नहीं लिखे जा सके।',
       'planetScore': '5 में से {n}',
+      'dashaSubs': 'उप-दशाएँ',
+      'yogasTitle': 'योग और दोष',
+      'yogasNone': 'इस कुंडली में आम योग या दोषों में से कोई नहीं दिखता।',
+      'yogaKindYoga': 'योग',
+      'yogaKindDosha': 'दोष',
+      'yogaKindPhase': 'चरण',
+      'strengthTitle': 'बल',
+      'aspectsTitle': 'दृष्टि',
+      'aspectsText': 'यह भाव {h} को देखता है, जहाँ ये स्थित हैं: {p}।',
+      'aspectsNone': 'यह भाव {h} को देखता है, जहाँ कोई ग्रह नहीं है।',
+      'readingsTitle': 'इस कुंडली में ग्रह',
+      'chartLagnaRow': 'प्रथम भाव',
+      'matchSwap': 'अदला-बदली',
+      'matchSummaryTitle': 'शब्दों में',
+      'matchSummaryWriting': 'सार लिखा जा रहा है…',
+      'matchSummaryFailed': 'अभी सार नहीं लिखा जा सका।',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',

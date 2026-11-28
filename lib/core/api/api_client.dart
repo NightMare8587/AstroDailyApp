@@ -217,6 +217,16 @@ class ApiClient {
     }
   }
 
+  /// The Moon chart, Navamsa, D7 or D10 of a saved profile, with a reading for each planet.
+  Future<ChartKindData> chartKind(String profileId, String kind) async {
+    final j = await _json(await _session.send('GET', '/v1/profiles/$profileId/chart/$kind'));
+    try {
+      return ChartKindData.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
   Future<List<BirthProfile>> listProfiles() async {
     final r = await _session.send('GET', '/v1/profiles');
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
@@ -301,6 +311,14 @@ class ApiClient {
     }
   }
 
+  /// A short written summary of the match with another saved profile (built once by the server).
+  Future<String> matchSummary(String profileId, {required String lang, bool swap = false}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/match/$profileId/summary', query: {'lang': lang, if (swap) 'swap': 'true'}));
+    final text = j['text'];
+    if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
+    return text.trim();
+  }
+
   /// The day's five planet cards for the signed-in person's own chart (written once a day by the server).
   Future<List<PlanetCard>> planetCards({required String lang, DateTime? date}) async {
     final q = <String, String>{'lang': lang};
@@ -317,9 +335,9 @@ class ApiClient {
     }
   }
 
-  /// The 36-point match between the signed-in person and another saved profile.
-  Future<MatchResult> matchWith(String profileId) async {
-    final j = await _json(await _session.send('GET', '/v1/me/match/$profileId'));
+  /// The 36-point match between the signed-in person and another saved profile ([swap]: the other person first).
+  Future<MatchResult> matchWith(String profileId, {bool swap = false}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/match/$profileId', query: swap ? {'swap': 'true'} : null));
     try {
       return MatchResult.fromJson(j);
     } catch (_) {

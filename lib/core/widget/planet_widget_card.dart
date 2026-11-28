@@ -51,6 +51,7 @@ List<PlanetWidgetCard> planetWidgetCardsFromServer(Map<String, dynamic> j, Strin
 Future<Uint8List> renderPlanetWidgetCard(PlanetWidgetCard d, {double scale = 2.0}) async {
   const w = 380.0, h = 200.0;
   final color = Night.areaColor(d.area);
+  final art = await loadPlanetArt(d.planet);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(scale);
 
@@ -76,7 +77,7 @@ Future<Uint8List> renderPlanetWidgetCard(PlanetWidgetCard d, {double scale = 2.0
   canvas.drawCircle(c, 66, Paint()..shader = ui.Gradient.radial(c, 66, [color.withValues(alpha: .45), Colors.transparent]));
   canvas.save();
   canvas.translate(c.dx - 52, c.dy - 52);
-  PlanetPainter(d.planet).paint(canvas, const Size(104, 104));
+  paintPlanet(canvas, const Size(104, 104), d.planet, art);
   canvas.restore();
 
   const x = 164.0, tw = 200.0;

@@ -3,13 +3,15 @@ import 'models.dart';
 
 /// One of the two people in a match: their Moon sign and birth star.
 class MatchPerson {
-  const MatchPerson({required this.label, required this.moonSign, required this.nakshatra});
+  const MatchPerson({required this.label, required this.isYou, required this.moonSign, required this.nakshatra});
   final String label;
+  final bool isYou;
   final SignRef moonSign;
   final SignRef nakshatra;
 
   factory MatchPerson.fromJson(Map<String, dynamic> j) => MatchPerson(
         label: j['label'] as String,
+        isYou: j['is_you'] as bool,
         moonSign: SignRef.fromJson(j['moon_sign'] as Map<String, dynamic>),
         nakshatra: SignRef.fromJson(j['nakshatra'] as Map<String, dynamic>),
       );

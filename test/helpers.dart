@@ -282,13 +282,46 @@ class FakeApi extends ApiClient {
   }
 
   final matchCalls = <String>[];
+  final matchSwaps = <bool>[];
   bool matchFails = false;
+  bool summaryFails = false;
+  String summaryText = 'You fit easily in many ways.';
+  int summaryCalls = 0;
 
   @override
-  Future<MatchResult> matchWith(String profileId) async {
+  Future<MatchResult> matchWith(String profileId, {bool swap = false}) async {
     matchCalls.add(profileId);
+    matchSwaps.add(swap);
     if (matchFails) throw ApiException('status', status: 503);
-    return MatchResult.fromJson(jsonDecode(File('test/fixtures/match.json').readAsStringSync()) as Map<String, dynamic>);
+    final j = jsonDecode(File('test/fixtures/match.json').readAsStringSync()) as Map<String, dynamic>;
+    if (swap) {
+      // the same match with the columns swapped
+      final a = j['a'], b = j['b'];
+      j['a'] = b;
+      j['b'] = a;
+      for (final p in j['parts'] as List) {
+        final pa = (p as Map<String, dynamic>)['a'];
+        p['a'] = p['b'];
+        p['b'] = pa;
+      }
+    }
+    return MatchResult.fromJson(j);
+  }
+
+  @override
+  Future<String> matchSummary(String profileId, {required String lang, bool swap = false}) async {
+    summaryCalls++;
+    if (summaryFails) throw ApiException('status', status: 503);
+    return summaryText;
+  }
+
+  final chartKindCalls = <(String, String)>[];
+
+  @override
+  Future<ChartKindData> chartKind(String profileId, String kind) async {
+    chartKindCalls.add((profileId, kind));
+    final j = jsonDecode(File('test/fixtures/chart_kinds.json').readAsStringSync()) as Map<String, dynamic>;
+    return ChartKindData.fromJson(j[kind] as Map<String, dynamic>);
   }
 
   @override

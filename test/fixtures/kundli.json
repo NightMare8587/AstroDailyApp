@@ -105,6 +105,20 @@
         "number": 9,
         "en": "Sagittarius",
         "hi": "धनु"
+      },
+      "strength": {
+        "score": 0,
+        "level": "steady",
+        "name": {
+          "en": "Steady",
+          "hi": "स्थिर"
+        }
+      },
+      "aspects": {
+        "houses": [
+          6
+        ],
+        "planets": []
       }
     },
     {
@@ -158,6 +172,20 @@
         "number": 8,
         "en": "Scorpio",
         "hi": "वृश्चिक"
+      },
+      "strength": {
+        "score": 0,
+        "level": "steady",
+        "name": {
+          "en": "Steady",
+          "hi": "स्थिर"
+        }
+      },
+      "aspects": {
+        "houses": [
+          6
+        ],
+        "planets": []
       }
     },
     {
@@ -211,6 +239,25 @@
         "number": 9,
         "en": "Sagittarius",
         "hi": "धनु"
+      },
+      "strength": {
+        "score": -1,
+        "level": "tender",
+        "name": {
+          "en": "Tender",
+          "hi": "नाज़ुक"
+        }
+      },
+      "aspects": {
+        "houses": [
+          2,
+          5,
+          6
+        ],
+        "planets": [
+          "Rahu",
+          "Jupiter"
+        ]
       }
     },
     {
@@ -264,6 +311,20 @@
         "number": 12,
         "en": "Pisces",
         "hi": "मीन"
+      },
+      "strength": {
+        "score": 2,
+        "level": "steady",
+        "name": {
+          "en": "Steady",
+          "hi": "स्थिर"
+        }
+      },
+      "aspects": {
+        "houses": [
+          7
+        ],
+        "planets": []
       }
     },
     {
@@ -317,6 +378,26 @@
         "number": 1,
         "en": "Aries",
         "hi": "मेष"
+      },
+      "strength": {
+        "score": 3,
+        "level": "strong",
+        "name": {
+          "en": "Strong",
+          "hi": "मज़बूत"
+        }
+      },
+      "aspects": {
+        "houses": [
+          1,
+          9,
+          11
+        ],
+        "planets": [
+          "Mercury",
+          "Mars",
+          "Venus"
+        ]
       }
     },
     {
@@ -370,6 +451,22 @@
         "number": 7,
         "en": "Libra",
         "hi": "तुला"
+      },
+      "strength": {
+        "score": 1,
+        "level": "steady",
+        "name": {
+          "en": "Steady",
+          "hi": "स्थिर"
+        }
+      },
+      "aspects": {
+        "houses": [
+          5
+        ],
+        "planets": [
+          "Jupiter"
+        ]
       }
     },
     {
@@ -423,6 +520,25 @@
         "number": 12,
         "en": "Pisces",
         "hi": "मीन"
+      },
+      "strength": {
+        "score": -1,
+        "level": "tender",
+        "name": {
+          "en": "Tender",
+          "hi": "नाज़ुक"
+        }
+      },
+      "aspects": {
+        "houses": [
+          2,
+          5,
+          10
+        ],
+        "planets": [
+          "Rahu",
+          "Jupiter"
+        ]
       }
     },
     {
@@ -476,6 +592,25 @@
         "number": 7,
         "en": "Libra",
         "hi": "तुला"
+      },
+      "strength": {
+        "score": 0,
+        "level": "steady",
+        "name": {
+          "en": "Steady",
+          "hi": "स्थिर"
+        }
+      },
+      "aspects": {
+        "houses": [
+          6,
+          8,
+          10
+        ],
+        "planets": [
+          "Saturn",
+          "Ketu"
+        ]
       }
     },
     {
@@ -529,6 +664,26 @@
         "number": 1,
         "en": "Aries",
         "hi": "मेष"
+      },
+      "strength": {
+        "score": -1,
+        "level": "tender",
+        "name": {
+          "en": "Tender",
+          "hi": "नाज़ुक"
+        }
+      },
+      "aspects": {
+        "houses": [
+          2,
+          4,
+          12
+        ],
+        "planets": [
+          "Rahu",
+          "Sun",
+          "Moon"
+        ]
       }
     }
   ],
@@ -732,7 +887,11 @@
               "hi": "बुध"
             },
             "start": "1985-07-21T15:33:30.240929+05:30",
-            "end": "1987-12-18T07:00:30.240929+05:30"
+            "end": "1987-12-18T07:00:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -740,7 +899,11 @@
               "hi": "केतु"
             },
             "start": "1987-12-18T07:00:30.240929+05:30",
-            "end": "1988-12-14T11:57:30.240929+05:30"
+            "end": "1988-12-14T11:57:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -748,7 +911,11 @@
               "hi": "शुक्र"
             },
             "start": "1988-12-14T11:57:30.240929+05:30",
-            "end": "1991-10-15T08:57:30.240929+05:30"
+            "end": "1991-10-15T08:57:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -756,7 +923,11 @@
               "hi": "सूर्य"
             },
             "start": "1991-10-15T08:57:30.240929+05:30",
-            "end": "1992-08-20T20:03:30.240929+05:30"
+            "end": "1992-08-20T20:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -764,7 +935,11 @@
               "hi": "चंद्र"
             },
             "start": "1992-08-20T20:03:30.240929+05:30",
-            "end": "1994-01-20T06:33:30.240929+05:30"
+            "end": "1994-01-20T06:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -772,7 +947,11 @@
               "hi": "मंगल"
             },
             "start": "1994-01-20T06:33:30.240929+05:30",
-            "end": "1995-01-17T11:30:30.240929+05:30"
+            "end": "1995-01-17T11:30:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -780,7 +959,11 @@
               "hi": "राहु"
             },
             "start": "1995-01-17T11:30:30.240929+05:30",
-            "end": "1997-08-05T20:48:30.240929+05:30"
+            "end": "1997-08-05T20:48:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -788,7 +971,11 @@
               "hi": "गुरु"
             },
             "start": "1997-08-05T20:48:30.240929+05:30",
-            "end": "1999-11-11T18:24:30.240929+05:30"
+            "end": "1999-11-11T18:24:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -796,9 +983,17 @@
               "hi": "शनि"
             },
             "start": "1999-11-11T18:24:30.240929+05:30",
-            "end": "2002-07-21T21:33:30.240929+05:30"
+            "end": "2002-07-21T21:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mercury (thinking, speech and learning) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में बुध (सोच, वाणी और सीखने) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Mercury period lights up thinking, learning, trade and communication. It suits study, writing, skills, business and staying curious.",
+          "hi": "बुध की दशा सोच, सीखने, व्यापार और संवाद को रोशन करती है। यह पढ़ाई, लेखन, हुनर, कारोबार और जिज्ञासु बने रहने के लिए ठीक है।"
+        }
       },
       {
         "lord": {
@@ -814,7 +1009,11 @@
               "hi": "केतु"
             },
             "start": "2002-07-21T21:33:30.240929+05:30",
-            "end": "2002-12-18T01:00:30.240929+05:30"
+            "end": "2002-12-18T01:00:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -822,7 +1021,11 @@
               "hi": "शुक्र"
             },
             "start": "2002-12-18T01:00:30.240929+05:30",
-            "end": "2004-02-17T04:00:30.240929+05:30"
+            "end": "2004-02-17T04:00:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -830,7 +1033,11 @@
               "hi": "सूर्य"
             },
             "start": "2004-02-17T04:00:30.240929+05:30",
-            "end": "2004-06-24T00:06:30.240929+05:30"
+            "end": "2004-06-24T00:06:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -838,7 +1045,11 @@
               "hi": "चंद्र"
             },
             "start": "2004-06-24T00:06:30.240929+05:30",
-            "end": "2005-01-23T01:36:30.240929+05:30"
+            "end": "2005-01-23T01:36:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -846,7 +1057,11 @@
               "hi": "मंगल"
             },
             "start": "2005-01-23T01:36:30.240929+05:30",
-            "end": "2005-06-21T05:03:30.240929+05:30"
+            "end": "2005-06-21T05:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -854,7 +1069,11 @@
               "hi": "राहु"
             },
             "start": "2005-06-21T05:03:30.240929+05:30",
-            "end": "2006-07-09T17:21:30.240929+05:30"
+            "end": "2006-07-09T17:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -862,7 +1081,11 @@
               "hi": "गुरु"
             },
             "start": "2006-07-09T17:21:30.240929+05:30",
-            "end": "2007-06-15T14:57:30.240929+05:30"
+            "end": "2007-06-15T14:57:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -870,7 +1093,11 @@
               "hi": "शनि"
             },
             "start": "2007-06-15T14:57:30.240929+05:30",
-            "end": "2008-07-24T10:36:30.240929+05:30"
+            "end": "2008-07-24T10:36:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -878,9 +1105,17 @@
               "hi": "बुध"
             },
             "start": "2008-07-24T10:36:30.240929+05:30",
-            "end": "2009-07-21T15:33:30.240929+05:30"
+            "end": "2009-07-21T15:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Ketu (detachment, insight and letting go) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Ketu period turns inward: detachment, reflection and letting go of what no longer fits. It can bring quiet, spiritual interest and a wish to simplify.",
+          "hi": "केतु की दशा भीतर की ओर मोड़ती है: विरक्ति, चिंतन और जो अब नहीं जँचता उसे छोड़ना। इसमें शांति, आध्यात्मिक रुचि और जीवन को सरल करने की चाह आ सकती है।"
+        }
       },
       {
         "lord": {
@@ -896,7 +1131,11 @@
               "hi": "शुक्र"
             },
             "start": "2009-07-21T15:33:30.240929+05:30",
-            "end": "2012-11-20T03:33:30.240929+05:30"
+            "end": "2012-11-20T03:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -904,7 +1143,11 @@
               "hi": "सूर्य"
             },
             "start": "2012-11-20T03:33:30.240929+05:30",
-            "end": "2013-11-20T09:33:30.240929+05:30"
+            "end": "2013-11-20T09:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -912,7 +1155,11 @@
               "hi": "चंद्र"
             },
             "start": "2013-11-20T09:33:30.240929+05:30",
-            "end": "2015-07-22T03:33:30.240929+05:30"
+            "end": "2015-07-22T03:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -920,7 +1167,11 @@
               "hi": "मंगल"
             },
             "start": "2015-07-22T03:33:30.240929+05:30",
-            "end": "2016-09-20T06:33:30.240929+05:30"
+            "end": "2016-09-20T06:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -928,7 +1179,11 @@
               "hi": "राहु"
             },
             "start": "2016-09-20T06:33:30.240929+05:30",
-            "end": "2019-09-21T00:33:30.240929+05:30"
+            "end": "2019-09-21T00:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -936,7 +1191,11 @@
               "hi": "गुरु"
             },
             "start": "2019-09-21T00:33:30.240929+05:30",
-            "end": "2022-05-22T00:33:30.240929+05:30"
+            "end": "2022-05-22T00:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -944,7 +1203,11 @@
               "hi": "शनि"
             },
             "start": "2022-05-22T00:33:30.240929+05:30",
-            "end": "2025-07-21T15:33:30.240929+05:30"
+            "end": "2025-07-21T15:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -952,7 +1215,11 @@
               "hi": "बुध"
             },
             "start": "2025-07-21T15:33:30.240929+05:30",
-            "end": "2028-05-21T12:33:30.240929+05:30"
+            "end": "2028-05-21T12:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -960,9 +1227,17 @@
               "hi": "केतु"
             },
             "start": "2028-05-21T12:33:30.240929+05:30",
-            "end": "2029-07-21T15:33:30.240929+05:30"
+            "end": "2029-07-21T15:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Venus (love, comfort and beauty) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में शुक्र (प्रेम, सुख और सुंदरता) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Venus period highlights love, beauty, comfort and the arts. Relationships, creativity and the pleasures of life come forward; moderation keeps them sweet.",
+          "hi": "शुक्र की दशा प्रेम, सौंदर्य, सुख-सुविधा और कलाओं को उभारती है। रिश्ते, रचनात्मकता और जीवन के सुख आगे आते हैं; संयम इन्हें मधुर बनाए रखता है।"
+        }
       },
       {
         "lord": {
@@ -978,7 +1253,11 @@
               "hi": "सूर्य"
             },
             "start": "2029-07-21T15:33:30.240929+05:30",
-            "end": "2029-11-08T05:21:30.240929+05:30"
+            "end": "2029-11-08T05:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -986,7 +1265,11 @@
               "hi": "चंद्र"
             },
             "start": "2029-11-08T05:21:30.240929+05:30",
-            "end": "2030-05-09T20:21:30.240929+05:30"
+            "end": "2030-05-09T20:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -994,7 +1277,11 @@
               "hi": "मंगल"
             },
             "start": "2030-05-09T20:21:30.240929+05:30",
-            "end": "2030-09-14T16:27:30.240929+05:30"
+            "end": "2030-09-14T16:27:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1002,7 +1289,11 @@
               "hi": "राहु"
             },
             "start": "2030-09-14T16:27:30.240929+05:30",
-            "end": "2031-08-09T09:51:30.240929+05:30"
+            "end": "2031-08-09T09:51:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1010,7 +1301,11 @@
               "hi": "गुरु"
             },
             "start": "2031-08-09T09:51:30.240929+05:30",
-            "end": "2032-05-27T14:39:30.240929+05:30"
+            "end": "2032-05-27T14:39:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1018,7 +1313,11 @@
               "hi": "शनि"
             },
             "start": "2032-05-27T14:39:30.240929+05:30",
-            "end": "2033-05-09T14:21:30.240929+05:30"
+            "end": "2033-05-09T14:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1026,7 +1325,11 @@
               "hi": "बुध"
             },
             "start": "2033-05-09T14:21:30.240929+05:30",
-            "end": "2034-03-16T01:27:30.240929+05:30"
+            "end": "2034-03-16T01:27:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1034,7 +1337,11 @@
               "hi": "केतु"
             },
             "start": "2034-03-16T01:27:30.240929+05:30",
-            "end": "2034-07-21T21:33:30.240929+05:30"
+            "end": "2034-07-21T21:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1042,9 +1349,17 @@
               "hi": "शुक्र"
             },
             "start": "2034-07-21T21:33:30.240929+05:30",
-            "end": "2035-07-22T03:33:30.240929+05:30"
+            "end": "2035-07-22T03:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Sun (self, confidence and purpose) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Sun period puts self-expression, confidence and responsibility in front. It is a time to stand in your own authority, build your standing and look at your relationship with fathers and leaders.",
+          "hi": "सूर्य की दशा में आत्म-अभिव्यक्ति, आत्मविश्वास और ज़िम्मेदारी आगे आती है। यह अपने अधिकार में खड़े होने, अपनी साख बनाने और पिता व मार्गदर्शकों से अपने संबंध को देखने का समय है।"
+        }
       },
       {
         "lord": {
@@ -1060,7 +1375,11 @@
               "hi": "चंद्र"
             },
             "start": "2035-07-22T03:33:30.240929+05:30",
-            "end": "2036-05-21T12:33:30.240929+05:30"
+            "end": "2036-05-21T12:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1068,7 +1387,11 @@
               "hi": "मंगल"
             },
             "start": "2036-05-21T12:33:30.240929+05:30",
-            "end": "2036-12-20T14:03:30.240929+05:30"
+            "end": "2036-12-20T14:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1076,7 +1399,11 @@
               "hi": "राहु"
             },
             "start": "2036-12-20T14:03:30.240929+05:30",
-            "end": "2038-06-21T11:03:30.240929+05:30"
+            "end": "2038-06-21T11:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1084,7 +1411,11 @@
               "hi": "गुरु"
             },
             "start": "2038-06-21T11:03:30.240929+05:30",
-            "end": "2039-10-21T11:03:30.240929+05:30"
+            "end": "2039-10-21T11:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1092,7 +1423,11 @@
               "hi": "शनि"
             },
             "start": "2039-10-21T11:03:30.240929+05:30",
-            "end": "2041-05-21T18:33:30.240929+05:30"
+            "end": "2041-05-21T18:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1100,7 +1435,11 @@
               "hi": "बुध"
             },
             "start": "2041-05-21T18:33:30.240929+05:30",
-            "end": "2042-10-21T05:03:30.240929+05:30"
+            "end": "2042-10-21T05:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1108,7 +1447,11 @@
               "hi": "केतु"
             },
             "start": "2042-10-21T05:03:30.240929+05:30",
-            "end": "2043-05-22T06:33:30.240929+05:30"
+            "end": "2043-05-22T06:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1116,7 +1459,11 @@
               "hi": "शुक्र"
             },
             "start": "2043-05-22T06:33:30.240929+05:30",
-            "end": "2045-01-20T00:33:30.240929+05:30"
+            "end": "2045-01-20T00:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1124,9 +1471,17 @@
               "hi": "सूर्य"
             },
             "start": "2045-01-20T00:33:30.240929+05:30",
-            "end": "2045-07-21T15:33:30.240929+05:30"
+            "end": "2045-07-21T15:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Moon (mind, feelings and comfort) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में चंद्र (मन, भावनाओं और सुकून) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Moon period turns attention to feelings, home, family and rest. Moods may feel more tidal, so routine, nourishing company and care of the mind help most.",
+          "hi": "चंद्र की दशा में ध्यान भावनाओं, घर, परिवार और विश्राम पर जाता है। मन का उतार-चढ़ाव ज़्यादा महसूस हो सकता है, इसलिए दिनचर्या, अपनों का साथ और मन की देखभाल सबसे ज़्यादा काम आती है।"
+        }
       },
       {
         "lord": {
@@ -1142,7 +1497,11 @@
               "hi": "मंगल"
             },
             "start": "2045-07-21T15:33:30.240929+05:30",
-            "end": "2045-12-17T19:00:30.240929+05:30"
+            "end": "2045-12-17T19:00:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1150,7 +1509,11 @@
               "hi": "राहु"
             },
             "start": "2045-12-17T19:00:30.240929+05:30",
-            "end": "2047-01-05T07:18:30.240929+05:30"
+            "end": "2047-01-05T07:18:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1158,7 +1521,11 @@
               "hi": "गुरु"
             },
             "start": "2047-01-05T07:18:30.240929+05:30",
-            "end": "2047-12-12T04:54:30.240929+05:30"
+            "end": "2047-12-12T04:54:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1166,7 +1533,11 @@
               "hi": "शनि"
             },
             "start": "2047-12-12T04:54:30.240929+05:30",
-            "end": "2049-01-20T00:33:30.240929+05:30"
+            "end": "2049-01-20T00:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1174,7 +1545,11 @@
               "hi": "बुध"
             },
             "start": "2049-01-20T00:33:30.240929+05:30",
-            "end": "2050-01-17T05:30:30.240929+05:30"
+            "end": "2050-01-17T05:30:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1182,7 +1557,11 @@
               "hi": "केतु"
             },
             "start": "2050-01-17T05:30:30.240929+05:30",
-            "end": "2050-06-15T08:57:30.240929+05:30"
+            "end": "2050-06-15T08:57:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1190,7 +1569,11 @@
               "hi": "शुक्र"
             },
             "start": "2050-06-15T08:57:30.240929+05:30",
-            "end": "2051-08-15T11:57:30.240929+05:30"
+            "end": "2051-08-15T11:57:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1198,7 +1581,11 @@
               "hi": "सूर्य"
             },
             "start": "2051-08-15T11:57:30.240929+05:30",
-            "end": "2051-12-21T08:03:30.240929+05:30"
+            "end": "2051-12-21T08:03:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1206,9 +1593,17 @@
               "hi": "चंद्र"
             },
             "start": "2051-12-21T08:03:30.240929+05:30",
-            "end": "2052-07-21T09:33:30.240929+05:30"
+            "end": "2052-07-21T09:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Mars (energy, courage and drive) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में मंगल (ऊर्जा, साहस और उत्साह) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Mars period brings energy, drive and the urge to act. It favours courage, fitness, building and healthy competition; patience and well-aimed effort keep the heat useful.",
+          "hi": "मंगल की दशा ऊर्जा, जोश और कुछ कर गुज़रने की चाह लाती है। यह साहस, सेहत, निर्माण और स्वस्थ प्रतिस्पर्धा के लिए अच्छी है; धैर्य और सही दिशा का प्रयास इस ताप को काम का बनाए रखता है।"
+        }
       },
       {
         "lord": {
@@ -1224,7 +1619,11 @@
               "hi": "राहु"
             },
             "start": "2052-07-21T09:33:30.240929+05:30",
-            "end": "2055-04-03T13:45:30.240929+05:30"
+            "end": "2055-04-03T13:45:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1232,7 +1631,11 @@
               "hi": "गुरु"
             },
             "start": "2055-04-03T13:45:30.240929+05:30",
-            "end": "2057-08-27T04:09:30.240929+05:30"
+            "end": "2057-08-27T04:09:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1240,7 +1643,11 @@
               "hi": "शनि"
             },
             "start": "2057-08-27T04:09:30.240929+05:30",
-            "end": "2060-07-03T03:15:30.240929+05:30"
+            "end": "2060-07-03T03:15:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1248,7 +1655,11 @@
               "hi": "बुध"
             },
             "start": "2060-07-03T03:15:30.240929+05:30",
-            "end": "2063-01-20T12:33:30.240929+05:30"
+            "end": "2063-01-20T12:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1256,7 +1667,11 @@
               "hi": "केतु"
             },
             "start": "2063-01-20T12:33:30.240929+05:30",
-            "end": "2064-02-08T00:51:30.240929+05:30"
+            "end": "2064-02-08T00:51:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1264,7 +1679,11 @@
               "hi": "शुक्र"
             },
             "start": "2064-02-08T00:51:30.240929+05:30",
-            "end": "2067-02-07T18:51:30.240929+05:30"
+            "end": "2067-02-07T18:51:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1272,7 +1691,11 @@
               "hi": "सूर्य"
             },
             "start": "2067-02-07T18:51:30.240929+05:30",
-            "end": "2068-01-02T12:15:30.240929+05:30"
+            "end": "2068-01-02T12:15:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1280,7 +1703,11 @@
               "hi": "चंद्र"
             },
             "start": "2068-01-02T12:15:30.240929+05:30",
-            "end": "2069-07-03T09:15:30.240929+05:30"
+            "end": "2069-07-03T09:15:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1288,9 +1715,17 @@
               "hi": "मंगल"
             },
             "start": "2069-07-03T09:15:30.240929+05:30",
-            "end": "2070-07-21T21:33:30.240929+05:30"
+            "end": "2070-07-21T21:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Rahu (ambition, appetite and the new) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में राहु (महत्वाकांक्षा, चाह और नएपन) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Rahu period is a time of ambition and the new. Interests may stretch beyond the familiar, towards new places, technology or ideas, so grounding habits help you enjoy the pull without chasing every spark.",
+          "hi": "राहु की दशा महत्वाकांक्षा और नएपन का समय है। रुचियाँ जाने-पहचाने से आगे, नई जगहों, तकनीक या विचारों की ओर बढ़ सकती हैं; टिकाऊ आदतें इस खिंचाव का आनंद लेने में मदद करती हैं।"
+        }
       },
       {
         "lord": {
@@ -1306,7 +1741,11 @@
               "hi": "गुरु"
             },
             "start": "2070-07-21T21:33:30.240929+05:30",
-            "end": "2072-09-08T02:21:30.240929+05:30"
+            "end": "2072-09-08T02:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1314,7 +1753,11 @@
               "hi": "शनि"
             },
             "start": "2072-09-08T02:21:30.240929+05:30",
-            "end": "2075-03-22T09:33:30.240929+05:30"
+            "end": "2075-03-22T09:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1322,7 +1765,11 @@
               "hi": "बुध"
             },
             "start": "2075-03-22T09:33:30.240929+05:30",
-            "end": "2077-06-27T07:09:30.240929+05:30"
+            "end": "2077-06-27T07:09:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1330,7 +1777,11 @@
               "hi": "केतु"
             },
             "start": "2077-06-27T07:09:30.240929+05:30",
-            "end": "2078-06-03T04:45:30.240929+05:30"
+            "end": "2078-06-03T04:45:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1338,7 +1789,11 @@
               "hi": "शुक्र"
             },
             "start": "2078-06-03T04:45:30.240929+05:30",
-            "end": "2081-02-01T04:45:30.240929+05:30"
+            "end": "2081-02-01T04:45:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1346,7 +1801,11 @@
               "hi": "सूर्य"
             },
             "start": "2081-02-01T04:45:30.240929+05:30",
-            "end": "2081-11-20T09:33:30.240929+05:30"
+            "end": "2081-11-20T09:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1354,7 +1813,11 @@
               "hi": "चंद्र"
             },
             "start": "2081-11-20T09:33:30.240929+05:30",
-            "end": "2083-03-22T09:33:30.240929+05:30"
+            "end": "2083-03-22T09:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1362,7 +1825,11 @@
               "hi": "मंगल"
             },
             "start": "2083-03-22T09:33:30.240929+05:30",
-            "end": "2084-02-26T07:09:30.240929+05:30"
+            "end": "2084-02-26T07:09:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1370,9 +1837,17 @@
               "hi": "राहु"
             },
             "start": "2084-02-26T07:09:30.240929+05:30",
-            "end": "2086-07-21T21:33:30.240929+05:30"
+            "end": "2086-07-21T21:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Jupiter (wisdom, growth and guidance) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में गुरु (ज्ञान, विकास और मार्गदर्शन) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Jupiter period favours learning, guidance, growth and goodwill. It is a good stretch for study, teaching, faith, family growth and widening your circle.",
+          "hi": "गुरु की दशा सीखने, मार्गदर्शन, विकास और शुभेच्छा के लिए अनुकूल है। यह पढ़ाई, सिखाने, आस्था, परिवार के विस्तार और अपना दायरा बढ़ाने का अच्छा समय है।"
+        }
       },
       {
         "lord": {
@@ -1388,7 +1863,11 @@
               "hi": "शनि"
             },
             "start": "2086-07-21T21:33:30.240929+05:30",
-            "end": "2089-07-24T16:36:30.240929+05:30"
+            "end": "2089-07-24T16:36:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Saturn (discipline, patience and duty).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर शनि (अनुशासन, धैर्य और कर्तव्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1396,7 +1875,11 @@
               "hi": "बुध"
             },
             "start": "2089-07-24T16:36:30.240929+05:30",
-            "end": "2092-04-02T19:45:30.240929+05:30"
+            "end": "2092-04-02T19:45:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Mercury (thinking, speech and learning).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर बुध (सोच, वाणी और सीखने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1404,7 +1887,11 @@
               "hi": "केतु"
             },
             "start": "2092-04-02T19:45:30.240929+05:30",
-            "end": "2093-05-12T15:24:30.240929+05:30"
+            "end": "2093-05-12T15:24:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Ketu (detachment, insight and letting go).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर केतु (वैराग्य, अंतर्दृष्टि और छोड़ने) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1412,7 +1899,11 @@
               "hi": "शुक्र"
             },
             "start": "2093-05-12T15:24:30.240929+05:30",
-            "end": "2096-07-12T06:24:30.240929+05:30"
+            "end": "2096-07-12T06:24:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Venus (love, comfort and beauty).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर शुक्र (प्रेम, सुख और सुंदरता) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1420,7 +1911,11 @@
               "hi": "सूर्य"
             },
             "start": "2096-07-12T06:24:30.240929+05:30",
-            "end": "2097-06-24T06:06:30.240929+05:30"
+            "end": "2097-06-24T06:06:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Sun (self, confidence and purpose).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर सूर्य (स्वयं, आत्मविश्वास और उद्देश्य) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1428,7 +1923,11 @@
               "hi": "चंद्र"
             },
             "start": "2097-06-24T06:06:30.240929+05:30",
-            "end": "2099-01-23T13:36:30.240929+05:30"
+            "end": "2099-01-23T13:36:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Moon (mind, feelings and comfort).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर चंद्र (मन, भावनाओं और सुकून) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1436,7 +1935,11 @@
               "hi": "मंगल"
             },
             "start": "2099-01-23T13:36:30.240929+05:30",
-            "end": "2100-03-04T09:15:30.240929+05:30"
+            "end": "2100-03-04T09:15:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Mars (energy, courage and drive).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर मंगल (ऊर्जा, साहस और उत्साह) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1444,7 +1947,11 @@
               "hi": "राहु"
             },
             "start": "2100-03-04T09:15:30.240929+05:30",
-            "end": "2103-01-09T08:21:30.240929+05:30"
+            "end": "2103-01-09T08:21:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Rahu (ambition, appetite and the new).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर राहु (महत्वाकांक्षा, चाह और नएपन) का रंग चढ़ता है।"
+            }
           },
           {
             "lord": {
@@ -1452,9 +1959,17 @@
               "hi": "गुरु"
             },
             "start": "2103-01-09T08:21:30.240929+05:30",
-            "end": "2105-07-22T15:33:30.240929+05:30"
+            "end": "2105-07-22T15:33:30.240929+05:30",
+            "meaning": {
+              "en": "In this stretch the themes of Saturn (discipline, patience and duty) are coloured by Jupiter (wisdom, growth and guidance).",
+              "hi": "इस अवधि में शनि (अनुशासन, धैर्य और कर्तव्य) के विषयों पर गुरु (ज्ञान, विकास और मार्गदर्शन) का रंग चढ़ता है।"
+            }
           }
-        ]
+        ],
+        "meaning": {
+          "en": "The Saturn period rewards patience, discipline and steady work. Things may move slowly, but effort put in now tends to build lasting foundations and maturity.",
+          "hi": "शनि की दशा धैर्य, अनुशासन और लगातार मेहनत का फल देती है। चीज़ें धीमी चल सकती हैं, पर अभी लगाया गया प्रयास टिकाऊ नींव और परिपक्वता बनाता है।"
+        }
       }
     ],
     "as_of": "2026-11-28T12:00:00+05:30",
@@ -1484,5 +1999,6 @@
         "end": "2026-12-21T02:03:30.240929+05:30"
       }
     }
-  }
+  },
+  "yogas": []
 }

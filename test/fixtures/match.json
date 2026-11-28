@@ -10,7 +10,8 @@
       "en": "Pushya",
       "hi": "पुष्य",
       "number": 8
-    }
+    },
+    "is_you": true
   },
   "b": {
     "label": "Riya",
@@ -23,7 +24,8 @@
       "en": "Swati",
       "hi": "स्वाति",
       "number": 15
-    }
+    },
+    "is_you": false
   },
   "total": 28.5,
   "max": 36,

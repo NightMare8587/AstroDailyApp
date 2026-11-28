@@ -6,12 +6,14 @@ import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/planet_icon.dart';
 import 'chart_diagram.dart';
 
 /// The birth chart as a diagram, in the North Indian or South Indian style.
 class ChartSchemePage extends ConsumerWidget {
-  const ChartSchemePage({super.key, required this.kundli});
+  const ChartSchemePage({super.key, required this.kundli, required this.profileId});
   final Kundli kundli;
+  final String profileId; // whose chart (the other charts are asked for from the server)
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -115,6 +117,8 @@ class ChartSchemePage extends ConsumerWidget {
                   ),
               ]),
               const SizedBox(height: 22),
+              _Readings(kundli: kundli, profileId: profileId, chart: chart),
+              const SizedBox(height: 22),
               Text(s.guideTitle, key: const ValueKey('scheme-guide'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Night.text)),
               const SizedBox(height: 10),
               _Step(s.guideH1, style == 'south' ? (chart == 'moon' ? s.guideSouthMoon1 : s.guideSouth1) : (chart == 'moon' ? s.guideNorthMoon1 : s.guideNorth1)),
@@ -145,4 +149,69 @@ class _Step extends StatelessWidget {
           Text(body, style: const TextStyle(fontSize: 13.5, height: 1.45, color: Night.text)),
         ]),
       );
+}
+
+/// A reading for every planet in the chart that is showing: its sign, its house in that chart, and what they mean.
+class _Readings extends ConsumerWidget {
+  const _Readings({required this.kundli, required this.profileId, required this.chart});
+  final Kundli kundli;
+  final String profileId;
+  final String chart; // rashi | moon | navamsa | saptamsa | dashamsa
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
+    final lang = settings.lang;
+    // (key, planet name, sign name, house, meaning) per planet
+    List<(String, String, String, int, Meaning?)>? rows;
+    Meaning? lagnaMeaning;
+    String? lagnaSign;
+    Widget? waiting;
+    if (chart == 'rashi') {
+      rows = [for (final p in kundli.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning)];
+    } else {
+      final data = ref.watch(chartKindDataProvider((profileId, chart)));
+      data.when(
+        data: (d) {
+          rows = [for (final p in d.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning)];
+          lagnaMeaning = d.lagnaMeaning;
+          lagnaSign = d.lagna.name.of(lang);
+        },
+        loading: () => waiting = const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: CircularProgressIndicator(key: ValueKey('readings-loading')))),
+        error: (_, _) => waiting = Center(child: TextButton(key: const ValueKey('readings-retry'), onPressed: () => ref.invalidate(chartKindDataProvider((profileId, chart))), child: Text(s.tryAgain))),
+      );
+    }
+    Widget row(String key, String title, String sub, Meaning? m, {bool lagna = false}) => Container(
+          key: ValueKey('reading-$key'),
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              PlanetIcon(lagna ? 'Lagna' : key, size: 34),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
+                ]),
+              ),
+            ]),
+            if (m != null) ...[
+              const SizedBox(height: 8),
+              if (m.inHouse != null) Text(m.inHouse!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
+              if (m.inHouse != null) const SizedBox(height: 4),
+              Text(m.inSign.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
+            ],
+          ]),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(s.readingsTitle, key: const ValueKey('readings-title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      if (waiting != null) waiting!,
+      if (lagnaMeaning != null && lagnaSign != null) row('lagna', s.chartLagnaRow, lagnaSign!, lagnaMeaning, lagna: true),
+      for (final r in rows ?? const <(String, String, String, int, Meaning?)>[]) row(r.$1, r.$2, '${r.$3} · ${s.houseN.replaceAll('{n}', '${r.$4}')}', r.$5),
+    ]);
+  }
 }
