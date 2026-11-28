@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -58,6 +59,21 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'today_hi');
     expect(File('test/screens/today_en.png').existsSync() || true, isTrue);
+  });
+
+  testWidgets('building horoscope', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    final api = FakeApi()..holdDailyText = Completer<void>();
+    api.profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4));
+    await pumpApp(tester, api: api, settle: false);
+    tester.view.physicalSize = const Size(1170, 2532);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -520));
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(Duration(milliseconds: i == 0 ? 100 : 400));
+      await shot(tester, 'building_$i');
+    }
   });
 
   testWidgets('city picker', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
