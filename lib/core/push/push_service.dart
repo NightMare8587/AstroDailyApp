@@ -9,6 +9,9 @@ abstract class PushService {
 
   /// This phone's token if notifications are already allowed, else null. Never asks.
   Future<String?> currentToken();
+
+  /// The `click_action` of each notification the person taps (the one that opened the app, then any later ones).
+  Stream<String> taps();
 }
 
 class FirebasePushService implements PushService {
@@ -26,6 +29,18 @@ class FirebasePushService implements PushService {
     final settings = await m.requestPermission();
     // ignore: deprecated_member_use -- the replacement (register + onRegistered) is an event, not an answer
     return _allowed(settings) ? m.getToken() : null;
+  }
+
+  @override
+  Stream<String> taps() async* {
+    if (Firebase.apps.isEmpty) return;
+    String? action(RemoteMessage? m) => m?.data['click_action'] as String?;
+    final first = action(await FirebaseMessaging.instance.getInitialMessage());
+    if (first != null) yield first;
+    await for (final m in FirebaseMessaging.onMessageOpenedApp) {
+      final a = action(m);
+      if (a != null) yield a;
+    }
   }
 
   @override

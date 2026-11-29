@@ -21,6 +21,7 @@ class AnalyticsEvent {
   static const remindersToggled = 'reminders_toggled'; // on
   static const widgetAddRequested = 'widget_add_requested';
   static const languageChanged = 'language_changed'; // lang
+  static const pushOpen = 'push_open'; // action: the screen the notification asked for
 }
 
 /// What the app asks of analytics and crash reporting. A fake replaces it in tests; off Android it does nothing.

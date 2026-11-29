@@ -747,6 +747,10 @@ class FakePush implements PushService {
 
   @override
   Future<String?> currentToken() async => allowed ? token : null;
+
+  final tapped = StreamController<String>.broadcast();
+  @override
+  Stream<String> taps() => tapped.stream;
 }
 
 /// The fake player of the app most recently pumped.

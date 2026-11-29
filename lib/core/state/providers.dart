@@ -195,6 +195,8 @@ final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platfo
 /// Analytics and crash reports (Firebase on Android, nothing elsewhere and in tests).
 final analyticsProvider = Provider<Analytics>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebaseAnalyticsService() : NoAnalytics());
 
+final pushTapsProvider = StreamProvider<String>((ref) => ref.watch(pushServiceProvider)?.taps() ?? const Stream<String>.empty());
+
 final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
 
 /// Planet change alerts: on or off for this account. Turning on asks the phone for permission first.

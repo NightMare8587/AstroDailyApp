@@ -9,6 +9,7 @@ import '../ask/ask_screen.dart';
 import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
+import '../premium/paywall_page.dart';
 import '../today/today_screen.dart';
 
 class Shell extends ConsumerStatefulWidget {
@@ -22,8 +23,24 @@ class _ShellState extends ConsumerState<Shell> {
   int _tab = 0;
   bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
 
+  /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
+  void _openFromPush(String action) {
+    ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {'action': action});
+    if (action == 'premium') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+      return;
+    }
+    final i = _tabNames.indexOf(action);
+    if (i < 0) return;
+    setState(() {
+      _tab = i;
+      if (i == 2) _askOpened = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(pushTapsProvider, (_, next) => next.whenData(_openFromPush));
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
