@@ -217,6 +217,9 @@ void main() {
       await tester.pumpAndSettle();
       await tapKey(tester, const ValueKey('sign-out'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('signout-confirm')));
+      await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
       expect(bridge.stopped, 1);
     });
   });

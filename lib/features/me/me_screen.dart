@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
@@ -21,81 +22,226 @@ class MeScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final ctl = ref.read(settingsProvider.notifier);
-    Widget langChip(String code, String label) {
+    final signedIn = ref.watch(authProvider).signedIn;
+
+    Widget langChoice(String code, String label) {
       final on = settings.lang == code;
       return GestureDetector(
         key: ValueKey('lang-$code'),
+        behavior: HitTestBehavior.opaque,
         onTap: () => ctl.setLang(code),
-        child: Container(
-          margin: const EdgeInsets.only(right: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(color: on ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-          child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.text)),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+          child: Text(
+            label,
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: on ? Night.night950 : Night.muted),
+          ),
         ),
       );
     }
 
     return SafeArea(
-      child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
-        Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
-        const SizedBox(height: 18),
-        const AccountSection(),
-        const SizedBox(height: 16),
-        const _PremiumRow(),
-        const SizedBox(height: 26),
-        Text(s.language, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-        const SizedBox(height: 8),
-        Row(children: [langChip('en', 'English'), langChip('hi', 'हिन्दी')]),
-        const SizedBox(height: 28),
-        Text(s.homeCity, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-        const SizedBox(height: 8),
-        InkWell(
-          key: const ValueKey('me-city'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
-            child: Row(children: [
-              const Icon(Icons.place_outlined, size: 20, color: Night.cyan),
-              const SizedBox(width: 10),
-              Expanded(child: Text(settings.homePlace?.label(settings.lang) ?? s.defaultCity, style: const TextStyle(fontWeight: FontWeight.w700))),
-              Text(s.changeCity, style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w700, fontSize: 13)),
-            ]),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
+          const SizedBox(height: 18),
+          const AccountSection(),
+          const SizedBox(height: 14),
+          const _PremiumRow(),
+          _SectionLabel(s.preferences),
+          _Group(
+            children: [
+              _SettingRow(
+                icon: Icons.translate_rounded,
+                title: s.language,
+                trailing: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [langChoice('en', 'English'), langChoice('hi', 'हिन्दी')]),
+                ),
+              ),
+              _SettingRow(
+                key: const ValueKey('me-city'),
+                icon: Icons.place_outlined,
+                title: s.homeCity,
+                value: settings.homePlace?.label(settings.lang) ?? s.defaultCity,
+                chevron: true,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
+              ),
+              if (ref.watch(pushServiceProvider) != null) _TransitAlertsRow(s: s),
+              if (ref.watch(widgetPinnerProvider) != null)
+                _SettingRow(
+                  key: const ValueKey('me-add-widget'),
+                  icon: Icons.widgets_outlined,
+                  title: s.homeWidget,
+                  value: s.addWidget,
+                  chevron: true,
+                  onTap: () async {
+                    ref.read(analyticsProvider).event(AnalyticsEvent.widgetAddRequested);
+                    final added = await ref.read(widgetPinnerProvider)!.request();
+                    if (!added && context.mounted) {
+                      // This phone's launcher cannot be asked: say how to add it by hand.
+                      ref.read(toasterProvider).info(s.widgetManual, key: const ValueKey('widget-manual'), duration: const Duration(seconds: 6));
+                    }
+                  },
+                ),
+            ],
           ),
-        ),
-        if (ref.watch(widgetPinnerProvider) != null) ...[
+          if (ref.watch(helpDeskProvider) != null) ...[
+            _SectionLabel(s.support),
+            _Group(
+              children: [
+                _SettingRow(
+                  key: const ValueKey('me-help'),
+                  icon: Icons.support_agent_rounded,
+                  title: s.helpDesk,
+                  chevron: true,
+                  onTap: () => _openHelpDesk(context, ref),
+                ),
+              ],
+            ),
+          ],
+          if (signedIn) ...[_SectionLabel(s.account), const AccountActions()],
           const SizedBox(height: 28),
-          InkWell(
-            key: const ValueKey('me-add-widget'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () async {
-              ref.read(analyticsProvider).event(AnalyticsEvent.widgetAddRequested);
-              final added = await ref.read(widgetPinnerProvider)!.request();
-              if (!added && context.mounted) {
-                // This phone's launcher cannot be asked: say how to add it by hand.
-                ref.read(toasterProvider).info(s.widgetManual, key: const ValueKey('widget-manual'), duration: const Duration(seconds: 6));
-              }
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
-              child: Row(children: [
-                const Icon(Icons.widgets_outlined, size: 20, color: Night.cyan),
-                const SizedBox(width: 10),
-                Expanded(child: Text(s.homeWidget, style: const TextStyle(fontWeight: FontWeight.w700))),
-                Text(s.addWidget, style: const TextStyle(color: Night.violet, fontWeight: FontWeight.w700, fontSize: 13)),
-              ]),
+          Text(
+            s.about,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small grey heading above a group, like "Account" or "Preferences".
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 26, 0, 10),
+    child: Text(
+      text,
+      style: const TextStyle(color: Night.muted, fontSize: 13, fontWeight: FontWeight.w600),
+    ),
+  );
+}
+
+/// One rounded card holding rows, with a thin line between them.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) rows.add(const Divider(height: 1, thickness: 1, indent: 52, color: Night.line));
+      rows.add(children[i]);
+    }
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Night.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Night.line),
+      ),
+      child: Column(children: rows),
+    );
+  }
+}
+
+/// An icon, a title, and on the right either a value with an arrow or any widget (a switch, a choice).
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({super.key, required this.icon, required this.title, this.value, this.trailing, this.chevron = false, this.onTap});
+  final IconData icon;
+  final String title;
+  final String? value;
+  final Widget? trailing;
+  final bool chevron;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: Night.text),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (value != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  value!,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Night.muted, fontSize: 14),
+                ),
+              ),
+            if (trailing != null) Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: trailing)),
+            if (chevron)
+              const Padding(
+                padding: EdgeInsets.only(left: 6),
+                child: Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sign out and delete, as two plain rows in their own group at the bottom.
+class AccountActions extends ConsumerWidget {
+  const AccountActions({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final busy = ref.watch(authProvider).busy;
+    return _Group(
+      children: [
+        _SettingRow(key: const ValueKey('sign-out'), icon: Icons.logout_rounded, title: s.signOut, onTap: busy ? null : () => confirmSignOut(context, ref)),
+        InkWell(
+          key: const ValueKey('delete-account'),
+          onTap: busy ? null : () => confirmDeleteAccount(context, ref),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.delete_outline_rounded, size: 22, color: Night.rose),
+                const SizedBox(width: 14),
+                Flexible(
+                  child: Text(
+                    s.deleteAccount,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: Night.rose),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-        if (ref.watch(pushServiceProvider) != null) ...[
-          const SizedBox(height: 28),
-          _TransitAlertsRow(s: s),
-        ],
-        const SizedBox(height: 28),
-        Text(s.about, style: const TextStyle(color: Night.muted, fontSize: 12, height: 1.5)),
-      ]),
+        ),
+      ],
     );
   }
 }
@@ -119,21 +265,25 @@ class _TransitAlertsRow extends ConsumerWidget {
       }
     }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
-      child: Row(children: [
-        const Icon(Icons.notifications_none_rounded, size: 20, color: Night.cyan),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.transitAlerts, style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
-            Text(s.transitAlertsNote, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
-          ]),
-        ),
-        Switch(key: const ValueKey('me-transit-alerts'), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
-      ]),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      child: Row(
+        children: [
+          const Icon(Icons.notifications_none_rounded, size: 22, color: Night.text),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.transitAlerts, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(s.transitAlertsNote, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
+              ],
+            ),
+          ),
+          Switch(key: const ValueKey('me-transit-alerts'), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
+        ],
+      ),
     );
   }
 }
@@ -161,24 +311,57 @@ class _PremiumRow extends ConsumerWidget {
 
     return InkWell(
       key: const ValueKey('me-premium'),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: sub.premium ? Night.teal.withValues(alpha: .5) : Night.line)),
-        child: Row(children: [
-          const Icon(Icons.workspace_premium_rounded, size: 22, color: Night.gold),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.premium, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(subtitle(), key: const ValueKey('me-premium-line'), style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-            ]),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: Night.muted),
-        ]),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: Night.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: sub.premium ? Night.teal.withValues(alpha: .5) : Night.line),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.workspace_premium_rounded, size: 22, color: Night.gold),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.premium, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle(),
+                    key: const ValueKey('me-premium-line'),
+                    style: const TextStyle(color: Night.muted, fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Opens the mail app with a message to support: the subject, and the person's name, email, phone and id in the body.
+Future<void> _openHelpDesk(BuildContext context, WidgetRef ref) async {
+  final desk = ref.read(helpDeskProvider);
+  if (desk == null) return;
+  final user = ref.read(authProvider).user;
+  final device = await desk.deviceInfo();
+  final body = [
+    '',
+    '',
+    '(Please write your question above this line)',
+    '',
+    'Name: ${user?.displayName ?? '-'}',
+    'Email: ${user?.email ?? '-'}',
+    'Device: $device',
+    'User ID: ${user?.id ?? '-'}',
+  ].join('\n');
+  final ok = await desk.compose(subject: 'Help/Support', body: body);
+  if (!ok) ref.read(toasterProvider).info(ref.read(settingsProvider).s.helpNoMail, key: const ValueKey('help-no-mail'), duration: const Duration(seconds: 6));
 }

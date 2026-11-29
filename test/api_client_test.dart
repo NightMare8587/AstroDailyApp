@@ -223,6 +223,9 @@ void main() {
       expect(jsonDecode(reqs.single.body), {'refresh_token': 'R1'});
       (api, reqs, _) = await signedIn((_) => throw const SocketException('down'));
       await api.logout(); // best effort
+      (api, reqs, _) = await signedIn((_) => http.Response('', 204));
+      await api.logout(pushToken: 'T1');
+      expect(jsonDecode(reqs.single.body), {'refresh_token': 'R1', 'push_token': 'T1'});
     });
 
     test('without a session every signed-in call says signed out', () async {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:flutter/material.dart';
@@ -278,11 +279,48 @@ void main() {
   });
 
   group('account actions', () {
+    testWidgets('the help desk opens an email to support with who you are and what phone this is', (tester) async {
+      final desk = FakeHelpDesk();
+      await pumpAuthApp(tester, prefs: {'rashi': 4}, api: FakeApi()..account = consentedUser, store: MemoryTokenStore()..value = savedSession(consentedUser), overrides: [helpDeskProvider.overrideWithValue(desk)]);
+      await goToMe(tester);
+      await tapKey(tester, const ValueKey('me-help'));
+      expect(desk.subject, 'Help/Support');
+      expect(desk.body, contains('Name: Asha'));
+      expect(desk.body, contains('Email: asha@example.com'));
+      expect(desk.body, contains('Device: Test Phone 1, Android 15 (API 35)'));
+      expect(desk.body, contains('User ID: u1'));
+    });
+
+    testWidgets('with no mail app the help desk says where to write', (tester) async {
+      await pumpAuthApp(tester, prefs: {'rashi': 4}, api: FakeApi()..account = consentedUser, store: MemoryTokenStore()..value = savedSession(consentedUser), overrides: [helpDeskProvider.overrideWithValue(FakeHelpDesk(hasMailApp: false))]);
+      await goToMe(tester);
+      await tapKey(tester, const ValueKey('me-help'));
+      expect(find.byKey(const ValueKey('help-no-mail')), findsOneWidget);
+      expect(find.textContaining('support@astrodaily.co.in'), findsOneWidget);
+    });
+
+    testWidgets('sign out asks first, and tells the server which phone to stop messaging', (tester) async {
+      final api = FakeApi()..account = consentedUser;
+      final h = await pumpAuthApp(tester, prefs: {'rashi': 4}, api: api, store: MemoryTokenStore()..value = savedSession(consentedUser), overrides: [pushServiceProvider.overrideWithValue(FakePush())]);
+      await goToMe(tester);
+      await tapKey(tester, const ValueKey('sign-out'));
+      await tester.tap(find.byKey(const ValueKey('signout-cancel')));
+      await tester.pumpAndSettle();
+      expect(h.api.log, isNot(contains('logout'))); // cancelled: still signed in
+      await tapKey(tester, const ValueKey('sign-out'));
+      await tester.tap(find.byKey(const ValueKey('signout-confirm')));
+      await tester.pumpAndSettle();
+      expect(h.api.loggedOutPushToken, FakePush.token);
+    });
+
     testWidgets('sign out clears everything and Today falls back to the Moon sign', (tester) async {
       final h = await launchSignedIn(tester, consentedUser, withProfile: true);
       expect(find.byKey(const ValueKey('personal-tag')), findsOneWidget);
       await goToMe(tester);
       await tapKey(tester, const ValueKey('sign-out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('signout-confirm')));
+      await tester.pumpAndSettle();
       expect(h.api.log, contains('logout'));
       expect(h.google.signOuts, 1);
       expect(h.store.value, isNull);

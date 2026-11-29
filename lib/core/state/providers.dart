@@ -1,3 +1,4 @@
+import '../help/help_desk.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -187,6 +188,9 @@ final widgetSyncProvider = Provider<void>((ref) {
     } catch (_) {} // a nicety: never break the app for it
   }());
 });
+
+/// Opens the mail app to write to support. Null where there is no mail intent (everything but Android).
+final helpDeskProvider = Provider<HelpDesk?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidHelpDesk() : null);
 
 /// "Add the widget to the home screen". Null where there is no widget (everything but Android).
 final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null);

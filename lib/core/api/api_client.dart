@@ -525,12 +525,13 @@ class ApiClient {
     }
   }
 
-  Future<void> logout() async {
+  /// [pushToken] is this phone's push token, so the server stops sending it messages.
+  Future<void> logout({String? pushToken}) async {
     final refresh = _session.refreshToken;
     if (refresh == null) return;
     try {
       await _http
-          .post(Uri.parse('$_base/v1/auth/logout'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refresh_token': refresh}))
+          .post(Uri.parse('$_base/v1/auth/logout'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refresh_token': refresh, 'push_token': ?pushToken}))
           .timeout(const Duration(seconds: 10));
     } catch (_) {
       // best effort: the local session is cleared either way

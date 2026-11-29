@@ -174,7 +174,13 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> signOut() async {
     ref.read(analyticsProvider).event(AnalyticsEvent.signOut);
-    await _api.logout();
+    String? pushToken;
+    try {
+      pushToken = await ref.read(pushServiceProvider)?.currentToken().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // no token, no problem: the server still ends the session
+    }
+    await _api.logout(pushToken: pushToken);
     await ref.read(googleAuthProvider).signOut();
     await ref.read(sessionProvider).clear();
     state = const AuthState(status: AuthStatus.signedOut);

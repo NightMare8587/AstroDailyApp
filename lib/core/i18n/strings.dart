@@ -69,6 +69,10 @@ class Strings {
   String get defaultCity => _t('defaultCity');
   String get changeCity => _t('changeCity');
   String get account => _t('account');
+  String get preferences => _t('preferences');
+  String get support => _t('support');
+  String get helpDesk => _t('helpDesk');
+  String get helpNoMail => _t('helpNoMail');
   String get signInTitle => _t('signInTitle');
   String get signInBody => _t('signInBody');
   String get continueGoogle => _t('continueGoogle');
@@ -231,6 +235,8 @@ class Strings {
   String get signInFailed => _t('signInFailed');
   String get signInNetwork => _t('signInNetwork');
   String get signOut => _t('signOut');
+  String get signOutTitle => _t('signOutTitle');
+  String get signOutBody => _t('signOutBody');
   String get deleteAccount => _t('deleteAccount');
   String get deleteTitle => _t('deleteTitle');
   String get deleteBody => _t('deleteBody');
@@ -447,6 +453,10 @@ class Strings {
       'defaultCity': 'New Delhi',
       'changeCity': 'Change city',
       'account': 'Account',
+      'preferences': 'Preferences',
+      'support': 'Support',
+      'helpDesk': 'Help desk',
+      'helpNoMail': 'No email app found. Write to support@astrodaily.co.in.',
       'signInTitle': 'Sign in',
       'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
@@ -609,6 +619,8 @@ class Strings {
       'signInFailed': 'Could not sign in. Please try again.',
       'signInNetwork': 'No connection. Check your internet and try again.',
       'signOut': 'Sign out',
+      'signOutTitle': 'Sign out?',
+      'signOutBody': 'You can sign in again any time.',
       'deleteAccount': 'Delete my account',
       'deleteTitle': 'Delete your account?',
       'deleteBody': 'This permanently removes your account, birth details, chats and settings from our servers. It cannot be undone. It does not cancel a Google Play subscription: cancel that in Google Play first.',
@@ -825,6 +837,10 @@ class Strings {
       'defaultCity': 'नई दिल्ली',
       'changeCity': 'शहर बदलें',
       'account': 'खाता',
+      'preferences': 'पसंद',
+      'support': 'सहायता',
+      'helpDesk': 'हेल्प डेस्क',
+      'helpNoMail': 'कोई ईमेल ऐप नहीं मिला। support@astrodaily.co.in पर लिखें।',
       'signInTitle': 'साइन इन',
       'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
@@ -987,6 +1003,8 @@ class Strings {
       'signInFailed': 'साइन इन नहीं हो सका। कृपया फिर कोशिश करें।',
       'signInNetwork': 'कनेक्शन नहीं है। इंटरनेट जाँचकर फिर कोशिश करें।',
       'signOut': 'साइन आउट',
+      'signOutTitle': 'साइन आउट करें?',
+      'signOutBody': 'आप कभी भी फिर से साइन इन कर सकते हैं।',
       'deleteAccount': 'मेरा खाता हटाएँ',
       'deleteTitle': 'खाता हटाएँ?',
       'deleteBody': 'इससे आपका खाता, जन्म विवरण, चैट और सेटिंग हमारे सर्वर से हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता। इससे Google Play की सदस्यता रद्द नहीं होती: पहले उसे Google Play में रद्द करें।',

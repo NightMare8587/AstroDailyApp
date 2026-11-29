@@ -1,3 +1,4 @@
+import 'package:astrodaily/core/help/help_desk.dart';
 import 'package:astrodaily/core/analytics/analytics.dart';
 import 'package:astrodaily/core/api/sky.dart';
 import 'package:astrodaily/core/api/sounds.dart';
@@ -546,8 +547,13 @@ class FakeApi extends ApiClient {
     return DayCard.fromJson(j);
   }
 
+  String? loggedOutPushToken;
+
   @override
-  Future<void> logout() async => log.add('logout');
+  Future<void> logout({String? pushToken}) async {
+    loggedOutPushToken = pushToken;
+    log.add('logout');
+  }
 
   @override
   Future<void> deleteAccount() async {
@@ -794,3 +800,20 @@ final _skyEvents = [
   SkyEvent(id: 'venus', kind: 'ingress', planet: 'Venus', when: DateTime.now().toUtc().add(const Duration(days: 3)), sign: 7, signEn: 'Libra', signHi: 'तुला', house: 6, titleEn: 'Venus enters Libra', titleHi: 'शुक्र तुला में प्रवेश करता है', meaningEn: 'Venus moves into Libra, your 6th house.', meaningHi: 'शुक्र तुला में जाता है।'),
   SkyEvent(id: 'merc', kind: 'retrograde', planet: 'Mercury', when: DateTime.now().toUtc().add(const Duration(days: 9)), sign: 9, signEn: 'Sagittarius', signHi: 'धनु', house: 8, titleEn: 'Mercury turns retrograde in Sagittarius', titleHi: 'बुध धनु में वक्री होता है', meaningEn: 'Mercury turns retrograde.', meaningHi: 'बुध वक्री होता है।'),
 ]..sort((a, b) => a.when.compareTo(b.when));
+
+class FakeHelpDesk implements HelpDesk {
+  FakeHelpDesk({this.hasMailApp = true});
+  final bool hasMailApp;
+  String? subject;
+  String? body;
+
+  @override
+  Future<String> deviceInfo() async => 'Test Phone 1, Android 15 (API 35)';
+
+  @override
+  Future<bool> compose({required String subject, required String body}) async {
+    this.subject = subject;
+    this.body = body;
+    return hasMailApp;
+  }
+}
