@@ -16,6 +16,9 @@ import '../me/city_picker.dart';
 import '../calendar/calendar_page.dart';
 import '../me/moon_sign_picker.dart';
 import '../premium/paywall_page.dart';
+import '../../core/state/sky.dart';
+import '../sky/sky_art.dart';
+import '../sky/sky_page.dart';
 import 'planet_story_page.dart';
 import 'widgets.dart';
 
@@ -204,11 +207,54 @@ class DayCardBody extends StatelessWidget {
       SuggestionCard(title: s.goEasyOn, color: Night.gold, items: card.donts),
       const SizedBox(height: 12),
       PanchangRow(p: card.panchang, s: s),
+      if (personal) ...[
+        const SizedBox(height: 12),
+        const _SkyEntry(),
+      ],
       const SizedBox(height: 16),
       if (lang == 'hi' && !card.translated)
         Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(s.englishWording, style: const TextStyle(color: Night.muted, fontSize: 11.5))),
       Text(card.disclaimer.of(lang), style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.5)),
     ]);
+  }
+}
+
+/// The way into the sky ahead: the next event as a teaser. Not offered until the sky has loaded something to show.
+class _SkyEntry extends ConsumerWidget {
+  const _SkyEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final lang = ref.watch(settingsProvider).lang;
+    final next = ref.watch(skyEventsProvider).value?.events.firstOrNull;
+    if (next == null) return const SizedBox.shrink();
+    final days = DateTime(next.when.toLocal().year, next.when.toLocal().month, next.when.toLocal().day).difference(DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day)).inDays;
+    final when = days <= 0 ? s.today : (days == 1 ? s.tomorrow : s.skyDays(days));
+    return Material(
+      color: Night.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
+      child: InkWell(
+        key: const ValueKey('sky-entry'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkyPage())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            SkyGlyph(next, size: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.skyAhead, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text('${next.title(lang)} · $when', maxLines: 2, style: const TextStyle(color: Night.muted, fontSize: 13)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

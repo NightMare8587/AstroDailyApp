@@ -298,6 +298,26 @@ class Strings {
   String get seePremium => _t('seePremium');
   String get purchaseFailed => _t('purchaseFailed');
   String get premiumActive => _t('premiumActive');
+  String get skyTitle => _t('skyTitle');
+  String get skyAhead => _t('skyAhead');
+  String get skyRange => _t('skyRange');
+  String get skyAll => _t('skyAll');
+  String get skyRetro => _t('skyRetro');
+  String get skySigns => _t('skySigns');
+  String get skyMoon => _t('skyMoon');
+  String get skyThisWeek => _t('skyThisWeek');
+  String get skyKindIngress => _t('skyKindIngress');
+  String get skyKindRetrograde => _t('skyKindRetrograde');
+  String get skyKindDirect => _t('skyKindDirect');
+  String get skyKindNew => _t('skyKindNew');
+  String get skyKindFull => _t('skyKindFull');
+  String get skyForYou => _t('skyForYou');
+  String skyHouse(int n) => _t('skyHouse').replaceAll('{n}', '$n');
+  String skyDays(int n) => _t('skyDays').replaceAll('{n}', '$n');
+  String get skyNone => _t('skyNone');
+  String get skyNeedProfile => _t('skyNeedProfile');
+  String get skyLoadError => _t('skyLoadError');
+  String get skyFromMoon => _t('skyFromMoon');
   String get accountDeleted => _t('accountDeleted');
   String get freePlan => _t('freePlan');
   String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
@@ -714,6 +734,26 @@ class Strings {
       'seePremium': 'See Premium',
       'purchaseFailed': 'The purchase could not be completed. Please try again.',
       'premiumActive': 'Premium is now active.',
+      'skyTitle': 'Sky',
+      'skyAhead': 'The sky ahead',
+      'skyRange': "Next 60 days · times in your phone's clock",
+      'skyAll': 'All',
+      'skyRetro': 'Retrogrades',
+      'skySigns': 'Sign changes',
+      'skyMoon': 'Moon phases',
+      'skyThisWeek': 'This week',
+      'skyKindIngress': 'Sign change',
+      'skyKindRetrograde': 'Turns retrograde',
+      'skyKindDirect': 'Turns direct',
+      'skyKindNew': 'New Moon',
+      'skyKindFull': 'Full Moon',
+      'skyForYou': 'What it means for you',
+      'skyHouse': 'House {n}',
+      'skyDays': 'in {n} days',
+      'skyNone': 'Nothing coming up here.',
+      'skyNeedProfile': 'Add your birth details to see what each event means for you.',
+      'skyLoadError': 'Could not load the sky. Check your connection and try again.',
+      'skyFromMoon': 'Counted from your Moon sign',
       'accountDeleted': 'Your account was deleted.',
       'freePlan': 'Free plan',
       'seeWhatPremiumAdds': 'See what Premium adds',
@@ -1072,6 +1112,26 @@ class Strings {
       'seePremium': 'प्रीमियम देखें',
       'purchaseFailed': 'खरीदारी पूरी नहीं हो सकी। कृपया फिर कोशिश करें।',
       'premiumActive': 'प्रीमियम अब चालू है।',
+      'skyTitle': 'आकाश',
+      'skyAhead': 'आगे का आसमान',
+      'skyRange': 'अगले 60 दिन · समय आपके फ़ोन की घड़ी के अनुसार',
+      'skyAll': 'सभी',
+      'skyRetro': 'वक्री-मार्गी',
+      'skySigns': 'राशि परिवर्तन',
+      'skyMoon': 'चंद्र पर्व',
+      'skyThisWeek': 'इस सप्ताह',
+      'skyKindIngress': 'राशि परिवर्तन',
+      'skyKindRetrograde': 'वक्री होता है',
+      'skyKindDirect': 'मार्गी होता है',
+      'skyKindNew': 'अमावस्या',
+      'skyKindFull': 'पूर्णिमा',
+      'skyForYou': 'आपके लिए इसका मतलब',
+      'skyHouse': 'भाव {n}',
+      'skyDays': '{n} दिन में',
+      'skyNone': 'यहाँ कुछ आने वाला नहीं है।',
+      'skyNeedProfile': 'हर घटना का आपके लिए क्या मतलब है, यह देखने के लिए अपना जन्म विवरण जोड़ें।',
+      'skyLoadError': 'आसमान लोड नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+      'skyFromMoon': 'आपकी चंद्र राशि से गिना गया',
       'accountDeleted': 'आपका खाता हटा दिया गया है।',
       'freePlan': 'मुफ़्त प्लान',
       'seeWhatPremiumAdds': 'देखें प्रीमियम में क्या मिलता है',

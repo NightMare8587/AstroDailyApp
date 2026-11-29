@@ -1,4 +1,5 @@
 import 'package:astrodaily/core/analytics/analytics.dart';
+import 'package:astrodaily/core/api/sky.dart';
 import 'package:astrodaily/core/api/sounds.dart';
 import 'package:astrodaily/core/sound/sounds.dart';
 import 'dart:async';
@@ -231,6 +232,14 @@ class FakeApi extends ApiClient {
   bool buyFails = false;
 
   List<SoundTrack> soundTracks = const [];
+  SkyEvents skyResult = SkyEvents(moonSign: 2, events: _skyEvents);
+  bool skyFails = false;
+  @override
+  Future<SkyEvents> skyEvents({int days = 60}) async {
+    if (skyFails) throw ApiException('network');
+    return skyResult;
+  }
+
   @override
   Future<List<SoundTrack>> sounds() async => soundTracks;
 
@@ -779,3 +788,9 @@ class FakeSoundPlayer implements SoundPlayer {
   @override
   Future<void> stop() async => log.add('stop');
 }
+
+final _skyEvents = [
+  SkyEvent(id: 'full', kind: 'full_moon', when: DateTime.now().toUtc().add(const Duration(days: 20)), sign: 3, signEn: 'Gemini', signHi: 'मिथुन', house: 2, titleEn: 'Full Moon in Gemini', titleHi: 'मिथुन में पूर्णिमा', meaningEn: 'A Full Moon in Gemini, your 2nd house: things around money, family and speech can feel brighter.', meaningHi: 'मिथुन में पूर्णिमा।'),
+  SkyEvent(id: 'venus', kind: 'ingress', planet: 'Venus', when: DateTime.now().toUtc().add(const Duration(days: 3)), sign: 7, signEn: 'Libra', signHi: 'तुला', house: 6, titleEn: 'Venus enters Libra', titleHi: 'शुक्र तुला में प्रवेश करता है', meaningEn: 'Venus moves into Libra, your 6th house.', meaningHi: 'शुक्र तुला में जाता है।'),
+  SkyEvent(id: 'merc', kind: 'retrograde', planet: 'Mercury', when: DateTime.now().toUtc().add(const Duration(days: 9)), sign: 9, signEn: 'Sagittarius', signHi: 'धनु', house: 8, titleEn: 'Mercury turns retrograde in Sagittarius', titleHi: 'बुध धनु में वक्री होता है', meaningEn: 'Mercury turns retrograde.', meaningHi: 'बुध वक्री होता है।'),
+]..sort((a, b) => a.when.compareTo(b.when));

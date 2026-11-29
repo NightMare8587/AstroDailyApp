@@ -13,6 +13,7 @@ import 'match.dart';
 import 'models.dart';
 import 'muhurta.dart';
 import 'planet_cards.dart';
+import 'sky.dart';
 import 'sounds.dart';
 
 class ApiException implements Exception {
@@ -182,6 +183,16 @@ class ApiClient {
     final j = await _json(await _session.send('GET', '/v1/sounds'));
     try {
       return [for (final t in j['tracks'] as List) SoundTrack.fromJson(t as Map<String, dynamic>)];
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// What happens in the sky over the next [days] days, with what each event means for this person.
+  Future<SkyEvents> skyEvents({int days = 60}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/sky/events?days=$days'));
+    try {
+      return SkyEvents.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }
