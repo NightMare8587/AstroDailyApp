@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'noise.dart';
@@ -23,7 +24,7 @@ class JustAudioSoundPlayer implements SoundPlayer {
     final file = File('${dir.path}/noise-${kind.name}.wav');
     if (!await file.exists()) await file.writeAsBytes(await compute(makeNoiseWav, kind));
     final p = _player ??= AudioPlayer();
-    await p.setFilePath(file.path);
+    await p.setAudioSource(AudioSource.file(file.path, tag: MediaItem(id: kind.name, title: '${kind.name[0].toUpperCase()}${kind.name.substring(1)} noise')));
     await p.setLoopMode(LoopMode.one);
     unawaited(p.play());
   }

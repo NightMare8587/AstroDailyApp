@@ -3,11 +3,11 @@ package com.consumers.astrodaily
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.os.Build
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // "Add the widget to the home screen" from inside the app: the system asks the person where to put it.
