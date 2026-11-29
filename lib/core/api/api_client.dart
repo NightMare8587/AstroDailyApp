@@ -13,6 +13,7 @@ import 'match.dart';
 import 'models.dart';
 import 'muhurta.dart';
 import 'planet_cards.dart';
+import 'sounds.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.status});
@@ -171,6 +172,16 @@ class ApiClient {
     final j = await _getJson(Uri.parse('$_base/v1/plans'));
     try {
       return Plans.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The Sounds library for this account: locked tracks come without a file address.
+  Future<List<SoundTrack>> sounds() async {
+    final j = await _json(await _session.send('GET', '/v1/sounds'));
+    try {
+      return [for (final t in j['tracks'] as List) SoundTrack.fromJson(t as Map<String, dynamic>)];
     } catch (_) {
       throw ApiException('bad response');
     }

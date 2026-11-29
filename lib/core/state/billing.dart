@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/billing.dart';
 import '../billing/store.dart';
+import '../sound/sounds.dart';
 import 'auth.dart';
 import 'chart.dart';
 import 'providers.dart';
@@ -42,6 +43,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     ref.invalidate(dailyTextProvider);
     ref.invalidate(planetCardsProvider);
     ref.invalidate(calendarProvider);
+    ref.invalidate(soundTracksProvider);
   }
 }
 

@@ -316,6 +316,7 @@ class Strings {
   String get useHomeCity => _t('useHomeCity');
   String get directionOfTravel => _t('directionOfTravel');
   String get sounds => _t('sounds');
+  String get soundNoise => _t('soundNoise');
   String get sceneSleep => _t('sceneSleep');
   String get sceneSleepLine => _t('sceneSleepLine');
   String get sceneFocus => _t('sceneFocus');
@@ -663,6 +664,7 @@ class Strings {
       'useHomeCity': 'Use my home city',
       'directionOfTravel': 'Direction of travel',
       'sounds': 'Sounds',
+      'soundNoise': 'Noise',
       'sceneSleep': 'Sleep',
       'sceneSleepLine': 'Drift into deep rest.',
       'sceneFocus': 'Focus',
@@ -1019,6 +1021,7 @@ class Strings {
       'useHomeCity': 'मेरा शहर ही रखें',
       'directionOfTravel': 'यात्रा की दिशा',
       'sounds': 'ध्वनि',
+      'soundNoise': 'शोर',
       'sceneSleep': 'नींद',
       'sceneSleepLine': 'गहरे विश्राम में उतरें।',
       'sceneFocus': 'एकाग्रता',

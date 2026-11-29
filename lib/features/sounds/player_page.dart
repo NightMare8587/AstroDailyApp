@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/strings.dart';
+import '../../core/api/sounds.dart';
 import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart' show zodiacAnimatedProvider;
+import '../premium/paywall_page.dart';
 import 'scene.dart';
 
 String sceneName(Strings s, Scene sc) => switch (sc) { Scene.sleep => s.sceneSleep, Scene.focus => s.sceneFocus, Scene.calm => s.sceneCalm };
@@ -26,6 +28,7 @@ class PlayerPage extends ConsumerStatefulWidget {
 class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 10));
   bool _started = false;
+  late SoundSource _source = SoundSource.noise(widget.scene.noise); // what the Play/Stop button works on
 
   @override
   void initState() {
@@ -34,7 +37,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
       final ctl = ref.read(soundsProvider.notifier);
       final st = ref.read(soundsProvider);
       if (!timerChoices(widget.scene).contains(st.timerMinutes)) ctl.setTimer(timerChoices(widget.scene).first);
-      if (st.playing != widget.scene.noise) await ctl.toggle(widget.scene.noise);
+      if (st.playing != _source.id) await ctl.toggle(_source);
     });
   }
 
@@ -60,7 +63,13 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final st = ref.watch(soundsProvider);
     final ctl = ref.read(soundsProvider.notifier);
     final sc = widget.scene;
-    final on = st.playing == sc.noise;
+    final on = st.playing == _source.id;
+    final lang = ref.watch(settingsProvider).lang;
+    final tracks = [for (final x in ref.watch(soundTracksProvider).value ?? const <SoundTrack>[]) if (x.scene == sc.name) x];
+    SoundTrack? playingTrack;
+    for (final x in tracks) {
+      if (st.playing == SoundSource.track(x).id) playingTrack = x;
+    }
     return Scaffold(
       body: SceneArt(
         sc,
@@ -124,6 +133,30 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                           : Text(_mmss(left), key: const ValueKey('countdown'), style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
                     ),
                     const Spacer(),
+                    if (tracks.isNotEmpty) ...[
+                      SizedBox(
+                        height: 40,
+                        child: ListView(scrollDirection: Axis.horizontal, children: [
+                          for (final entry in [(null as SoundTrack?), ...tracks])
+                            _SourceChip(
+                              key: ValueKey(entry == null ? 'source-noise' : 'source-${entry.id}'),
+                              label: entry == null ? s.soundNoise : entry.title(lang),
+                              locked: entry?.locked ?? false,
+                              selected: _source.id == (entry == null ? SoundSource.noise(sc.noise).id : SoundSource.track(entry).id),
+                              onTap: () {
+                                if (entry != null && entry.locked) {
+                                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallPage()));
+                                  return;
+                                }
+                                final next = entry == null ? SoundSource.noise(sc.noise) : SoundSource.track(entry);
+                                setState(() => _source = next);
+                                if (st.playing != next.id) ctl.toggle(next);
+                              },
+                            ),
+                        ]),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
@@ -134,6 +167,10 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                         Text(sceneLine(s, sc), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Night.muted, height: 1.4)),
                       ]),
                     ),
+                    if (playingTrack?.credit != null) ...[
+                      const SizedBox(height: 8),
+                      Text(playingTrack!.credit!, key: const ValueKey('credit'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Night.muted)),
+                    ],
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
                       for (final m in timerChoices(sc))
@@ -154,7 +191,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                       child: FilledButton(
                         key: const ValueKey('player-toggle'),
                         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Night.night950, shape: const StadiumBorder()),
-                        onPressed: () => ctl.toggle(sc.noise),
+                        onPressed: () => ctl.toggle(_source),
                         child: Icon(on ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 30),
                       ),
                     ),
@@ -191,4 +228,26 @@ class _Lights extends CustomPainter {
 
   @override
   bool shouldRepaint(_Lights old) => old.t != t;
+}
+
+class _SourceChip extends StatelessWidget {
+  const _SourceChip({super.key, required this.label, required this.locked, required this.selected, required this.onTap});
+  final String label;
+  final bool locked, selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: selected ? Colors.white : const Color(0x66000000), borderRadius: BorderRadius.circular(99)),
+          child: Row(children: [
+            if (locked) ...[Icon(Icons.lock_rounded, size: 14, color: selected ? Night.night950 : Night.muted), const SizedBox(width: 6)],
+            Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Night.night950 : Night.text)),
+          ]),
+        ),
+      );
 }

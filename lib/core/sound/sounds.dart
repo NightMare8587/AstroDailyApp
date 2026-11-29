@@ -7,11 +7,30 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../api/sounds.dart';
+import '../state/providers.dart';
 import 'noise.dart';
+
+/// What can be played: a noise the app makes, or a track from the library.
+class SoundSource {
+  SoundSource.noise(NoiseKind k)
+      : id = 'noise:${k.name}',
+        kind = k,
+        url = null,
+        title = '${k.name[0].toUpperCase()}${k.name.substring(1)} noise';
+  SoundSource.track(SoundTrack t)
+      : id = 'track:${t.id}',
+        kind = null,
+        url = t.url,
+        title = t.titleEn;
+  final String id, title;
+  final NoiseKind? kind;
+  final String? url;
+}
 
 /// Plays one looping sound. Swapped for a fake in tests.
 abstract class SoundPlayer {
-  Future<void> play(NoiseKind kind);
+  Future<void> play(SoundSource source);
   Future<void> stop();
 }
 
@@ -19,12 +38,20 @@ class JustAudioSoundPlayer implements SoundPlayer {
   AudioPlayer? _player;
 
   @override
-  Future<void> play(NoiseKind kind) async {
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/noise-${kind.name}.wav');
-    if (!await file.exists()) await file.writeAsBytes(await compute(makeNoiseWav, kind));
+  Future<void> play(SoundSource source) async {
+    final tag = MediaItem(id: source.id, title: source.title);
+    final AudioSource audio;
+    final kind = source.kind;
+    if (kind != null) {
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/noise-${kind.name}.wav');
+      if (!await file.exists()) await file.writeAsBytes(await compute(makeNoiseWav, kind));
+      audio = AudioSource.file(file.path, tag: tag);
+    } else {
+      audio = AudioSource.uri(Uri.parse(source.url!), tag: tag);
+    }
     final p = _player ??= AudioPlayer();
-    await p.setAudioSource(AudioSource.file(file.path, tag: MediaItem(id: kind.name, title: '${kind.name[0].toUpperCase()}${kind.name.substring(1)} noise')));
+    await p.setAudioSource(audio);
     await p.setLoopMode(LoopMode.one);
     unawaited(p.play());
   }
@@ -37,7 +64,7 @@ final soundPlayerProvider = Provider<SoundPlayer>((ref) => JustAudioSoundPlayer(
 
 class SoundsState {
   const SoundsState({this.playing, this.timerMinutes, this.endsAt});
-  final NoiseKind? playing;
+  final String? playing; // a SoundSource id
   final int? timerMinutes; // null = no sleep timer
   final DateTime? endsAt;
 }
@@ -51,10 +78,10 @@ class SoundsController extends Notifier<SoundsState> {
     return const SoundsState();
   }
 
-  Future<void> toggle(NoiseKind kind) async {
-    if (state.playing == kind) return stop();
-    await ref.read(soundPlayerProvider).play(kind);
-    state = SoundsState(playing: kind, timerMinutes: state.timerMinutes);
+  Future<void> toggle(SoundSource source) async {
+    if (state.playing == source.id) return stop();
+    await ref.read(soundPlayerProvider).play(source);
+    state = SoundsState(playing: source.id, timerMinutes: state.timerMinutes);
     _arm();
   }
 
@@ -80,3 +107,12 @@ class SoundsController extends Notifier<SoundsState> {
 }
 
 final soundsProvider = NotifierProvider<SoundsController, SoundsState>(SoundsController.new);
+
+/// The library tracks for this account. An empty list (or a failed call) just means only the noises are offered.
+final soundTracksProvider = FutureProvider.autoDispose<List<SoundTrack>>((ref) async {
+  try {
+    return await ref.watch(apiClientProvider).sounds();
+  } catch (_) {
+    return const [];
+  }
+});

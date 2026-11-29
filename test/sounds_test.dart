@@ -1,4 +1,5 @@
 import 'package:astrodaily/core/sound/noise.dart';
+import 'package:astrodaily/core/api/sounds.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,5 +57,37 @@ void main() {
     expect(find.byKey(const ValueKey('timer-off')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('player-toggle'))); // stop, so no timer is left pending
     await tester.pump();
+  });
+
+  testWidgets('library tracks: a free one plays with its credit, a locked one opens Premium', (tester) async {
+    final api = FakeApi()
+      ..soundTracks = const [
+        SoundTrack(id: 1, scene: 'calm', titleEn: 'Rain', titleHi: 'बारिश', premium: false, locked: false, url: 'https://a.example/rain.mp3', credit: 'Rain by Sam (CC BY 4.0)'),
+        SoundTrack(id: 2, scene: 'calm', titleEn: 'Ocean', titleHi: 'सागर', premium: true, locked: true),
+        SoundTrack(id: 3, scene: 'sleep', titleEn: 'Night', titleHi: 'रात', premium: false, locked: false, url: 'https://a.example/n.mp3'),
+      ];
+    await pumpApp(tester, prefs: {'rashi': 4}, api: api);
+    await tester.tap(find.byKey(const ValueKey('tab-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('scene-calm')));
+    await tester.pumpAndSettle();
+    expect(soundLog.log, ['play white']);
+    expect(find.text('Rain'), findsOneWidget);
+    expect(find.text('Night'), findsNothing); // that one belongs to Sleep
+
+    await tester.tap(find.byKey(const ValueKey('source-1')));
+    await tester.pump();
+    expect(soundLog.log.last, 'play track:1');
+    expect(find.text('Rain by Sam (CC BY 4.0)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('source-2'))); // locked: no playing, Premium page instead
+    await tester.pumpAndSettle();
+    expect(soundLog.log.last, 'play track:1');
+    expect(find.text('AstroDaily Premium'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('paywall-close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('player-toggle'))); // stop, so no timer is left pending
+    await tester.pump();
+    expect(soundLog.log.last, 'stop');
   });
 }

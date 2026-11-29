@@ -1,4 +1,4 @@
-import 'package:astrodaily/core/sound/noise.dart';
+import 'package:astrodaily/core/api/sounds.dart';
 import 'package:astrodaily/core/sound/sounds.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -228,6 +228,10 @@ class FakeApi extends ApiClient {
   bool dailyTextLocked = false; // a free account: only the opening of the paragraph, marked locked
   bool planetsLocked = false; // a free account: only the relationships card has its words
   bool buyFails = false;
+
+  List<SoundTrack> soundTracks = const [];
+  @override
+  Future<List<SoundTrack>> sounds() async => soundTracks;
 
   @override
   Future<Plans> plans() async => plansResult;
@@ -750,7 +754,7 @@ FakeSoundPlayer soundLog = FakeSoundPlayer();
 class FakeSoundPlayer implements SoundPlayer {
   final log = <String>[];
   @override
-  Future<void> play(NoiseKind kind) async => log.add('play ${kind.name}');
+  Future<void> play(SoundSource source) async => log.add('play ${source.kind?.name ?? source.id}');
   @override
   Future<void> stop() async => log.add('stop');
 }

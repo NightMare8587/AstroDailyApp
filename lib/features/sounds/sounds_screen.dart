@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/sounds.dart';
 import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -14,6 +15,8 @@ class SoundsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
     final playing = ref.watch(soundsProvider).playing;
+    final tracks = ref.watch(soundTracksProvider).value ?? const <SoundTrack>[];
+    bool playsIn(Scene sc) => playing != null && (playing == SoundSource.noise(sc.noise).id || tracks.any((t) => t.scene == sc.name && playing == SoundSource.track(t).id));
     return SafeArea(
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
         Text(s.sounds, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
@@ -45,7 +48,7 @@ class SoundsScreen extends ConsumerWidget {
                           width: 44,
                           height: 44,
                           decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66000000)),
-                          child: Icon(playing == sc.noise ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                          child: Icon(playsIn(sc) ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, color: Colors.white),
                         ),
                       ]),
                     ),
