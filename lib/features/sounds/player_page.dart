@@ -69,7 +69,11 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final lang = ref.watch(settingsProvider).lang;
     final title = sc != null ? sceneName(s, sc) : widget.track!.title(lang);
     final line = sc != null ? sceneLine(s, sc) : widget.track!.credit;
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) ctl.stop();
+      },
+      child: Scaffold(
       body: _Backdrop(
         scene: sc,
         track: widget.track,
@@ -174,6 +178,7 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
             ]);
           },
         ),
+      ),
       ),
     );
   }

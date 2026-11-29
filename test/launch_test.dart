@@ -73,24 +73,23 @@ void main() {
     });
   });
 
-  group('the zodiac name under the icons', () {
-    // While one name fades into the next, each word must stay at the left edge. If a short word (Leo) is centred
-    // in the width of the longer one (Cancer) it appears in the middle and then jumps left when the fade ends.
-    testWidgets('a short name stays at the left edge while it fades in', (tester) async {
+  group('the zodiac name under the wheel', () {
+    // While one name fades into the next, each word must stay centred under the wheel, not jump when the fade ends.
+    testWidgets('each name stays centred while it fades in', (tester) async {
       await tester.pumpWidget(const ProviderScope(child: MaterialApp(home: Scaffold(body: Padding(padding: EdgeInsets.all(24), child: ZodiacRow(animate: true, hindi: false))))));
       await tester.pump(const Duration(milliseconds: 3200 + 1100 * 3 + 10)); // Cancer is lit
       await tester.pump(const Duration(milliseconds: 600));
-      final left = tester.getTopLeft(find.text('Cancer')).dx;
+      final mid = tester.getCenter(find.text('Cancer')).dx;
 
       await tester.pump(const Duration(milliseconds: 1100)); // Leo starts to fade in, Cancer out
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.text('Leo'), findsOneWidget);
       expect(find.text('Cancer'), findsOneWidget); // both are on screen mid-fade
-      expect(tester.getTopLeft(find.text('Leo')).dx, left, reason: 'Leo must not start in the middle');
-      expect(tester.getTopLeft(find.text('Cancer')).dx, left);
+      expect(tester.getCenter(find.text('Leo')).dx, closeTo(mid, .5), reason: 'Leo must not start off centre');
+      expect(tester.getCenter(find.text('Cancer')).dx, closeTo(mid, .5));
 
       await tester.pump(const Duration(milliseconds: 600));
-      expect(tester.getTopLeft(find.text('Leo')).dx, left, reason: 'and must not jump when the fade ends');
+      expect(tester.getCenter(find.text('Leo')).dx, closeTo(mid, .5), reason: 'and must not jump when the fade ends');
       await tester.pumpWidget(const SizedBox()); // stops the timers
     });
   });

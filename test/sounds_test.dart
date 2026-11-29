@@ -46,6 +46,19 @@ void main() {
     expect(find.byKey(const ValueKey('scene-focus')), findsOneWidget);
   });
 
+  testWidgets('closing the player stops the sound', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
+    final player = soundLog;
+    await tester.tap(find.byKey(const ValueKey('tab-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('scene-sleep')));
+    await tester.pumpAndSettle();
+    expect(player.log, ['play brown']);
+    await tester.tap(find.byKey(const ValueKey('player-close')));
+    await tester.pumpAndSettle();
+    expect(player.log.last, 'stop');
+  });
+
   testWidgets('Focus plays pink noise on a 25 minute timer', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
     await tester.tap(find.byKey(const ValueKey('tab-3')));

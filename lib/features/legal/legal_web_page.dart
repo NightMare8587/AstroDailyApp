@@ -52,10 +52,12 @@ class _LegalWebPageState extends ConsumerState<LegalWebPage> {
         }),
         onProgress: (p) => setState(() => _progress = p),
         onPageFinished: (_) => setState(() => _progress = 100),
-        // A 404 or 500 from our server would otherwise show raw JSON; show the retry message instead.
+        // A 404 or 500 from our server would otherwise show raw JSON; show the retry message instead. Only for the page
+        // itself: the web view also asks for /favicon.ico, which the server does not have, and that must not count.
         onHttpError: (e) {
           final code = e.response?.statusCode;
-          if (code != null && code >= 400) setState(() => _failed = true);
+          final path = Uri.parse(widget.url).path;
+          if (code != null && code >= 400 && e.request?.uri.path == path) setState(() => _failed = true);
         },
         onWebResourceError: (e) {
           if (e.isForMainFrame ?? true) setState(() => _failed = true);

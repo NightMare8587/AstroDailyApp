@@ -16,7 +16,7 @@ Future<void> main() async {
   await initializeDateFormatting();
   if (!kIsWeb && Platform.isAndroid) await WidgetBackground.initialize(); // the widget's background refresh
   if (!kIsWeb && Platform.isAndroid) {
-    await JustAudioBackground.init(androidNotificationChannelId: 'com.consumers.astrodaily.sounds', androidNotificationChannelName: 'Sounds');
+    await JustAudioBackground.init(androidNotificationChannelId: 'com.consumers.astrodaily.sounds', androidNotificationChannelName: 'Sounds', androidNotificationIcon: 'drawable/ic_notification');
   }
   final prefs = await SharedPreferences.getInstance();
   runApp(ProviderScope(
