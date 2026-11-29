@@ -160,6 +160,7 @@ class Strings {
   String get planetPlaced => _t('planetPlaced');
   String get planetsWriting => _t('planetsWriting');
   String get planetsFailed => _t('planetsFailed');
+  String get shareCard => _t('shareCard');
   String get planetScore => _t('planetScore');
   String get dashaSubs => _t('dashaSubs');
   String get yogasTitle => _t('yogasTitle');
@@ -497,6 +498,7 @@ class Strings {
       'planetPlaced': 'in {s} · {h}',
       'planetsWriting': 'Reading your planets…',
       'planetsFailed': 'We could not write your planet cards just now.',
+      'shareCard': 'Share this card',
       'planetScore': '{n} out of 5',
       'dashaSubs': 'Sub-periods',
       'yogasTitle': 'Yogas and doshas',
@@ -834,6 +836,7 @@ class Strings {
       'planetPlaced': '{s} में · {h}',
       'planetsWriting': 'आपके ग्रह पढ़े जा रहे हैं…',
       'planetsFailed': 'अभी आपके ग्रह कार्ड नहीं लिखे जा सके।',
+      'shareCard': 'यह कार्ड शेयर करें',
       'planetScore': '5 में से {n}',
       'dashaSubs': 'उप-दशाएँ',
       'yogasTitle': 'योग और दोष',

@@ -1,5 +1,8 @@
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/features/today/planet_story_page.dart' show planetCardSharer;
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -180,7 +183,8 @@ void main() {
     testWidgets('Planets: a free account opens on the card it can read; the others are locked and open Premium', (tester) async {
       await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
       await tapKey(tester, const ValueKey('planets-entry'));
-      expect(k('planet-card-relationships'), findsOneWidget); // it lands there, not on the locked first card
+      expect(k('planet-card-relationships'), findsOneWidget); // the readable card comes first, not the locked career card
+      expect(k('planet-dot-0'), findsOneWidget);
       expect(k('planet-headline'), findsOneWidget);
       expect(k('planet-lock'), findsNothing);
       await tester.drag(k('planet-pages'), const Offset(-600, 0));
@@ -191,6 +195,36 @@ void main() {
       expect(find.text('Unlock with Premium'), findsOneWidget);
       await tapKey(tester, const ValueKey('planet-unlock'));
       expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Planets: only a card that can be read has a share button', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
+      await tapKey(tester, const ValueKey('planets-entry'));
+      expect(k('planet-share'), findsOneWidget);
+      await tester.drag(k('planet-pages'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(k('planet-lock'), findsOneWidget);
+      expect(k('planet-share'), findsNothing);
+    });
+
+    testWidgets('Planets: sharing hands the card over as a picture with the app name on it', (tester) async {
+      final shared = <(Uint8List, String)>[];
+      final old = planetCardSharer;
+      planetCardSharer = (png, name) async => shared.add((png, name));
+      addTearDown(() => planetCardSharer = old);
+      await pump(tester);
+      await tapKey(tester, const ValueKey('planets-entry'));
+      expect(k('planet-watermark'), findsNothing); // the name is drawn only for the picture
+      await tester.runAsync(() async {
+        await tester.tap(k('planet-share'));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pump();
+      expect(shared, hasLength(1));
+      expect(shared.single.$2, 'astrodaily-career.png');
+      expect(shared.single.$1.take(4).toList(), [0x89, 0x50, 0x4E, 0x47]); // a PNG
+      expect(k('planet-watermark'), findsNothing); // and gone again afterwards
     });
 
     testWidgets('Calendar: days after tomorrow carry a lock and open Premium', (tester) async {

@@ -1,5 +1,12 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/api/planet_cards.dart';
 import '../../core/i18n/strings.dart';
@@ -7,6 +14,16 @@ import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
+
+/// Hands a card's picture to the phone's share sheet. Tests replace this.
+Future<void> Function(Uint8List png, String name) planetCardSharer = _shareToSystem;
+
+Future<void> _shareToSystem(Uint8List png, String name) async {
+  final dir = await getTemporaryDirectory();
+  final file = File('${dir.path}/$name');
+  await file.writeAsBytes(png, flush: true);
+  await SharePlus.instance.share(ShareParams(files: [XFile(file.path, mimeType: 'image/png')]));
+}
 
 /// The day's five planet cards as swipeable full-screen story cards: one life area each, with the planet that stands
 /// for it, where it sits in the person's chart, and the day's lines.
@@ -20,8 +37,31 @@ class PlanetStoryPage extends ConsumerStatefulWidget {
 
 class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
   final _controller = PageController();
+  final _shareKey = GlobalKey();
   int _page = 0;
-  bool _placed = false; // a free account lands on the card it can read, not on a locked one
+  bool _sharing = false; // while the picture is taken, the card carries the app name
+
+  /// Takes a picture of the card on screen (with the app name on it) and opens the share sheet.
+  Future<void> _share(PlanetCard card) async {
+    if (_sharing) return;
+    final ratio = MediaQuery.of(context).devicePixelRatio;
+    setState(() => _sharing = true);
+    await WidgetsBinding.instance.endOfFrame;
+    Uint8List? png;
+    try {
+      final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final image = await boundary?.toImage(pixelRatio: ratio);
+      png = (await image?.toByteData(format: ui.ImageByteFormat.png))?.buffer.asUint8List();
+    } catch (_) {
+      png = null; // nothing to show: the card is still on screen and can be shared again
+    }
+    // The app name is only for the picture: take it off again before the share sheet opens.
+    if (mounted) setState(() => _sharing = false);
+    if (png == null) return;
+    try {
+      await planetCardSharer(png, 'astrodaily-${card.area}.png');
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -52,24 +92,18 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
               TextButton(key: const ValueKey('planets-retry'), onPressed: () => ref.invalidate(planetCardsProvider), child: Text(s.tryAgain)),
             ]),
           ),
-          data: (list) {
-            if (!_placed) {
-              _placed = true;
-              final first = list.indexWhere((c) => !c.locked);
-              if (first > 0) {
-                _page = first;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (_controller.hasClients) _controller.jumpToPage(first);
-                });
-              }
-            }
+          data: (all) {
+            // The cards a free account can read come first; the locked ones follow in their usual order.
+            final list = [...all.where((c) => !c.locked), ...all.where((c) => c.locked)];
             return Stack(children: [
             PageView.builder(
               key: const ValueKey('planet-pages'),
               controller: _controller,
               itemCount: list.length,
               onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (_, i) => PlanetStoryCard(card: list[i], lang: settings.lang, s: s),
+              itemBuilder: (_, i) => i == _page
+                  ? RepaintBoundary(key: _shareKey, child: PlanetStoryCard(card: list[i], lang: settings.lang, s: s, watermark: _sharing))
+                  : PlanetStoryCard(card: list[i], lang: settings.lang, s: s),
             ),
             Positioned(
               left: 16,
@@ -89,6 +123,8 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                       ),
                   ]),
                 ),
+                if (!list[_page].locked)
+                  IconButton(key: const ValueKey('planet-share'), tooltip: s.shareCard, onPressed: () => _share(list[_page]), icon: const Icon(Icons.share_rounded, color: Night.muted)),
                 IconButton(key: const ValueKey('planets-close'), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Night.muted)),
               ]),
             ),
@@ -102,7 +138,8 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
 
 /// One planet card.
 class PlanetStoryCard extends StatelessWidget {
-  const PlanetStoryCard({super.key, required this.card, required this.lang, required this.s});
+  const PlanetStoryCard({super.key, required this.card, required this.lang, required this.s, this.watermark = false});
+  final bool watermark; // the app name at the bottom, for the shared picture
   final PlanetCard card;
   final String lang;
   final Strings s;
@@ -164,6 +201,10 @@ class PlanetStoryCard extends StatelessWidget {
                     Text(s.planetScore.replaceAll('{n}', '${card.score}'), key: const ValueKey('planet-score'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
                   ]),
                 ),
+              if (watermark) ...[
+                const SizedBox(height: 26),
+                const Text('ASTRODAILY', key: ValueKey('planet-watermark'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 4, color: Night.muted)),
+              ],
             ]),
           ),
         ),
