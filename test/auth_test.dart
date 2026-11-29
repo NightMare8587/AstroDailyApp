@@ -311,6 +311,7 @@ void main() {
       expect(h.api.account, isNull);
       expect(h.store.value, isNull);
       expect(find.byKey(const ValueKey('sign-in')), findsOneWidget);
+      expect(find.text('Your account was deleted.'), findsOneWidget); // still shown after the screen changed
     });
 
     testWidgets('a failed delete says so and stays signed in', (tester) async {

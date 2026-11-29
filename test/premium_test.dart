@@ -100,6 +100,7 @@ void main() {
       await tapBuy(tester);
       await answerStore(tester, buy: true);
       expect(api.bought.single, startsWith('fake:monthly:paid:'));
+      expect(find.text('Premium is now active.'), findsOneWidget);
     });
 
     testWidgets('a purchase the server refuses says so and stays free', (tester) async {

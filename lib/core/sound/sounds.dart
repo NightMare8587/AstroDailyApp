@@ -8,6 +8,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../api/sounds.dart';
+import '../analytics/analytics.dart';
 import '../state/providers.dart';
 import 'noise.dart';
 
@@ -81,6 +82,7 @@ class SoundsController extends Notifier<SoundsState> {
   Future<void> toggle(SoundSource source) async {
     if (state.playing == source.id) return stop();
     await ref.read(soundPlayerProvider).play(source);
+    ref.read(analyticsProvider).event(AnalyticsEvent.soundPlay, {'sound': source.id, 'kind': source.kind != null ? 'scene' : 'track'});
     state = SoundsState(playing: source.id, timerMinutes: state.timerMinutes);
     _arm();
   }
@@ -93,6 +95,7 @@ class SoundsController extends Notifier<SoundsState> {
 
   /// [minutes] null turns the sleep timer off.
   void setTimer(int? minutes) {
+    if (minutes != null && minutes != state.timerMinutes) ref.read(analyticsProvider).event(AnalyticsEvent.soundTimer, {'minutes': minutes});
     state = SoundsState(playing: state.playing, timerMinutes: minutes);
     _arm();
   }

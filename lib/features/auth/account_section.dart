@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
+import '../../core/toast.dart';
 import '../../core/theme/tokens.dart';
 
 /// The sign-in card (signed out) or the account row with sign out and delete (signed in). Lives on the Me tab.
@@ -127,9 +128,12 @@ class AccountSection extends ConsumerWidget {
       ),
     );
     if (sure != true) return;
+    final toaster = ref.read(toasterProvider); // the screen is gone once the account is
     final ok = await ref.read(authProvider.notifier).deleteAccount();
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.deleteFailed)));
+    if (ok) {
+      toaster.success(s.accountDeleted);
+    } else {
+      toaster.error(s.deleteFailed);
     }
   }
 }

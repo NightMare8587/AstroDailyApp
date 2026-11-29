@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../push/push_service.dart';
 import 'auth.dart';
@@ -68,6 +69,9 @@ class SettingsController extends Notifier<Settings> {
     if (!Strings.supported.contains(lang)) return;
     state = state.copyWith(lang: lang);
     await ref.read(sharedPreferencesProvider).setString(_kLang, lang);
+    final analytics = ref.read(analyticsProvider);
+    analytics.userProperty('language', lang);
+    if (syncAccount) analytics.event(AnalyticsEvent.languageChanged, {'lang': lang}); // not when adopting the account's own
     if (syncAccount) await ref.read(authProvider.notifier).pushPreferences(lang: lang);
   }
 
@@ -188,6 +192,9 @@ final widgetSyncProvider = Provider<void>((ref) {
 final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null);
 
 /// Push messages. Null where there are none (everything but Android).
+/// Analytics and crash reports (Firebase on Android, nothing elsewhere and in tests).
+final analyticsProvider = Provider<Analytics>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebaseAnalyticsService() : NoAnalytics());
+
 final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
 
 /// Planet change alerts: on or off for this account. Turning on asks the phone for permission first.

@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
+import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
+import '../../core/toast.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
@@ -24,6 +26,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   @override
   void initState() {
     super.initState();
+    ref.read(analyticsProvider).event(AnalyticsEvent.paywallView);
     // A purchase the server may never have heard about (the app closed right after paying) is handed over now.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
@@ -51,10 +54,10 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final store = ref.read(storeProvider(plans.provider));
     final plan = plans.byId(_selected);
     if (store == null || plan == null) return;
-    final messenger = ScaffoldMessenger.of(context);
+    final toaster = ref.read(toasterProvider);
     setState(() => _busy = true);
     try {
-      await ref.read(subscriptionProvider.notifier).buy(
+      final bought = await ref.read(subscriptionProvider.notifier).buy(
             plan,
             store,
             trial: false,
@@ -73,8 +76,13 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 ) ??
                 false,
           );
+      if (bought) {
+        toaster.success(s.premiumActive);
+        ref.read(analyticsProvider).event(AnalyticsEvent.purchase, {'plan': plan.id, 'value': plan.priceInr.toDouble(), 'currency': 'INR'});
+      }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(key: const ValueKey('purchase-failed'), content: Text(s.purchaseFailed)));
+      toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
+      ref.read(analyticsProvider).event(AnalyticsEvent.purchaseFailed, {'plan': plan.id});
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -184,7 +192,10 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 value: _selected == 'yearly',
                 activeThumbColor: Colors.white,
                 activeTrackColor: Night.violet,
-                onChanged: (on) => setState(() => _selected = on ? 'yearly' : 'monthly'),
+                onChanged: (on) {
+                  setState(() => _selected = on ? 'yearly' : 'monthly');
+                  ref.read(analyticsProvider).event(AnalyticsEvent.planSelected, {'plan': _selected});
+                },
               ),
             ]),
           ),

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/state/auth.dart';
 import 'core/state/providers.dart';
+import 'core/toast.dart';
 import 'core/theme/theme.dart';
 import 'features/shell/root.dart';
 
@@ -12,8 +14,11 @@ class AstroDailyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lang = ref.watch(settingsProvider.select((s) => s.lang));
+    // Analytics and crash reports run only for someone who has signed in and agreed to the terms.
+    ref.listen(authProvider.select((a) => a.signedIn && (a.user?.consented ?? false)), (_, agreed) => ref.read(analyticsProvider).setCollecting(agreed));
     return MaterialApp(
       title: 'AstroDaily',
+      scaffoldMessengerKey: ref.watch(toasterProvider).messengerKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       themeMode: ThemeMode.dark,

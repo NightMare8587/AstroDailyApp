@@ -1,5 +1,8 @@
 import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +21,23 @@ Future<void> main() async {
   if (!kIsWeb && Platform.isAndroid) {
     await JustAudioBackground.init(androidNotificationChannelId: 'com.consumers.astrodaily.sounds', androidNotificationChannelName: 'Sounds', androidNotificationIcon: 'drawable/ic_notification');
   }
+  if (!kIsWeb && Platform.isAndroid) await _startCrashReports();
   final prefs = await SharedPreferences.getInstance();
   runApp(ProviderScope(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     child: const AstroDailyApp(),
   ));
+}
+
+/// Starts Firebase and sends unhandled errors to Crashlytics. Nothing is collected until the app turns collection on
+/// (after sign-in, see AstroDailyApp), and a failure here never stops the app from opening.
+Future<void> _startCrashReports() async {
+  try {
+    await Firebase.initializeApp();
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (_) {}
 }

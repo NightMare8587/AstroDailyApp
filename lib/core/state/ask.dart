@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
 import '../api/chat.dart';
+import '../analytics/analytics.dart';
 import 'providers.dart';
 
 /// Why the last send failed, so the screen can say it in words.
@@ -72,8 +73,10 @@ class AskController extends Notifier<AskState> {
             state = state.copyWith(sending: false, remaining: e.remaining);
         }
       }
+      ref.read(analyticsProvider).event(AnalyticsEvent.askMessage);
       return true;
     } on ApiException catch (e) {
+      if (e.status == 429) ref.read(analyticsProvider).event(AnalyticsEvent.askLimit);
       // Nothing is saved on a failure, so the message leaves the list and the person can send it again.
       state = state.copyWith(messages: before, sending: false, problem: e.status == 429 ? AskProblem.limit : (e.status == 503 ? AskProblem.down : AskProblem.other));
       return false;

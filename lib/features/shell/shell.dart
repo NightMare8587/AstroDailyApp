@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
@@ -17,6 +18,7 @@ class Shell extends ConsumerStatefulWidget {
 }
 
 class _ShellState extends ConsumerState<Shell> {
+  static const _tabNames = ['today', 'chart', 'ask', 'sounds', 'me'];
   int _tab = 0;
   bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
 
@@ -53,6 +55,7 @@ class _ShellState extends ConsumerState<Shell> {
                       onTap: () => setState(() {
                         _tab = i;
                         if (i == 2) _askOpened = true;
+                        ref.read(analyticsProvider).event(AnalyticsEvent.tabView, {'tab': _tabNames[i]});
                       }),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Container(

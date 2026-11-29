@@ -297,6 +297,8 @@ class Strings {
   String get lockedDay => _t('lockedDay');
   String get seePremium => _t('seePremium');
   String get purchaseFailed => _t('purchaseFailed');
+  String get premiumActive => _t('premiumActive');
+  String get accountDeleted => _t('accountDeleted');
   String get freePlan => _t('freePlan');
   String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
   String get muhurta => _t('muhurta');
@@ -711,6 +713,8 @@ class Strings {
       'lockedDay': 'Days after tomorrow are part of Premium.',
       'seePremium': 'See Premium',
       'purchaseFailed': 'The purchase could not be completed. Please try again.',
+      'premiumActive': 'Premium is now active.',
+      'accountDeleted': 'Your account was deleted.',
       'freePlan': 'Free plan',
       'seeWhatPremiumAdds': 'See what Premium adds',
       'askSug1': 'How is my day today?',
@@ -1067,6 +1071,8 @@ class Strings {
       'lockedDay': 'कल के बाद के दिन प्रीमियम का हिस्सा हैं।',
       'seePremium': 'प्रीमियम देखें',
       'purchaseFailed': 'खरीदारी पूरी नहीं हो सकी। कृपया फिर कोशिश करें।',
+      'premiumActive': 'प्रीमियम अब चालू है।',
+      'accountDeleted': 'आपका खाता हटा दिया गया है।',
       'freePlan': 'मुफ़्त प्लान',
       'seeWhatPremiumAdds': 'देखें प्रीमियम में क्या मिलता है',
       'askSug1': 'मेरा आज का दिन कैसा रहेगा?',

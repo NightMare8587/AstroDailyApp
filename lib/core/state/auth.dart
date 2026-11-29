@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../api/models.dart';
 import '../auth/google_auth.dart';
@@ -98,6 +99,7 @@ class AuthController extends Notifier<AuthState> {
       }
       final user = await _api.loginWithGoogle(token);
       state = AuthState(status: AuthStatus.signedIn, user: user);
+      if (user.consented) ref.read(analyticsProvider).event(AnalyticsEvent.login, {'method': 'google'}); // a new account is counted when it finishes setup
       await _adoptAccountSettings(user);
     } on ApiException catch (e) {
       state = AuthState(status: AuthStatus.signedOut, problem: e.message == 'network' ? AuthProblem.network : AuthProblem.failed);
@@ -158,6 +160,11 @@ class AuthController extends Notifier<AuthState> {
         moonSign: moonSign,
       );
       state = AuthState(status: AuthStatus.signedIn, user: user);
+      if (first) {
+        final analytics = ref.read(analyticsProvider);
+        await analytics.setCollecting(true); // they have just agreed to the terms
+        analytics.event(AnalyticsEvent.signUp, {'method': 'google'});
+      }
       return true;
     } catch (_) {
       state = state.copyWith(busy: false, problem: AuthProblem.failed);
@@ -166,6 +173,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    ref.read(analyticsProvider).event(AnalyticsEvent.signOut);
     await _api.logout();
     await ref.read(googleAuthProvider).signOut();
     await ref.read(sessionProvider).clear();
@@ -182,6 +190,7 @@ class AuthController extends Notifier<AuthState> {
       state = state.copyWith(busy: false);
       return false;
     }
+    ref.read(analyticsProvider).event(AnalyticsEvent.accountDeleted);
     await ref.read(googleAuthProvider).signOut();
     await ref.read(sessionProvider).clear();
     state = const AuthState(status: AuthStatus.signedOut);

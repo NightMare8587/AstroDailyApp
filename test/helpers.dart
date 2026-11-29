@@ -1,3 +1,4 @@
+import 'package:astrodaily/core/analytics/analytics.dart';
 import 'package:astrodaily/core/api/sounds.dart';
 import 'package:astrodaily/core/sound/sounds.dart';
 import 'dart:async';
@@ -615,6 +616,7 @@ Future<Harness> pumpAuthApp(
       tokenStoreProvider.overrideWithValue(h.store),
       zodiacAnimatedProvider.overrideWithValue(false),
       soundPlayerProvider.overrideWithValue(soundLog = FakeSoundPlayer()),
+      analyticsProvider.overrideWithValue(analyticsLog = RecordingAnalytics()),
       ...overrides,
     ],
     child: const AstroDailyApp(),
@@ -749,6 +751,21 @@ class FakePush implements PushService {
 
 /// The fake player of the app most recently pumped.
 FakeSoundPlayer soundLog = FakeSoundPlayer();
+
+/// Remembers what the app tells analytics, so tests can check it. Set by the pump helper.
+class RecordingAnalytics implements Analytics {
+  final events = <String>[]; // 'name' or 'name {key: value}'
+  final props = <String, String?>{};
+  bool collecting = false;
+  @override
+  Future<void> setCollecting(bool on) async => collecting = on;
+  @override
+  void event(String name, [Map<String, Object>? params]) => events.add(params == null ? name : '$name $params');
+  @override
+  void userProperty(String name, String? value) => props[name] = value;
+}
+
+RecordingAnalytics analyticsLog = RecordingAnalytics();
 
 /// Records what the Sounds tab asked to play, so no audio is made.
 class FakeSoundPlayer implements SoundPlayer {

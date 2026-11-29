@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
+import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
+import '../../core/toast.dart';
 import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
@@ -68,10 +70,11 @@ class MeScreen extends ConsumerWidget {
             key: const ValueKey('me-add-widget'),
             borderRadius: BorderRadius.circular(16),
             onTap: () async {
+              ref.read(analyticsProvider).event(AnalyticsEvent.widgetAddRequested);
               final added = await ref.read(widgetPinnerProvider)!.request();
               if (!added && context.mounted) {
                 // This phone's launcher cannot be asked: say how to add it by hand.
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(key: const ValueKey('widget-manual'), content: Text(s.widgetManual), duration: const Duration(seconds: 6)));
+                ref.read(toasterProvider).info(s.widgetManual, key: const ValueKey('widget-manual'), duration: const Duration(seconds: 6));
               }
             },
             child: Container(
@@ -106,12 +109,13 @@ class _TransitAlertsRow extends ConsumerWidget {
     final alerts = ref.watch(transitAlertsProvider);
     final ctl = ref.read(transitAlertsProvider.notifier);
     Future<void> change(bool on) async {
-      final messenger = ScaffoldMessenger.of(context);
+      final toaster = ref.read(toasterProvider);
+      ref.read(analyticsProvider).event(AnalyticsEvent.remindersToggled, {'on': on ? 1 : 0});
       try {
         await ctl.set(on);
-        if (ctl.denied) messenger.showSnackBar(SnackBar(key: const ValueKey('alerts-denied'), content: Text(s.notifyDenied), duration: const Duration(seconds: 6)));
+        if (ctl.denied) toaster.info(s.notifyDenied, key: const ValueKey('alerts-denied'), duration: const Duration(seconds: 6));
       } catch (_) {
-        messenger.showSnackBar(SnackBar(key: const ValueKey('alerts-error'), content: Text(s.loadError)));
+        toaster.error(s.loadError, key: const ValueKey('alerts-error'));
       }
     }
 
