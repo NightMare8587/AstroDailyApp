@@ -223,7 +223,8 @@ class FakeApi extends ApiClient {
   final bought = <String>[]; // purchase tokens the server was given
   bool windowsLocked = false; // the card comes without its times
   int? lockedAfterDay; // calendar days after this one are locked
-  bool dailyTextLocked = false;
+  bool dailyTextLocked = false; // a free account: only the opening of the paragraph, marked locked
+  bool planetsLocked = false; // a free account: only the relationships card has its words
   bool buyFails = false;
 
   @override
@@ -448,7 +449,12 @@ class FakeApi extends ApiClient {
     planetCardCalls.add((lang, date));
     if (planetCardsFail) throw ApiException('status', status: 503);
     final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
-    return [for (final c in j['cards'] as List) PlanetCard.fromJson(c as Map<String, dynamic>)];
+    return [
+      for (final c in j['cards'] as List)
+        PlanetCard.fromJson(planetsLocked && (c as Map<String, dynamic>)['area'] != 'relationships'
+            ? {...c, 'locked': true, 'headline': '', 'message': '', 'meaning': null, 'score': 0}
+            : c as Map<String, dynamic>)
+    ];
   }
 
   final matchCalls = <String>[];
@@ -495,12 +501,11 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
+  Future<DailyText> dailyHoroscopeText({required String lang, DateTime? date}) async {
     textCalls.add((lang, date));
     if (holdDailyText != null) await holdDailyText!.future;
-    if (dailyTextLocked) throw ApiException('premium_required', status: 402);
     if (dailyTextFails) throw ApiException('status', status: 503);
-    return dailyText;
+    return dailyTextLocked ? DailyText('${dailyText.split('.').first}.', locked: true) : DailyText(dailyText);
   }
 
   @override

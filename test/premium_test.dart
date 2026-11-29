@@ -146,26 +146,50 @@ void main() {
   });
 
   group('what a free account sees locked', () {
-    testWidgets('Today: the times are a lock that opens Premium', (tester) async {
+    testWidgets('Today: a free account sees no lock card where the times were', (tester) async {
       await pump(tester, api: FakeApi()..sub = free..windowsLocked = true);
-      expect(k('locked-times'), findsOneWidget);
       expect(find.text('Good time'), findsNothing);
-      await tapKey(tester, const ValueKey('locked-times'));
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(find.textContaining('go-easy time'), findsNothing); // nothing in its place either
+      expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
     });
 
-    testWidgets('Today: a paying account sees the times, not the lock', (tester) async {
+    testWidgets('Today: a paying account sees the times', (tester) async {
       await pump(tester);
-      expect(k('locked-times'), findsNothing);
       expect(find.text('Good time'), findsOneWidget);
     });
 
-    testWidgets('Today: the written horoscope says it is part of Premium, and the planets row opens Premium', (tester) async {
-      await pump(tester, api: FakeApi()..sub = free..dailyTextLocked = true);
+    testWidgets('Today: a free account reads the opening of the horoscope, then a blurred lock that opens Premium', (tester) async {
+      final api = FakeApi()..sub = free..dailyTextLocked = true;
+      await pump(tester, api: api);
+      expect(find.text('${api.dailyText.split('.').first}.'), findsOneWidget);
       expect(k('daily-text-locked'), findsOneWidget);
-      expect(find.text('Your written horoscope is part of Premium.'), findsOneWidget);
-      expect(k('planets-locked'), findsOneWidget);
+      expect(find.text('Read the full horoscope with Premium'), findsOneWidget);
+      await tester.ensureVisible(k('daily-text-premium'));
+      await tester.pump();
+      await tapKey(tester, const ValueKey('daily-text-premium'));
+      expect(find.text('AstroDaily Premium'), findsOneWidget);
+    });
+
+    testWidgets('Today: a paying account reads the whole horoscope and sees no lock', (tester) async {
+      final api = FakeApi();
+      await pump(tester, api: api);
+      expect(find.text(api.dailyText), findsOneWidget);
+      expect(k('daily-text-premium'), findsNothing);
+    });
+
+    testWidgets('Planets: a free account opens on the card it can read; the others are locked and open Premium', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
       await tapKey(tester, const ValueKey('planets-entry'));
+      expect(k('planet-card-relationships'), findsOneWidget); // it lands there, not on the locked first card
+      expect(k('planet-headline'), findsOneWidget);
+      expect(k('planet-lock'), findsNothing);
+      await tester.drag(k('planet-pages'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(k('planet-card-relationships'), findsNothing); // swiped on to a locked card
+      expect(k('planet-lock'), findsOneWidget);
+      expect(k('planet-headline'), findsNothing);
+      expect(find.text('Unlock with Premium'), findsOneWidget);
+      await tapKey(tester, const ValueKey('planet-unlock'));
       expect(find.text('AstroDaily Premium'), findsOneWidget);
     });
 

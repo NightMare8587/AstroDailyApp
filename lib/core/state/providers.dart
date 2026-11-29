@@ -126,7 +126,7 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
 });
 
 /// The written horoscope for today or tomorrow. Only the signed-in person's own chart has one.
-final dailyTextProvider = FutureProvider.autoDispose<String?>(
+final dailyTextProvider = FutureProvider.autoDispose<DailyText?>(
     // A refusal because the paragraph is for paying users will not change by asking again; other failures are retried.
     retry: (count, e) => (e is ApiException && e.status == 402) ? null : ProviderContainer.defaultRetry(count, e), (ref) async {
   if (ref.watch(todayModeProvider) != TodayMode.personal) return null;
@@ -161,7 +161,8 @@ final widgetSyncProvider = Provider<void>((ref) {
   if (ref.watch(todayModeProvider) != TodayMode.personal || ref.watch(dayOffsetProvider) != 0) return;
   final card = ref.watch(cardProvider).value;
   if (card == null) return;
-  final paragraph = ref.watch(dailyTextProvider).value;
+  final daily = ref.watch(dailyTextProvider).value;
+  final paragraph = daily == null || daily.locked ? null : daily.text; // the widget never shows a preview
   final lang = ref.watch(settingsProvider).lang;
   unawaited(bridge.update(buildWidgetCardData(card: card, paragraph: paragraph, lang: lang)));
   // The widget then refreshes itself in the background (with its own narrow token, not the session).

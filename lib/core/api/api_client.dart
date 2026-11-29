@@ -23,6 +23,13 @@ class ApiException implements Exception {
 }
 
 /// The only place that knows URLs. Screens depend on this type so tests can swap in a fake.
+/// The written horoscope for a day. A free account gets only its opening, marked [locked].
+class DailyText {
+  const DailyText(this.text, {this.locked = false});
+  final String text;
+  final bool locked;
+}
+
 class ApiClient {
   ApiClient({http.Client? client, String? baseUrl, this.session})
       : _http = client ?? http.Client(),
@@ -359,7 +366,7 @@ class ApiClient {
   }
 
   /// The written horoscope for the signed-in person's own profile (built once per day by the server).
-  Future<String> dailyHoroscopeText({required String lang, DateTime? date}) async {
+  Future<DailyText> dailyHoroscopeText({required String lang, DateTime? date}) async {
     final q = <String, String>{'lang': lang};
     if (date != null) {
       q['date'] = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
@@ -367,7 +374,7 @@ class ApiClient {
     final j = await _json(await _session.send('GET', '/v1/me/horoscope/text', query: q));
     final text = j['text'];
     if (text is! String || text.trim().isEmpty) throw ApiException('bad response');
-    return text.trim();
+    return DailyText(text.trim(), locked: j['locked'] as bool? ?? false);
   }
 
   /// The written love and partnership reading for the signed-in person's own chart, with the facts behind it.

@@ -1,12 +1,12 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/api/api_client.dart' show ApiException;
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
-import '../../core/state/billing.dart';
 import '../../core/state/chart.dart' show primaryProfile;
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
@@ -15,7 +15,6 @@ import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
 import '../calendar/calendar_page.dart';
 import '../me/moon_sign_picker.dart';
-import '../premium/lock_card.dart';
 import '../premium/paywall_page.dart';
 import 'planet_story_page.dart';
 import 'widgets.dart';
@@ -185,10 +184,7 @@ class DayCardBody extends StatelessWidget {
       const SizedBox(height: 18),
       AreaBars(areas: card.areas, lang: lang),
       // The good time and the go-easy time matter most, so they come straight after the scores.
-      if (card.windowsLocked) ...[
-        const SizedBox(height: 18),
-        LockCard(key: const ValueKey('locked-times'), title: s.lockedTimes, line: s.unlockPremium),
-      ] else if (best != null || avoid != null) ...[
+      if (best != null || avoid != null) ...[
         const SizedBox(height: 18),
         Row(children: [
           if (best != null) Expanded(child: TimeTile(caption: s.goodTime, window: best, color: Night.teal)),
@@ -226,14 +222,13 @@ class _PlanetsEntry extends ConsumerWidget {
     final offset = ref.watch(dayOffsetProvider);
     final me = primaryProfile(ref.watch(profilesProvider).value ?? const []);
     if (me == null || !me.timeKnown) return const SizedBox.shrink();
-    final locked = ref.watch(isPremiumProvider) == false;
     return Material(
       color: Night.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
       child: InkWell(
         key: const ValueKey('planets-entry'),
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => locked ? const PaywallPage() : const PlanetStoryPage())),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanetStoryPage())),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(children: [
@@ -246,7 +241,7 @@ class _PlanetsEntry extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Text(offset == 0 ? s.planetsToday : s.planetsTomorrow, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-            Icon(locked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded, key: locked ? const ValueKey('planets-locked') : null, color: locked ? Night.gold : Night.muted),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
           ]),
         ),
       ),
@@ -273,18 +268,46 @@ class _HoroscopeText extends ConsumerWidget {
         const SizedBox(height: 8),
         text.when(
           loading: () => _Building(label: offset == 0 ? s.buildingToday : s.buildingTomorrow),
-          error: (e, _) => (e is ApiException && e.status == 402)
-              ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s.lockedText, key: const ValueKey('daily-text-locked'), style: const TextStyle(color: Night.muted, height: 1.5)),
-                  TextButton(key: const ValueKey('daily-text-premium'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())), child: Text(s.seePremium)),
-                ])
-              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          error: (e, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(s.loadError, key: const ValueKey('daily-text-error'), style: const TextStyle(color: Night.muted, height: 1.5)),
             TextButton(key: const ValueKey('daily-text-retry'), onPressed: () => ref.invalidate(dailyTextProvider), child: Text(s.retry)),
           ]),
-          data: (t) => Text(t ?? '', key: const ValueKey('daily-text-body'), style: const TextStyle(fontSize: 14, height: 1.6, color: Night.muted)),
+          data: (t) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t?.text ?? '', key: const ValueKey('daily-text-body'), style: const TextStyle(fontSize: 14, height: 1.6, color: Night.muted)),
+            if (t != null && t.locked) const _ReadFullLock(),
+          ]),
         ),
       ]),
+    );
+  }
+}
+
+/// Under a free account's opening of the horoscope: the rest, blurred, with a lock that opens Premium.
+class _ReadFullLock extends ConsumerWidget {
+  const _ReadFullLock();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    Widget bar(double widthFactor) => FractionallySizedBox(
+          widthFactor: widthFactor,
+          child: Container(height: 10, margin: const EdgeInsets.only(bottom: 9), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .28), borderRadius: BorderRadius.circular(5))),
+        );
+    return InkWell(
+      key: const ValueKey('daily-text-premium'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(children: [
+          Stack(alignment: Alignment.center, children: [
+            ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4), child: Column(children: [bar(1), bar(.92), bar(.55)])),
+            const Icon(Icons.lock_rounded, size: 30, color: Night.gold),
+          ]),
+          const SizedBox(height: 4),
+          Text(s.readFull, key: const ValueKey('daily-text-locked'), textAlign: TextAlign.center, style: const TextStyle(color: Night.gold, fontWeight: FontWeight.w700, fontSize: 13.5)),
+        ]),
+      ),
     );
   }
 }

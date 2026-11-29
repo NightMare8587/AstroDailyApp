@@ -16,6 +16,7 @@ class PlanetCard {
     required this.message,
     this.inSign,
     this.inHouse,
+    this.locked = false,
   });
   final String area; // career | money | relationships | health | mind
   final Named areaName;
@@ -28,6 +29,7 @@ class PlanetCard {
   final String message;
   final Named? inSign; // from the content library, draft until reviewed
   final Named? inHouse;
+  final bool locked; // a free account sees which planet it is, but not the day's words (Premium)
 
   factory PlanetCard.fromJson(Map<String, dynamic> j) {
     final m = j['meaning'];
@@ -44,6 +46,7 @@ class PlanetCard {
       message: j['message'] as String,
       inSign: named('in_sign'),
       inHouse: named('in_house'),
+      locked: j['locked'] as bool? ?? false,
     );
   }
 }

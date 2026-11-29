@@ -292,8 +292,7 @@ class Strings {
   String get buy => _t('buy');
   String get notNow => _t('notNow');
   String get unlockPremium => _t('unlockPremium');
-  String get lockedTimes => _t('lockedTimes');
-  String get lockedText => _t('lockedText');
+  String get readFull => _t('readFull');
   String get lockedDay => _t('lockedDay');
   String get seePremium => _t('seePremium');
   String get purchaseFailed => _t('purchaseFailed');
@@ -670,8 +669,7 @@ class Strings {
       'buy': 'Buy',
       'notNow': 'Not now',
       'unlockPremium': 'Unlock with Premium',
-      'lockedTimes': 'Good time and go-easy time',
-      'lockedText': 'Your written horoscope is part of Premium.',
+      'readFull': 'Read the full horoscope with Premium',
       'lockedDay': 'Days after tomorrow are part of Premium.',
       'seePremium': 'See Premium',
       'purchaseFailed': 'The purchase could not be completed. Please try again.',
@@ -1008,8 +1006,7 @@ class Strings {
       'buy': 'खरीदें',
       'notNow': 'अभी नहीं',
       'unlockPremium': 'प्रीमियम से खोलें',
-      'lockedTimes': 'शुभ समय और संभलकर चलने का समय',
-      'lockedText': 'आपका लिखित राशिफल प्रीमियम का हिस्सा है।',
+      'readFull': 'पूरा राशिफल प्रीमियम में पढ़ें',
       'lockedDay': 'कल के बाद के दिन प्रीमियम का हिस्सा हैं।',
       'seePremium': 'प्रीमियम देखें',
       'purchaseFailed': 'खरीदारी पूरी नहीं हो सकी। कृपया फिर कोशिश करें।',

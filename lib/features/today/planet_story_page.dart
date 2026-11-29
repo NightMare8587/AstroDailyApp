@@ -6,6 +6,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
+import '../premium/paywall_page.dart';
 
 /// The day's five planet cards as swipeable full-screen story cards: one life area each, with the planet that stands
 /// for it, where it sits in the person's chart, and the day's lines.
@@ -20,6 +21,7 @@ class PlanetStoryPage extends ConsumerStatefulWidget {
 class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
   final _controller = PageController();
   int _page = 0;
+  bool _placed = false; // a free account lands on the card it can read, not on a locked one
 
   @override
   void dispose() {
@@ -50,7 +52,18 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
               TextButton(key: const ValueKey('planets-retry'), onPressed: () => ref.invalidate(planetCardsProvider), child: Text(s.tryAgain)),
             ]),
           ),
-          data: (list) => Stack(children: [
+          data: (list) {
+            if (!_placed) {
+              _placed = true;
+              final first = list.indexWhere((c) => !c.locked);
+              if (first > 0) {
+                _page = first;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (_controller.hasClients) _controller.jumpToPage(first);
+                });
+              }
+            }
+            return Stack(children: [
             PageView.builder(
               key: const ValueKey('planet-pages'),
               controller: _controller,
@@ -79,7 +92,8 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                 IconButton(key: const ValueKey('planets-close'), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Night.muted)),
               ]),
             ),
-          ]),
+          ]);
+          },
         ),
       ),
     );
@@ -117,28 +131,39 @@ class PlanetStoryCard extends StatelessWidget {
                 child: PlanetIcon(card.planet, size: 168),
               ),
               const SizedBox(height: 28),
-              Text(card.headline, key: const ValueKey('planet-headline'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontSize: 30, height: 1.2, fontWeight: FontWeight.w600)),
+              if (card.locked)
+                const Icon(Icons.lock_rounded, key: ValueKey('planet-lock'), size: 34, color: Night.gold)
+              else
+                Text(card.headline, key: const ValueKey('planet-headline'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontSize: 30, height: 1.2, fontWeight: FontWeight.w600)),
               const SizedBox(height: 20),
               Text(s.planetYour.replaceAll('{p}', planet), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 2.5, color: Color(0xFFE9B7A6))),
               const SizedBox(height: 6),
               Text(s.planetPlaced.replaceAll('{s}', card.sign.name.of(lang)).replaceAll('{h}', s.houseN.replaceAll('{n}', '${card.house}')),
                   key: const ValueKey('planet-placed'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontStyle: FontStyle.italic, fontSize: 19)),
-              if (line != null) ...[
+              if (line != null && !card.locked) ...[
                 const SizedBox(height: 12),
                 Text(line, key: const ValueKey('planet-meaning'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'serif', fontStyle: FontStyle.italic, fontSize: 15, height: 1.5, color: Night.muted)),
               ],
               const SizedBox(height: 22),
-              Container(
-                key: const ValueKey('planet-message'),
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withValues(alpha: 0.35))),
-                child: Column(children: [
-                  Text(card.message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, height: 1.5)),
-                  const SizedBox(height: 8),
-                  Text(s.planetScore.replaceAll('{n}', '${card.score}'), key: const ValueKey('planet-score'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
-                ]),
-              ),
+              if (card.locked)
+                OutlinedButton(
+                  key: const ValueKey('planet-unlock'),
+                  style: OutlinedButton.styleFrom(foregroundColor: Night.gold, side: const BorderSide(color: Night.gold), padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12)),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+                  child: Text(s.unlockPremium, style: const TextStyle(fontWeight: FontWeight.w800)),
+                )
+              else
+                Container(
+                  key: const ValueKey('planet-message'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(18), border: Border.all(color: color.withValues(alpha: 0.35))),
+                  child: Column(children: [
+                    Text(card.message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, height: 1.5)),
+                    const SizedBox(height: 8),
+                    Text(s.planetScore.replaceAll('{n}', '${card.score}'), key: const ValueKey('planet-score'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+                  ]),
+                ),
             ]),
           ),
         ),
