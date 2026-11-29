@@ -11,7 +11,22 @@ import 'providers.dart';
 final plansProvider = FutureProvider.autoDispose<Plans>(retry: (_, _) => null, (ref) => ref.watch(apiClientProvider).plans());
 
 /// The store for a provider name from the server. Null while there is none (nothing can be bought yet).
-final storeProvider = Provider.family<Store?, String>((ref, provider) => provider == 'fake' ? FakeStore() : null);
+final storeProvider = Provider.family<Store?, String>((ref, provider) => switch (provider) {
+      'fake' => FakeStore(),
+      'google' => GooglePlayStore(),
+      _ => null,
+    });
+
+/// The store's own prices by plan id (Google Play shows these, not our record). Empty if there are none or they cannot be read.
+final storePricesProvider = FutureProvider.autoDispose.family<Map<String, String>, String>((ref, provider) async {
+  final store = ref.watch(storeProvider(provider));
+  if (store == null) return const {};
+  try {
+    return await store.prices();
+  } catch (_) {
+    return const {};
+  }
+});
 
 /// What the server says this person has. Free until the server says otherwise.
 class SubscriptionController extends AsyncNotifier<Subscription> {
@@ -26,8 +41,21 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     final token = await store.purchase(plan, trial: trial, confirm: confirm);
     if (token == null) return false;
     state = AsyncData(await ref.read(apiClientProvider).buy(plan.id, token));
+    await store.complete(token); // the server has it: now tell the store the purchase is finished
     _unlocked();
     return true;
+  }
+
+  /// Hands the server any purchase the store has that it may not know about (the app closed right after paying).
+  /// Quiet: a person who is not owed anything sees nothing.
+  Future<void> recover(Store store) async {
+    try {
+      for (final token in await store.unfinished()) {
+        state = AsyncData(await ref.read(apiClientProvider).buy(null, token));
+        await store.complete(token);
+        _unlocked();
+      }
+    } catch (_) {}
   }
 
   Future<void> fakeCancel() async => state = AsyncData(await ref.read(apiClientProvider).fakeCancel());

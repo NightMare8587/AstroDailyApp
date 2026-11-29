@@ -20,6 +20,21 @@ class PaywallPage extends ConsumerStatefulWidget {
 
 class _PaywallPageState extends ConsumerState<PaywallPage> {
   String _selected = 'yearly';
+
+  @override
+  void initState() {
+    super.initState();
+    // A purchase the server may never have heard about (the app closed right after paying) is handed over now.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final plans = await ref.read(plansProvider.future);
+        final store = ref.read(storeProvider(plans.provider));
+        if (plans.provider == 'google' && store != null && !(ref.read(subscriptionProvider).value?.premium ?? false)) {
+          await ref.read(subscriptionProvider.notifier).recover(store);
+        }
+      } catch (_) {}
+    });
+  }
   bool _busy = false;
 
   String _date(DateTime d, String lang) {
@@ -145,6 +160,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       final plan = all.byId(_selected) ?? all.plans.firstOrNull;
       final save = both ? (100 - (yearly.priceInr * 100 / (monthly.priceInr * 12))).round() : 0;
       final enabled = available && !_busy && plan != null;
+      final storePrices = ref.watch(storePricesProvider(all.provider)).value ?? const <String, String>{};
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (both)
           Container(
@@ -178,7 +194,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             child: Text.rich(
               key: ValueKey('plan-price-${plan.id}'),
               TextSpan(children: [
-                TextSpan(text: '₹${plan.priceInr}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
+                TextSpan(text: storePrices[plan.id] ?? '₹${plan.priceInr}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
                 TextSpan(text: ' \u2060/\u2060 ${plan.id == 'monthly' ? s.unitMonth : s.unitYear}', style: const TextStyle(fontSize: 17, color: Night.muted)),
               ]),
             ),

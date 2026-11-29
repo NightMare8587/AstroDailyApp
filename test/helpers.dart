@@ -240,7 +240,7 @@ class FakeApi extends ApiClient {
   Future<Subscription> subscription() async => sub;
 
   @override
-  Future<Subscription> buy(String productId, String purchaseToken) async {
+  Future<Subscription> buy(String? productId, String purchaseToken) async {
     if (buyFails) throw ApiException('status', status: 503);
     bought.add(purchaseToken);
     final trial = purchaseToken.contains(':trial:');

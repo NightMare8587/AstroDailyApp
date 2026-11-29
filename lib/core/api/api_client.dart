@@ -190,8 +190,8 @@ class ApiClient {
   Future<Subscription> subscription() async => _subscription(await _session.send('GET', '/v1/me/subscription'));
 
   /// Hands the store's purchase token to the server, which checks it with the store.
-  Future<Subscription> buy(String productId, String purchaseToken) async =>
-      _subscription(await _session.send('POST', '/v1/me/subscription', body: {'product_id': productId, 'purchase_token': purchaseToken}));
+  Future<Subscription> buy(String? productId, String purchaseToken) async =>
+      _subscription(await _session.send('POST', '/v1/me/subscription', body: {'product_id': ?productId, 'purchase_token': purchaseToken}));
 
   /// Test store only: stop renewing / end now.
   Future<Subscription> fakeCancel() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/cancel'));
