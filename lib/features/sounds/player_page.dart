@@ -9,18 +9,20 @@ import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart' show zodiacAnimatedProvider;
-import '../premium/paywall_page.dart';
 import 'scene.dart';
 
 String sceneName(Strings s, Scene sc) => switch (sc) { Scene.sleep => s.sceneSleep, Scene.focus => s.sceneFocus, Scene.calm => s.sceneCalm };
 String sceneLine(Strings s, Scene sc) => switch (sc) { Scene.sleep => s.sceneSleepLine, Scene.focus => s.sceneFocusLine, Scene.calm => s.sceneCalmLine };
 
 /// Focus offers work-length timers; the others a sleep timer that can be off.
-List<int?> timerChoices(Scene sc) => sc == Scene.focus ? [25, 45, 60] : [null, 15, 30, 60];
+List<int?> timerChoices(Scene? sc) => sc == Scene.focus ? [25, 45, 60] : [null, 15, 30, 60];
 
+/// The full-screen player for one of the three scenes (its generated noise) or for one library track.
 class PlayerPage extends ConsumerStatefulWidget {
-  const PlayerPage(this.scene, {super.key});
-  final Scene scene;
+  const PlayerPage.scene(Scene this.scene, {super.key}) : track = null;
+  const PlayerPage.track(SoundTrack this.track, {super.key}) : scene = null;
+  final Scene? scene;
+  final SoundTrack? track;
   @override
   ConsumerState<PlayerPage> createState() => _PlayerPageState();
 }
@@ -28,7 +30,7 @@ class PlayerPage extends ConsumerStatefulWidget {
 class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 10));
   bool _started = false;
-  late SoundSource _source = SoundSource.noise(widget.scene.noise); // what the Play/Stop button works on
+  late final SoundSource _source = widget.scene != null ? SoundSource.noise(widget.scene!.noise) : SoundSource.track(widget.track!);
 
   @override
   void initState() {
@@ -65,15 +67,12 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
     final sc = widget.scene;
     final on = st.playing == _source.id;
     final lang = ref.watch(settingsProvider).lang;
-    final tracks = [for (final x in ref.watch(soundTracksProvider).value ?? const <SoundTrack>[]) if (x.scene == sc.name) x];
-    SoundTrack? playingTrack;
-    for (final x in tracks) {
-      if (st.playing == SoundSource.track(x).id) playingTrack = x;
-    }
+    final title = sc != null ? sceneName(s, sc) : widget.track!.title(lang);
+    final line = sc != null ? sceneLine(s, sc) : widget.track!.credit;
     return Scaffold(
-      body: SceneArt(
-        sc,
-        sunHeight: 0.1,
+      body: _Backdrop(
+        scene: sc,
+        track: widget.track,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {
@@ -133,44 +132,18 @@ class _PlayerPageState extends ConsumerState<PlayerPage> with SingleTickerProvid
                           : Text(_mmss(left), key: const ValueKey('countdown'), style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
                     ),
                     const Spacer(),
-                    if (tracks.isNotEmpty) ...[
-                      SizedBox(
-                        height: 40,
-                        child: ListView(scrollDirection: Axis.horizontal, children: [
-                          for (final entry in [(null as SoundTrack?), ...tracks])
-                            _SourceChip(
-                              key: ValueKey(entry == null ? 'source-noise' : 'source-${entry.id}'),
-                              label: entry == null ? s.soundNoise : entry.title(lang),
-                              locked: entry?.locked ?? false,
-                              selected: _source.id == (entry == null ? SoundSource.noise(sc.noise).id : SoundSource.track(entry).id),
-                              onTap: () {
-                                if (entry != null && entry.locked) {
-                                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PaywallPage()));
-                                  return;
-                                }
-                                final next = entry == null ? SoundSource.noise(sc.noise) : SoundSource.track(entry);
-                                setState(() => _source = next);
-                                if (st.playing != next.id) ctl.toggle(next);
-                              },
-                            ),
-                        ]),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(color: const Color(0x73000000), borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
                       child: Column(children: [
-                        Text(sceneName(s, sc).toUpperCase(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 3)),
-                        const SizedBox(height: 6),
-                        Text(sceneLine(s, sc), textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Night.muted, height: 1.4)),
+                        Text(title.toUpperCase(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 3)),
+                        if (line != null) ...[
+                          const SizedBox(height: 6),
+                          Text(line, key: widget.track != null ? const ValueKey('credit') : null, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, color: Night.muted, height: 1.4)),
+                        ],
                       ]),
                     ),
-                    if (playingTrack?.credit != null) ...[
-                      const SizedBox(height: 8),
-                      Text(playingTrack!.credit!, key: const ValueKey('credit'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Night.muted)),
-                    ],
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
                       for (final m in timerChoices(sc))
@@ -230,24 +203,12 @@ class _Lights extends CustomPainter {
   bool shouldRepaint(_Lights old) => old.t != t;
 }
 
-class _SourceChip extends StatelessWidget {
-  const _SourceChip({super.key, required this.label, required this.locked, required this.selected, required this.onTap});
-  final String label;
-  final bool locked, selected;
-  final VoidCallback onTap;
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.scene, required this.track, required this.child});
+  final Scene? scene;
+  final SoundTrack? track;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.only(right: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: selected ? Colors.white : const Color(0x66000000), borderRadius: BorderRadius.circular(99)),
-          child: Row(children: [
-            if (locked) ...[Icon(Icons.lock_rounded, size: 14, color: selected ? Night.night950 : Night.muted), const SizedBox(width: 6)],
-            Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Night.night950 : Night.text)),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) => scene != null ? SceneArt(scene!, sunHeight: 0.1, child: child) : TrackArt(track!.art, child: child);
 }
