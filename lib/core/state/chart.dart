@@ -99,10 +99,28 @@ Duration? _retryUnlessPremium(int count, Object e) => (e is ApiException && e.st
 /// The ratings of one month for a task, to colour the date strip and the month calendar: (task id, year, month).
 final muhurtaMonthProvider = FutureProvider.autoDispose.family<List<MuhurtaDay>, (String, int, int)>(retry: _retryUnlessPremium, (ref, key) {
   final days = DateTime(key.$2, key.$3 + 1, 0).day;
-  return ref.watch(apiClientProvider).muhurta(key.$1, start: DateTime(key.$2, key.$3, 1), days: days);
+  final where = ref.watch(muhurtaWhereProvider);
+  return ref.watch(apiClientProvider).muhurta(key.$1, start: DateTime(key.$2, key.$3, 1), days: days, placeId: where.place?.id, direction: key.$1 == 'travel' ? where.direction : null);
 });
 
 /// One day in full for a task: (task id, date).
 final muhurtaDayProvider = FutureProvider.autoDispose.family<MuhurtaDetail, (String, DateTime)>(retry: _retryUnlessPremium, (ref, key) {
-  return ref.watch(apiClientProvider).muhurtaDay(key.$1, key.$2);
+  final where = ref.watch(muhurtaWhereProvider);
+  return ref.watch(apiClientProvider).muhurtaDay(key.$1, key.$2, placeId: where.place?.id, direction: key.$1 == 'travel' ? where.direction : null);
 });
+
+/// Where the event happens (null: the home city) and, for a journey, which way it goes. Lives while the Muhurta page is open.
+class MuhurtaWhere {
+  const MuhurtaWhere({this.place, this.direction});
+  final Place? place;
+  final String? direction; // east | south | west | north
+}
+
+class MuhurtaWhereController extends Notifier<MuhurtaWhere> {
+  @override
+  MuhurtaWhere build() => const MuhurtaWhere();
+  void setPlace(Place? p) => state = MuhurtaWhere(place: p, direction: state.direction);
+  void setDirection(String? d) => state = MuhurtaWhere(place: state.place, direction: d);
+}
+
+final muhurtaWhereProvider = NotifierProvider.autoDispose<MuhurtaWhereController, MuhurtaWhere>(MuhurtaWhereController.new);

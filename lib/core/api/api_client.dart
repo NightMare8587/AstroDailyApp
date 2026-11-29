@@ -134,10 +134,15 @@ class ApiClient {
   }
 
   /// Good days and times for a task, from [start] for [days] days. Premium: a free account gets status 402.
-  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31}) async {
+  /// [placeId] is where it happens (default: the home city); [direction] (east, south, west, north) is for a journey.
+  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31, int? placeId, String? direction}) async {
     final m = start.month.toString().padLeft(2, '0');
     final d = start.day.toString().padLeft(2, '0');
-    final j = await _json(await _session.send('GET', '/v1/me/muhurta', query: {'task': task, 'start': '${start.year}-$m-$d', 'days': '$days'}));
+    final j = await _json(await _session.send('GET', '/v1/me/muhurta', query: {
+      'task': task, 'start': '${start.year}-$m-$d', 'days': '$days',
+      'place_id': ?placeId?.toString(),
+      'direction': ?direction,
+    }));
     try {
       return [for (final x in j['days'] as List) MuhurtaDay.fromJson(x as Map<String, dynamic>)];
     } catch (_) {
@@ -146,10 +151,14 @@ class ApiClient {
   }
 
   /// One day in full for a task: choghadiya slots, Rahu Kaal and the other spans, and the task's verdict. Premium.
-  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date) async {
+  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date, {int? placeId, String? direction}) async {
     final m = date.month.toString().padLeft(2, '0');
     final d = date.day.toString().padLeft(2, '0');
-    final j = await _json(await _session.send('GET', '/v1/me/muhurta/day', query: {'task': task, 'date': '${date.year}-$m-$d'}));
+    final j = await _json(await _session.send('GET', '/v1/me/muhurta/day', query: {
+      'task': task, 'date': '${date.year}-$m-$d',
+      'place_id': ?placeId?.toString(),
+      'direction': ?direction,
+    }));
     try {
       return MuhurtaDetail.fromJson(j);
     } catch (_) {

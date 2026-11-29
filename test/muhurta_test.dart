@@ -126,6 +126,44 @@ void main() {
     expect(api.muhurtaCalls.any((c) => c.$1 == 'vehicle'), isTrue); // and the month ratings for the dots
   });
 
+  testWidgets('the direction of travel is only for a journey; choosing one is sent, choosing it again clears it', (tester) async {
+    final api = await openMuhurta(tester);
+    expect(k('direction-south'), findsOneWidget); // travel is the first task
+    await tester.tap(k('direction-south'));
+    await tester.pumpAndSettle();
+    expect(api.muhurtaWhere.last, (null, 'south'));
+    await tester.tap(k('direction-south'));
+    await tester.pumpAndSettle();
+    expect(api.muhurtaWhere.last, (null, null));
+    await tester.tap(k('direction-west'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('task-vehicle'));
+    await tester.pumpAndSettle();
+    expect(k('direction-west'), findsNothing);
+    expect(api.muhurtaWhere.last, (null, null)); // a direction is not sent for another task
+  });
+
+  testWidgets('the place of the event can be chosen, and sent with every request, and changed back to the home city', (tester) async {
+    final api = await openMuhurta(tester);
+    expect(find.text('Home city'), findsOneWidget);
+    await tester.tap(k('muhurta-place'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('city-search')), 'pune');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Pune').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pune'), findsWidgets);
+    expect(api.muhurtaWhere.last.$1, pune.id);
+    expect(api.muhurtaWhere.where((w) => w.$1 == pune.id).length, greaterThan(1)); // the day and the month dots
+    await tester.tap(k('muhurta-place'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use my home city'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home city'), findsOneWidget);
+    expect(api.muhurtaWhere.last.$1, isNull);
+  });
+
   testWidgets('the month view picks any day of any month', (tester) async {
     final api = await openMuhurta(tester);
     final t = today();

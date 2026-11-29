@@ -264,6 +264,7 @@ class FakeApi extends ApiClient {
         reasons: [const Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'), Named('$task window', '$task विंडो')],
       );
 
+  final muhurtaWhere = <(int?, String?)>[]; // (place id, direction) of every muhurta request
   MuhurtaDay _muhurtaDay(String task, DateTime date, int i) => MuhurtaDay(
         date: DateTime(date.year, date.month, date.day),
         rating: i % 3 == 2 ? 'avoid' : (i == 0 ? 'best' : 'good'),
@@ -272,15 +273,17 @@ class FakeApi extends ApiClient {
       );
 
   @override
-  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31}) async {
+  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31, int? placeId, String? direction}) async {
     muhurtaCalls.add((task, days));
+    muhurtaWhere.add((placeId, direction));
     if (muhurtaLocked) throw ApiException('premium_required', status: 402);
     return [for (var i = 0; i < days; i++) _muhurtaDay(task, DateTime(start.year, start.month, start.day + i), i)];
   }
 
   @override
-  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date) async {
+  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date, {int? placeId, String? direction}) async {
     muhurtaDayCalls.add((task, date));
+    muhurtaWhere.add((placeId, direction));
     if (muhurtaLocked) throw ApiException('premium_required', status: 402);
     final now = DateTime.now();
     final isToday = now.year == date.year && now.month == date.month && now.day == date.day;

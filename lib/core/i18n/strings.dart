@@ -312,6 +312,13 @@ class Strings {
   String get rateAvoid => _t('rateAvoid');
   String get muhurtaLocked => _t('muhurtaLocked');
   String get muhurtaNote => _t('muhurtaNote');
+  String get muhurtaWhere => _t('muhurtaWhere');
+  String get useHomeCity => _t('useHomeCity');
+  String get directionOfTravel => _t('directionOfTravel');
+  String get dirEast => _t('dirEast');
+  String get dirSouth => _t('dirSouth');
+  String get dirWest => _t('dirWest');
+  String get dirNorth => _t('dirNorth');
   String get muhurtaMore => _t('muhurtaMore');
   String get muhurtaNone => _t('muhurtaNone');
   String get unlockAll => _t('unlockAll');
@@ -641,6 +648,13 @@ class Strings {
       'rateAvoid': 'Avoid',
       'muhurtaLocked': 'Muhurta is part of Premium.',
       'muhurtaNote': 'An indicative guide from traditional panchang rules, which differ between regions and texts. The rating is the app\'s own score, and Choghadiya is a regional tradition.',
+      'muhurtaWhere': 'Where will it happen?',
+      'useHomeCity': 'Use my home city',
+      'directionOfTravel': 'Direction of travel',
+      'dirEast': 'East',
+      'dirSouth': 'South',
+      'dirWest': 'West',
+      'dirNorth': 'North',
       'muhurtaMore': 'Show more days',
       'muhurtaNone': 'No days to show.',
       'premium': 'AstroDaily Premium',
@@ -979,6 +993,13 @@ class Strings {
       'rateAvoid': 'टालें',
       'muhurtaLocked': 'मुहूर्त प्रीमियम का हिस्सा है।',
       'muhurtaNote': 'पारंपरिक पंचांग नियमों पर आधारित एक संकेतक मार्गदर्शन, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं। रेटिंग ऐप का अपना स्कोर है और चौघड़िया एक क्षेत्रीय परंपरा है।',
+      'muhurtaWhere': 'यह कहाँ होगा?',
+      'useHomeCity': 'मेरा शहर ही रखें',
+      'directionOfTravel': 'यात्रा की दिशा',
+      'dirEast': 'पूर्व',
+      'dirSouth': 'दक्षिण',
+      'dirWest': 'पश्चिम',
+      'dirNorth': 'उत्तर',
       'muhurtaMore': 'और दिन दिखाएँ',
       'muhurtaNone': 'दिखाने के लिए कोई दिन नहीं।',
       'premium': 'AstroDaily प्रीमियम',

@@ -6,11 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/api_client.dart' show ApiException;
+import '../../core/api/models.dart' show Place;
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../me/city_picker.dart' show CityPicker;
 import '../premium/lock_card.dart';
 
 const _tasks = ['travel', 'business', 'vehicle', 'housewarming', 'property'];
@@ -90,6 +92,29 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
 
   void _select(DateTime d) => setState(() => _selected = _day(d));
 
+  /// Choose where it happens. Returns the place, or null for "my home city"; the back button changes nothing.
+  Future<void> _pickPlace() async {
+    final s = ref.read(settingsProvider).s;
+    final picked = await Navigator.of(context).push<({Place? place})>(MaterialPageRoute(
+      builder: (ctx) => Scaffold(
+        backgroundColor: Night.night950,
+        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.muhurtaWhere)),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: CityPicker(
+              showTitle: false,
+              onPicked: (p) => Navigator.of(ctx).pop((place: p)),
+              onSkip: ref.read(muhurtaWhereProvider).place == null ? null : () => Navigator.of(ctx).pop((place: null)),
+              skipLabel: s.useHomeCity,
+            ),
+          ),
+        ),
+      ),
+    ));
+    if (picked != null) ref.read(muhurtaWhereProvider.notifier).setPlace(picked.place);
+  }
+
   Future<void> _openMonth() async {
     final picked = await showModalBottomSheet<DateTime>(
       context: context,
@@ -106,6 +131,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
+    final where = ref.watch(muhurtaWhereProvider);
     final detail = ref.watch(muhurtaDayProvider((_task, _selected)));
     final locked = detail.hasError && detail.error is ApiException && (detail.error as ApiException).status == 402;
 
@@ -128,6 +154,46 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 28), children: [
           Wrap(spacing: 8, runSpacing: 8, children: [for (final id in _tasks) chip(id)]),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GestureDetector(
+              key: const ValueKey('muhurta-place'),
+              onTap: _pickPlace,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.line)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.place_outlined, size: 16, color: Night.cyan),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(where.place?.label(lang) ?? s.homeCity, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                  const Icon(Icons.expand_more_rounded, size: 18, color: Night.muted),
+                ]),
+              ),
+            ),
+          ),
+          if (_task == 'travel') ...[
+            const SizedBox(height: 10),
+            Text(s.directionOfTravel, style: const TextStyle(color: Night.muted, fontSize: 12, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (id, label) in [('east', s.dirEast), ('south', s.dirSouth), ('west', s.dirWest), ('north', s.dirNorth)])
+                GestureDetector(
+                  key: ValueKey('direction-$id'),
+                  // Choosing the one that is already chosen clears it: a direction is optional.
+                  onTap: () => ref.read(muhurtaWhereProvider.notifier).setDirection(where.direction == id ? null : id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: where.direction == id ? Night.violet.withValues(alpha: .28) : Night.surface,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: where.direction == id ? Night.violet : Night.line),
+                    ),
+                    child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  ),
+                ),
+            ]),
+          ],
           const SizedBox(height: 14),
           if (locked)
             LockCard(key: const ValueKey('muhurta-locked'), title: s.muhurtaLocked, line: s.seePremium)
