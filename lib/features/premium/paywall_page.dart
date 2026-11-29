@@ -6,6 +6,7 @@ import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
@@ -70,64 +71,69 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final plans = ref.watch(plansProvider);
     final sub = ref.watch(subscriptionProvider).value ?? Subscription.free;
 
-    Widget benefit(String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.check_rounded, size: 22, color: Night.violet),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 15, height: 1.35))),
+    Widget feature(IconData icon, Color color, String label, {Widget? art}) => Expanded(
+          child: Column(children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .16), border: Border.all(color: color.withValues(alpha: .35))),
+              child: art ?? Icon(icon, size: 28, color: color),
+            ),
+            const SizedBox(height: 9),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
           ]),
         );
+
+    Widget features() => Column(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            feature(Icons.auto_stories_rounded, Night.violet, s.featHoroscope),
+            feature(Icons.public_rounded, Night.cyan, s.featPlanets, art: const Center(child: PlanetIcon('Jupiter', size: 40))),
+            feature(Icons.calendar_month_rounded, Night.teal, s.featCalendar),
+          ]),
+          const SizedBox(height: 22),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            feature(Icons.schedule_rounded, Night.gold, s.featMuhurta),
+            feature(Icons.wb_sunny_rounded, Night.rose, s.featShubh),
+            feature(Icons.chat_bubble_outline_rounded, Night.pink, s.featAsk),
+          ]),
+        ]);
 
     Widget planCard(Plan p, Plans all) {
       final on = _selected == p.id;
       final monthly = all.byId('monthly');
       final save = (p.id == 'yearly' && monthly != null) ? (100 - (p.priceInr * 100 / (monthly.priceInr * 12))).round() : null;
+      final unit = p.id == 'monthly' ? s.unitMonth : s.unitYear;
+      final line = p.trialDays > 0 ? s.planTrialThen(p.trialDays, '${p.priceInr}', unit) : s.planPlain('${p.priceInr}', unit);
       return Expanded(
         child: GestureDetector(
           key: ValueKey('plan-${p.id}'),
           onTap: () => setState(() => _selected = p.id),
-          child: Stack(clipBehavior: Clip.none, children: [
+          child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: on ? Night.surfaceRaised : Night.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: on ? Night.violet : Night.line, width: on ? 2 : 1),
+                border: Border.all(color: on ? Colors.white : Night.line, width: on ? 2 : 1),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(planName(s, p.id), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: on ? Night.text : Night.muted)),
-                const SizedBox(height: 6),
-                Text('₹${p.priceInr}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 24,
-                  child: save != null && save > 0
-                      ? Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                            decoration: BoxDecoration(color: Night.gold.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-                            child: Text(s.saveYearly(save), style: const TextStyle(color: Night.gold, fontWeight: FontWeight.w700, fontSize: 11.5)),
-                          ),
-                        )
-                      : null,
-                ),
+                Text(planName(s, p.id), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 8),
-                Text(p.id == 'monthly' ? s.billedMonthly : s.billedYearly, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+                Text(line, key: ValueKey('plan-line-${p.id}'), style: const TextStyle(color: Night.muted, fontSize: 13, height: 1.4)),
               ]),
             ),
-            if (on)
+            if (save != null && save > 0)
               Positioned(
-                top: -8,
-                right: -6,
-                child: Container(
-                  key: ValueKey('plan-check-${p.id}'),
-                  width: 24,
-                  height: 24,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Night.glowDeep),
-                  child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                top: -12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    key: const ValueKey('plan-save'),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xFF4F3DD8), borderRadius: BorderRadius.circular(99)),
+                    child: Text(s.saveYearly(save), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  ),
                 ),
               ),
           ]),
@@ -179,12 +185,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       final plan = all.byId(_selected);
       final enabled = available && !_busy;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, p) in all.plans.indexed) ...[
-            if (i > 0) const SizedBox(width: 12),
-            planCard(p, all),
-          ],
-        ]),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, p) in all.plans.indexed) ...[
+              if (i > 0) const SizedBox(width: 12),
+              planCard(p, all),
+            ],
+          ]),
+        ),
         const SizedBox(height: 22),
         Opacity(
           opacity: enabled ? 1 : .45,
@@ -241,26 +249,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             Text(s.premium, textAlign: TextAlign.center, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(s.premiumSubtitle, textAlign: TextAlign.center, style: const TextStyle(color: Night.muted, fontSize: 15)),
-            const SizedBox(height: 22),
-            Center(
-              child: Container(
-                key: const ValueKey('paywall-emblem'),
-                width: 104,
-                height: 104,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: Night.glowDeep,
-                  boxShadow: [BoxShadow(color: Night.violet.withValues(alpha: .55), blurRadius: 40, spreadRadius: 2)],
-                ),
-                child: const Icon(Icons.auto_awesome_rounded, size: 50, color: Colors.white),
-              ),
-            ),
             const SizedBox(height: 30),
-            benefit(s.premiumBenefitTimes),
-            benefit(s.premiumBenefitText),
-            benefit(s.premiumBenefitCalendar),
-            benefit(s.premiumBenefitChat),
-            const SizedBox(height: 26),
+            Text(s.unlockAll, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 22),
+            features(),
+            const SizedBox(height: 34),
             if (sub.premium)
               status()
             else

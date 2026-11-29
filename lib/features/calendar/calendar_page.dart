@@ -8,6 +8,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
 import 'day_page.dart';
+import 'muhurta_page.dart';
 
 const _good = Night.teal;
 const _easy = Night.rose;
@@ -132,7 +133,19 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
     return Scaffold(
       backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.calendar, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(s.calendar, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        actions: [
+          TextButton.icon(
+            key: const ValueKey('open-muhurta'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MuhurtaPage())),
+            icon: const Icon(Icons.schedule_rounded, size: 18),
+            label: Text(s.muhurta),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Container(

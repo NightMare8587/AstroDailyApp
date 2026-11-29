@@ -41,23 +41,23 @@ Future<void> openPremiumFromMe(WidgetTester tester) async {
 
 void main() {
   group('the Premium page', () {
-    testWidgets('Me offers it, and it lists what Premium adds and both plans', (tester) async {
+    testWidgets('Me offers it, and it shows the features as a short grid and the two plans', (tester) async {
       await pump(tester, api: FakeApi()..sub = free);
       await tester.tap(k('tab-3'));
       await tester.pumpAndSettle();
       expect(find.text('See what Premium adds'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-premium'));
       expect(find.text('AstroDaily Premium'), findsOneWidget);
-      expect(find.text('Good time and go-easy time, every day'), findsOneWidget);
-      expect(find.text('30 chat messages a day instead of 5'), findsOneWidget);
-      expect(find.text('₹49'), findsOneWidget);
-      expect(find.text('₹399'), findsOneWidget);
-      expect(find.text('Billed monthly'), findsOneWidget);
-      expect(find.text('Billed yearly'), findsOneWidget);
-      expect(k('plan-check-yearly'), findsOneWidget); // the selected plan carries the check
-      expect(k('plan-check-monthly'), findsNothing);
-      expect(k('paywall-emblem'), findsOneWidget);
-      expect(find.text('Your whole day, unlocked'), findsOneWidget);
+      expect(find.text('Unlock all features'), findsOneWidget);
+      for (final f in ['Horoscope', 'Planets', 'Calendar', 'Muhurta', 'Shubh time', 'Ask']) {
+        expect(find.text(f), findsOneWidget);
+      }
+      expect(find.textContaining('30 chat'), findsNothing); // no long sentences on the product page
+      expect(find.textContaining('Good time and go-easy'), findsNothing);
+      expect(find.text('Monthly'), findsOneWidget);
+      expect(find.text('Yearly'), findsOneWidget);
+      expect(find.text('7 days free, then ₹49\u2060/\u2060month, cancel any time'), findsOneWidget);
+      expect(find.text('7 days free, then ₹399\u2060/\u2060year, cancel any time'), findsOneWidget);
       expect(find.text('Save 32%'), findsOneWidget);
       expect(find.text('Start your 7-day free trial'), findsOneWidget);
     });
@@ -135,7 +135,8 @@ void main() {
       await pump(tester, api: FakeApi()..sub = free, prefs: {'lang': 'hi'});
       await openPremiumFromMe(tester);
       expect(find.text('AstroDaily प्रीमियम'), findsOneWidget);
-      expect(find.text('हर महीने भुगतान'), findsOneWidget);
+      expect(find.text('राशिफल'), findsOneWidget);
+      expect(find.text('7 दिन मुफ़्त, फिर ₹49\u2060/\u2060माह, कभी भी रद्द करें'), findsOneWidget);
       expect(find.text('7 दिन का मुफ़्त ट्रायल शुरू करें'), findsOneWidget);
     });
   });

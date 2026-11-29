@@ -15,6 +15,7 @@ import 'package:astrodaily/core/api/love.dart';
 import 'package:astrodaily/core/api/match.dart';
 import 'package:astrodaily/core/api/planet_cards.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/api/muhurta.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/state/auth.dart';
@@ -246,6 +247,86 @@ class FakeApi extends ApiClient {
 
   @override
   Future<Subscription> fakeExpire() async => sub = const Subscription(premium: false, provider: 'fake');
+
+  // ---- muhurta: every third day is avoided, the others are best (first) or good
+  final muhurtaCalls = <(String, int)>[]; // month requests: (task, days)
+  final muhurtaDayCalls = <(String, DateTime)>[];
+  bool muhurtaLocked = false;
+
+  static String _hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  static MuhurtaWindow _window(DateTime start, DateTime end, String task) => MuhurtaWindow(
+        start: _hhmm(start),
+        end: _hhmm(end),
+        startAt: start,
+        endAt: end,
+        reasons: [const Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'), Named('$task window', '$task विंडो')],
+      );
+
+  MuhurtaDay _muhurtaDay(String task, DateTime date, int i) => MuhurtaDay(
+        date: DateTime(date.year, date.month, date.day),
+        rating: i % 3 == 2 ? 'avoid' : (i == 0 ? 'best' : 'good'),
+        windows: i % 3 == 2 ? const [] : [_window(DateTime.utc(date.year, date.month, date.day, 9, 30), DateTime.utc(date.year, date.month, date.day, 10, 45), task)],
+        avoid: i % 3 == 2 ? [const Named('A Rikta tithi is avoided', 'रिक्ता तिथि वर्जित है')] : const [],
+      );
+
+  @override
+  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31}) async {
+    muhurtaCalls.add((task, days));
+    if (muhurtaLocked) throw ApiException('premium_required', status: 402);
+    return [for (var i = 0; i < days; i++) _muhurtaDay(task, DateTime(start.year, start.month, start.day + i), i)];
+  }
+
+  @override
+  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date) async {
+    muhurtaDayCalls.add((task, date));
+    if (muhurtaLocked) throw ApiException('premium_required', status: 402);
+    final now = DateTime.now();
+    final isToday = now.year == date.year && now.month == date.month && now.day == date.day;
+    // Today the first slot started half an hour ago, so one is running now; other days sit at fixed morning hours.
+    final base = isToday ? now.toUtc().subtract(const Duration(minutes: 30)) : DateTime.utc(date.year, date.month, date.day, 1);
+    const names = [('Shubh', 'शुभ', 'good'), ('Rog', 'रोग', 'bad'), ('Udveg', 'उद्वेग', 'bad'), ('Char', 'चर', 'neutral'), ('Labh', 'लाभ', 'good'), ('Amrit', 'अमृत', 'good'), ('Kaal', 'काल', 'bad'), ('Shubh', 'शुभ', 'good')];
+    final slots = [
+      for (var i = 0; i < 16; i++)
+        ChoghadiyaSlot(
+          name: Named(names[i % 8].$1, names[i % 8].$2),
+          start: _hhmm(base.add(Duration(minutes: 80 * i))),
+          end: _hhmm(base.add(Duration(minutes: 80 * (i + 1)))),
+          startAt: base.add(Duration(minutes: 80 * i)),
+          endAt: base.add(Duration(minutes: 80 * (i + 1))),
+          nature: names[i % 8].$3,
+          meaning: Named('${names[i % 8].$1} means something', '${names[i % 8].$2} का अर्थ'),
+          night: i >= 8,
+        ),
+    ];
+    final first = _muhurtaDay(task, date, isToday ? 0 : 1);
+    return MuhurtaDetail(
+      date: DateTime(date.year, date.month, date.day),
+      sunrise: '06:30',
+      sunset: '17:30',
+      tithi: const Named('Dashami', 'दशमी'),
+      paksha: 'shukla',
+      nakshatra: const Named('Hasta', 'हस्त'),
+      choghadiya: slots,
+      spans: const [
+        DaySpan(key: 'rahu_kaal', name: Named('Rahu Kaal', 'राहु काल'), start: '10:53', end: '12:09'),
+        DaySpan(key: 'abhijit', name: Named('Abhijit Muhurat', 'अभिजित मुहूर्त'), start: '11:50', end: '12:38'),
+      ],
+      muhurtas: [
+        for (var i = 0; i < 15; i++)
+          DayMuhurta(
+            number: i + 1,
+            name: Named(['Rudra', 'Ahi', 'Mitra', 'Pitru', 'Vasu', 'Varaha', 'Vishvedeva', 'Vidhi', 'Satamukhi', 'Puruhuta', 'Vahini', 'Naktancara', 'Varuna', 'Aryaman', 'Bhaga'][i], ['रुद्र', 'आहि', 'मित्र', 'पितृ', 'वसु', 'वाराह', 'विश्वेदेवा', 'विधि', 'सतमुखी', 'पुरुहूत', 'वाहिनी', 'नक्तनकरा', 'वरुण', 'अर्यमन्', 'भग'][i]),
+            start: _hhmm(base.add(Duration(minutes: 40 * i))),
+            end: _hhmm(base.add(Duration(minutes: 40 * (i + 1)))),
+            startAt: isToday ? now.toUtc().subtract(const Duration(minutes: 10)).add(Duration(minutes: 40 * (i - 5))) : base.add(Duration(minutes: 40 * i)),
+            endAt: isToday ? now.toUtc().subtract(const Duration(minutes: 10)).add(Duration(minutes: 40 * (i - 4))) : base.add(Duration(minutes: 40 * (i + 1))),
+            good: const [false, false, true, false, true, true, true, true, true, false, false, false, true, true, false][i],
+          ),
+      ],
+      task: first,
+    );
+  }
 
   // ---- push alerts
   bool transitOn = false;

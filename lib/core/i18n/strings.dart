@@ -273,13 +273,7 @@ class Strings {
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
   String get premium => _t('premium');
   String get premiumSubtitle => _t('premiumSubtitle');
-  String get billedMonthly => _t('billedMonthly');
-  String get billedYearly => _t('billedYearly');
   String get close => _t('closeIt');
-  String get premiumBenefitTimes => _t('premiumBenefitTimes');
-  String get premiumBenefitText => _t('premiumBenefitText');
-  String get premiumBenefitCalendar => _t('premiumBenefitCalendar');
-  String get premiumBenefitChat => _t('premiumBenefitChat');
   String get planMonthly => _t('planMonthly');
   String get planYearly => _t('planYearly');
   String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
@@ -304,6 +298,48 @@ class Strings {
   String get purchaseFailed => _t('purchaseFailed');
   String get freePlan => _t('freePlan');
   String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
+  String get muhurta => _t('muhurta');
+  String get muhurtaIntro => _t('muhurtaIntro');
+  String get taskTravel => _t('taskTravel');
+  String get taskBusiness => _t('taskBusiness');
+  String get taskVehicle => _t('taskVehicle');
+  String get taskHousewarming => _t('taskHousewarming');
+  String get taskProperty => _t('taskProperty');
+  String get rateBest => _t('rateBest');
+  String get rateGood => _t('rateGood');
+  String get rateOkay => _t('rateOkay');
+  String get rateAvoid => _t('rateAvoid');
+  String get muhurtaLocked => _t('muhurtaLocked');
+  String get muhurtaNote => _t('muhurtaNote');
+  String get muhurtaMore => _t('muhurtaMore');
+  String get muhurtaNone => _t('muhurtaNone');
+  String get unlockAll => _t('unlockAll');
+  String get featHoroscope => _t('featHoroscope');
+  String get featPlanets => _t('featPlanets');
+  String get featCalendar => _t('featCalendar');
+  String get featMuhurta => _t('featMuhurta');
+  String get featShubh => _t('featShubh');
+  String get featAsk => _t('featAsk');
+  String planTrialThen(int n, String p, String u) => _t('planTrialThen').replaceAll('{n}', '$n').replaceAll('{p}', p).replaceAll('{u}', u);
+  String planPlain(String p, String u) => _t('planPlain').replaceAll('{p}', p).replaceAll('{u}', u);
+  String get unitMonth => _t('unitMonth');
+  String get unitYear => _t('unitYear');
+  String get choghadiyaNow => _t('choghadiyaNow');
+  String get natureGood => _t('natureGood');
+  String get natureNeutral => _t('natureNeutral');
+  String get natureBad => _t('natureBad');
+  String get endsIn => _t('endsIn');
+  String get nextLabel => _t('nextLabel');
+  String get monthView => _t('monthView');
+  String get bestForTitle => _t('bestForTitle');
+  String get choghadiyaDay => _t('choghadiyaDay');
+  String get slotsDay => _t('slotsDay');
+  String get slotsNight => _t('slotsNight');
+  String get specialTimes => _t('specialTimes');
+  String sunriseSunset(String a, String b) => _t('sunriseSunset').replaceAll('{a}', a).replaceAll('{b}', b);
+  String get muhurtaNoWindow => _t('muhurtaNoWindow');
+  String get fifteenTitle => _t('fifteenTitle');
+  String muhurtaOf(int n) => _t('muhurtaOf').replaceAll('{n}', '$n');
   List<String> get askSuggestions => [for (var i = 1; i <= 4; i++) _t('askSug$i')];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
@@ -574,15 +610,51 @@ class Strings {
       'askDown': 'The guide is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
       'askLeft': '{n} messages left today',
+      'fifteenTitle': 'The 15 muhurtas of the day',
+      'muhurtaOf': '{n} of 15 · day',
+      'choghadiyaNow': 'Choghadiya now',
+      'natureGood': 'Auspicious',
+      'natureNeutral': 'Fair',
+      'natureBad': 'Avoid',
+      'endsIn': 'Ends in',
+      'nextLabel': 'Next',
+      'monthView': 'Month',
+      'bestForTitle': 'Best time for this',
+      'choghadiyaDay': 'Choghadiya through the day',
+      'slotsDay': 'Day',
+      'slotsNight': 'Night',
+      'specialTimes': 'Special times',
+      'sunriseSunset': 'Sunrise {a} · Sunset {b}',
+      'muhurtaNoWindow': 'No good time today for this task.',
+      'muhurta': 'Muhurta',
+      'muhurtaIntro': 'Pick a task to see the best days and times for it.',
+      'taskTravel': 'Journey',
+      'taskBusiness': 'Job or business',
+      'taskVehicle': 'Vehicle',
+      'taskHousewarming': 'Housewarming',
+      'taskProperty': 'Property',
+      'rateBest': 'Best',
+      'rateGood': 'Good',
+      'rateOkay': 'Okay',
+      'rateAvoid': 'Avoid',
+      'muhurtaLocked': 'Muhurta is part of Premium.',
+      'muhurtaNote': 'Based on traditional panchang rules, which differ between regions and texts.',
+      'muhurtaMore': 'Show more days',
+      'muhurtaNone': 'No days to show.',
       'premium': 'AstroDaily Premium',
       'premiumSubtitle': 'Your whole day, unlocked',
-      'billedMonthly': 'Billed monthly',
-      'billedYearly': 'Billed yearly',
+      'unlockAll': 'Unlock all features',
+      'featHoroscope': 'Horoscope',
+      'featPlanets': 'Planets',
+      'featCalendar': 'Calendar',
+      'featMuhurta': 'Muhurta',
+      'featShubh': 'Shubh time',
+      'featAsk': 'Ask',
+      'planTrialThen': '{n} days free, then ₹{p}\u2060/\u2060{u}, cancel any time',
+      'planPlain': '₹{p}\u2060/\u2060{u}, cancel any time',
+      'unitMonth': 'month',
+      'unitYear': 'year',
       'closeIt': 'Close',
-      'premiumBenefitTimes': 'Good time and go-easy time, every day',
-      'premiumBenefitText': 'The written horoscope and your planet cards',
-      'premiumBenefitCalendar': 'The calendar for every day ahead, not just tomorrow',
-      'premiumBenefitChat': '30 chat messages a day instead of 5',
       'planMonthly': 'Monthly',
       'planYearly': 'Yearly',
       'saveYearly': 'Save {n}%',
@@ -877,15 +949,51 @@ class Strings {
       'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
       'askLeft': 'आज {n} संदेश बचे हैं',
+      'fifteenTitle': 'दिन के 15 मुहूर्त',
+      'muhurtaOf': '15 में से {n} · दिन',
+      'choghadiyaNow': 'अभी का चौघड़िया',
+      'natureGood': 'शुभ',
+      'natureNeutral': 'सामान्य',
+      'natureBad': 'अशुभ',
+      'endsIn': 'समाप्त होने में',
+      'nextLabel': 'अगला',
+      'monthView': 'माह',
+      'bestForTitle': 'इसके लिए सबसे अच्छा समय',
+      'choghadiyaDay': 'दिन भर का चौघड़िया',
+      'slotsDay': 'दिन',
+      'slotsNight': 'रात',
+      'specialTimes': 'विशेष समय',
+      'sunriseSunset': 'सूर्योदय {a} · सूर्यास्त {b}',
+      'muhurtaNoWindow': 'आज इस काम के लिए कोई अच्छा समय नहीं।',
+      'muhurta': 'मुहूर्त',
+      'muhurtaIntro': 'काम चुनें, उसके लिए सबसे अच्छे दिन और समय देखें।',
+      'taskTravel': 'यात्रा',
+      'taskBusiness': 'नौकरी या व्यापार',
+      'taskVehicle': 'वाहन',
+      'taskHousewarming': 'गृह प्रवेश',
+      'taskProperty': 'संपत्ति',
+      'rateBest': 'सर्वोत्तम',
+      'rateGood': 'अच्छा',
+      'rateOkay': 'ठीक',
+      'rateAvoid': 'टालें',
+      'muhurtaLocked': 'मुहूर्त प्रीमियम का हिस्सा है।',
+      'muhurtaNote': 'पारंपरिक पंचांग नियमों पर आधारित, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं।',
+      'muhurtaMore': 'और दिन दिखाएँ',
+      'muhurtaNone': 'दिखाने के लिए कोई दिन नहीं।',
       'premium': 'AstroDaily प्रीमियम',
       'premiumSubtitle': 'आपका पूरा दिन, खुला हुआ',
-      'billedMonthly': 'हर महीने भुगतान',
-      'billedYearly': 'हर साल भुगतान',
+      'unlockAll': 'सभी सुविधाएँ खोलें',
+      'featHoroscope': 'राशिफल',
+      'featPlanets': 'ग्रह',
+      'featCalendar': 'कैलेंडर',
+      'featMuhurta': 'मुहूर्त',
+      'featShubh': 'शुभ समय',
+      'featAsk': 'पूछें',
+      'planTrialThen': '{n} दिन मुफ़्त, फिर ₹{p}\u2060/\u2060{u}, कभी भी रद्द करें',
+      'planPlain': '₹{p}\u2060/\u2060{u}, कभी भी रद्द करें',
+      'unitMonth': 'माह',
+      'unitYear': 'वर्ष',
       'closeIt': 'बंद करें',
-      'premiumBenefitTimes': 'हर दिन शुभ समय और संभलकर चलने का समय',
-      'premiumBenefitText': 'लिखित राशिफल और आपके ग्रह कार्ड',
-      'premiumBenefitCalendar': 'सिर्फ़ कल नहीं, आगे के हर दिन का कैलेंडर',
-      'premiumBenefitChat': 'रोज़ 5 की जगह 30 चैट संदेश',
       'planMonthly': 'मासिक',
       'planYearly': 'वार्षिक',
       'saveYearly': '{n}% की बचत',

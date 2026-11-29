@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/api_client.dart' show ApiException;
 import '../api/calendar.dart';
 import '../api/kundli.dart';
 import '../api/love.dart';
 import '../api/match.dart';
 import '../api/models.dart';
+import '../api/muhurta.dart';
 import 'providers.dart';
 
 /// The person's own birth profile: the one labelled "Me", else the first.
@@ -90,3 +92,17 @@ class ChartProfileController extends Notifier<String?> {
 }
 
 final chartProfileProvider = NotifierProvider<ChartProfileController, String?>(ChartProfileController.new);
+
+/// How a refused request for a paying feature is told apart from a failure: asking again will not change it.
+Duration? _retryUnlessPremium(int count, Object e) => (e is ApiException && e.status == 402) ? null : ProviderContainer.defaultRetry(count, e);
+
+/// The ratings of one month for a task, to colour the date strip and the month calendar: (task id, year, month).
+final muhurtaMonthProvider = FutureProvider.autoDispose.family<List<MuhurtaDay>, (String, int, int)>(retry: _retryUnlessPremium, (ref, key) {
+  final days = DateTime(key.$2, key.$3 + 1, 0).day;
+  return ref.watch(apiClientProvider).muhurta(key.$1, start: DateTime(key.$2, key.$3, 1), days: days);
+});
+
+/// One day in full for a task: (task id, date).
+final muhurtaDayProvider = FutureProvider.autoDispose.family<MuhurtaDetail, (String, DateTime)>(retry: _retryUnlessPremium, (ref, key) {
+  return ref.watch(apiClientProvider).muhurtaDay(key.$1, key.$2);
+});

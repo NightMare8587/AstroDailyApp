@@ -11,6 +11,7 @@ import 'chat.dart';
 import 'love.dart';
 import 'match.dart';
 import 'models.dart';
+import 'muhurta.dart';
 import 'planet_cards.dart';
 
 class ApiException implements Exception {
@@ -120,6 +121,30 @@ class ApiClient {
     }
     try {
       return Future.value(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Good days and times for a task, from [start] for [days] days. Premium: a free account gets status 402.
+  Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31}) async {
+    final m = start.month.toString().padLeft(2, '0');
+    final d = start.day.toString().padLeft(2, '0');
+    final j = await _json(await _session.send('GET', '/v1/me/muhurta', query: {'task': task, 'start': '${start.year}-$m-$d', 'days': '$days'}));
+    try {
+      return [for (final x in j['days'] as List) MuhurtaDay.fromJson(x as Map<String, dynamic>)];
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// One day in full for a task: choghadiya slots, Rahu Kaal and the other spans, and the task's verdict. Premium.
+  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date) async {
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    final j = await _json(await _session.send('GET', '/v1/me/muhurta/day', query: {'task': task, 'date': '${date.year}-$m-$d'}));
+    try {
+      return MuhurtaDetail.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }
