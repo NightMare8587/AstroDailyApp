@@ -137,6 +137,8 @@ class Strings {
   String get guideSouthMoon1 => _t('guideSouthMoon1');
   String get loveAscendant => _t('loveAscendant');
   String get love7th => _t('love7th');
+  String get tileSign => _t('tileSign');
+  String get tileHouse => _t('tileHouse');
   String get loveNavamsa => _t('loveNavamsa');
   String get loveIn7th => _t('loveIn7th');
   String get loveReadingTitle => _t('loveReadingTitle');
@@ -476,6 +478,8 @@ class Strings {
       'guideSouthMoon1': 'The highlighted box is house 1, your Moon sign. Count the other houses clockwise from it.',
       'loveAscendant': '{s} Ascendant',
       'love7th': '7th house',
+      'tileSign': 'Sign',
+      'tileHouse': 'House',
       'loveNavamsa': 'Navamsa Lagna',
       'loveIn7th': 'In your 7th house',
       'loveReadingTitle': 'Your reading',
@@ -638,7 +642,7 @@ class Strings {
       'rateOkay': 'Okay',
       'rateAvoid': 'Avoid',
       'muhurtaLocked': 'Muhurta is part of Premium.',
-      'muhurtaNote': 'Based on traditional panchang rules, which differ between regions and texts.',
+      'muhurtaNote': 'An indicative guide from traditional panchang rules, which differ between regions and texts. The rating is the app\'s own score, and Choghadiya is a regional tradition.',
       'muhurtaMore': 'Show more days',
       'muhurtaNone': 'No days to show.',
       'premium': 'AstroDaily Premium',
@@ -815,6 +819,8 @@ class Strings {
       'guideSouthMoon1': 'चमकीला खाना भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
       'loveAscendant': '{s} लग्न',
       'love7th': '7वाँ भाव',
+      'tileSign': 'राशि',
+      'tileHouse': 'भाव',
       'loveNavamsa': 'नवांश लग्न',
       'loveIn7th': 'आपके 7वें भाव में',
       'loveReadingTitle': 'आपका पाठ',
@@ -977,7 +983,7 @@ class Strings {
       'rateOkay': 'ठीक',
       'rateAvoid': 'टालें',
       'muhurtaLocked': 'मुहूर्त प्रीमियम का हिस्सा है।',
-      'muhurtaNote': 'पारंपरिक पंचांग नियमों पर आधारित, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं।',
+      'muhurtaNote': 'पारंपरिक पंचांग नियमों पर आधारित एक संकेतक मार्गदर्शन, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं। रेटिंग ऐप का अपना स्कोर है और चौघड़िया एक क्षेत्रीय परंपरा है।',
       'muhurtaMore': 'और दिन दिखाएँ',
       'muhurtaNone': 'दिखाने के लिए कोई दिन नहीं।',
       'premium': 'AstroDaily प्रीमियम',

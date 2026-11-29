@@ -389,8 +389,8 @@ void main() {
       expect(find.byType(StrengthDots), findsNWidgets(9));
       await tapKey(tester, const ValueKey('planet-Jupiter'));
       final jup = sample().planet('Jupiter');
-      await tester.scrollUntilVisible(k('meaning-aspects'), 200);
       expect(find.descendant(of: k('meaning-strength'), matching: find.text(jup.strength.name.en)), findsOneWidget);
+      await tester.scrollUntilVisible(k('meaning-aspects'), 200);
       expect(find.descendant(of: k('meaning-aspects'), matching: find.textContaining('houses ${jup.aspects.houses.join(', ')}')), findsOneWidget);
     });
 
@@ -658,6 +658,7 @@ void main() {
       final moon = sample().planet('Moon').meaning!;
       expect(find.descendant(of: k('meaning-body'), matching: find.text(moon.about.en)), findsOneWidget);
       expect(find.descendant(of: k('meaning-sign'), matching: find.text(moon.inSign.en)), findsOneWidget);
+      await tester.scrollUntilVisible(k('meaning-house'), 200);
       expect(find.descendant(of: k('meaning-house'), matching: find.text(moon.inHouse!.en)), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -696,6 +697,7 @@ void main() {
         await tapKey(tester, ValueKey('planet-$key'));
         final m = sample().planet(key).meaning!;
         expect(find.descendant(of: k('meaning-body'), matching: find.text(m.about.en)), findsOneWidget);
+        await tester.scrollUntilVisible(k('meaning-house'), 200);
         expect(find.descendant(of: k('meaning-house'), matching: find.text(m.inHouse!.en)), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();

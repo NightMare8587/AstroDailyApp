@@ -364,8 +364,8 @@ class _Core extends StatelessWidget {
           ),
         );
 
-    void open(Meaning meaning, String bodyName, String signName, int? house) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => MeaningPage(meaning: meaning, bodyName: bodyName, signName: signName, house: house, lang: lang, s: s)));
+    void open(Meaning meaning, String bodyName, String signName, int signNumber, int? house, {KPlanet? planet}) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => MeaningPage(meaning: meaning, bodyName: bodyName, signName: signName, signNumber: signNumber, house: house, lang: lang, s: s, planet: planet, kundli: kundli)));
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
@@ -402,11 +402,11 @@ class _Core extends StatelessWidget {
         ),
       ),
       card('core-sun', 'Sun', s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
-          () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.house)),
+          () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.sign.number, sun.house, planet: sun)),
       card('core-moon', 'Moon', s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,
-          () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.house)),
+          () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.sign.number, moon.house, planet: moon)),
       card('core-lagna', 'Lagna', s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
-          () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), null)),
+          () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), kundli.lagna.sign.number, null)),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Material(
@@ -461,7 +461,7 @@ class _Planets extends StatelessWidget {
         onTap: meaning == null
             ? null
             : () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), house: p.house, lang: lang, s: s, planet: p, kundli: kundli))),
+                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), signNumber: p.sign.number, house: p.house, lang: lang, s: s, planet: p, kundli: kundli))),
         child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(children: [
