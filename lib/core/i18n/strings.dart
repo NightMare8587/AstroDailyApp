@@ -315,6 +315,17 @@ class Strings {
   String get muhurtaWhere => _t('muhurtaWhere');
   String get useHomeCity => _t('useHomeCity');
   String get directionOfTravel => _t('directionOfTravel');
+  String get sounds => _t('sounds');
+  String get sceneSleep => _t('sceneSleep');
+  String get sceneSleepLine => _t('sceneSleepLine');
+  String get sceneFocus => _t('sceneFocus');
+  String get sceneFocusLine => _t('sceneFocusLine');
+  String get sceneCalm => _t('sceneCalm');
+  String get sceneCalmLine => _t('sceneCalmLine');
+  String get breatheIn => _t('breatheIn');
+  String get breatheOut => _t('breatheOut');
+  String get timerOff => _t('timerOff');
+  String minutesShort(int n) => _t('minutesShort').replaceAll('{n}', '$n');
   String get dirEast => _t('dirEast');
   String get dirSouth => _t('dirSouth');
   String get dirWest => _t('dirWest');
@@ -651,6 +662,17 @@ class Strings {
       'muhurtaWhere': 'Where will it happen?',
       'useHomeCity': 'Use my home city',
       'directionOfTravel': 'Direction of travel',
+      'sounds': 'Sounds',
+      'sceneSleep': 'Sleep',
+      'sceneSleepLine': 'Drift into deep rest.',
+      'sceneFocus': 'Focus',
+      'sceneFocusLine': 'A steady mind for the work in front of you.',
+      'sceneCalm': 'Calm',
+      'sceneCalmLine': 'Let the day soften and settle.',
+      'breatheIn': 'Breathe in',
+      'breatheOut': 'Breathe out',
+      'timerOff': 'Off',
+      'minutesShort': '{n} min',
       'dirEast': 'East',
       'dirSouth': 'South',
       'dirWest': 'West',
@@ -996,6 +1018,17 @@ class Strings {
       'muhurtaWhere': 'यह कहाँ होगा?',
       'useHomeCity': 'मेरा शहर ही रखें',
       'directionOfTravel': 'यात्रा की दिशा',
+      'sounds': 'ध्वनि',
+      'sceneSleep': 'नींद',
+      'sceneSleepLine': 'गहरे विश्राम में उतरें।',
+      'sceneFocus': 'एकाग्रता',
+      'sceneFocusLine': 'सामने के काम के लिए स्थिर मन।',
+      'sceneCalm': 'शांति',
+      'sceneCalmLine': 'दिन को हल्का और शांत होने दें।',
+      'breatheIn': 'साँस भरें',
+      'breatheOut': 'साँस छोड़ें',
+      'timerOff': 'बंद',
+      'minutesShort': '{n} मिनट',
       'dirEast': 'पूर्व',
       'dirSouth': 'दक्षिण',
       'dirWest': 'पश्चिम',

@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
+import '../sounds/sounds_screen.dart';
 import '../today/today_screen.dart';
 
 class Shell extends ConsumerStatefulWidget {
@@ -26,12 +27,13 @@ class _ShellState extends ConsumerState<Shell> {
       (Icons.auto_awesome_rounded, s.today),
       (Icons.grid_view_rounded, s.chart),
       (Icons.chat_bubble_outline_rounded, s.ask),
+      (Icons.headphones_rounded, s.sounds),
       (Icons.person_outline_rounded, s.me),
     ];
     return Scaffold(
       backgroundColor: Night.night950,
       body: StarryBackground(
-        child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) const AskScreen() else const SizedBox.shrink(), const MeScreen()]),
+        child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) const AskScreen() else const SizedBox.shrink(), const SoundsScreen(), const MeScreen()]),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(color: Color(0xD908071A), border: Border(top: BorderSide(color: Night.line))),

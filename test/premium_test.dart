@@ -37,7 +37,7 @@ Future<void> answerStore(WidgetTester tester, {required bool buy}) async {
 }
 
 Future<void> openPremiumFromMe(WidgetTester tester) async {
-  await tester.tap(k('tab-3'));
+  await tester.tap(k('tab-4'));
   await tester.pumpAndSettle();
   await tapKey(tester, const ValueKey('me-premium'));
 }
@@ -46,7 +46,7 @@ void main() {
   group('the Premium page', () {
     testWidgets('Me offers it, and it shows the features as a short grid and the two plans', (tester) async {
       await pump(tester, api: FakeApi()..sub = free);
-      await tester.tap(k('tab-3'));
+      await tester.tap(k('tab-4'));
       await tester.pumpAndSettle();
       expect(find.text('See what Premium adds'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-premium'));

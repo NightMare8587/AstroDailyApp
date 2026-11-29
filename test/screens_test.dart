@@ -50,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'today_en');
 
-    await tester.tap(find.byKey(const ValueKey('tab-3')));
+    await tester.tap(find.byKey(const ValueKey('tab-4')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('lang-hi')));
     await tester.pumpAndSettle();

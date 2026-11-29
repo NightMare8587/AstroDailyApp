@@ -11,7 +11,7 @@ import 'helpers.dart';
 const newUser = AppUser(id: 'u1', email: 'asha@example.com', name: 'Asha Verma');
 const consentedUser = readyUser;
 const puneJson = '{"id":1259229,"name":"Pune","name_hi":"पुणे","state":"Maharashtra","district":"Pune Division"}';
-const me = ValueKey('tab-3');
+const me = ValueKey('tab-4');
 
 Future<void> goToMe(WidgetTester tester) => tapKey(tester, me);
 

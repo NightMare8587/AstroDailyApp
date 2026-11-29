@@ -144,7 +144,7 @@ void main() {
       'rashi': 4,
       'home_place': '{"id":1259229,"name":"Pune","name_hi":"पुणे","state":"Maharashtra","district":"Pune Division"}',
     });
-    await tester.tap(find.byKey(const ValueKey('tab-3')));
+    await tester.tap(find.byKey(const ValueKey('tab-4')));
     await tester.pumpAndSettle();
     expect(find.text('Pune, Maharashtra'), findsOneWidget);
     await tapKey(tester, const ValueKey('me-city'));

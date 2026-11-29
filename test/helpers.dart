@@ -1,3 +1,5 @@
+import 'package:astrodaily/core/sound/noise.dart';
+import 'package:astrodaily/core/sound/sounds.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -608,6 +610,7 @@ Future<Harness> pumpAuthApp(
       googleAuthProvider.overrideWithValue(h.google),
       tokenStoreProvider.overrideWithValue(h.store),
       zodiacAnimatedProvider.overrideWithValue(false),
+      soundPlayerProvider.overrideWithValue(soundLog = FakeSoundPlayer()),
       ...overrides,
     ],
     child: const AstroDailyApp(),
@@ -738,4 +741,16 @@ class FakePush implements PushService {
 
   @override
   Future<String?> currentToken() async => allowed ? token : null;
+}
+
+/// The fake player of the app most recently pumped.
+FakeSoundPlayer soundLog = FakeSoundPlayer();
+
+/// Records what the Sounds tab asked to play, so no audio is made.
+class FakeSoundPlayer implements SoundPlayer {
+  final log = <String>[];
+  @override
+  Future<void> play(NoiseKind kind) async => log.add('play ${kind.name}');
+  @override
+  Future<void> stop() async => log.add('stop');
 }

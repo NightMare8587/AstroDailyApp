@@ -213,7 +213,7 @@ void main() {
       final bridge = FakeWidgetBridge();
       await pumpApp(tester, api: api, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
       expect(bridge.stopped, 0);
-      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
       await tester.pumpAndSettle();
       await tapKey(tester, const ValueKey('sign-out'));
       await tester.pumpAndSettle();

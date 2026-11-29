@@ -12,7 +12,7 @@ Future<FakeApi> openMe(WidgetTester tester, {FakeApi? api, FakePush? push, Map<S
   final a = api ?? FakeApi();
   a.profiles.add(me);
   await pumpApp(tester, api: a, prefs: prefs, overrides: [if (push != null) pushServiceProvider.overrideWithValue(push)]);
-  await tester.tap(k('tab-3'));
+  await tester.tap(k('tab-4'));
   await tester.pumpAndSettle();
   return a;
 }

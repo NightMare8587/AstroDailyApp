@@ -208,7 +208,7 @@ void main() {
     Future<FakeWidgetPinner> openMe(WidgetTester tester, {bool supported = true, bool withPinner = true}) async {
       final pinner = FakeWidgetPinner(supported: supported);
       await pumpApp(tester, api: FakeApi()..profiles.add(me), overrides: [if (withPinner) widgetPinnerProvider.overrideWithValue(pinner)]);
-      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
       await tester.pumpAndSettle();
       return pinner;
     }
@@ -237,7 +237,7 @@ void main() {
     testWidgets('in Hindi', (tester) async {
       final pinner = FakeWidgetPinner(supported: false);
       await pumpApp(tester, api: FakeApi()..profiles.add(me), prefs: {'lang': 'hi'}, overrides: [widgetPinnerProvider.overrideWithValue(pinner)]);
-      await tester.tap(find.byKey(const ValueKey('tab-3')));
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
       await tester.pumpAndSettle();
       expect(find.text('होम-स्क्रीन विजेट'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-add-widget'));
