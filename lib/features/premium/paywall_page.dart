@@ -7,6 +7,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
@@ -41,7 +42,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       await ref.read(subscriptionProvider.notifier).buy(
             plan,
             store,
-            trial: plan.trialDays > 0,
+            trial: false,
             confirm: () async =>
                 await showDialog<bool>(
                   context: context,
@@ -98,49 +99,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           ]),
         ]);
 
-    Widget planCard(Plan p, Plans all) {
-      final on = _selected == p.id;
-      final monthly = all.byId('monthly');
-      final save = (p.id == 'yearly' && monthly != null) ? (100 - (p.priceInr * 100 / (monthly.priceInr * 12))).round() : null;
-      final unit = p.id == 'monthly' ? s.unitMonth : s.unitYear;
-      final line = p.trialDays > 0 ? s.planTrialThen(p.trialDays, '${p.priceInr}', unit) : s.planPlain('${p.priceInr}', unit);
-      return Expanded(
-        child: GestureDetector(
-          key: ValueKey('plan-${p.id}'),
-          onTap: () => setState(() => _selected = p.id),
-          child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: on ? Night.surfaceRaised : Night.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: on ? Colors.white : Night.line, width: on ? 2 : 1),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(planName(s, p.id), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 8),
-                Text(line, key: ValueKey('plan-line-${p.id}'), style: const TextStyle(color: Night.muted, fontSize: 13, height: 1.4)),
-              ]),
-            ),
-            if (save != null && save > 0)
-              Positioned(
-                top: -12,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    key: const ValueKey('plan-save'),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFF4F3DD8), borderRadius: BorderRadius.circular(99)),
-                    child: Text(s.saveYearly(save), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
-                  ),
-                ),
-              ),
-          ]),
-        ),
-      );
-    }
-
     Widget status() {
       final end = sub.expiresAt;
       final line = end == null
@@ -182,17 +140,50 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
 
     Widget buyArea(Plans all) {
       final available = ref.watch(storeProvider(all.provider)) != null && all.plans.isNotEmpty;
-      final plan = all.byId(_selected);
-      final enabled = available && !_busy;
+      final monthly = all.byId('monthly'), yearly = all.byId('yearly');
+      final both = monthly != null && yearly != null;
+      final plan = all.byId(_selected) ?? all.plans.firstOrNull;
+      final save = both ? (100 - (yearly.priceInr * 100 / (monthly.priceInr * 12))).round() : 0;
+      final enabled = available && !_busy && plan != null;
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final (i, p) in all.plans.indexed) ...[
-              if (i > 0) const SizedBox(width: 12),
-              planCard(p, all),
-            ],
-          ]),
-        ),
+        if (both)
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 8, 10, 8),
+            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.line)),
+            child: Row(children: [
+              Expanded(
+                child: Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Text(s.planYearly, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                  if (save > 0)
+                    Container(
+                      key: const ValueKey('plan-save'),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: Night.teal.withValues(alpha: .2), borderRadius: BorderRadius.circular(99)),
+                      child: Text(s.saveYearly(save), style: const TextStyle(color: Night.teal, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                    ),
+                ]),
+              ),
+              Switch(
+                key: const ValueKey('plan-toggle'),
+                value: _selected == 'yearly',
+                activeThumbColor: Colors.white,
+                activeTrackColor: Night.violet,
+                onChanged: (on) => setState(() => _selected = on ? 'yearly' : 'monthly'),
+              ),
+            ]),
+          ),
+        if (plan != null) ...[
+          const SizedBox(height: 24),
+          Center(
+            child: Text.rich(
+              key: ValueKey('plan-price-${plan.id}'),
+              TextSpan(children: [
+                TextSpan(text: '₹${plan.priceInr}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800)),
+                TextSpan(text: ' \u2060/\u2060 ${plan.id == 'monthly' ? s.unitMonth : s.unitYear}', style: const TextStyle(fontSize: 17, color: Night.muted)),
+              ]),
+            ),
+          ),
+        ],
         const SizedBox(height: 22),
         Opacity(
           opacity: enabled ? 1 : .45,
@@ -209,8 +200,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   alignment: Alignment.center,
                   child: _busy
                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                      : Text(plan != null && plan.trialDays > 0 ? s.startTrial(plan.trialDays) : s.premium,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                      : Text(s.continueLabel, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
               ),
             ),
@@ -223,24 +213,8 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
 
     return Scaffold(
       backgroundColor: Night.night950,
-      body: Stack(children: [
-        // The header glow fades into the page background.
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 420,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Night.violetGlow.withValues(alpha: .95), Night.indigo.withValues(alpha: .5), Night.night950],
-              ),
-            ),
-          ),
-        ),
-        SafeArea(
+      body: StarryBackground(
+        child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 28), children: [
             Align(
               alignment: Alignment.centerLeft,
@@ -267,7 +241,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               ),
           ]),
         ),
-      ]),
+      ),
     );
   }
 }

@@ -279,7 +279,6 @@ class Strings {
   String get planMonthly => _t('planMonthly');
   String get planYearly => _t('planYearly');
   String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
-  String startTrial(int n) => _t('startTrial').replaceAll('{n}', '$n');
   String get renewNote => _t('renewNote');
   String get subsUnavailable => _t('subsUnavailable');
   String get youArePremium => _t('youArePremium');
@@ -322,8 +321,6 @@ class Strings {
   String get featMuhurta => _t('featMuhurta');
   String get featShubh => _t('featShubh');
   String get featAsk => _t('featAsk');
-  String planTrialThen(int n, String p, String u) => _t('planTrialThen').replaceAll('{n}', '$n').replaceAll('{p}', p).replaceAll('{u}', u);
-  String planPlain(String p, String u) => _t('planPlain').replaceAll('{p}', p).replaceAll('{u}', u);
   String get unitMonth => _t('unitMonth');
   String get unitYear => _t('unitYear');
   String get choghadiyaNow => _t('choghadiyaNow');
@@ -654,15 +651,12 @@ class Strings {
       'featMuhurta': 'Muhurta',
       'featShubh': 'Shubh time',
       'featAsk': 'Ask',
-      'planTrialThen': '{n} days free, then ₹{p}\u2060/\u2060{u}, cancel any time',
-      'planPlain': '₹{p}\u2060/\u2060{u}, cancel any time',
       'unitMonth': 'month',
       'unitYear': 'year',
       'closeIt': 'Close',
       'planMonthly': 'Monthly',
       'planYearly': 'Yearly',
       'saveYearly': 'Save {n}%',
-      'startTrial': 'Start your {n}-day free trial',
       'renewNote': 'Renews automatically. Cancel any time in Google Play.',
       'subsUnavailable': 'Subscriptions are not available yet.',
       'youArePremium': 'You have Premium',
@@ -995,15 +989,12 @@ class Strings {
       'featMuhurta': 'मुहूर्त',
       'featShubh': 'शुभ समय',
       'featAsk': 'पूछें',
-      'planTrialThen': '{n} दिन मुफ़्त, फिर ₹{p}\u2060/\u2060{u}, कभी भी रद्द करें',
-      'planPlain': '₹{p}\u2060/\u2060{u}, कभी भी रद्द करें',
       'unitMonth': 'माह',
       'unitYear': 'वर्ष',
       'closeIt': 'बंद करें',
       'planMonthly': 'मासिक',
       'planYearly': 'वार्षिक',
       'saveYearly': '{n}% की बचत',
-      'startTrial': '{n} दिन का मुफ़्त ट्रायल शुरू करें',
       'renewNote': 'अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
       'subsUnavailable': 'सदस्यता अभी उपलब्ध नहीं है।',
       'youArePremium': 'आपके पास प्रीमियम है',

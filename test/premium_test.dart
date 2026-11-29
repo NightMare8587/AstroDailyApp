@@ -54,12 +54,13 @@ void main() {
       }
       expect(find.textContaining('30 chat'), findsNothing); // no long sentences on the product page
       expect(find.textContaining('Good time and go-easy'), findsNothing);
-      expect(find.text('Monthly'), findsOneWidget);
-      expect(find.text('Yearly'), findsOneWidget);
-      expect(find.text('7 days free, then ₹49\u2060/\u2060month, cancel any time'), findsOneWidget);
-      expect(find.text('7 days free, then ₹399\u2060/\u2060year, cancel any time'), findsOneWidget);
+      expect(find.text('Yearly'), findsOneWidget); // the switch is on yearly at first
+      expect(tester.widget<Switch>(k('plan-toggle')).value, isTrue);
       expect(find.text('Save 32%'), findsOneWidget);
-      expect(find.text('Start your 7-day free trial'), findsOneWidget);
+      expect(find.textContaining('₹399'), findsOneWidget);
+      expect(find.textContaining('trial'), findsNothing); // a direct payment: no trial wording
+      expect(find.textContaining('free'), findsNothing);
+      expect(find.text('Continue'), findsOneWidget);
     });
 
     testWidgets('buying the yearly plan (the one chosen at first) goes through the test store and unlocks', (tester) async {
@@ -69,10 +70,10 @@ void main() {
       expect(k('test-store'), findsOneWidget);
       expect(find.textContaining('Buy Yearly for ₹399'), findsOneWidget);
       await answerStore(tester, buy: true);
-      expect(api.bought.single, startsWith('fake:yearly:trial:'));
+      expect(api.bought.single, startsWith('fake:yearly:paid:'));
       expect(k('premium-status'), findsOneWidget);
       expect(find.text('You have Premium'), findsOneWidget);
-      expect(find.textContaining('Free trial, ends on'), findsOneWidget);
+      expect(find.textContaining('Renews on'), findsOneWidget);
     });
 
     testWidgets('the close button leaves the page', (tester) async {
@@ -87,14 +88,15 @@ void main() {
     testWidgets('choosing monthly buys monthly; backing out of the test store buys nothing', (tester) async {
       final api = await pump(tester, api: FakeApi()..sub = free);
       await openPremiumFromMe(tester);
-      await tapKey(tester, const ValueKey('plan-monthly'));
+      await tapKey(tester, const ValueKey('plan-toggle'));
+      expect(find.textContaining('₹49'), findsOneWidget);
       await tapBuy(tester);
       await answerStore(tester, buy: false);
       expect(api.bought, isEmpty);
       expect(k('premium-status'), findsNothing);
       await tapBuy(tester);
       await answerStore(tester, buy: true);
-      expect(api.bought.single, startsWith('fake:monthly:trial:'));
+      expect(api.bought.single, startsWith('fake:monthly:paid:'));
     });
 
     testWidgets('a purchase the server refuses says so and stays free', (tester) async {
@@ -129,6 +131,7 @@ void main() {
       await tapKey(tester, const ValueKey('test-end'));
       expect(k('premium-status'), findsNothing); // back to the plans
       expect(k('buy'), findsOneWidget);
+      expect(tester.widget<Switch>(k('plan-toggle')).value, isTrue); // and on Yearly again
     });
 
     testWidgets('in Hindi the page and the plans are in Hindi', (tester) async {
@@ -136,8 +139,9 @@ void main() {
       await openPremiumFromMe(tester);
       expect(find.text('AstroDaily प्रीमियम'), findsOneWidget);
       expect(find.text('राशिफल'), findsOneWidget);
-      expect(find.text('7 दिन मुफ़्त, फिर ₹49\u2060/\u2060माह, कभी भी रद्द करें'), findsOneWidget);
-      expect(find.text('7 दिन का मुफ़्त ट्रायल शुरू करें'), findsOneWidget);
+      expect(find.text('वार्षिक'), findsOneWidget);
+      expect(find.textContaining('₹399'), findsOneWidget);
+      expect(find.text('आगे बढ़ें'), findsOneWidget);
     });
   });
 
