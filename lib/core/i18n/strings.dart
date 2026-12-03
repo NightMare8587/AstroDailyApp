@@ -33,6 +33,8 @@ class Strings {
   String get reminderTime => _t('reminderTime');
   String get transitAlerts => _t('transitAlerts');
   String get transitAlertsNote => _t('transitAlertsNote');
+  String get extraTips => _t('extraTips');
+  String get extraTipsNote => _t('extraTipsNote');
   String get notifyDenied => _t('notifyDenied');
   String get spEkadashi => _t('special_ekadashi');
   String get spPradosh => _t('special_pradosh');
@@ -420,6 +422,8 @@ class Strings {
       'reminderTime': 'Reminder time',
       'transitAlerts': 'Planet change alerts',
       'transitAlertsNote': 'A message when a planet changes sign or turns retrograde.',
+      'extraTips': 'Tips and reminders',
+      'extraTipsNote': 'Birthday, Moon days, a Sunday look at your week, and an evening look at tomorrow. One a day at most.',
       'notifyDenied': 'To get alerts, allow notifications for AstroDaily in your phone settings.',
       'special_ekadashi': 'Ekadashi',
       'special_pradosh': 'Pradosh',
@@ -807,6 +811,8 @@ class Strings {
       'reminderTime': 'याद का समय',
       'transitAlerts': 'ग्रह परिवर्तन अलर्ट',
       'transitAlertsNote': 'जब कोई ग्रह राशि बदलता है या वक्री होता है, तब संदेश।',
+      'extraTips': 'सुझाव और याद दिलाना',
+      'extraTipsNote': 'जन्मदिन, चंद्र दिन, रविवार को हफ़्ते की झलक और शाम को कल की झलक। दिन में एक से ज़्यादा नहीं।',
       'notifyDenied': 'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',
       'special_ekadashi': 'एकादशी',
       'special_pradosh': 'प्रदोष',

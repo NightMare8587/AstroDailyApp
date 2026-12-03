@@ -363,6 +363,17 @@ class FakeApi extends ApiClient {
     transitOn = on;
   }
 
+  bool extraOn = true;
+
+  @override
+  Future<bool> extraTipsOn() async => extraOn;
+
+  @override
+  Future<void> setExtraTips(bool on) async {
+    if (alertsFail) throw ApiException('network');
+    extraOn = on;
+  }
+
   var dailyOn = false;
   var dailyTime = '07:30';
 

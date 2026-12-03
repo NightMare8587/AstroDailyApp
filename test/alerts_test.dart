@@ -78,4 +78,36 @@ void main() {
     await tester.ensureVisible(k('me-transit-alerts'));
     expect(find.text('ग्रह परिवर्तन अलर्ट'), findsOneWidget);
   });
+
+  group('tips and reminders', () {
+    bool tipsOn(WidgetTester tester) => tester.widget<Switch>(k('me-extra-tips')).value;
+
+    testWidgets('on by default, and the person can switch it off and on', (tester) async {
+      final push = FakePush();
+      final api = await openMe(tester, push: push);
+      await tester.scrollUntilVisible(k('me-extra-tips'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pump();
+      expect(find.text('Tips and reminders'), findsOneWidget);
+      expect(tipsOn(tester), isTrue);
+      await tester.tap(k('me-extra-tips'));
+      await tester.pumpAndSettle();
+      expect(api.extraOn, isFalse);
+      expect(tipsOn(tester), isFalse);
+      await tester.tap(k('me-extra-tips'));
+      await tester.pumpAndSettle();
+      expect(api.extraOn, isTrue);
+      expect(tipsOn(tester), isTrue);
+    });
+
+    testWidgets('a server failure leaves it as it was and says so', (tester) async {
+      final api = FakeApi()..alertsFail = true;
+      await openMe(tester, api: api, push: FakePush());
+      await tester.scrollUntilVisible(k('me-extra-tips'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.pump();
+      await tester.tap(k('me-extra-tips'));
+      await tester.pumpAndSettle();
+      expect(k('tips-error'), findsOneWidget);
+      expect(tipsOn(tester), isTrue);
+    });
+  });
 }

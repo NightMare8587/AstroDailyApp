@@ -203,8 +203,14 @@ final pushTapsProvider = StreamProvider<String>((ref) => ref.watch(pushServicePr
 
 final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
 
-/// Planet change alerts: on or off for this account. Turning on asks the phone for permission first.
-class TransitAlerts extends AsyncNotifier<bool> {
+/// A kind of message that is on or off for this account. Turning on asks the phone for permission first.
+abstract class PushSwitch extends AsyncNotifier<bool> {
+  Future<bool> readOn(ApiClient api);
+  Future<void> writeOn(ApiClient api, bool on);
+
+  /// Whether opening Me re-sends this phone's token (one switch is enough; the token is the phone's, not the kind's).
+  bool get refreshesToken => true;
+
   /// Set when the person said no to the phone's permission question.
   bool denied = false;
 
@@ -213,8 +219,8 @@ class TransitAlerts extends AsyncNotifier<bool> {
     final push = ref.watch(pushServiceProvider);
     if (push == null) return false;
     final api = ref.read(apiClientProvider);
-    final on = await api.transitAlertsOn();
-    if (on) {
+    final on = await readOn(api);
+    if (on && refreshesToken) {
       try {
         final token = await push.currentToken(); // the token can change; keep the server's copy fresh
         if (token != null) await api.registerDevice(token);
@@ -239,7 +245,7 @@ class TransitAlerts extends AsyncNotifier<bool> {
         }
         await api.registerDevice(token);
       }
-      await api.setTransitAlerts(on);
+      await writeOn(api, on);
       state = AsyncData(on);
     } catch (e) {
       state = before;
@@ -248,7 +254,27 @@ class TransitAlerts extends AsyncNotifier<bool> {
   }
 }
 
+/// Planet change alerts.
+class TransitAlerts extends PushSwitch {
+  @override
+  Future<bool> readOn(ApiClient api) => api.transitAlertsOn();
+  @override
+  Future<void> writeOn(ApiClient api, bool on) => api.setTransitAlerts(on);
+}
+
 final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(TransitAlerts.new);
+
+/// Tips and reminders: birthday, Moon days, week preview, evening and bedtime messages (at most one a day).
+class ExtraTips extends PushSwitch {
+  @override
+  bool get refreshesToken => false;
+  @override
+  Future<bool> readOn(ApiClient api) => api.extraTipsOn();
+  @override
+  Future<void> writeOn(ApiClient api, bool on) => api.setExtraTips(on);
+}
+
+final extraTipsProvider = AsyncNotifierProvider<ExtraTips, bool>(ExtraTips.new);
 
 /// The daily reminder: on or off, and the time of day it comes. Turning it on asks the phone for permission first.
 class DailySetting {

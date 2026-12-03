@@ -1,5 +1,6 @@
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:astrodaily/features/calendar/calendar_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -41,6 +42,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('planet-pages')), findsOneWidget);
     expect(analyticsLog.events, contains('push_open {action: planet:relationships}'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('calendar opens the Calendar over the Today tab', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    push.tapped.add('calendar');
+    await tester.pumpAndSettle();
+    expect(find.byType(CalendarPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

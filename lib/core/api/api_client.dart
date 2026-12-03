@@ -227,6 +227,16 @@ class ApiClient {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'transit_enabled': on}));
   }
 
+  /// Whether the tips and reminders (birthday, Moon days, week preview, evening and bedtime) are on for this account.
+  Future<bool> extraTipsOn() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return j['extras_enabled'] == true;
+  }
+
+  Future<void> setExtraTips(bool on) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'extras_enabled': on}));
+  }
+
   /// The daily reminder: on or off, and the local time as "07:30".
   Future<({bool on, String time})> dailyReminder() async {
     final j = await _json(await _session.send('GET', '/v1/me/notifications'));

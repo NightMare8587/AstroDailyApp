@@ -126,6 +126,8 @@ void main() {
       expect(reqs.last.method, 'PUT');
       expect(reqs.last.url.path, '/v1/me/notifications');
       expect(jsonDecode(reqs.last.body), {'transit_enabled': false});
+      await api.setExtraTips(false);
+      expect(jsonDecode(reqs.last.body), {'extras_enabled': false});
     });
 
     test('plans are public; subscription and buy read the server answer; a refused purchase is an ApiException', () async {

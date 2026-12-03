@@ -10,6 +10,7 @@ import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
+import '../calendar/calendar_page.dart';
 import '../sky/sky_page.dart';
 import '../today/planet_story_page.dart';
 import '../today/today_screen.dart';
@@ -47,6 +48,11 @@ class _ShellState extends ConsumerState<Shell> {
       Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => action == 'sky' ? const SkyPage() : PlanetStoryPage(initialArea: action.substring(7)),
       ));
+      return;
+    }
+    if (action == 'calendar') {
+      setState(() => _tab = 0);
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage()));
       return;
     }
     final i = _tabNames.indexOf(action);

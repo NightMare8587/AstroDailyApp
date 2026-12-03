@@ -74,7 +74,10 @@ class MeScreen extends ConsumerWidget {
               if (ref.watch(pushServiceProvider) != null) ...[
                 _DailyReminderRow(s: s),
                 if (ref.watch(dailyReminderProvider).value?.on ?? false) _ReminderTimeRow(s: s),
-                _TransitAlertsRow(s: s),
+                _PushSwitchRow(s: s, title: s.transitAlerts, note: s.transitAlertsNote, provider: transitAlertsProvider,
+                    switchKey: 'me-transit-alerts', errorKey: 'alerts', icon: Icons.notifications_none_rounded),
+                _PushSwitchRow(s: s, title: s.extraTips, note: s.extraTipsNote, provider: extraTipsProvider,
+                    switchKey: 'me-extra-tips', errorKey: 'tips', icon: Icons.lightbulb_outline_rounded),
               ],
               if (ref.watch(widgetPinnerProvider) != null)
                 _SettingRow(
@@ -326,22 +329,26 @@ class _ReminderTimeRow extends ConsumerWidget {
   }
 }
 
-class _TransitAlertsRow extends ConsumerWidget {
-  const _TransitAlertsRow({required this.s});
+class _PushSwitchRow extends ConsumerWidget {
+  const _PushSwitchRow({required this.s, required this.title, required this.note, required this.provider,
+      required this.switchKey, required this.errorKey, required this.icon});
   final Strings s;
+  final String title, note, switchKey, errorKey;
+  final AsyncNotifierProvider<PushSwitch, bool> provider;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final alerts = ref.watch(transitAlertsProvider);
-    final ctl = ref.read(transitAlertsProvider.notifier);
+    final alerts = ref.watch(provider);
+    final ctl = ref.read(provider.notifier);
     Future<void> change(bool on) async {
       final toaster = ref.read(toasterProvider);
       ref.read(analyticsProvider).event(AnalyticsEvent.remindersToggled, {'on': on ? 1 : 0});
       try {
         await ctl.set(on);
-        if (ctl.denied) toaster.info(s.notifyDenied, key: const ValueKey('alerts-denied'), duration: const Duration(seconds: 6));
+        if (ctl.denied) toaster.info(s.notifyDenied, key: ValueKey('$errorKey-denied'), duration: const Duration(seconds: 6));
       } catch (_) {
-        toaster.error(s.loadError, key: const ValueKey('alerts-error'));
+        toaster.error(s.loadError, key: ValueKey('$errorKey-error'));
       }
     }
 
@@ -349,19 +356,19 @@ class _TransitAlertsRow extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
       child: Row(
         children: [
-          const Icon(Icons.notifications_none_rounded, size: 22, color: Night.text),
+          Icon(icon, size: 22, color: Night.text),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.transitAlerts, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
                 const SizedBox(height: 2),
-                Text(s.transitAlertsNote, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
+                Text(note, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
               ],
             ),
           ),
-          Switch(key: const ValueKey('me-transit-alerts'), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
+          Switch(key: ValueKey(switchKey), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
         ],
       ),
     );
