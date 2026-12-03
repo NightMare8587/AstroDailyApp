@@ -10,6 +10,8 @@ import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
+import '../sky/sky_page.dart';
+import '../today/planet_story_page.dart';
 import '../today/today_screen.dart';
 
 class Shell extends ConsumerStatefulWidget {
@@ -28,6 +30,14 @@ class _ShellState extends ConsumerState<Shell> {
     ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {'action': action});
     if (action == 'premium') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+      return;
+    }
+    // The Sky page, or one planet's card for today ("planet:<area>"), over the Today tab.
+    if (action == 'sky' || action.startsWith('planet:')) {
+      setState(() => _tab = 0);
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => action == 'sky' ? const SkyPage() : PlanetStoryPage(initialArea: action.substring(7)),
+      ));
       return;
     }
     final i = _tabNames.indexOf(action);

@@ -363,6 +363,19 @@ class FakeApi extends ApiClient {
     transitOn = on;
   }
 
+  var dailyOn = false;
+  var dailyTime = '07:30';
+
+  @override
+  Future<({bool on, String time})> dailyReminder() async => (on: dailyOn, time: dailyTime);
+
+  @override
+  Future<void> setDailyReminder({bool? on, String? time}) async {
+    if (alertsFail) throw ApiException('network');
+    if (on != null) dailyOn = on;
+    if (time != null) dailyTime = time;
+  }
+
   @override
   Future<void> registerDevice(String token) async => registeredTokens.add(token);
 
@@ -674,6 +687,10 @@ Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const 
 
 /// Scrolls the control into view (the Me tab is taller than a phone screen), then taps it.
 Future<void> tapKey(WidgetTester tester, Key key) async {
+  // A long list builds only what is near the screen: scroll towards the control first.
+  if (find.byKey(key).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(find.byKey(key), 300, scrollable: find.byType(Scrollable).first);
+  }
   await tester.ensureVisible(find.byKey(key));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));

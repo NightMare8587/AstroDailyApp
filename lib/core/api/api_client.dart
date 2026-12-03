@@ -227,6 +227,17 @@ class ApiClient {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'transit_enabled': on}));
   }
 
+  /// The daily reminder: on or off, and the local time as "07:30".
+  Future<({bool on, String time})> dailyReminder() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    final t = (j['daily_time'] as String?) ?? '07:30';
+    return (on: j['daily_enabled'] == true, time: t.length >= 5 ? t.substring(0, 5) : '07:30');
+  }
+
+  Future<void> setDailyReminder({bool? on, String? time}) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'daily_enabled': ?on, 'daily_time': ?time}));
+  }
+
   /// Tells the server where to send this phone's messages. Safe to repeat: the same token is just refreshed.
   Future<void> registerDevice(String token) async {
     await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android'}), ok: 201); // 201 Created

@@ -28,6 +28,9 @@ class Strings {
   String get fullMoon => _t('fullMoon');
   String get newMoon => _t('newMoon');
   String get festivals => _t('festivals');
+  String get dailyReminder => _t('dailyReminder');
+  String get dailyReminderNote => _t('dailyReminderNote');
+  String get reminderTime => _t('reminderTime');
   String get transitAlerts => _t('transitAlerts');
   String get transitAlertsNote => _t('transitAlertsNote');
   String get notifyDenied => _t('notifyDenied');
@@ -412,6 +415,9 @@ class Strings {
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
       'festivals': 'Festivals',
+      'dailyReminder': 'Daily reminder',
+      'dailyReminderNote': 'Every morning, see how a planet affects your day.',
+      'reminderTime': 'Reminder time',
       'transitAlerts': 'Planet change alerts',
       'transitAlertsNote': 'A message when a planet changes sign or turns retrograde.',
       'notifyDenied': 'To get alerts, allow notifications for AstroDaily in your phone settings.',
@@ -796,6 +802,9 @@ class Strings {
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',
+      'dailyReminder': 'रोज़ की याद',
+      'dailyReminderNote': 'हर सुबह देखिए कि कोई ग्रह आपके दिन पर कैसे असर डालता है।',
+      'reminderTime': 'याद का समय',
       'transitAlerts': 'ग्रह परिवर्तन अलर्ट',
       'transitAlertsNote': 'जब कोई ग्रह राशि बदलता है या वक्री होता है, तब संदेश।',
       'notifyDenied': 'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',

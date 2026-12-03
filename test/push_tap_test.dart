@@ -27,4 +27,20 @@ void main() {
     expect(find.byKey(const ValueKey('paywall-close')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('sky opens the Sky page, and a planet opens that planet\'s card, over the Today tab', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    push.tapped.add('sky');
+    await tester.pumpAndSettle();
+    expect(find.text('The sky ahead'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('The sky ahead'), findsNothing);
+    push.tapped.add('planet:relationships');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('planet-pages')), findsOneWidget);
+    expect(analyticsLog.events, contains('push_open {action: planet:relationships}'));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

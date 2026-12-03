@@ -249,3 +249,64 @@ class TransitAlerts extends AsyncNotifier<bool> {
 }
 
 final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(TransitAlerts.new);
+
+/// The daily reminder: on or off, and the time of day it comes. Turning it on asks the phone for permission first.
+class DailySetting {
+  const DailySetting({required this.on, required this.time});
+  final bool on;
+  final String time; // "07:30"
+  DailySetting copyWith({bool? on, String? time}) => DailySetting(on: on ?? this.on, time: time ?? this.time);
+}
+
+class DailyReminder extends AsyncNotifier<DailySetting> {
+  bool denied = false; // the person said no to the phone's permission question
+
+  @override
+  Future<DailySetting> build() async {
+    final push = ref.watch(pushServiceProvider);
+    if (push == null) return const DailySetting(on: false, time: '07:30');
+    final api = ref.read(apiClientProvider);
+    final r = await api.dailyReminder();
+    if (r.on) {
+      try {
+        final token = await push.currentToken();
+        if (token != null) await api.registerDevice(token);
+      } catch (_) {}
+    }
+    return DailySetting(on: r.on, time: r.time);
+  }
+
+  Future<void> setOn(bool on) async {
+    final push = ref.read(pushServiceProvider);
+    final now = state.value;
+    if (push == null || now == null) return;
+    final api = ref.read(apiClientProvider);
+    denied = false;
+    final before = state;
+    try {
+      if (on) {
+        final token = await push.enable();
+        if (token == null) {
+          denied = true;
+          ref.notifyListeners();
+          return;
+        }
+        await api.registerDevice(token);
+      }
+      await api.setDailyReminder(on: on);
+      state = AsyncData(now.copyWith(on: on));
+    } catch (e) {
+      state = before;
+      rethrow;
+    }
+  }
+
+  Future<void> setTime(String time) async {
+    final now = state.value;
+    if (now == null) return;
+    await ref.read(apiClientProvider).setDailyReminder(time: time);
+    state = AsyncData(now.copyWith(time: time));
+  }
+}
+
+final dailyReminderProvider = AsyncNotifierProvider<DailyReminder, DailySetting>(DailyReminder.new);

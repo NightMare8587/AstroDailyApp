@@ -71,7 +71,11 @@ class MeScreen extends ConsumerWidget {
                 chevron: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
               ),
-              if (ref.watch(pushServiceProvider) != null) _TransitAlertsRow(s: s),
+              if (ref.watch(pushServiceProvider) != null) ...[
+                _DailyReminderRow(s: s),
+                if (ref.watch(dailyReminderProvider).value?.on ?? false) _ReminderTimeRow(s: s),
+                _TransitAlertsRow(s: s),
+              ],
               if (ref.watch(widgetPinnerProvider) != null)
                 _SettingRow(
                   key: const ValueKey('me-add-widget'),
@@ -242,6 +246,82 @@ class AccountActions extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Daily reminder": a switch. Turning it on asks the phone for permission (the only time we ask).
+class _DailyReminderRow extends ConsumerWidget {
+  const _DailyReminderRow({required this.s});
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final daily = ref.watch(dailyReminderProvider);
+    final ctl = ref.read(dailyReminderProvider.notifier);
+    Future<void> change(bool on) async {
+      final toaster = ref.read(toasterProvider);
+      ref.read(analyticsProvider).event(AnalyticsEvent.remindersToggled, {'on': on ? 1 : 0, 'kind': 'daily'});
+      try {
+        await ctl.setOn(on);
+        if (ctl.denied) toaster.info(s.notifyDenied, key: const ValueKey('daily-denied'), duration: const Duration(seconds: 6));
+      } catch (_) {
+        toaster.error(s.loadError, key: const ValueKey('daily-error'));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+      child: Row(
+        children: [
+          const Icon(Icons.wb_twilight_rounded, size: 22, color: Night.text),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.dailyReminder, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(s.dailyReminderNote, style: const TextStyle(color: Night.muted, fontSize: 12.5, height: 1.4)),
+              ],
+            ),
+          ),
+          Switch(key: const ValueKey('me-daily-reminder'), value: daily.value?.on ?? false, onChanged: daily.isLoading ? null : change),
+        ],
+      ),
+    );
+  }
+}
+
+/// The time of day the reminder comes (local time at the person's city), shown while the reminder is on.
+class _ReminderTimeRow extends ConsumerWidget {
+  const _ReminderTimeRow({required this.s});
+  final Strings s;
+
+  TimeOfDay _parse(String t) {
+    final p = t.split(':');
+    return TimeOfDay(hour: int.tryParse(p.first) ?? 7, minute: int.tryParse(p.length > 1 ? p[1] : '0') ?? 30);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final time = _parse(ref.watch(dailyReminderProvider).value?.time ?? '07:30');
+    return _SettingRow(
+      key: const ValueKey('me-daily-time'),
+      icon: Icons.schedule_rounded,
+      title: s.reminderTime,
+      value: MaterialLocalizations.of(context).formatTimeOfDay(time),
+      chevron: true,
+      onTap: () async {
+        final picked = await showTimePicker(context: context, initialTime: time);
+        if (picked == null) return;
+        final text = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+        try {
+          await ref.read(dailyReminderProvider.notifier).setTime(text);
+        } catch (_) {
+          ref.read(toasterProvider).error(s.loadError, key: const ValueKey('daily-error'));
+        }
+      },
     );
   }
 }
