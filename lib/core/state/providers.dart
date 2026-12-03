@@ -310,3 +310,23 @@ class DailyReminder extends AsyncNotifier<DailySetting> {
 }
 
 final dailyReminderProvider = AsyncNotifierProvider<DailyReminder, DailySetting>(DailyReminder.new);
+
+/// Notifications are on by default for a new account, but a phone only gets them once its owner says yes to the phone's
+/// own question. So, once, right after the person lands on Today, ask it and register the phone. Never again after that
+/// (a "no" is remembered), and not at all if both kinds are off on the server. Returns quietly on any failure.
+Future<void> askForPushOnce(WidgetRef ref) async {
+  const flag = 'push_prompted';
+  final push = ref.read(pushServiceProvider);
+  final prefs = ref.read(sharedPreferencesProvider);
+  if (push == null || prefs.getBool(flag) == true) return;
+  final user = ref.read(authProvider).user;
+  if (user == null || !user.consented) return;
+  try {
+    final api = ref.read(apiClientProvider);
+    final daily = await ref.read(dailyReminderProvider.future);
+    if (!daily.on && !await api.transitAlertsOn()) return; // everything is off: nothing to ask for
+    await prefs.setBool(flag, true);
+    final token = await push.enable(); // the phone's permission question
+    if (token != null) await api.registerDevice(token);
+  } catch (_) {}
+}

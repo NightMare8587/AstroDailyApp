@@ -25,6 +25,15 @@ class _ShellState extends ConsumerState<Shell> {
   int _tab = 0;
   bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
 
+  @override
+  void initState() {
+    super.initState();
+    // Notifications are on by default; this is the one moment the phone's permission question is asked.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) askForPushOnce(ref);
+    });
+  }
+
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
   void _openFromPush(String action) {
     ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {'action': action});

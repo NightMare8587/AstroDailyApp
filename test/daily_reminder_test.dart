@@ -80,4 +80,33 @@ void main() {
     expect(k('daily-error'), findsOneWidget);
     expect(switchOn(tester), isFalse);
   });
+
+  group('on by default: the phone is asked once', () {
+    testWidgets('with the reminder on on the server, landing on Today asks the phone and registers it', (tester) async {
+      final push = FakePush();
+      final api = FakeApi()
+        ..dailyOn = true
+        ..profiles.add(me);
+      await pumpApp(tester, api: api, overrides: [pushServiceProvider.overrideWithValue(push)]);
+      expect(push.asked, 1);
+      expect(api.registeredTokens, contains(FakePush.token));
+    });
+
+    testWidgets('a no is remembered: nothing is registered, and nothing more is asked', (tester) async {
+      final push = FakePush(allowed: false);
+      final api = FakeApi()
+        ..dailyOn = true
+        ..profiles.add(me);
+      await pumpApp(tester, api: api, overrides: [pushServiceProvider.overrideWithValue(push)]);
+      expect(push.asked, 1);
+      expect(api.registeredTokens, isEmpty);
+    });
+
+    testWidgets('with every kind off on the server, the phone is not asked at all', (tester) async {
+      final push = FakePush();
+      final api = FakeApi()..profiles.add(me); // dailyOn and transitOn are false
+      await pumpApp(tester, api: api, overrides: [pushServiceProvider.overrideWithValue(push)]);
+      expect(push.asked, 0);
+    });
+  });
 }

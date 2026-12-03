@@ -70,7 +70,7 @@ void main() {
     await openMe(tester, api: api, push: FakePush());
     await tester.ensureVisible(k('me-transit-alerts'));
     expect(switchOn(tester), isTrue);
-    expect(api.registeredTokens, [FakePush.token]);
+    expect(api.registeredTokens.toSet(), {FakePush.token}); // the same phone, registered again
   });
 
   testWidgets('in Hindi the label is in Hindi', (tester) async {
