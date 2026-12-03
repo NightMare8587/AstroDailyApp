@@ -23,6 +23,7 @@ class Strings {
   String get widgetManual => _t('widgetManual');
   String get today => _t('today');
   String get calendar => _t('calendar');
+  String get weekAhead => _t('weekAhead');
   String get goodDay => _t('goodDay');
   String get easyDay => _t('easyDay');
   String get fullMoon => _t('fullMoon');
@@ -412,6 +413,7 @@ class Strings {
       'addWidget': 'Add',
       'widgetManual': 'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
+      'weekAhead': 'Your week ahead',
       'goodDay': 'Good day',
       'easyDay': 'Go-easy day',
       'fullMoon': 'Full moon',
@@ -801,6 +803,7 @@ class Strings {
       'addWidget': 'जोड़ें',
       'widgetManual': 'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
+      'weekAhead': 'आपका आने वाला हफ़्ता',
       'goodDay': 'अच्छा दिन',
       'easyDay': 'सँभलकर चलने का दिन',
       'fullMoon': 'पूर्णिमा',
