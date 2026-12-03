@@ -152,8 +152,8 @@ void main() {
       expect(find.text('Sun in Cancer'), findsOneWidget);
       expect(find.text('Moon in Cancer'), findsOneWidget);
       expect(find.text('Lagna in Leo'), findsOneWidget);
-      expect(find.text('House 12'), findsNWidgets(2));
-      expect(find.text('House 1'), findsOneWidget);
+      expect(find.text('Rest and spending'), findsNWidgets(2));
+      expect(find.text('You'), findsOneWidget);
       expect(find.text('Ego, life purpose'), findsOneWidget);
       expect(find.text('Emotional needs'), findsOneWidget);
       expect(find.text('Appearance'), findsOneWidget);
@@ -189,7 +189,7 @@ void main() {
       expect(find.descendant(of: k('planet-Jupiter'), matching: find.text('Retro')), findsOneWidget);
       expect(find.descendant(of: k('planet-Jupiter'), matching: find.text('Own sign')), findsOneWidget);
       expect(find.descendant(of: k('planet-Sun'), matching: find.text('Retro')), findsNothing);
-      expect(find.descendant(of: k('planet-Saturn'), matching: find.text('House 8')), findsOneWidget);
+      expect(find.descendant(of: k('planet-Saturn'), matching: find.text('Sudden change')), findsOneWidget);
     });
 
     testWidgets('Dasha: the running period and any main period in the list both open their detail', (tester) async {
@@ -620,7 +620,7 @@ void main() {
       expect(find.text('सिंह में लग्न'), findsOneWidget);
       expect(find.text('कर्क में सूर्य'), findsOneWidget);
       expect(find.text('कर्क में चंद्र'), findsOneWidget);
-      expect(find.text('भाव 12'), findsNWidgets(2));
+      expect(find.text('आराम और खर्च'), findsNWidgets(2));
       expect(find.text('जन्म नक्षत्र'), findsOneWidget);
       expect(find.descendant(of: k('wheel-element'), matching: find.text('अग्नि')), findsOneWidget);
       await tester.tap(k('seg-dasha'));

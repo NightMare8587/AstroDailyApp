@@ -102,7 +102,7 @@ class MeaningPage extends StatelessWidget {
           const SizedBox(height: 18),
           section(const ValueKey('meaning-body'), bodyName, meaning.about.of(lang)),
           section(const ValueKey('meaning-sign'), title, meaning.inSign.of(lang)),
-          if (meaning.inHouse != null && house != null) section(const ValueKey('meaning-house'), s.houseN.replaceAll('{n}', '$house'), meaning.inHouse!.of(lang)),
+          if (meaning.inHouse != null && house != null) section(const ValueKey('meaning-house'), s.houseAreaN(house!), meaning.inHouse!.of(lang)),
           if (planet != null) section(const ValueKey('meaning-aspects'), s.aspectsTitle, _aspectsText(), extra: lookedAt()),
         ]),
       )),

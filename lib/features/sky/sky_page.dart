@@ -277,7 +277,7 @@ class _EventRow extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(event.title(lang), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text([_kindLabel(s, event), if (event.house != null) s.skyHouse(event.house!)].join(' · '), style: TextStyle(color: skyColor(event), fontSize: 12.5)),
+              Text([_kindLabel(s, event), if (event.house != null) s.houseArea(event.house!)].join(' · '), style: TextStyle(color: skyColor(event), fontSize: 12.5)),
             ]),
           ),
           Text(_fmt('h:mm a', lang).format(local), style: const TextStyle(color: Night.muted, fontSize: 13)),
@@ -312,7 +312,7 @@ class _EventSheet extends ConsumerWidget {
           if (event.house != null) ...[
             const SizedBox(height: 14),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              _Pill(s.skyHouse(event.house!), skyColor(event)),
+              _Pill(s.houseAreaN(event.house!), skyColor(event)),
               _Pill(s.skyFromMoon, Night.muted),
             ]),
           ],

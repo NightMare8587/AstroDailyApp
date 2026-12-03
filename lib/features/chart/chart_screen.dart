@@ -401,11 +401,11 @@ class _Core extends StatelessWidget {
           ),
         ),
       ),
-      card('core-sun', 'Sun', s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${sun.house}'), sun.meaning,
+      card('core-sun', 'Sun', s.tagSun, _inSign(s, sun.name.of(lang), sun.sign.name.of(lang)), s.houseArea(sun.house), sun.meaning,
           () => open(sun.meaning!, sun.name.of(lang), sun.sign.name.of(lang), sun.sign.number, sun.house, planet: sun)),
-      card('core-moon', 'Moon', s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseN.replaceAll('{n}', '${moon.house}'), moon.meaning,
+      card('core-moon', 'Moon', s.tagMoon, _inSign(s, moon.name.of(lang), moon.sign.name.of(lang)), s.houseArea(moon.house), moon.meaning,
           () => open(moon.meaning!, moon.name.of(lang), moon.sign.name.of(lang), moon.sign.number, moon.house, planet: moon)),
-      card('core-lagna', 'Lagna', s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseN.replaceAll('{n}', '1'), kundli.lagna.meaning,
+      card('core-lagna', 'Lagna', s.tagLagna, _inSign(s, s.wheelLagna, kundli.lagna.sign.name.of(lang)), s.houseArea(1), kundli.lagna.meaning,
           () => open(kundli.lagna.meaning!, s.wheelLagna, kundli.lagna.sign.name.of(lang), kundli.lagna.sign.number, null)),
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
@@ -479,7 +479,7 @@ class _Planets extends StatelessWidget {
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(s.houseN.replaceAll('{n}', '${p.house}'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 104), child: Text(s.houseArea(p.house), textAlign: TextAlign.end, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Night.muted))),
             const SizedBox(height: 4),
             StrengthDots(level: p.strength.level),
           ]),

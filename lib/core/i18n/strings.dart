@@ -6,6 +6,15 @@ class Strings {
 
   bool get isHindi => lang == 'hi';
 
+  static const _houseAreaEn = ['You', 'Money and family', 'Effort and courage', 'Home and peace', 'Creativity and romance', 'Daily work and health', 'Partnerships', 'Sudden change', 'Luck and journeys', 'Career', 'Gains and friends', 'Rest and spending'];
+  static const _houseAreaHi = ['आप', 'पैसा और परिवार', 'मेहनत और हिम्मत', 'घर और शांति', 'रचनात्मकता और प्यार', 'रोज़ का काम और सेहत', 'साझेदारी', 'अचानक बदलाव', 'किस्मत और यात्रा', 'करियर', 'लाभ और दोस्त', 'आराम और खर्च'];
+
+  /// The part of life a house covers, in a few plain words ("Partnerships" for house 7).
+  String houseArea(int n) => (isHindi ? _houseAreaHi : _houseAreaEn)[(n - 1).clamp(0, 11)];
+
+  /// The same, with the house number for people who know it ("Partnerships · House 7").
+  String houseAreaN(int n) => '${houseArea(n)} · ${houseN.replaceAll('{n}', '$n')}';
+
   String _t(String key) => (_all[lang]?[key] ?? _all['en']![key]!);
 
   String special(String? key) => switch (key) { 'special_ekadashi' => spEkadashi, 'special_pradosh' => spPradosh, 'special_sankashti' => spSankashti, 'special_purnima' => spPurnima, _ => '' };

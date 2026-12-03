@@ -44,7 +44,7 @@ void main() {
     expect(find.byKey(const ValueKey('sky-detail')), findsOneWidget);
     expect(find.text('What it means for you'), findsOneWidget);
     expect(find.textContaining('your 6th house'), findsOneWidget);
-    expect(find.text('House 6'), findsOneWidget);
+    expect(find.text('Daily work and health · House 6'), findsOneWidget);
     expect(analyticsLog.events, contains('sky_event_open {kind: ingress}'));
   });
 
