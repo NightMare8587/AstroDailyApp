@@ -23,9 +23,14 @@ class Strings {
   String get widgetManual => _t('widgetManual');
   String get today => _t('today');
   String get calendar => _t('calendar');
+  String get notifications => _t('notifications');
+  String get inboxEmpty => _t('inboxEmpty');
+  String get yesterday => _t('yesterday');
+  String get open => _t('open');
   String get weekAhead => _t('weekAhead');
   String get goodDay => _t('goodDay');
   String get easyDay => _t('easyDay');
+  String get steadyDay => _t('steadyDay');
   String get fullMoon => _t('fullMoon');
   String get newMoon => _t('newMoon');
   String get festivals => _t('festivals');
@@ -413,9 +418,14 @@ class Strings {
       'addWidget': 'Add',
       'widgetManual': 'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
+      'notifications': 'Notifications',
+      'inboxEmpty': 'Nothing yet. Messages we send you will show here, so you can read one you missed.',
+      'yesterday': 'Yesterday',
+      'open': 'Open',
       'weekAhead': 'Your week ahead',
       'goodDay': 'Good day',
       'easyDay': 'Go-easy day',
+      'steadyDay': 'Steady day',
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
       'festivals': 'Festivals',
@@ -803,9 +813,14 @@ class Strings {
       'addWidget': 'जोड़ें',
       'widgetManual': 'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
+      'notifications': 'सूचनाएँ',
+      'inboxEmpty': 'अभी कुछ नहीं। हमारे भेजे संदेश यहाँ दिखेंगे, ताकि छूटा हुआ संदेश आप पढ़ सकें।',
+      'yesterday': 'कल',
+      'open': 'खोलें',
       'weekAhead': 'आपका आने वाला हफ़्ता',
       'goodDay': 'अच्छा दिन',
       'easyDay': 'सँभलकर चलने का दिन',
+      'steadyDay': 'सामान्य दिन',
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',

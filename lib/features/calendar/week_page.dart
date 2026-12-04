@@ -61,48 +61,109 @@ class WeekPage extends ConsumerWidget {
       if (best.score == slow.score) best = slow = null;
     }
 
+    String? tags(CalendarDay d) {
+      final parts = <String>[
+        for (final f in d.festivals) f.of(lang),
+        if (d.moon == 'full') s.fullMoon,
+        if (d.moon == 'new') s.newMoon,
+        if (d.special != null && !(d.moon == 'full' && d.special == 'special_purnima')) s.special(d.special),
+        if (d.festivals.isEmpty && d.moon == null && d.special == null) d.tithiName.of(lang),
+      ];
+      return parts.isEmpty ? null : parts.take(2).join(' · ');
+    }
+
+    // The week at a glance: one bar a day, the best day lit teal and the day to go slowly rose.
+    Widget glance() {
+      Widget bar(CalendarDay d) {
+        final isBest = identical(d, best), isSlow = identical(d, slow);
+        final color = isBest ? Night.teal : isSlow ? Night.rose : (d.locked ? Night.line : Night.violet.withValues(alpha: .55));
+        return Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+            Container(
+              height: d.locked ? 16 : 14.0 + d.score * 12,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+            ),
+            const SizedBox(height: 6),
+            Text(_fmt('E', d.date, lang), style: TextStyle(fontSize: 11.5, color: isBest || isSlow ? color : Night.muted, fontWeight: isBest || isSlow ? FontWeight.w700 : FontWeight.w500)),
+          ]),
+        );
+      }
+
+      Widget chip(Color c, String label, CalendarDay d) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(color: c.withValues(alpha: .14), borderRadius: BorderRadius.circular(99)),
+            child: Text('$label · ${_fmt('EEEE', d.date, lang)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c)),
+          );
+
+      return Container(
+        key: const ValueKey('week-glance'),
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: Night.line),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF241E55), Color(0xFF14122E)]),
+        ),
+        child: Column(children: [
+          SizedBox(height: 100, child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [for (final d in week) bar(d)])),
+          if (best != null && slow != null) ...[
+            const SizedBox(height: 14),
+            Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [chip(Night.teal, s.goodDay, best), chip(Night.rose, s.easyDay, slow)]),
+          ],
+        ]),
+      );
+    }
+
     Widget row(CalendarDay d) {
       final isBest = identical(d, best), isSlow = identical(d, slow);
       final mark = isBest ? Night.teal : isSlow ? Night.rose : null;
+      final accent = mark ?? Night.violet;
+      final label = d.locked ? null : (isBest || d.isGood) ? s.goodDay : (isSlow || d.isEasy) ? s.easyDay : s.steadyDay;
+      final sub = tags(d);
       return InkWell(
         key: ValueKey('week-day-${d.date.day}'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => d.locked ? const PaywallPage() : DayPage(day: d))),
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
           decoration: BoxDecoration(
             color: Night.surface,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: mark ?? Night.line, width: mark == null ? 1 : 1.4),
           ),
           child: Row(children: [
-            SizedBox(
-              width: 92,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_fmt('EEEE', d.date, lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                Text(_fmt('d MMM', d.date, lang), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+            Container(
+              width: 56,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(color: accent.withValues(alpha: d.locked ? .08 : .18), borderRadius: BorderRadius.circular(14)),
+              child: Column(children: [
+                Text('${d.date.day}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: d.locked ? Night.muted : Night.text, height: 1.1)),
+                Text(_fmt('E', d.date, lang), style: const TextStyle(fontSize: 11.5, color: Night.muted)),
               ]),
             ),
+            const SizedBox(width: 14),
             Expanded(
-              child: d.locked
-                  ? Row(children: [
-                      const Icon(Icons.lock_outline_rounded, size: 16, color: Night.muted),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text(s.premium, style: const TextStyle(fontSize: 13, color: Night.muted))),
-                    ])
-                  : Row(children: [
-                      for (var i = 1; i <= 5; i++)
-                        Container(
-                          margin: const EdgeInsets.only(right: 5),
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: i <= d.score ? (mark ?? Night.text) : Night.line),
-                        ),
-                    ]),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_fmt('EEEE', d.date, lang), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: d.locked ? Night.muted : Night.text)),
+                if (label != null)
+                  Text(label, key: isBest ? const ValueKey('week-best') : isSlow ? const ValueKey('week-slow') : null, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: mark ?? Night.muted)),
+                if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+              ]),
             ),
-            if (mark != null)
-              Flexible(child: Text(isBest ? s.goodDay : s.easyDay, key: ValueKey(isBest ? 'week-best' : 'week-slow'), textAlign: TextAlign.end, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: mark))),
+            const SizedBox(width: 10),
+            if (d.locked)
+              const Icon(Icons.lock_outline_rounded, size: 20, color: Night.muted)
+            else
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: Stack(alignment: Alignment.center, children: [
+                  CircularProgressIndicator(value: d.score / 5, strokeWidth: 3.5, backgroundColor: Night.line, color: accent),
+                  Text('${d.score}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: mark ?? Night.text)),
+                ]),
+              ),
           ]),
         ),
       );
@@ -120,7 +181,7 @@ class WeekPage extends ConsumerWidget {
             ? Center(child: Text(s.loadError, key: const ValueKey('week-error'), style: const TextStyle(color: Night.muted)))
             : loading && week.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [for (final d in week) row(d)]),
+                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [glance(), for (final d in week) row(d)]),
       ),
     );
   }

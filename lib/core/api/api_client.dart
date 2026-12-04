@@ -8,6 +8,7 @@ import 'billing.dart';
 import 'calendar.dart';
 import 'kundli.dart';
 import 'chat.dart';
+import 'inbox.dart';
 import 'love.dart';
 import 'match.dart';
 import 'models.dart';
@@ -225,6 +226,21 @@ class ApiClient {
 
   Future<void> setTransitAlerts(bool on) async {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'transit_enabled': on}));
+  }
+
+  /// The bell: the latest messages sent to this account, and how many are unread.
+  Future<Inbox> inbox() async {
+    final j = await _json(await _session.send('GET', '/v1/me/inbox'));
+    try {
+      return Inbox.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<void> markInboxRead() async {
+    final r = await _session.send('POST', '/v1/me/inbox/read');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
   }
 
   /// Whether the tips and reminders (birthday, Moon days, week preview, evening and bedtime) are on for this account.

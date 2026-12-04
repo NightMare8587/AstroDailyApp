@@ -11,6 +11,7 @@ import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/calendar.dart';
+import 'package:astrodaily/core/api/inbox.dart';
 import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
@@ -361,6 +362,22 @@ class FakeApi extends ApiClient {
   Future<void> setTransitAlerts(bool on) async {
     if (alertsFail) throw ApiException('network');
     transitOn = on;
+  }
+
+  var inboxItems = <InboxItem>[];
+  var markedRead = 0;
+  bool inboxFail = false;
+
+  @override
+  Future<Inbox> inbox() async {
+    if (inboxFail) throw ApiException('network');
+    return Inbox(unread: inboxItems.where((m) => !m.read).length, items: inboxItems);
+  }
+
+  @override
+  Future<void> markInboxRead() async {
+    markedRead++;
+    inboxItems = [for (final m in inboxItems) InboxItem(id: m.id, title: m.title, body: m.body, action: m.action, at: m.at, read: true)];
   }
 
   bool extraOn = true;
@@ -794,6 +811,10 @@ class FakePush implements PushService {
   final tapped = StreamController<String>.broadcast();
   @override
   Stream<String> taps() => tapped.stream;
+
+  final arrived = StreamController<ForegroundPush>.broadcast();
+  @override
+  Stream<ForegroundPush> foreground() => arrived.stream;
 }
 
 /// The fake player of the app most recently pumped.

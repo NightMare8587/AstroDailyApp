@@ -14,6 +14,7 @@ import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
 import '../calendar/calendar_page.dart';
+import '../inbox/inbox_page.dart';
 import '../me/moon_sign_picker.dart';
 import '../premium/paywall_page.dart';
 import '../../core/state/sky.dart';
@@ -74,6 +75,21 @@ class TodayScreen extends ConsumerWidget {
           children: [
             Row(children: [
               Expanded(child: Text(s.today, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+              if (ref.watch(authProvider).user != null)
+                IconButton(
+                  key: const ValueKey('open-inbox'),
+                  tooltip: s.notifications,
+                  onPressed: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InboxPage()));
+                    ref.invalidate(inboxProvider); // the dot is gone once they were read
+                  },
+                  icon: Badge(
+                    isLabelVisible: (ref.watch(inboxProvider).value?.unread ?? 0) > 0,
+                    smallSize: 9,
+                    backgroundColor: Night.cyan,
+                    child: const Icon(Icons.notifications_none_rounded, color: Night.muted),
+                  ),
+                ),
               if (mode == TodayMode.personal)
                 IconButton(
                   key: const ValueKey('open-calendar'),

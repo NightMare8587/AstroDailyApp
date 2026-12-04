@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../analytics/analytics.dart';
 import '../api/api_client.dart';
+import '../api/inbox.dart';
 import '../push/push_service.dart';
 import 'auth.dart';
 import '../api/models.dart';
@@ -200,6 +201,27 @@ final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platfo
 final analyticsProvider = Provider<Analytics>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebaseAnalyticsService() : NoAnalytics());
 
 final pushTapsProvider = StreamProvider<String>((ref) => ref.watch(pushServiceProvider)?.taps() ?? const Stream<String>.empty());
+
+/// The bell: what was sent to this account. Empty when signed out or when the server cannot be reached.
+final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
+  if (ref.watch(authProvider).user == null) return Inbox.empty;
+  try {
+    return await ref.watch(apiClientProvider).inbox();
+  } catch (_) {
+    return Inbox.empty;
+  }
+});
+
+/// A screen asked for from inside the app the way a tapped notification asks (the bell uses it); the shell opens it.
+class PendingAction extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? v) => state = v;
+}
+
+final pendingActionProvider = NotifierProvider<PendingAction, String?>(PendingAction.new);
+
+final pushForegroundProvider = StreamProvider<ForegroundPush>((ref) => ref.watch(pushServiceProvider)?.foreground() ?? const Stream<ForegroundPush>.empty());
 
 final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
 

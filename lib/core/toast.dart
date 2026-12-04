@@ -15,6 +15,28 @@ class Toaster {
   void error(String message, {Key? key}) => show(ToastKind.error, message, key: key);
   void info(String message, {Key? key, Duration? duration}) => show(ToastKind.info, message, key: key, duration: duration);
 
+  /// A message that arrived while the app is open: its title and text, and a button that opens what it is about.
+  void push(String title, String body, {String? openLabel, VoidCallback? onOpen}) {
+    final messenger = messengerKey.currentState;
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const ValueKey('toast-push'),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Night.surfaceRaised,
+        elevation: 0,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Night.cyan.withValues(alpha: .5))),
+        duration: const Duration(seconds: 8),
+        action: onOpen == null ? null : SnackBarAction(label: openLabel ?? 'Open', textColor: Night.cyan, onPressed: onOpen),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Night.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
+          if (body.isNotEmpty) Text(body, style: const TextStyle(color: Night.muted, fontSize: 13, height: 1.35)),
+        ]),
+      ));
+  }
+
   /// Shows [message], replacing any toast already on screen (they never queue up).
   void show(ToastKind kind, String message, {Key? key, Duration? duration}) {
     final messenger = messengerKey.currentState;

@@ -1,6 +1,7 @@
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:flutter/material.dart';
 import 'package:astrodaily/features/calendar/calendar_page.dart';
+import 'package:astrodaily/core/push/push_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -51,6 +52,20 @@ void main() {
     push.tapped.add('calendar');
     await tester.pumpAndSettle();
     expect(find.byType(CalendarPage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a message that arrives while the app is open shows as a banner, and Open goes where it points', (tester) async {
+    final push = FakePush();
+    await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    push.arrived.add(const ForegroundPush(title: 'Full Moon today', body: 'A good day to slow down.', action: 'sky'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Full Moon today'), findsOneWidget);
+    expect(find.text('A good day to slow down.'), findsOneWidget);
+    tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+    await tester.pumpAndSettle();
+    expect(find.text('The sky ahead'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

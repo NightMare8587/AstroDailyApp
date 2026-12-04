@@ -9,6 +9,8 @@ Finder k(String key) => find.byKey(ValueKey(key));
 
 Future<void> openWeek(WidgetTester tester, DateTime start, {FakeApi? api, FakePush? push}) async {
   await pumpApp(tester, api: api, prefs: {'rashi': 4}, overrides: [if (push != null) pushServiceProvider.overrideWithValue(push)]);
+  tester.view.physicalSize = const Size(1080, 3600); // tall enough that the whole list is built
+  addTearDown(tester.view.resetPhysicalSize);
   tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => WeekPage(start: start)));
   await tester.pumpAndSettle();
 }

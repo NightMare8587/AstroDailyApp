@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
+import '../../core/toast.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import '../chart/chart_screen.dart';
@@ -22,7 +23,7 @@ class Shell extends ConsumerStatefulWidget {
   ConsumerState<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends ConsumerState<Shell> {
+class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   static const _tabNames = ['today', 'chart', 'ask', 'sounds', 'me'];
   int _tab = 0;
   bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
@@ -30,10 +31,22 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Notifications are on by default; this is the one moment the phone's permission question is asked.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) askForPushOnce(ref);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ref.invalidate(inboxProvider); // messages may have come while it was away
   }
 
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
@@ -72,6 +85,17 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   Widget build(BuildContext context) {
     ref.listen(pushTapsProvider, (_, next) => next.whenData(_openFromPush));
+    ref.listen(pendingActionProvider, (_, a) {
+      if (a == null) return;
+      ref.read(pendingActionProvider.notifier).set(null);
+      _openFromPush(a);
+    });
+    // A message that arrives while the app is open is shown here (Android does not show those by itself).
+    ref.listen(pushForegroundProvider, (_, next) => next.whenData((m) {
+          ref.invalidate(inboxProvider);
+          final a = m.action;
+          ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a));
+        }));
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
