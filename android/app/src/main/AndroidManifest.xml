@@ -76,6 +76,13 @@
                 android:resource="@xml/planet_widget_info"/>
         </receiver>
         <!-- Analytics and crash reports stay off until the app turns them on, after sign-in (see core/analytics). -->
+        <!-- Meta (Facebook) SDK: everything is off until the person has signed in and agreed to the terms;
+             the app then turns it on (see lib/core/analytics/analytics.dart). -->
+        <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />
+        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />
+        <meta-data android:name="com.facebook.sdk.AutoInitEnabled" android:value="false" />
+        <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="false" />
+        <meta-data android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled" android:value="false" />
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />

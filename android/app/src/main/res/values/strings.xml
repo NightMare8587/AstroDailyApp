@@ -5,4 +5,7 @@
     <string name="widget_open_app">Open AstroDaily to see today</string>
     <string name="planet_widget_name">AstroDaily: planet card</string>
     <string name="planet_widget_description">Your planets today, one card at a time. Tap to turn to the next.</string>
+    <!-- Meta (Facebook) app, for ad measurement. The client token is meant to ship inside the app. -->
+    <string name="facebook_app_id">1487480883532856</string>
+    <string name="facebook_client_token">9e1ac0bd9490da5f1cd9a1643b49558f</string>
 </resources>

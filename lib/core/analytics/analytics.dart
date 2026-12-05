@@ -1,3 +1,4 @@
+import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -46,8 +47,28 @@ class NoAnalytics implements Analytics {
 class FirebaseAnalyticsService implements Analytics {
   bool get _ready => Firebase.apps.isNotEmpty;
 
+  /// Meta's SDK (it counts installs and opens for Meta ads). Off in the manifest; it starts only after the person has
+  /// signed in and agreed, and stops when they sign out.
+  Future<void> _meta(bool on) async {
+    try {
+      final fb = FacebookAppEvents();
+      if (on) {
+        await fb.initializeSdk();
+        await fb.setAutoLogAppEventsEnabled(true);
+        await fb.setAdvertiserIdCollectionEnabled(true);
+        await fb.activateApp();
+      } else {
+        await fb.setAutoLogAppEventsEnabled(false);
+        await fb.setAdvertiserIdCollectionEnabled(false);
+      }
+    } catch (_) {
+      // measuring ads must never get in the way of the app
+    }
+  }
+
   @override
   Future<void> setCollecting(bool on) async {
+    await _meta(on);
     if (!_ready) return;
     try {
       await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(on);
