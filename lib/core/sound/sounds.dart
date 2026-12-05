@@ -18,7 +18,11 @@ class SoundSource {
       : id = 'noise:${k.name}',
         kind = k,
         url = null,
-        title = '${k.name[0].toUpperCase()}${k.name.substring(1)} noise';
+        title = switch (k) {
+          NoiseKind.calm => 'Calm',
+          NoiseKind.focus => 'Focus',
+          _ => '${k.name[0].toUpperCase()}${k.name.substring(1)} noise',
+        };
   SoundSource.track(SoundTrack t)
       : id = 'track:${t.id}',
         kind = null,
@@ -45,7 +49,7 @@ class JustAudioSoundPlayer implements SoundPlayer {
     final kind = source.kind;
     if (kind != null) {
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/noise-${kind.name}.wav');
+      final file = File('${dir.path}/noise-v2-${kind.name}.wav');
       if (!await file.exists()) await file.writeAsBytes(await compute(makeNoiseWav, kind));
       audio = AudioSource.file(file.path, tag: tag);
     } else {

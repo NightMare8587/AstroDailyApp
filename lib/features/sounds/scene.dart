@@ -7,8 +7,8 @@ import '../../core/sound/noise.dart';
 /// The three worlds on the Sounds tab. Each plays one kind of noise.
 enum Scene {
   sleep(NoiseKind.brown),
-  focus(NoiseKind.pink),
-  calm(NoiseKind.white);
+  focus(NoiseKind.focus),
+  calm(NoiseKind.calm);
 
   const Scene(this.noise);
   final NoiseKind noise;

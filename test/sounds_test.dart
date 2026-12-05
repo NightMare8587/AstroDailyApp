@@ -59,13 +59,13 @@ void main() {
     expect(player.log.last, 'stop');
   });
 
-  testWidgets('Focus plays pink noise on a 25 minute timer', (tester) async {
+  testWidgets('Focus plays its smooth air sound on a 25 minute timer', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('scene-focus')));
     await tester.pumpAndSettle();
-    expect(soundLog.log, ['play pink']);
+    expect(soundLog.log, ['play focus']);
     expect(find.text('25:00'), findsOneWidget);
     expect(find.byKey(const ValueKey('timer-off')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('player-toggle'))); // stop, so no timer is left pending
