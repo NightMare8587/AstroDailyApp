@@ -380,6 +380,17 @@ class FakeApi extends ApiClient {
     inboxItems = [for (final m in inboxItems) InboxItem(id: m.id, title: m.title, body: m.body, action: m.action, at: m.at, read: true)];
   }
 
+  bool worshipOnFlag = false;
+
+  @override
+  Future<bool> worshipOn() async => worshipOnFlag;
+
+  @override
+  Future<void> setWorship(bool on) async {
+    if (alertsFail) throw ApiException('network');
+    worshipOnFlag = on;
+  }
+
   bool extraOn = true;
 
   @override

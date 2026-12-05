@@ -15,6 +15,7 @@ import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
 import '../calendar/calendar_page.dart';
 import '../inbox/inbox_page.dart';
+import '../worship/worship_page.dart';
 import '../me/moon_sign_picker.dart';
 import '../premium/paywall_page.dart';
 import '../../core/state/sky.dart';
@@ -101,6 +102,7 @@ class TodayScreen extends ConsumerWidget {
               Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: _Chips(offset: offset, today: s.today, tomorrow: s.tomorrow, onPick: (v) => ref.read(dayOffsetProvider.notifier).set(v)))),
             ]),
             const SizedBox(height: 16),
+            if (offset == 0) const WorshipCard(),
             if (mode == TodayMode.rashi) const _AddBirthBanner(),
             card.when(
               loading: () => const Padding(padding: EdgeInsets.only(top: 120), child: Center(child: CircularProgressIndicator())),

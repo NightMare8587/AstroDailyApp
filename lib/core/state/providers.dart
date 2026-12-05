@@ -298,6 +298,18 @@ class ExtraTips extends PushSwitch {
 
 final extraTipsProvider = AsyncNotifierProvider<ExtraTips, bool>(ExtraTips.new);
 
+/// The weekday worship reminder ("Tuesday is Hanuman's day"). Off until the person turns it on.
+class WorshipReminder extends PushSwitch {
+  @override
+  bool get refreshesToken => false;
+  @override
+  Future<bool> readOn(ApiClient api) => api.worshipOn();
+  @override
+  Future<void> writeOn(ApiClient api, bool on) => api.setWorship(on);
+}
+
+final worshipReminderProvider = AsyncNotifierProvider<WorshipReminder, bool>(WorshipReminder.new);
+
 /// The daily reminder: on or off, and the time of day it comes. Turning it on asks the phone for permission first.
 class DailySetting {
   const DailySetting({required this.on, required this.time});

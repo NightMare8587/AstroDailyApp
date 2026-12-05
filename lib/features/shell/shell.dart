@@ -13,6 +13,7 @@ import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
 import '../calendar/calendar_page.dart';
 import '../calendar/week_page.dart';
+import '../worship/worship_page.dart';
 import '../sky/sky_page.dart';
 import '../today/planet_story_page.dart';
 import '../today/today_screen.dart';
@@ -62,6 +63,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => action == 'sky' ? const SkyPage() : PlanetStoryPage(initialArea: action.substring(7)),
       ));
+      return;
+    }
+    if (action == 'worship') {
+      setState(() => _tab = 0);
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorshipPage()));
       return;
     }
     if (action == 'week') {

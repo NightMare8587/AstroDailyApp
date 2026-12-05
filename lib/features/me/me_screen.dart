@@ -78,6 +78,8 @@ class MeScreen extends ConsumerWidget {
                     switchKey: 'me-transit-alerts', errorKey: 'alerts', icon: Icons.notifications_none_rounded),
                 _PushSwitchRow(s: s, title: s.extraTips, note: s.extraTipsNote, provider: extraTipsProvider,
                     switchKey: 'me-extra-tips', errorKey: 'tips', icon: Icons.lightbulb_outline_rounded),
+                _PushSwitchRow(s: s, title: s.worshipReminder, note: s.worshipReminderNote, provider: worshipReminderProvider,
+                    switchKey: 'me-worship', errorKey: 'worship', icon: Icons.self_improvement_rounded),
               ],
               if (ref.watch(widgetPinnerProvider) != null)
                 _SettingRow(

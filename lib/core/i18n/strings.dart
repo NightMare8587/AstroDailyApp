@@ -23,6 +23,18 @@ class Strings {
   String get widgetManual => _t('widgetManual');
   String get today => _t('today');
   String get calendar => _t('calendar');
+  String get worshipToday => _t('worshipToday');
+  String get didYouKnow => _t('didYouKnow');
+  String get worshipSub => _t('worshipSub');
+  String get japa => _t('japa');
+  String get japaTap => _t('japaTap');
+  String get japaDone => _t('japaDone');
+  String get japaReset => _t('japaReset');
+  String get colourOfDay => _t('colourOfDay');
+  String get offeringOfDay => _t('offeringOfDay');
+  String get worshipNote => _t('worshipNote');
+  String get worshipReminder => _t('worshipReminder');
+  String get worshipReminderNote => _t('worshipReminderNote');
   String get notifications => _t('notifications');
   String get inboxEmpty => _t('inboxEmpty');
   String get yesterday => _t('yesterday');
@@ -418,6 +430,18 @@ class Strings {
       'addWidget': 'Add',
       'widgetManual': 'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
+      'worshipToday': "Today's worship",
+      'didYouKnow': 'Did you know?',
+      'worshipSub': 'A mantra and japa for the day',
+      'japa': 'Japa',
+      'japaTap': 'Tap for each chant',
+      'japaDone': '108 done',
+      'japaReset': 'Start again',
+      'colourOfDay': 'Colour of the day',
+      'offeringOfDay': 'Traditional offering',
+      'worshipNote': 'Traditions differ by family and region. This is for reflection and devotion, not advice.',
+      'worshipReminder': 'Worship reminder',
+      'worshipReminderNote': 'A morning message on the weekday, for example "Tuesday is Hanuman\'s day".',
       'notifications': 'Notifications',
       'inboxEmpty': 'Nothing yet. Messages we send you will show here, so you can read one you missed.',
       'yesterday': 'Yesterday',
@@ -813,6 +837,18 @@ class Strings {
       'addWidget': 'जोड़ें',
       'widgetManual': 'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
+      'worshipToday': 'आज की उपासना',
+      'didYouKnow': 'क्या आप जानते हैं?',
+      'worshipSub': 'आज का मंत्र और जप',
+      'japa': 'जप',
+      'japaTap': 'हर जप पर टैप करें',
+      'japaDone': '108 पूरे',
+      'japaReset': 'फिर से शुरू करें',
+      'colourOfDay': 'आज का रंग',
+      'offeringOfDay': 'पारंपरिक चढ़ावा',
+      'worshipNote': 'परंपराएँ परिवार और क्षेत्र के अनुसार अलग हो सकती हैं। यह चिंतन और भक्ति के लिए है, सलाह नहीं।',
+      'worshipReminder': 'उपासना याद दिलाना',
+      'worshipReminderNote': 'सुबह वार के हिसाब से संदेश, जैसे "मंगलवार हनुमान जी का दिन है"।',
       'notifications': 'सूचनाएँ',
       'inboxEmpty': 'अभी कुछ नहीं। हमारे भेजे संदेश यहाँ दिखेंगे, ताकि छूटा हुआ संदेश आप पढ़ सकें।',
       'yesterday': 'कल',

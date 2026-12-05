@@ -253,6 +253,16 @@ class ApiClient {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'extras_enabled': on}));
   }
 
+  /// Whether the weekday worship reminder is on for this account (it is off until turned on).
+  Future<bool> worshipOn() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return j['worship_enabled'] == true;
+  }
+
+  Future<void> setWorship(bool on) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'worship_enabled': on}));
+  }
+
   /// The daily reminder: on or off, and the local time as "07:30".
   Future<({bool on, String time})> dailyReminder() async {
     final j = await _json(await _session.send('GET', '/v1/me/notifications'));
