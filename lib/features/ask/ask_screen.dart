@@ -6,6 +6,7 @@ import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
 
@@ -198,6 +199,7 @@ class _Suggestions extends ConsumerWidget {
     final s = ref.watch(settingsProvider).s;
     final starters = (topic?.starters.isNotEmpty ?? false) ? topic!.starters : s.askSuggestions;
     return ListView(children: [
+      if (topic != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(s.askTry.toUpperCase(), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, color: Night.muted, fontWeight: FontWeight.w700))),
       for (var i = 0; i < starters.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -209,7 +211,10 @@ class _Suggestions extends ConsumerWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
-              child: Text(starters[i]),
+              child: Row(children: [
+                if (topic != null) ...[const Icon(Icons.auto_awesome_rounded, size: 16, color: Night.violet), const SizedBox(width: 10)],
+                Expanded(child: Text(starters[i])),
+              ]),
             ),
           ),
         ),
@@ -272,25 +277,43 @@ class AskTopicPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.ask)),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              key: const ValueKey('ask-topic-chip'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Night.muted),
-                const SizedBox(width: 8),
-                Flexible(child: Text(s.askAboutChip(topic.label), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+    return StarryBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                IconButton(key: const ValueKey('ask-topic-back'), onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded)),
+                Text(s.ask, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
               ]),
-            ),
-            const SizedBox(height: 14),
-            Expanded(child: _Chat(topic: topic)),
-          ]),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 0, 14),
+                child: Container(
+                  key: const ValueKey('ask-topic-chip'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                  decoration: BoxDecoration(
+                    color: Night.surface.withValues(alpha: .85),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Night.violet.withValues(alpha: .55)),
+                  ),
+                  child: Row(children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, gradient: Night.glowDeep),
+                      child: const Icon(Icons.auto_awesome_rounded, size: 18, color: Colors.white),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(s.askAboutChip(topic.label), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3))),
+                  ]),
+                ),
+              ),
+              Expanded(child: Padding(padding: const EdgeInsets.only(left: 12), child: _Chat(topic: topic))),
+            ]),
+          ),
         ),
       ),
     );

@@ -313,6 +313,7 @@ class Strings {
   String get askFailed => _t('askFailed');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
   String get askAbout => _t('askAbout');
+  String get askTry => _t('askTry');
   String askAboutChip(String label) => _t('askAboutChip').replaceAll('{label}', label);
   /// The tappable first questions for a chat opened from a screen ([source] is the topic).
   List<String> askStarters(String source) => [for (var i = 1; i <= 3; i++) if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i')];
@@ -725,6 +726,7 @@ class Strings {
       'askLeft': '{n} messages left today',
       'askAbout': 'Ask about this',
       'askAboutChip': 'About: {label}',
+      'askTry': 'Try asking',
       'askSt_planet1': 'Why is this showing up for me now?',
       'askSt_planet2': 'How can I make the best of it today?',
       'askSt_planet3': 'What does this planet mean in my chart?',
@@ -1152,6 +1154,7 @@ class Strings {
       'askLeft': 'आज {n} संदेश बचे हैं',
       'askAbout': 'इस बारे में पूछें',
       'askAboutChip': 'विषय: {label}',
+      'askTry': 'ये पूछ सकते हैं',
       'askSt_planet1': 'यह अभी मेरे सामने क्यों आ रहा है?',
       'askSt_planet2': 'आज मैं इसका सबसे अच्छा उपयोग कैसे करूँ?',
       'askSt_planet3': 'मेरी कुंडली में इस ग्रह का क्या मतलब है?',

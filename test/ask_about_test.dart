@@ -43,7 +43,7 @@ void main() {
       await tester.scrollUntilVisible(k('ask-about-worship'), 200, scrollable: scroll);
       await tester.tap(k('ask-about-worship'));
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      await tester.tap(k('ask-topic-back'));
       await tester.pumpAndSettle();
     }
     expect(api.topicChats.length, 2);
