@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/chat.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
@@ -67,7 +68,8 @@ Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
 }
 
 class _Chat extends ConsumerStatefulWidget {
-  const _Chat();
+  const _Chat({this.topic});
+  final AskTopic? topic;
 
   @override
   ConsumerState<_Chat> createState() => _ChatState();
@@ -94,15 +96,15 @@ class _ChatState extends ConsumerState<_Chat> {
     final t = text.trim();
     if (t.isEmpty) return;
     _text.clear();
-    final ok = await ref.read(askProvider.notifier).send(t);
+    final ok = await ref.read(askFor(widget.topic).notifier).send(t);
     if (!ok && mounted && _text.text.isEmpty) _text.text = t; // put it back so it can be sent again
   }
 
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
-    final st = ref.watch(askProvider);
-    ref.listen(askProvider.select((a) => (a.messages.length, a.sending, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _toEnd());
+    final st = ref.watch(askFor(widget.topic));
+    ref.listen(askFor(widget.topic).select((a) => (a.messages.length, a.sending, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _toEnd());
     if (st.loading) {
       return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
     }
@@ -111,7 +113,7 @@ class _ChatState extends ConsumerState<_Chat> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(s.loadError, key: const ValueKey('ask-load-failed'), style: const TextStyle(color: Night.muted)),
           const SizedBox(height: 12),
-          TextButton(key: const ValueKey('ask-retry'), onPressed: () => ref.read(askProvider.notifier).load(), child: Text(s.retry)),
+          TextButton(key: const ValueKey('ask-retry'), onPressed: () => ref.read(askFor(widget.topic).notifier).load(), child: Text(s.retry)),
         ]),
       );
     }
@@ -124,7 +126,7 @@ class _ChatState extends ConsumerState<_Chat> {
     return Column(children: [
       Expanded(
         child: st.messages.isEmpty && !st.sending
-            ? _Suggestions(onPick: _send)
+            ? _Suggestions(onPick: _send, topic: widget.topic)
             : ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 8), children: [
                 for (final m in st.messages) _Bubble(text: m.text, mine: m.mine),
                 if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
@@ -187,25 +189,27 @@ class _ChatState extends ConsumerState<_Chat> {
 }
 
 class _Suggestions extends ConsumerWidget {
-  const _Suggestions({required this.onPick});
+  const _Suggestions({required this.onPick, this.topic});
   final void Function(String) onPick;
+  final AskTopic? topic;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
+    final starters = (topic?.starters.isNotEmpty ?? false) ? topic!.starters : s.askSuggestions;
     return ListView(children: [
-      for (var i = 0; i < s.askSuggestions.length; i++)
+      for (var i = 0; i < starters.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: InkWell(
             key: ValueKey('ask-suggestion-$i'),
             borderRadius: BorderRadius.circular(18),
-            onTap: () => onPick(s.askSuggestions[i]),
+            onTap: () => onPick(starters[i]),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
-              child: Text(s.askSuggestions[i]),
+              child: Text(starters[i]),
             ),
           ),
         ),
@@ -254,6 +258,64 @@ class _Typing extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
         child: Text(s.askThinking, style: const TextStyle(color: Night.muted)),
+      ),
+    );
+  }
+}
+
+/// A new chat opened from another screen, about what the person was looking at there. Closing it leaves the Ask tab's
+/// ongoing chat as it was.
+class AskTopicPage extends ConsumerWidget {
+  const AskTopicPage({super.key, required this.topic});
+  final AskTopic topic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.ask)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              key: const ValueKey('ask-topic-chip'),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: Night.line)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Night.muted),
+                const SizedBox(width: 8),
+                Flexible(child: Text(s.askAboutChip(topic.label), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13))),
+              ]),
+            ),
+            const SizedBox(height: 14),
+            Expanded(child: _Chat(topic: topic)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "Ask about this" button: opens a new chat with the guide about [topic]. Hidden when signed out, since the guide
+/// needs a birth chart.
+class AskAboutButton extends ConsumerWidget {
+  const AskAboutButton({super.key, required this.topic});
+  final AskTopic topic;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(authProvider.select((a) => a.signedIn))) return const SizedBox.shrink();
+    final s = ref.watch(settingsProvider).s;
+    return OutlinedButton.icon(
+      key: ValueKey('ask-about-${topic.source}'),
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AskTopicPage(topic: topic))),
+      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+      label: Text(s.askAbout),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Night.text,
+        side: const BorderSide(color: Night.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
     );
   }

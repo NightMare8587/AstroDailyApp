@@ -312,6 +312,10 @@ class Strings {
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
+  String get askAbout => _t('askAbout');
+  String askAboutChip(String label) => _t('askAboutChip').replaceAll('{label}', label);
+  /// The tappable first questions for a chat opened from a screen ([source] is the topic).
+  List<String> askStarters(String source) => [for (var i = 1; i <= 3; i++) if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i')];
   String get premium => _t('premium');
   String get premiumSubtitle => _t('premiumSubtitle');
   String get close => _t('closeIt');
@@ -719,6 +723,26 @@ class Strings {
       'askDown': 'The guide is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
       'askLeft': '{n} messages left today',
+      'askAbout': 'Ask about this',
+      'askAboutChip': 'About: {label}',
+      'askSt_planet1': 'Why is this showing up for me now?',
+      'askSt_planet2': 'How can I make the best of it today?',
+      'askSt_planet3': 'What does this planet mean in my chart?',
+      'askSt_today1': 'Why is today scored like this?',
+      'askSt_today2': 'What should I go easy on today?',
+      'askSt_today3': 'When is a good time for an important talk?',
+      'askSt_week1': 'Which day is best for something important?',
+      'askSt_week2': 'Why is my slowest day slow?',
+      'askSt_week3': 'How should I plan my week?',
+      'askSt_worship1': 'Why this deity on this day?',
+      'askSt_worship2': 'What does the mantra mean?',
+      'askSt_worship3': 'Can I do this without a full ritual?',
+      'askSt_chart1': 'Explain this in simple words',
+      'askSt_chart2': 'What does this mean for me?',
+      'askSt_period1': 'What does this life period mean for me?',
+      'askSt_period2': 'What should I focus on in it?',
+      'askSt_calendar1': 'What is special about this day?',
+      'askSt_calendar2': 'Is it a good day to start something?',
       'fifteenTitle': 'The 15 muhurtas of the day',
       'muhurtaOf': '{n} of 15 · day',
       'choghadiyaNow': 'Choghadiya now',
@@ -1126,6 +1150,26 @@ class Strings {
       'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
       'askLeft': 'आज {n} संदेश बचे हैं',
+      'askAbout': 'इस बारे में पूछें',
+      'askAboutChip': 'विषय: {label}',
+      'askSt_planet1': 'यह अभी मेरे सामने क्यों आ रहा है?',
+      'askSt_planet2': 'आज मैं इसका सबसे अच्छा उपयोग कैसे करूँ?',
+      'askSt_planet3': 'मेरी कुंडली में इस ग्रह का क्या मतलब है?',
+      'askSt_today1': 'आज का स्कोर ऐसा क्यों है?',
+      'askSt_today2': 'आज किस बात में धीमे चलूँ?',
+      'askSt_today3': 'ज़रूरी बात करने का अच्छा समय कब है?',
+      'askSt_week1': 'कोई ज़रूरी काम किस दिन करना ठीक रहेगा?',
+      'askSt_week2': 'मेरा सबसे धीमा दिन धीमा क्यों है?',
+      'askSt_week3': 'अपना हफ़्ता कैसे बाँटूँ?',
+      'askSt_worship1': 'इस दिन यही देवता क्यों?',
+      'askSt_worship2': 'इस मंत्र का क्या अर्थ है?',
+      'askSt_worship3': 'क्या मैं इसे पूरे विधि-विधान के बिना कर सकता हूँ?',
+      'askSt_chart1': 'इसे आसान शब्दों में समझाइए',
+      'askSt_chart2': 'इसका मेरे लिए क्या मतलब है?',
+      'askSt_period1': 'यह जीवन-काल मेरे लिए क्या मायने रखता है?',
+      'askSt_period2': 'इसमें मुझे किस पर ध्यान देना चाहिए?',
+      'askSt_calendar1': 'इस दिन में क्या खास है?',
+      'askSt_calendar2': 'क्या आज कुछ नया शुरू करना ठीक है?',
       'fifteenTitle': 'दिन के 15 मुहूर्त',
       'muhurtaOf': '15 में से {n} · दिन',
       'choghadiyaNow': 'अभी का चौघड़िया',

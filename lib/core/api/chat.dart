@@ -38,3 +38,21 @@ class ChatDone extends ChatEvent {
   const ChatDone(this.remaining);
   final int remaining;
 }
+
+/// What a chat opened from a screen is about ("Ask about this"). [source] is one of the server's topics (planet, today,
+/// week, worship, chart, period, calendar, moon); [label] and [note] are plain display text the guide is told about;
+/// [starters] are the tappable first questions, in the app's language.
+class AskTopic {
+  const AskTopic({required this.source, required this.label, this.note = '', this.starters = const []});
+  final String source;
+  final String label;
+  final String note;
+  final List<String> starters;
+
+  // The same screen asked about the same thing is the same chat while it is open.
+  @override
+  bool operator ==(Object other) => other is AskTopic && other.source == source && other.label == label && other.note == note;
+
+  @override
+  int get hashCode => Object.hash(source, label, note);
+}

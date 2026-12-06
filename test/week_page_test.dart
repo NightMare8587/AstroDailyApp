@@ -16,6 +16,7 @@ Future<void> openWeek(WidgetTester tester, DateTime start, {FakeApi? api, FakePu
 }
 
 void main() {
+  askAboutWeek();
   testWidgets('seven days, the best day and the day to go slowly marked', (tester) async {
     await openWeek(tester, DateTime(2025, 3, 1));
     expect(find.text('Your week ahead'), findsOneWidget);
@@ -60,6 +61,20 @@ void main() {
     push.tapped.add('week');
     await tester.pumpAndSettle();
     expect(find.byType(WeekPage), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+void askAboutWeek() {
+  testWidgets('"Ask about this" on the week opens a chat that carries the days, the best day and the slowest', (tester) async {
+    final api = FakeApi();
+    await openWeek(tester, DateTime(2025, 3, 1), api: api);
+    await tester.tap(k('ask-about-week'));
+    await tester.pumpAndSettle();
+    final t = api.topicChats.single;
+    expect(t.source, 'week');
+    expect(t.note, allOf(contains('best Mon'), contains('slowest')));
+    expect(find.text('Which day is best for something important?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

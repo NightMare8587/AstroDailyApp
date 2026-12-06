@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/calendar.dart';
+import '../../core/api/chat.dart';
+import '../ask/ask_screen.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -71,6 +73,18 @@ class WeekPage extends ConsumerWidget {
       ];
       return parts.isEmpty ? null : parts.take(2).join(' · ');
     }
+
+    // What the guide is told about this week: each open day and its score, and which are best and slowest.
+    AskTopic askTopic() => AskTopic(
+          source: 'week',
+          label: 'The week ahead',
+          note: [
+            for (final d in week) if (!d.locked) '${_fmt('EEE d MMM', d.date, 'en')} ${d.score}',
+            if (best != null) 'best ${_fmt('EEE', best.date, 'en')}',
+            if (slow != null) 'slowest ${_fmt('EEE', slow.date, 'en')}',
+          ].join(', '),
+          starters: s.askStarters('week'),
+        );
 
     // The week at a glance: one bar a day, the best day lit teal and the day to go slowly rose.
     Widget glance() {
@@ -181,7 +195,11 @@ class WeekPage extends ConsumerWidget {
             ? Center(child: Text(s.loadError, key: const ValueKey('week-error'), style: const TextStyle(color: Night.muted)))
             : loading && week.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [glance(), for (final d in week) row(d)]),
+                : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+                    glance(),
+                    if (week.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 14), child: Align(alignment: Alignment.centerLeft, child: AskAboutButton(topic: askTopic()))),
+                    for (final d in week) row(d),
+                  ]),
       ),
     );
   }

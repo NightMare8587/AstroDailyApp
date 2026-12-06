@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/api/chat.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
+import '../ask/ask_screen.dart';
 import 'worship_data.dart';
 
 const japaRound = 108;
@@ -157,6 +159,20 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
                     ]),
                   ),
               ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AskAboutButton(
+                  topic: AskTopic(
+                    source: 'worship',
+                    label: '${w.day('en')} worship: ${w.deity('en')}',
+                    note: 'Mantra ${w.roman}. ${w.meaning('en')}',
+                    starters: s.askStarters('worship'),
+                  ),
+                ),
+              ),
             ),
             if (signedIn && pushOn)
               Container(

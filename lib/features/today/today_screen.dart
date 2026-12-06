@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
+import '../ask/ask_screen.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/chart.dart' show primaryProfile;
@@ -182,6 +184,14 @@ class DayCardBody extends StatelessWidget {
     }
   }
 
+  /// What the guide is told about this day: its date, score and the area scores. The day's own good-time facts are in the guide's own context.
+  AskTopic _askTopic(Strings s) => AskTopic(
+        source: showHoroscopeText ? 'today' : 'calendar',
+        label: card.date,
+        note: 'Day score ${card.score} out of 5. Areas: ${card.areas.map((a) => '${a.name.of('en')} ${a.score}').join(', ')}.',
+        starters: s.askStarters(showHoroscopeText ? 'today' : 'calendar'),
+      );
+
   @override
   Widget build(BuildContext context) {
     final s = Strings(lang);
@@ -212,6 +222,10 @@ class DayCardBody extends StatelessWidget {
           if (best != null && avoid != null) const SizedBox(width: 10),
           if (avoid != null) Expanded(child: TimeTile(caption: s.goEasyTime, window: avoid, color: Night.rose)),
         ]),
+      ],
+      if (personal) ...[
+        const SizedBox(height: 14),
+        Align(alignment: Alignment.centerLeft, child: AskAboutButton(topic: _askTopic(s))),
       ],
       if (personal && showHoroscopeText) ...[
         const SizedBox(height: 14),

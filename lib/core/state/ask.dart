@@ -29,10 +29,15 @@ class AskState {
 
 /// The ongoing chat with the guide. Loads the latest conversation (or starts one) the first time it is read.
 class AskController extends Notifier<AskState> {
+  AskController([this.topic]);
+
+  /// Set for a chat opened from a screen: a new chat about that, with its own allowance, closed with the screen.
+  final AskTopic? topic;
   String? _id;
 
   @override
   AskState build() {
+    if (topic == null) ref.keepAlive();
     Future.microtask(load);
     return const AskState();
   }
@@ -42,6 +47,12 @@ class AskController extends Notifier<AskState> {
   Future<void> load() async {
     state = state.copyWith(loading: true, loadFailed: false);
     try {
+      final t = topic;
+      if (t != null) {
+        _id = await _api.openTopicChat(t);
+        state = state.copyWith(loading: false);
+        return;
+      }
       final h = await _api.chatHistory();
       _id = h.id;
       state = state.copyWith(loading: false, messages: h.messages);
@@ -101,4 +112,8 @@ class AskController extends Notifier<AskState> {
   }
 }
 
-final askProvider = NotifierProvider<AskController, AskState>(AskController.new);
+/// The chat for [AskTopic] (a fresh one each time its screen opens), or the ongoing chat for null.
+final askFor = NotifierProvider.autoDispose.family<AskController, AskState, AskTopic?>(AskController.new);
+
+/// The ongoing chat on the Ask tab.
+final askProvider = askFor(null);

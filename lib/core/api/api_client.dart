@@ -492,6 +492,16 @@ class ApiClient {
     }
   }
 
+  /// Starts a new chat about something the person was looking at, and returns its id. Each call is a new chat.
+  Future<String> openTopicChat(AskTopic topic) async {
+    final c = await _json(
+        await _session.send('POST', '/v1/chat/conversations', body: {'topic': topic.source, 'topic_label': topic.label, if (topic.note.isNotEmpty) 'topic_note': topic.note}),
+        ok: 201);
+    final id = c['id'];
+    if (id is! String) throw ApiException('bad response');
+    return id;
+  }
+
   /// Sends one message and returns the guide's answer as it is written. Fails with status 429 at the daily limit and 503
   /// if the model is down; if it breaks off midway the stream ends with an error and nothing is saved.
   Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {

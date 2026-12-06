@@ -492,6 +492,14 @@ class FakeApi extends ApiClient {
     return ChatHistory(id: 'c1', messages: List.of(chatSaved));
   }
 
+  final topicChats = <AskTopic>[]; // chats opened from a screen
+
+  @override
+  Future<String> openTopicChat(AskTopic topic) async {
+    topicChats.add(topic);
+    return 't${topicChats.length}';
+  }
+
   Completer<void>? holdChat; // when set, the answer waits for it after its first piece
   int chatDeletes = 0;
 

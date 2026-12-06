@@ -8,11 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/api/chat.dart';
 import '../../core/api/planet_cards.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
+import '../ask/ask_screen.dart';
 import '../premium/paywall_page.dart';
 
 /// Hands a card's picture to the phone's share sheet. Tests replace this.
@@ -102,8 +104,8 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
               itemCount: list.length,
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (_, i) => i == _page
-                  ? RepaintBoundary(key: _shareKey, child: PlanetStoryCard(card: list[i], lang: settings.lang, s: s, watermark: _sharing))
-                  : PlanetStoryCard(card: list[i], lang: settings.lang, s: s),
+                  ? RepaintBoundary(key: _shareKey, child: PlanetStoryCard(card: list[i], lang: settings.lang, s: s, watermark: _sharing, bottomGap: _sharing ? 0 : 56))
+                  : PlanetStoryCard(card: list[i], lang: settings.lang, s: s, bottomGap: 56),
             ),
             Positioned(
               left: 16,
@@ -128,6 +130,13 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                 IconButton(key: const ValueKey('planets-close'), onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Night.muted)),
               ]),
             ),
+            if (!list[_page].locked)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 18,
+                child: Center(child: AskAboutButton(topic: _topic(list[_page], s))),
+              ),
           ]);
           },
         ),
@@ -136,9 +145,18 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
   }
 }
 
+/// What the guide is told about a planet card: the planet and area, where it sits, and the card's own text.
+AskTopic _topic(PlanetCard c, Strings s) => AskTopic(
+      source: 'planet',
+      label: '${c.planetName.of('en')}, ${c.areaName.of('en')}',
+      note: '${c.headline}. ${c.message}',
+      starters: s.askStarters('planet'),
+    );
+
 /// One planet card.
 class PlanetStoryCard extends StatelessWidget {
-  const PlanetStoryCard({super.key, required this.card, required this.lang, required this.s, this.watermark = false});
+  const PlanetStoryCard({super.key, required this.card, required this.lang, required this.s, this.watermark = false, this.bottomGap = 0});
+  final double bottomGap; // room left under the text for a button laid over the card
   final bool watermark; // the app name at the bottom, for the shared picture
   final PlanetCard card;
   final String lang;
@@ -157,9 +175,9 @@ class PlanetStoryCard extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(28, 40, 28, 24),
+          padding: EdgeInsets.fromLTRB(28, 40, 28, 24 + bottomGap),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight - 64),
+            constraints: BoxConstraints(minHeight: box.maxHeight - 64 - bottomGap),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(area, key: const ValueKey('planet-area'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 3, color: color)),
               const SizedBox(height: 22),
