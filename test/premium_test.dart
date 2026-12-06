@@ -228,14 +228,21 @@ void main() {
       expect(k('planet-watermark'), findsNothing); // and gone again afterwards
     });
 
-    testWidgets('Calendar: days after tomorrow carry a lock and open Premium', (tester) async {
+    testWidgets('Calendar: days after tomorrow are dimmed with one line to Premium, and their card opens Premium', (tester) async {
       final api = FakeApi()..sub = free..lockedAfterDay = 12;
       await pump(tester, api: api);
+      tester.view.physicalSize = const Size(1080, 4800); // tall enough that the whole month is built
+      addTearDown(tester.view.resetPhysicalSize);
       await tester.tap(k('open-calendar'));
       await tester.pumpAndSettle();
-      expect(k('cal-lock-13'), findsOneWidget);
-      expect(k('cal-lock-12'), findsNothing);
+      expect(k('cal-unlock'), findsOneWidget); // one line, not a lock on every day
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      await tester.tap(k('cal-toggle')); // open the week out into the month
+      await tester.pumpAndSettle();
       await tester.tap(k('cal-day-13'));
+      await tester.pumpAndSettle();
+      expect(find.text('Unlock this day'), findsOneWidget);
+      await tester.tap(k('cal-open-day'));
       await tester.pumpAndSettle();
       expect(find.text('AstroDaily Premium'), findsOneWidget);
     });

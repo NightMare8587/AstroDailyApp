@@ -124,3 +124,8 @@ class MuhurtaWhereController extends Notifier<MuhurtaWhere> {
 }
 
 final muhurtaWhereProvider = NotifierProvider.autoDispose<MuhurtaWhereController, MuhurtaWhere>(MuhurtaWhereController.new);
+
+/// "Is this date good for this?": (activity id, date). The home city is used, as in the Muhurta page.
+final dateCheckProvider = FutureProvider.autoDispose.family<DateCheck, (String, DateTime)>(retry: _retryUnlessPremium, (ref, key) {
+  return ref.watch(apiClientProvider).dateCheck(key.$1, key.$2, placeId: ref.watch(muhurtaWhereProvider).place?.id);
+});

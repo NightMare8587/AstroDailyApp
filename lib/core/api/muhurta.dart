@@ -156,3 +156,44 @@ class MuhurtaDetail {
     return i >= 0 && i + 1 < choghadiya.length ? choghadiya[i + 1] : null;
   }
 }
+
+/// A nearby day that rates higher than the date that was checked.
+class BetterDay {
+  const BetterDay({required this.date, required this.rating});
+  final DateTime date;
+  final String rating;
+}
+
+/// "Is this date good for this?": the verdict and its main reason for everyone; the rest (every reason, the best times,
+/// better days nearby) only when [full], which is Premium.
+class DateCheck {
+  const DateCheck({required this.task, required this.date, required this.rating, required this.reason, required this.full, this.reasons = const [], this.windows = const [], this.better = const [], this.taraApplied = false});
+  final String task;
+  final DateTime date;
+  final String rating; // best | good | okay | avoid
+  final Named? reason;
+  final bool full;
+  final List<Named> reasons;
+  final List<MuhurtaWindow> windows;
+  final List<BetterDay> better;
+  final bool taraApplied;
+
+  factory DateCheck.fromJson(Map<String, dynamic> j) {
+    DateTime day(String s) {
+      final d = DateTime.parse(s);
+      return DateTime(d.year, d.month, d.day);
+    }
+
+    return DateCheck(
+      task: j['task'] as String,
+      date: day(j['date'] as String),
+      rating: j['rating'] as String,
+      reason: j['reason'] == null ? null : Named.fromJson(j['reason'] as Map<String, dynamic>),
+      full: j['full'] as bool,
+      reasons: [for (final r in (j['reasons'] ?? []) as List) Named.fromJson(r as Map<String, dynamic>)],
+      windows: [for (final w in (j['windows'] ?? []) as List) MuhurtaWindow.fromJson(w as Map<String, dynamic>)],
+      better: [for (final b in (j['better'] ?? []) as List) BetterDay(date: day((b as Map<String, dynamic>)['date'] as String), rating: b['rating'] as String)],
+      taraApplied: (j['tara_applied'] ?? false) as bool,
+    );
+  }
+}

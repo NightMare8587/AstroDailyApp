@@ -492,6 +492,26 @@ class FakeApi extends ApiClient {
     return ChatHistory(id: 'c1', messages: List.of(chatSaved));
   }
 
+  final dateChecks = <(String, DateTime)>[];
+  bool dateCheckFull = true; // false plays a free account
+
+  @override
+  Future<DateCheck> dateCheck(String task, DateTime date, {int? placeId}) async {
+    dateChecks.add((task, date));
+    if (!dateCheckFull && !{'travel', 'celebration', 'job'}.contains(task)) throw ApiException('premium_required', status: 402);
+    final day = DateTime(date.year, date.month, date.day);
+    return DateCheck(
+      task: task,
+      date: day,
+      rating: date.day.isEven ? 'avoid' : 'good',
+      reason: date.day.isEven ? const Named('Tuesday is avoided for it', 'मंगलवार वर्जित है') : const Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'),
+      full: dateCheckFull,
+      reasons: dateCheckFull ? const [Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'), Named('Pushya nakshatra is favourable', 'पुष्य नक्षत्र शुभ है')] : const [],
+      windows: dateCheckFull ? [MuhurtaWindow(start: '09:30', end: '10:45', startAt: DateTime.utc(2025, 1, 1, 9, 30), endAt: DateTime.utc(2025, 1, 1, 10, 45), reasons: const [])] : const [],
+      better: dateCheckFull ? [BetterDay(date: day.add(const Duration(days: 1)), rating: 'best')] : const [],
+    );
+  }
+
   final topicChats = <AskTopic>[]; // chats opened from a screen
 
   @override

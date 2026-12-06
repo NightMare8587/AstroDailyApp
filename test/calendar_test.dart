@@ -10,12 +10,18 @@ import 'helpers.dart';
 const me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
 Finder k(String key) => find.byKey(ValueKey(key));
 
-Future<FakeApi> openCalendar(WidgetTester tester, {FakeApi? api, Map<String, Object> prefs = const {}}) async {
+Future<FakeApi> openCalendar(WidgetTester tester, {FakeApi? api, Map<String, Object> prefs = const {}, bool expand = true}) async {
   final a = api ?? FakeApi();
   a.profiles.add(me);
   await pumpApp(tester, api: a, prefs: prefs);
+  tester.view.physicalSize = const Size(1080, 4800); // the calendar is longer than one screen, and a list builds only what is in view
+  addTearDown(tester.view.resetPhysicalSize);
   await tester.tap(k('open-calendar'));
   await tester.pumpAndSettle();
+  if (expand) {
+    await tester.tap(k('cal-toggle')); // the calendar starts as one week; most tests read the month
+    await tester.pumpAndSettle();
+  }
   return a;
 }
 
@@ -25,6 +31,7 @@ BoxDecoration ring(WidgetTester tester, String key) {
 }
 
 void main() {
+  newLayout();
   test('a month is read from the server answer', () {
     final m = CalendarMonth.fromJson({
       'month': '2026-12',
@@ -85,6 +92,8 @@ void main() {
     final api = await openCalendar(tester);
     await tester.tap(k('cal-day-11'));
     await tester.pumpAndSettle();
+    await tester.tap(k('cal-open-day'));
+    await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('Panchami · Krishna paksha')), findsOneWidget);
     expect(find.descendant(of: k('day-tags'), matching: find.text('Ekadashi')), findsOneWidget);
     final asked = api.lastPersonalCall!.date!;
@@ -101,6 +110,9 @@ void main() {
     expect(find.descendant(of: k('cal-festivals'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
     await tester.tap(k('cal-fest-row-14'));
     await tester.pumpAndSettle();
+    expect(find.descendant(of: k('cal-selected'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget); // the row selects the day
+    await tester.tap(k('cal-open-day'));
+    await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
   });
 
@@ -108,12 +120,16 @@ void main() {
     await openCalendar(tester);
     await tester.tap(k('cal-day-5'));
     await tester.pumpAndSettle();
+    await tester.tap(k('cal-open-day'));
+    await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('Diwali (Lakshmi Puja)')), findsNothing);
   });
 
   testWidgets('a full moon day says so once and shows its tithi', (tester) async {
     await openCalendar(tester);
     await tester.tap(k('cal-day-10'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('cal-open-day'));
     await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('Purnima · Shukla paksha')), findsOneWidget);
     expect(find.descendant(of: k('day-tags'), matching: find.text('Full moon')), findsOneWidget);
@@ -125,6 +141,8 @@ void main() {
     expect(find.text('कैलेंडर'), findsWidgets);
     expect(find.text('अच्छा दिन'), findsOneWidget);
     await tester.tap(k('cal-day-20'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('cal-open-day'));
     await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('अमावस्या')), findsOneWidget);
   });
@@ -143,5 +161,62 @@ void main() {
   testWidgets('someone with only a Moon sign (no chart) has no calendar button', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
     expect(k('open-calendar'), findsNothing);
+  });
+}
+
+void newLayout() {
+  testWidgets("it starts as one week with the selected day's card; the handle opens it out into the month and folds it back", (tester) async {
+    await openCalendar(tester, expand: false);
+    expect(k('cal-week'), findsOneWidget);
+    expect(k('cal-month-grid'), findsNothing);
+    expect(k('cal-selected'), findsOneWidget);
+    await tester.tap(k('cal-toggle'));
+    await tester.pumpAndSettle();
+    expect(k('cal-month-grid'), findsOneWidget);
+    expect(k('cal-week'), findsNothing);
+    await tester.tap(k('cal-toggle'));
+    await tester.pumpAndSettle();
+    expect(k('cal-week'), findsOneWidget);
+  });
+
+  testWidgets('dragging the card down opens the month and dragging up folds it', (tester) async {
+    await openCalendar(tester, expand: false);
+    await tester.fling(k('cal-card'), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+    expect(k('cal-month-grid'), findsOneWidget);
+    await tester.fling(k('cal-card'), const Offset(0, -300), 1000);
+    await tester.pumpAndSettle();
+    expect(k('cal-week'), findsOneWidget);
+  });
+
+  testWidgets('the arrows turn the week while it is a week, and the month once it is open', (tester) async {
+    await openCalendar(tester, expand: false);
+    await tester.tap(k('cal-next')); // a week on
+    await tester.pumpAndSettle();
+    expect(k('cal-week'), findsOneWidget);
+    await tester.tap(k('cal-toggle'));
+    await tester.pumpAndSettle();
+    final month = tester.widget<Text>(k('cal-month')).data!;
+    await tester.tap(k('cal-next')); // a month on
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(k('cal-month')).data, isNot(month));
+  });
+
+  testWidgets('tapping a day changes the card, and the card opens the day', (tester) async {
+    await openCalendar(tester);
+    await tester.tap(k('cal-day-11'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: k('cal-selected'), matching: find.textContaining(' 11')), findsWidgets);
+    expect(k('day-tags'), findsNothing); // not opened yet
+    await tester.tap(k('cal-open-day'));
+    await tester.pumpAndSettle();
+    expect(k('day-tags'), findsOneWidget);
+  });
+
+  testWidgets('the Muhurta, date check and week entries are on the calendar', (tester) async {
+    await openCalendar(tester);
+    expect(k('open-muhurta'), findsOneWidget);
+    expect(k('open-datecheck'), findsOneWidget);
+    expect(k('open-week'), findsOneWidget);
   });
 }

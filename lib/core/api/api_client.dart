@@ -136,6 +136,18 @@ class ApiClient {
     }
   }
 
+  /// Is [date] a good day for [task]? Status 402 when the activity is Premium and the account is free.
+  Future<DateCheck> dateCheck(String task, DateTime date, {int? placeId}) async {
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    final j = await _json(await _session.send('GET', '/v1/me/datecheck', query: {'task': task, 'date': '${date.year}-$m-$d', 'place_id': ?placeId?.toString()}));
+    try {
+      return DateCheck.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
   /// Good days and times for a task, from [start] for [days] days. Premium: a free account gets status 402.
   /// [placeId] is where it happens (default: the home city); [direction] (east, south, west, north) is for a journey.
   Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31, int? placeId, String? direction}) async {

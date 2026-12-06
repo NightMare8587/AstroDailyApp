@@ -371,6 +371,31 @@ class Strings {
   String get taskVehicle => _t('taskVehicle');
   String get taskHousewarming => _t('taskHousewarming');
   String get taskProperty => _t('taskProperty');
+  String get dcCardTitle => _t('dcCardTitle');
+  String get dcCardSub => _t('dcCardSub');
+  String get dcTitle => _t('dcTitle');
+  String get calOpenDay => _t('calOpenDay');
+  String get calUnlockDay => _t('calUnlockDay');
+  String get calUnlockTitle => _t('calUnlockTitle');
+  String get calUnlockLine => _t('calUnlockLine');
+  String get dcPlanning => _t('dcPlanning');
+  String get dcWhich => _t('dcWhich');
+  String get taskMarriage => _t('taskMarriage');
+  String get taskCelebration => _t('taskCelebration');
+  String get taskJob => _t('taskJob');
+  String get taskStudy => _t('taskStudy');
+  String get dcBest => _t('dcBest');
+  String get dcGood => _t('dcGood');
+  String get dcOkay => _t('dcOkay');
+  String get dcAvoid => _t('dcAvoid');
+  String get dcFullTitle => _t('dcFullTitle');
+  String get dcFullLine => _t('dcFullLine');
+  String get dcTaskLocked => _t('dcTaskLocked');
+  String get dcTimes => _t('dcTimes');
+  String get dcWhy => _t('dcWhy');
+  String get dcBetter => _t('dcBetter');
+  String get dcNote => _t('dcNote');
+  String get dcTara => _t('dcTara');
   String get rateBest => _t('rateBest');
   String get rateGood => _t('rateGood');
   String get rateOkay => _t('rateOkay');
@@ -745,6 +770,9 @@ class Strings {
       'askSt_period2': 'What should I focus on in it?',
       'askSt_calendar1': 'What is special about this day?',
       'askSt_calendar2': 'Is it a good day to start something?',
+      'askSt_datecheck1': 'Why is this date rated this way?',
+      'askSt_datecheck2': 'What if I can only do it on this date?',
+      'askSt_datecheck3': 'Which date would you suggest instead?',
       'fifteenTitle': 'The 15 muhurtas of the day',
       'muhurtaOf': '{n} of 15 · day',
       'choghadiyaNow': 'Choghadiya now',
@@ -768,6 +796,31 @@ class Strings {
       'taskVehicle': 'Vehicle',
       'taskHousewarming': 'Housewarming',
       'taskProperty': 'Property',
+      'dcCardTitle': 'Is a date good for it?',
+      'dcCardSub': 'Check a day for a journey, marriage, an event, a job and more',
+      'dcTitle': 'Pick a date',
+      'calOpenDay': 'Open this day',
+      'calUnlockDay': 'Unlock this day',
+      'calUnlockTitle': 'See every day of the month',
+      'calUnlockLine': 'Scores for all days: Premium',
+      'dcPlanning': 'What are you planning?',
+      'dcWhich': 'Which date?',
+      'taskMarriage': 'Marriage',
+      'taskCelebration': 'Celebration or event',
+      'taskJob': 'Interview or new job',
+      'taskStudy': 'Starting a course',
+      'dcBest': 'A very good day for this.',
+      'dcGood': 'A good day for this.',
+      'dcOkay': 'An average day. It can work, with some care.',
+      'dcAvoid': 'Better avoided. Another date would suit more.',
+      'dcFullTitle': 'See the full answer',
+      'dcFullLine': 'Best times, every reason and better days nearby: Premium',
+      'dcTaskLocked': 'This activity is part of Premium.',
+      'dcTimes': 'Best times that day',
+      'dcWhy': 'Why',
+      'dcBetter': 'Better days nearby',
+      'dcNote': 'A tendency from Panchang rules, not a guarantee.',
+      'dcTara': 'Your birth star was checked too.',
       'rateBest': 'Best',
       'rateGood': 'Good',
       'rateOkay': 'Okay',
@@ -1173,6 +1226,9 @@ class Strings {
       'askSt_period2': 'इसमें मुझे किस पर ध्यान देना चाहिए?',
       'askSt_calendar1': 'इस दिन में क्या खास है?',
       'askSt_calendar2': 'क्या आज कुछ नया शुरू करना ठीक है?',
+      'askSt_datecheck1': 'इस तारीख की रेटिंग ऐसी क्यों है?',
+      'askSt_datecheck2': 'अगर मैं इसे केवल इसी तारीख पर कर सकूँ तो?',
+      'askSt_datecheck3': 'आप कौन सी तारीख सुझाएँगे?',
       'fifteenTitle': 'दिन के 15 मुहूर्त',
       'muhurtaOf': '15 में से {n} · दिन',
       'choghadiyaNow': 'अभी का चौघड़िया',
@@ -1196,6 +1252,31 @@ class Strings {
       'taskVehicle': 'वाहन',
       'taskHousewarming': 'गृह प्रवेश',
       'taskProperty': 'संपत्ति',
+      'dcCardTitle': 'क्या कोई तारीख इसके लिए ठीक है?',
+      'dcCardSub': 'यात्रा, विवाह, आयोजन, नौकरी और बहुत कुछ के लिए दिन जाँचें',
+      'dcTitle': 'तारीख चुनें',
+      'calOpenDay': 'यह दिन खोलें',
+      'calUnlockDay': 'यह दिन अनलॉक करें',
+      'calUnlockTitle': 'महीने का हर दिन देखें',
+      'calUnlockLine': 'सभी दिनों का स्कोर: प्रीमियम',
+      'dcPlanning': 'आप क्या करने वाले हैं?',
+      'dcWhich': 'कौन सी तारीख?',
+      'taskMarriage': 'विवाह',
+      'taskCelebration': 'उत्सव या आयोजन',
+      'taskJob': 'इंटरव्यू या नई नौकरी',
+      'taskStudy': 'कोर्स शुरू करना',
+      'dcBest': 'इसके लिए बहुत अच्छा दिन है।',
+      'dcGood': 'इसके लिए अच्छा दिन है।',
+      'dcOkay': 'सामान्य दिन है। थोड़ी सावधानी से काम हो सकता है।',
+      'dcAvoid': 'इसे टालना बेहतर है। कोई और तारीख ज़्यादा ठीक रहेगी।',
+      'dcFullTitle': 'पूरा उत्तर देखें',
+      'dcFullLine': 'शुभ समय, हर कारण और आस-पास के बेहतर दिन: प्रीमियम',
+      'dcTaskLocked': 'यह विकल्प प्रीमियम में है।',
+      'dcTimes': 'उस दिन के शुभ समय',
+      'dcWhy': 'क्यों',
+      'dcBetter': 'आस-पास के बेहतर दिन',
+      'dcNote': 'पंचांग के नियमों से एक रुझान है, गारंटी नहीं।',
+      'dcTara': 'आपका जन्म नक्षत्र भी देखा गया।',
       'rateBest': 'सर्वोत्तम',
       'rateGood': 'अच्छा',
       'rateOkay': 'ठीक',

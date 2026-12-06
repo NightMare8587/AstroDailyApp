@@ -13,6 +13,8 @@ Future<FakeApi> openMuhurta(WidgetTester tester, {FakeApi? api, Map<String, Obje
   final a = api ?? FakeApi();
   a.profiles.add(me);
   await pumpApp(tester, api: a, prefs: prefs);
+  tester.view.physicalSize = const Size(1080, 4800); // the calendar is longer than one screen, and a list builds only what is in view
+  addTearDown(tester.view.resetPhysicalSize);
   await tester.tap(k('open-calendar'));
   await tester.pumpAndSettle();
   await tester.tap(k('open-muhurta'));
