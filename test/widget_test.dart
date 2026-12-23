@@ -188,7 +188,7 @@ void main() {
     testWidgets('tomorrow is never sent to the widget', (tester) async {
       final (_, bridge) = await open(tester);
       final before = bridge.updates.length;
-      await tester.tap(find.text('Tomorrow'));
+      await tester.tap(find.byKey(const ValueKey('day-tile-1')));
       await tester.pumpAndSettle();
       expect(bridge.updates.length, before);
     });

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/kundli.dart';
@@ -6,9 +7,10 @@ import '../../core/i18n/strings.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import 'chart_lock.dart';
 
 /// One main period: what it is like, and its nine sub-periods with what each is like.
-class DashaPeriodPage extends StatelessWidget {
+class DashaPeriodPage extends ConsumerWidget {
   const DashaPeriodPage({super.key, required this.period, required this.lang, required this.s});
   final KPeriod period;
   final String lang;
@@ -44,7 +46,8 @@ class DashaPeriodPage extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final free = isFreeAccount(ref);
     final now = _running(period);
     return Scaffold(
       backgroundColor: Night.night950,
@@ -108,7 +111,7 @@ class DashaPeriodPage extends StatelessWidget {
                     if (_running(sub)) ...[const SizedBox(height: 10), _bar(_progress(sub))],
                     if (sub.meaning != null) ...[
                       const SizedBox(height: 10),
-                      Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
+                      if (free && !_running(sub)) PeekLock(text: sub.meaning!.of(lang), cta: s.chDashaLock) else Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
                     ],
                   ]),
                 ),

@@ -106,8 +106,7 @@ void main() {
   testWidgets("Today has the worship card for today only, and it opens the page", (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
     expect(k('worship-card'), findsOneWidget);
-    await tester.tap(k('worship-card'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('worship-card')); // it sits lower on the page now: scroll to it first
     expect(k('worship-mantra'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/kundli.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import 'chart_lock.dart';
 import 'fact_widgets.dart';
 
 /// Three small dots: how strongly a planet sits (one tender, two steady, three strong).
@@ -23,7 +25,7 @@ class StrengthDots extends StatelessWidget {
 }
 
 /// What a planet (or the Lagna) stands for, and what its sign and house add. The text comes from the server.
-class MeaningPage extends StatelessWidget {
+class MeaningPage extends ConsumerWidget {
   const MeaningPage({super.key, required this.meaning, required this.bodyName, required this.signName, required this.signNumber, required this.house, required this.lang, required this.s, this.planet, this.kundli});
   final Meaning meaning;
   final String bodyName, signName, lang;
@@ -44,9 +46,10 @@ class MeaningPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final free = isFreeAccount(ref);
     final title = s.inSign.replaceAll('{p}', bodyName).replaceAll('{s}', signName);
-    Widget section(Key key, String heading, String text, {Widget? extra}) => Container(
+    Widget section(Key key, String heading, String text, {Widget? extra, String? lockCta}) => Container(
           key: key,
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 12),
@@ -56,7 +59,7 @@ class MeaningPage extends StatelessWidget {
             Text(heading, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             if (extra != null) ...[const SizedBox(height: 10), extra],
             const SizedBox(height: 8),
-            Text(text, style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
+            if (lockCta != null) PeekLock(text: text, cta: lockCta) else Text(text, style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
           ]),
         );
     // The planets it looks at, as the same small icon chips the love page uses.
@@ -102,8 +105,8 @@ class MeaningPage extends StatelessWidget {
           const SizedBox(height: 18),
           section(const ValueKey('meaning-body'), bodyName, meaning.about.of(lang)),
           section(const ValueKey('meaning-sign'), title, meaning.inSign.of(lang)),
-          if (meaning.inHouse != null && house != null) section(const ValueKey('meaning-house'), s.houseAreaN(house!), meaning.inHouse!.of(lang)),
-          if (planet != null) section(const ValueKey('meaning-aspects'), s.aspectsTitle, _aspectsText(), extra: lookedAt()),
+          if (meaning.inHouse != null && house != null) section(const ValueKey('meaning-house'), s.houseAreaN(house!), meaning.inHouse!.of(lang), lockCta: free ? s.chLockHouse : null),
+          if (planet != null) section(const ValueKey('meaning-aspects'), s.aspectsTitle, _aspectsText(), extra: free ? null : lookedAt(), lockCta: free ? s.chLockAspects : null),
         ]),
       )),
     );

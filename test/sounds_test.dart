@@ -89,7 +89,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('track-2'))); // locked: Premium page, nothing plays
     await tester.pumpAndSettle();
     expect(soundLog.log, isEmpty);
-    expect(find.text('AstroDaily Premium'), findsWidgets);
+    expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('paywall-close')));
     await tester.pumpAndSettle();
 

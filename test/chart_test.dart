@@ -266,9 +266,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('the houses stay fixed'), findsOneWidget);
       await tester.ensureVisible(k('scheme-guide'));
+      await tester.tap(k('scheme-guide'));
+      await tester.pumpAndSettle();
       expect(find.text('How to read your chart'), findsOneWidget);
       expect(find.textContaining('top diamond is house 1'), findsOneWidget);
-      expect(find.text('Su · Sun'), findsOneWidget);
+      expect(k('scheme-tap-hint'), findsOneWidget);
       await tester.ensureVisible(k('scheme-south'));
       await tester.tap(k('scheme-south'));
       await tester.pumpAndSettle();
@@ -282,7 +284,7 @@ void main() {
       await tester.tap(k('chart-scheme'));
       await tester.pumpAndSettle();
       expect(k('navamsa-note'), findsNothing);
-      await tester.tap(k('chart-navamsa'));
+      await tapKey(tester, const ValueKey('chart-navamsa'));
       await tester.pumpAndSettle();
       expect(k('navamsa-note'), findsOneWidget);
       expect(find.textContaining('Navamsa (D9) splits'), findsOneWidget);
@@ -291,7 +293,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(k('diagram-south'), findsOneWidget);
       expect(k('navamsa-note'), findsOneWidget); // still the Navamsa
-      await tester.tap(k('chart-rashi'));
+      await tapKey(tester, const ValueKey('chart-rashi'));
       await tester.pumpAndSettle();
       expect(k('navamsa-note'), findsNothing);
     });
@@ -300,7 +302,7 @@ void main() {
       await openChart(tester);
       await tester.tap(k('chart-scheme'));
       await tester.pumpAndSettle();
-      await tester.tap(k('chart-navamsa'));
+      await tapKey(tester, const ValueKey('chart-navamsa'));
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -320,24 +322,24 @@ void main() {
       await openChart(tester, api: api);
       await tester.tap(k('chart-scheme'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(k('readings-title'), 300);
+      await tester.scrollUntilVisible(k('readings-title'), 300, scrollable: find.byType(Scrollable).last);
       expect(api.chartKindCalls, isEmpty); // the birth chart needs no request
       expect(k('reading-Sun'), findsOneWidget);
       await tester.ensureVisible(k('chart-navamsa'));
-      await tester.tap(k('chart-navamsa'));
+      await tapKey(tester, const ValueKey('chart-navamsa'));
       await tester.pumpAndSettle();
       expect(api.chartKindCalls.single, ('p1', 'navamsa'));
-      await tester.scrollUntilVisible(k('reading-lagna'), 300); // a divisional chart has its own Lagna reading
+      await tester.scrollUntilVisible(k('reading-lagna'), 300, scrollable: find.byType(Scrollable).last); // a divisional chart has its own Lagna reading
       final nav = jsonDecode(File('test/fixtures/chart_kinds.json').readAsStringSync())['navamsa'] as Map<String, dynamic>;
       final sun = (nav['planets'] as List).firstWhere((p) => p['key'] == 'Sun') as Map<String, dynamic>;
-      await tester.scrollUntilVisible(k('reading-Sun'), 300);
+      await tester.scrollUntilVisible(k('reading-Sun'), 300, scrollable: find.byType(Scrollable).last);
       expect(find.descendant(of: k('reading-Sun'), matching: find.text(sun['meaning']['in_house']['en'] as String)), findsOneWidget);
       expect(find.descendant(of: k('reading-Sun'), matching: find.textContaining('House ${sun['house']}')), findsOneWidget);
       await tester.ensureVisible(k('chart-moon'));
-      await tester.tap(k('chart-moon'));
+      await tapKey(tester, const ValueKey('chart-moon'));
       await tester.pumpAndSettle();
       expect(api.chartKindCalls.last, ('p1', 'moon'));
-      await tester.scrollUntilVisible(k('reading-Sun'), 300);
+      await tester.scrollUntilVisible(k('reading-Sun'), 300, scrollable: find.byType(Scrollable).last);
       expect(k('reading-lagna'), findsNothing); // the Moon chart has no Lagna reading
     });
 
@@ -346,13 +348,13 @@ void main() {
       await tester.tap(k('chart-scheme'));
       await tester.pumpAndSettle();
       for (final (key, text) in [('moon', 'counts from your Moon sign'), ('saptamsa', 'D7 (Saptamsa)'), ('dashamsa', 'D10 (Dashamsa)')]) {
-        await tester.tap(k('chart-$key'));
+        await tapKey(tester, ValueKey('chart-$key'));
         await tester.pumpAndSettle();
         expect(k('$key-note'), findsOneWidget, reason: key);
         expect(find.textContaining(text), findsOneWidget, reason: key);
         expect(k('diagram-north'), findsOneWidget);
       }
-      await tester.tap(k('chart-rashi'));
+      await tapKey(tester, const ValueKey('chart-rashi'));
       await tester.pumpAndSettle();
       expect(k('moon-note'), findsNothing);
     });
@@ -362,10 +364,12 @@ void main() {
       await tester.tap(k('chart-scheme'));
       await tester.pumpAndSettle();
       expect(find.textContaining('House 1, your Lagna'), findsOneWidget);
-      await tester.tap(k('chart-moon'));
+      await tapKey(tester, const ValueKey('chart-moon'));
       await tester.pumpAndSettle();
       expect(find.textContaining('House 1, your Moon sign'), findsOneWidget);
       await tester.ensureVisible(k('scheme-guide'));
+      await tester.tap(k('scheme-guide'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('top diamond is house 1, your Moon sign'), findsOneWidget);
       await tester.ensureVisible(k('scheme-south'));
       await tester.tap(k('scheme-south'));
@@ -373,7 +377,7 @@ void main() {
       expect(find.textContaining('Your Moon sign is the highlighted box'), findsOneWidget);
       expect(find.textContaining('Asc'), findsNothing);
       await tester.ensureVisible(k('chart-dashamsa'));
-      await tester.tap(k('chart-dashamsa'));
+      await tapKey(tester, const ValueKey('chart-dashamsa'));
       await tester.pumpAndSettle();
       expect(find.textContaining("This chart's own Lagna sign is the box marked Asc"), findsOneWidget);
       await tester.ensureVisible(k('scheme-north'));
@@ -652,8 +656,7 @@ void main() {
 
     testWidgets('tapping a core card opens the text the server sent: the body, its sign and its house', (tester) async {
       await openChart(tester);
-      await tester.tap(k('core-moon'));
-      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('core-moon')); // the chat bar now sits above the tabs, so scroll the card clear of it
       expect(find.byKey(const ValueKey('meaning-title')), findsOneWidget);
       final moon = sample().planet('Moon').meaning!;
       expect(find.descendant(of: k('meaning-body'), matching: find.text(moon.about.en)), findsOneWidget);

@@ -220,35 +220,35 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
 class WorshipCard extends ConsumerWidget {
   const WorshipCard({super.key});
 
+  /// A slim row in the screen's own card tone. The day's colour shows only in the small circle: the page's glow is for
+  /// the score ring and the one Premium button.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
     final w = Worship.of(DateTime.now());
-    return GestureDetector(
+    return Material(
       key: const ValueKey('worship-card'),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorshipPage())),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: w.sky),
-          border: Border.all(color: w.glow.withValues(alpha: .5)),
-          boxShadow: [BoxShadow(color: w.glow.withValues(alpha: .22), blurRadius: 22)],
+      color: Night.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorshipPage())),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, color: w.glow), child: const Icon(Icons.self_improvement_rounded, color: Color(0xFF1B1030), size: 24)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${w.day(lang)} · ${w.deity(lang)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.25)),
+                Text(s.worshipSub, style: const TextStyle(fontSize: 12, color: Night.muted, height: 1.35)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+          ]),
         ),
-        child: Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, color: w.glow, boxShadow: [BoxShadow(color: w.glow.withValues(alpha: .6), blurRadius: 14)]), child: const Icon(Icons.self_improvement_rounded, color: Color(0xFF1B1030), size: 24)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${w.day(lang)} · ${w.deity(lang)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text(s.worshipSub, style: const TextStyle(fontSize: 12.5, color: Night.muted)),
-            ]),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: Night.muted),
-        ]),
       ),
     );
   }

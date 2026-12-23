@@ -16,6 +16,7 @@ import '../calendar/week_page.dart';
 import '../worship/worship_page.dart';
 import '../sky/sky_page.dart';
 import '../today/planet_story_page.dart';
+import '../today/ask_bar.dart';
 import '../today/today_screen.dart';
 
 class Shell extends ConsumerStatefulWidget {
@@ -116,47 +117,46 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) const AskScreen() else const SizedBox.shrink(), const SoundsScreen(), const MeScreen()]),
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(color: Color(0xD908071A), border: Border(top: BorderSide(color: Night.line))),
+        decoration: const BoxDecoration(color: Color(0xF207061A), border: Border(top: BorderSide(color: Night.line))),
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: _tab == i,
-                    label: items[i].$2,
-                    child: InkWell(
-                      key: ValueKey('tab-$i'),
-                      onTap: () => setState(() {
-                        _tab = i;
-                        if (i == 2) _askOpened = true;
-                        ref.read(analyticsProvider).event(AnalyticsEvent.tabView, {'tab': _tabNames[i]});
-                      }),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Container(
-                          width: 34,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            gradient: _tab == i ? Night.glow : null,
-                            color: _tab == i ? null : Colors.transparent,
-                            borderRadius: BorderRadius.circular(11),
-                            boxShadow: _tab == i ? const [BoxShadow(color: Color(0x667B5CFF), blurRadius: 14)] : null,
-                          ),
-                          child: Icon(items[i].$1, size: 19, color: _tab == i ? Night.night950 : Night.muted),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(items[i].$2, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: _tab == i ? Night.text : Night.muted)),
-                      ]),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // A way into the chat on every tab but Ask itself.
+            if (_tab != 2) AskBar(hint: switch (_tab) { 1 => s.askChartHint, 3 => s.askSoundsHint, _ => s.askAnything }, onTap: () => _goTo(2)),
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Row(children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: _tab == i,
+                      label: items[i].$2,
+                      child: InkWell(
+                        key: ValueKey('tab-$i'),
+                        onTap: () => _goTo(i),
+                        // Every tab is the same size. The one you are on is brighter and has a small mark under it.
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(items[i].$1, size: 22, color: _tab == i ? Night.text : Night.muted),
+                          const SizedBox(height: 2),
+                          Text(items[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Night.text : Night.muted)),
+                          const SizedBox(height: 4),
+                          Container(width: 16, height: 3, decoration: BoxDecoration(gradient: _tab == i ? Night.glow : null, borderRadius: BorderRadius.circular(2))),
+                        ]),
+                      ),
                     ),
                   ),
-                ),
-            ]),
-          ),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
   }
+
+  void _goTo(int i) => setState(() {
+        _tab = i;
+        if (i == 2) _askOpened = true;
+        ref.read(analyticsProvider).event(AnalyticsEvent.tabView, {'tab': _tabNames[i]});
+      });
 }

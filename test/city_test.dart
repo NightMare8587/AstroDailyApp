@@ -159,7 +159,7 @@ void main() {
   testWidgets('a damaged saved city does not stop the app starting', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 4, 'home_place': '{not json'});
     expect(api.calls.single.placeId, isNull);
-    expect(find.text('Cancer'), findsOneWidget);
+    expect(find.textContaining('Cancer'), findsOneWidget);
   });
 
   test('place labels', () {

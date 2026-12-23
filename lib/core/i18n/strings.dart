@@ -6,18 +6,52 @@ class Strings {
 
   bool get isHindi => lang == 'hi';
 
-  static const _houseAreaEn = ['You', 'Money and family', 'Effort and courage', 'Home and peace', 'Creativity and romance', 'Daily work and health', 'Partnerships', 'Sudden change', 'Luck and journeys', 'Career', 'Gains and friends', 'Rest and spending'];
-  static const _houseAreaHi = ['आप', 'पैसा और परिवार', 'मेहनत और हिम्मत', 'घर और शांति', 'रचनात्मकता और प्यार', 'रोज़ का काम और सेहत', 'साझेदारी', 'अचानक बदलाव', 'किस्मत और यात्रा', 'करियर', 'लाभ और दोस्त', 'आराम और खर्च'];
+  static const _houseAreaEn = [
+    'You',
+    'Money and family',
+    'Effort and courage',
+    'Home and peace',
+    'Creativity and romance',
+    'Daily work and health',
+    'Partnerships',
+    'Sudden change',
+    'Luck and journeys',
+    'Career',
+    'Gains and friends',
+    'Rest and spending',
+  ];
+  static const _houseAreaHi = [
+    'आप',
+    'पैसा और परिवार',
+    'मेहनत और हिम्मत',
+    'घर और शांति',
+    'रचनात्मकता और प्यार',
+    'रोज़ का काम और सेहत',
+    'साझेदारी',
+    'अचानक बदलाव',
+    'किस्मत और यात्रा',
+    'करियर',
+    'लाभ और दोस्त',
+    'आराम और खर्च',
+  ];
 
   /// The part of life a house covers, in a few plain words ("Partnerships" for house 7).
-  String houseArea(int n) => (isHindi ? _houseAreaHi : _houseAreaEn)[(n - 1).clamp(0, 11)];
+  String houseArea(int n) =>
+      (isHindi ? _houseAreaHi : _houseAreaEn)[(n - 1).clamp(0, 11)];
 
   /// The same, with the house number for people who know it ("Partnerships · House 7").
-  String houseAreaN(int n) => '${houseArea(n)} · ${houseN.replaceAll('{n}', '$n')}';
+  String houseAreaN(int n) =>
+      '${houseArea(n)} · ${houseN.replaceAll('{n}', '$n')}';
 
   String _t(String key) => (_all[lang]?[key] ?? _all['en']![key]!);
 
-  String special(String? key) => switch (key) { 'special_ekadashi' => spEkadashi, 'special_pradosh' => spPradosh, 'special_sankashti' => spSankashti, 'special_purnima' => spPurnima, _ => '' };
+  String special(String? key) => switch (key) {
+    'special_ekadashi' => spEkadashi,
+    'special_pradosh' => spPradosh,
+    'special_sankashti' => spSankashti,
+    'special_purnima' => spPurnima,
+    _ => '',
+  };
   String get homeWidget => _t('homeWidget');
   String get addWidget => _t('addWidget');
   String get widgetManual => _t('widgetManual');
@@ -73,6 +107,72 @@ class Strings {
   String get goEasyOn => _t('goEasyOn');
   String get goodTime => _t('goodTime');
   String get goEasyTime => _t('goEasyTime');
+  String get askWhy => _t('askWhy');
+  String get whySuits => _t('whySuits');
+  String get whyEasy => _t('whyEasy');
+  String signCaption(String sign) =>
+      _t('signCaption').replaceAll('{sign}', sign);
+  String get headline1 => _t('headline1');
+  String get headline2 => _t('headline2');
+  String get headline3 => _t('headline3');
+  String get headline4 => _t('headline4');
+  String get headline5 => _t('headline5');
+  String askAboutArea(String area) =>
+      _t('askAboutArea').replaceAll('{area}', area);
+  String areaLocked(String area) => _t('areaLocked').replaceAll('{area}', area);
+  String get bestTimeToday => _t('bestTimeToday');
+  String get bestTimeTomorrow => _t('bestTimeTomorrow');
+  String get bestTimeThatDay => _t('bestTimeThatDay');
+  String get dayLockedTitle => _t('dayLockedTitle');
+  String get dayLockedBody => _t('dayLockedBody');
+  String get nextWindow => _t('nextWindow');
+  /// The day's one-line headline for a score of 1 to 5.
+  String headline(int score) => _t('headline${score.clamp(1, 5)}');
+  String opensIn(String t) => _t('opensIn').replaceAll('{t}', t);
+  String get openNow => _t('openNow');
+  String get unitHour => _t('unitHour');
+  String get unitMin => _t('unitMin');
+  String get remindBefore => _t('remindBefore');
+  String reminderSetAt(String t) => _t('reminderSetAt').replaceAll('{t}', t);
+  String get reminderNeedsAllow => _t('reminderNeedsAllow');
+  String get noMoreToday => _t('noMoreToday');
+  String get seeAll => _t('seeAll');
+  String get allTimes => _t('allTimes');
+  String get windowDone => _t('windowDone');
+  String get windowNow => _t('windowNow');
+  String get remindMe => _t('remindMe');
+  String get reminderSet => _t('reminderSet');
+  String get askAnything => _t('askAnything');
+  String get dcPickAnother => _t('dcPickAnother');
+  String get chLockHouse => _t('chLockHouse');
+  String get chLockAspects => _t('chLockAspects');
+  String get chMorePlanets => _t('chMorePlanets');
+  String get chMoreLine => _t('chMoreLine');
+  String get chPremiumTitle => _t('chPremiumTitle');
+  String get chPremiumBody => _t('chPremiumBody');
+  String get chYogasFree => _t('chYogasFree');
+  String get chYogaLock => _t('chYogaLock');
+  String get chHowTo => _t('chHowTo');
+  String get chDashaLock => _t('chDashaLock');
+  String get chTapPlanet => _t('chTapPlanet');
+  String get seeAllSlots => _t('seeAllSlots');
+  String get showLess => _t('showLess');
+  String get muLockedA => _t('muLockedA');
+  String get muLockedB => _t('muLockedB');
+  String get muLockedC => _t('muLockedC');
+  String get askChartHint => _t('askChartHint');
+  String get askSoundsHint => _t('askSoundsHint');
+  String get askThisDate => _t('askThisDate');
+  String get askThisDay => _t('askThisDay');
+  String get askMyWeek => _t('askMyWeek');
+  String windowSoonTitle(String label) =>
+      _t('windowSoonTitle').replaceAll('{label}', label);
+  String skySoonTitle(String title) =>
+      _t('skySoonTitle').replaceAll('{title}', title);
+  String get timesLocked => _t('timesLocked');
+  String areaShort(String key, String fallback) =>
+      (_all[lang]?['areaShort_$key'] ?? _all['en']!['areaShort_$key']) ??
+      fallback;
   String get panchang => _t('panchang');
   String get tithi => _t('tithi');
   String get nakshatra => _t('nakshatra');
@@ -314,12 +414,49 @@ class Strings {
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
   String get askAbout => _t('askAbout');
   String get askTry => _t('askTry');
-  String askAboutChip(String label) => _t('askAboutChip').replaceAll('{label}', label);
+  String askAboutChip(String label) =>
+      _t('askAboutChip').replaceAll('{label}', label);
+
   /// The tappable first questions for a chat opened from a screen ([source] is the topic).
-  List<String> askStarters(String source) => [for (var i = 1; i <= 3; i++) if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i')];
+  List<String> askStarters(String source) => [
+    for (var i = 1; i <= 3; i++)
+      if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i'),
+  ];
   String get premium => _t('premium');
   String get premiumSubtitle => _t('premiumSubtitle');
   String get close => _t('closeIt');
+  String get payTitle => _t('payTitle');
+  String get paySub => _t('paySub');
+  String get payChoose => _t('payChoose');
+  String get payWhat => _t('payWhat');
+  String get payPeek => _t('payPeek');
+  String get planFree => _t('planFree');
+  String get planForever => _t('planForever');
+  String get planPerMonth => _t('planPerMonth');
+  String get planPerYear => _t('planPerYear');
+  String get planBest => _t('planBest');
+  String get colFree => _t('colFree');
+  String get colPremium => _t('colPremium');
+  String get rowAreas => _t('rowAreas');
+  String get rowAreasMore => _t('rowAreasMore');
+  String get rowTimes => _t('rowTimes');
+  String get rowHoroscope => _t('rowHoroscope');
+  String get rowReminders => _t('rowReminders');
+  String get rowAsk => _t('rowAsk');
+  String get rowCalendar => _t('rowCalendar');
+  String get rowPlanets => _t('rowPlanets');
+  String get rowMore => _t('rowMore');
+  String get valTeaser => _t('valTeaser');
+  String get valLimit => _t('valLimit');
+  String get valMore => _t('valMore');
+  String get valSome => _t('valSome');
+  String get valAll => _t('valAll');
+  String get peekTimes => _t('peekTimes');
+  String get peekTimesBody => _t('peekTimesBody');
+  String get peekSky => _t('peekSky');
+  String get peekSkyBody => _t('peekSkyBody');
+  String planApprox(int n) => _t('planApprox').replaceAll('{n}', '$n');
+  String continueWith(String plan, String price) => _t('continueWith').replaceAll('{plan}', plan).replaceAll('{price}', price);
   String get planMonthly => _t('planMonthly');
   String get planYearly => _t('planYearly');
   String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
@@ -328,9 +465,11 @@ class Strings {
   String get youArePremium => _t('youArePremium');
   String premiumRenews(String d) => _t('premiumRenews').replaceAll('{d}', d);
   String premiumEnds(String d) => _t('premiumEnds').replaceAll('{d}', d);
-  String premiumTrialEnds(String d) => _t('premiumTrialEnds').replaceAll('{d}', d);
+  String premiumTrialEnds(String d) =>
+      _t('premiumTrialEnds').replaceAll('{d}', d);
   String get testStoreTitle => _t('testStoreTitle');
-  String testStoreBody(String p, String plan) => _t('testStoreBody').replaceAll('{p}', p).replaceAll('{plan}', plan);
+  String testStoreBody(String p, String plan) =>
+      _t('testStoreBody').replaceAll('{p}', p).replaceAll('{plan}', plan);
   String get testCancel => _t('testCancel');
   String get testEnd => _t('testEnd');
   String get buy => _t('buy');
@@ -375,6 +514,9 @@ class Strings {
   String get dcCardSub => _t('dcCardSub');
   String get dcTitle => _t('dcTitle');
   String get calOpenDay => _t('calOpenDay');
+  String get calSeeDay => _t('calSeeDay');
+  String get calTools => _t('calTools');
+  String get dcShort => _t('dcShort');
   String get calUnlockDay => _t('calUnlockDay');
   String get calUnlockTitle => _t('calUnlockTitle');
   String get calUnlockLine => _t('calUnlockLine');
@@ -443,11 +585,14 @@ class Strings {
   String get slotsDay => _t('slotsDay');
   String get slotsNight => _t('slotsNight');
   String get specialTimes => _t('specialTimes');
-  String sunriseSunset(String a, String b) => _t('sunriseSunset').replaceAll('{a}', a).replaceAll('{b}', b);
+  String sunriseSunset(String a, String b) =>
+      _t('sunriseSunset').replaceAll('{a}', a).replaceAll('{b}', b);
   String get muhurtaNoWindow => _t('muhurtaNoWindow');
   String get fifteenTitle => _t('fifteenTitle');
   String muhurtaOf(int n) => _t('muhurtaOf').replaceAll('{n}', '$n');
-  List<String> get askSuggestions => [for (var i = 1; i <= 4; i++) _t('askSug$i')];
+  List<String> get askSuggestions => [
+    for (var i = 1; i <= 4; i++) _t('askSug$i'),
+  ];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
 
@@ -458,7 +603,8 @@ class Strings {
       'today': 'Today',
       'homeWidget': 'Home-screen widget',
       'addWidget': 'Add',
-      'widgetManual': 'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
+      'widgetManual':
+          'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
       'worshipToday': "Today's worship",
       'didYouKnow': 'Did you know?',
@@ -469,11 +615,14 @@ class Strings {
       'japaReset': 'Start again',
       'colourOfDay': 'Colour of the day',
       'offeringOfDay': 'Traditional offering',
-      'worshipNote': 'Traditions differ by family and region. This is for reflection and devotion, not advice.',
+      'worshipNote':
+          'Traditions differ by family and region. This is for reflection and devotion, not advice.',
       'worshipReminder': 'Worship reminder',
-      'worshipReminderNote': 'A morning message on the weekday, for example "Tuesday is Hanuman\'s day".',
+      'worshipReminderNote':
+          'A morning message on the weekday, for example "Tuesday is Hanuman\'s day".',
       'notifications': 'Notifications',
-      'inboxEmpty': 'Nothing yet. Messages we send you will show here, so you can read one you missed.',
+      'inboxEmpty':
+          'Nothing yet. Messages we send you will show here, so you can read one you missed.',
       'yesterday': 'Yesterday',
       'open': 'Open',
       'weekAhead': 'Your week ahead',
@@ -487,10 +636,13 @@ class Strings {
       'dailyReminderNote': 'Every morning, see how a planet affects your day.',
       'reminderTime': 'Reminder time',
       'transitAlerts': 'Planet change alerts',
-      'transitAlertsNote': 'A message when a planet changes sign or turns retrograde.',
+      'transitAlertsNote':
+          'A message when a planet changes sign or turns retrograde.',
       'extraTips': 'Tips and reminders',
-      'extraTipsNote': 'Birthday, Moon days, a Sunday look at your week, and an evening look at tomorrow. One a day at most.',
-      'notifyDenied': 'To get alerts, allow notifications for AstroDaily in your phone settings.',
+      'extraTipsNote':
+          'Birthday, Moon days, a Sunday look at your week, and an evening look at tomorrow. One a day at most.',
+      'notifyDenied':
+          'To get alerts, allow notifications for AstroDaily in your phone settings.',
       'special_ekadashi': 'Ekadashi',
       'special_pradosh': 'Pradosh',
       'special_sankashti': 'Sankashti Chaturthi',
@@ -510,26 +662,92 @@ class Strings {
       'goEasyOn': 'Go easy on',
       'goodTime': 'Good time',
       'goEasyTime': 'Go easy',
+      'askWhy': 'Ask why',
+      'whySuits': 'Why does this suit me today?',
+      'whyEasy': 'Why should I go easy on this today?',
+      'signCaption': '{sign} · your Moon sign',
+      'headline1': 'A slow day. Take it easy.',
+      'headline2': 'A quiet day. Keep to routine.',
+      'headline3': 'A steady day. Make steady progress.',
+      'headline4': 'A good day. Make your move.',
+      'headline5': 'A strong day. Go for it.',
+      'areaShort_career': 'Career',
+      'areaShort_money': 'Money',
+      'areaShort_relationships': 'Love',
+      'areaShort_health': 'Health',
+      'areaShort_mind': 'Mind',
+      'askAboutArea': 'Ask about {area}',
+      'areaLocked': 'Unlock {area} with Premium',
+      'bestTimeToday': 'Best time today',
+      'bestTimeTomorrow': 'Best time tomorrow',
+      'bestTimeThatDay': 'Best time that day',
+      'dayLockedTitle': 'Plan the days ahead',
+      'dayLockedBody': 'See the score, the best times and what to avoid for every day with Premium.',
+      'nextWindow': 'Next',
+      'opensIn': 'Opens in {t}',
+      'openNow': 'Open now',
+      'unitHour': 'h',
+      'unitMin': 'min',
+      'remindBefore': 'Remind me before it opens',
+      'reminderSetAt': 'Reminder set for {t} ✓',
+      'reminderNeedsAllow':
+          'Turn on notifications in your phone settings to get reminders',
+      'noMoreToday': 'No more good windows today',
+      'seeAll': 'See all',
+      'allTimes': 'All times',
+      'windowDone': 'Done',
+      'windowNow': 'Now',
+      'remindMe': 'Remind me',
+      'reminderSet': 'Reminder set ✓',
+      'askAnything': 'Ask Astro anything…',
+      'dcPickAnother': 'Pick another date',
+      'chLockHouse': 'Read what it means for your life',
+      'chLockAspects': 'See what it influences',
+      'chMorePlanets': '{n} more planets',
+      'chMoreLine': 'Full readings: Premium',
+      'chPremiumTitle': 'Your full chart reading',
+      'chPremiumBody': 'Every planet in every house, all four divisional charts, all yogas, every Dasha period and charts for family.',
+      'chYogasFree': '{n} found · 1 free to read',
+      'chYogaLock': 'Read every yoga',
+      'chHowTo': 'How to read this chart',
+      'chDashaLock': 'See what each sub-period brings',
+      'chTapPlanet': 'Tap a planet to read it.',
+      'seeAllSlots': 'See all 16 slots',
+      'showLess': 'Show less',
+      'muLockedA': 'The best time for your task, every day',
+      'muLockedB': 'The choghadiya now and all day',
+      'muLockedC': 'Rahu Kaal and Abhijit Muhurat',
+      'askChartHint': 'Ask about your chart…',
+      'askSoundsHint': 'Ask for a sound or a mantra…',
+      'askThisDate': 'Ask about this date…',
+      'askThisDay': 'Ask about this day…',
+      'askMyWeek': 'Ask about my week…',
+      'windowSoonTitle': '{label} opens in 15 min',
+      'skySoonTitle': '{title} today',
+      'timesLocked': 'See every good time with Premium',
       'panchang': 'Panchang',
       'tithi': 'Tithi',
       'nakshatra': 'Nakshatra',
       'yoga': 'Yoga',
       'chooseMoonSign': 'Choose your Moon sign',
-      'moonSignHelp': 'Your Moon sign (rashi) shapes your daily guidance. You can change it any time.',
+      'moonSignHelp':
+          'Your Moon sign (rashi) shapes your daily guidance. You can change it any time.',
       'moonSign': 'Moon sign',
       'language': 'Language',
       'retry': 'Try again',
       'loadError': 'Could not load today. Check your connection and try again.',
       'signInNeeded': 'Sign in to continue',
       'comingSoon': 'Coming soon',
-      'chartSoon': 'Your birth chart will appear here once you add your birth details.',
+      'chartSoon':
+          'Your birth chart will appear here once you add your birth details.',
       'askSoon': 'Ask the guide about your day and chart. Sign-in comes first.',
       'about': 'For reflection only. Not medical, legal or financial advice.',
       'englishWording': 'Some lines are shown in English for now.',
       'theme': 'Night',
       'homeCity': 'Home city',
       'chooseCity': 'Where do you currently live?',
-      'cityHelp': 'This helps in getting correct information about sunrise and sunset.',
+      'cityHelp':
+          'This helps in getting correct information about sunrise and sunset.',
       'searchCity': 'Search your city',
       'typeMore': 'Type at least two letters.',
       'noCity': 'No city found. Try another spelling, or the nearest big city.',
@@ -543,7 +761,8 @@ class Strings {
       'helpDesk': 'Help desk',
       'helpNoMail': 'No email app found. Write to support@astrodaily.co.in.',
       'signInTitle': 'Sign in',
-      'signInBody': 'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
+      'signInBody':
+          'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
       'continueLabel': 'Continue',
       'chartScheme': 'Chart scheme',
@@ -574,40 +793,58 @@ class Strings {
       'pratyantar': 'Sub-sub-period',
       'untilDate': 'until {d}',
       'allPeriods': 'All main periods',
-      'schemeNorthNote': 'North Indian: the houses stay fixed and the signs move. House 1, your Lagna, is the top diamond.',
-      'schemeSouthNote': 'South Indian: the signs stay fixed and the houses move. Your Lagna sign is the box marked Asc.',
+      'schemeNorthNote':
+          'North Indian: the houses stay fixed and the signs move. House 1, your Lagna, is the top diamond.',
+      'schemeSouthNote':
+          'South Indian: the signs stay fixed and the houses move. Your Lagna sign is the box marked Asc.',
       'planetLetters': 'Planet letters',
       'guideTitle': 'How to read your chart',
-      'guideNorth1': 'The top diamond is house 1. Count the other houses anticlockwise from it.',
-      'guideSouth1': 'The box marked Asc is house 1. Count the other houses clockwise from it.',
-      'guideNorth2': 'The bright number in each house is the house. The small grey number is its sign, from 1 (Aries) to 12 (Pisces).',
-      'guideSouth2': 'The boxes never move: Pisces is top left, then the signs run clockwise. The bright number in a box is its house.',
-      'guide3': 'The letters are the planets sitting in that house. (R) means the planet is retrograde.',
-      'guide4': 'A planet speaks through the house it sits in and its sign. Open the Planets list on the Chart tab for what each one means.',
+      'guideNorth1':
+          'The top diamond is house 1. Count the other houses anticlockwise from it.',
+      'guideSouth1':
+          'The box marked Asc is house 1. Count the other houses clockwise from it.',
+      'guideNorth2':
+          'The bright number in each house is the house. The small grey number is its sign, from 1 (Aries) to 12 (Pisces).',
+      'guideSouth2':
+          'The boxes never move: Pisces is top left, then the signs run clockwise. The bright number in a box is its house.',
+      'guide3':
+          'The letters are the planets sitting in that house. (R) means the planet is retrograde.',
+      'guide4':
+          'A planet speaks through the house it sits in and its sign. Open the Planets list on the Chart tab for what each one means.',
       'guideH1': '1. Find your Lagna',
       'guideH2': '2. Read the numbers',
       'guideH3': '3. Find the planets',
       'guideH4': '4. Put it together',
       'chartRashi': 'Birth chart',
       'chartNavamsa': 'Navamsa',
-      'navamsaNote': 'Navamsa (D9) splits every sign into nine parts. It is read for marriage, partnerships and the inner strength of each planet. You read it the same way, but it has its own Lagna.',
+      'navamsaNote':
+          'Navamsa (D9) splits every sign into nine parts. It is read for marriage, partnerships and the inner strength of each planet. You read it the same way, but it has its own Lagna.',
       'chartMoon': 'Moon chart',
       'chartSaptamsa': 'D7 Children',
       'chartDashamsa': 'D10 Career',
-      'moonNote': 'The Moon chart uses the same planets and signs, but counts from your Moon sign instead of your Lagna. It shows how things feel to you inside.',
-      'saptamsaNote': 'D7 (Saptamsa) splits every sign into seven parts. It is read for children and the family you build. You read it the same way, but it has its own Lagna.',
-      'dashamsaNote': 'D10 (Dashamsa) splits every sign into ten parts. It is read for career and standing in the world. You read it the same way, but it has its own Lagna.',
+      'moonNote':
+          'The Moon chart uses the same planets and signs, but counts from your Moon sign instead of your Lagna. It shows how things feel to you inside.',
+      'saptamsaNote':
+          'D7 (Saptamsa) splits every sign into seven parts. It is read for children and the family you build. You read it the same way, but it has its own Lagna.',
+      'dashamsaNote':
+          'D10 (Dashamsa) splits every sign into ten parts. It is read for career and standing in the world. You read it the same way, but it has its own Lagna.',
       'loveCardTitle': 'Find your soulmate',
       'loveTag': 'Based on your chart',
       'loveTitle': 'Love and partnership',
       'loveWriting': 'Reading your chart…',
       'loveFailed': 'We could not write your reading just now.',
-      'schemeNorthMoon': 'North Indian: the houses stay fixed and the signs move. House 1, your Moon sign, is the top diamond.',
-      'schemeSouthMoon': 'South Indian: the signs stay fixed and the houses move. Your Moon sign is the highlighted box, house 1.',
-      'schemeNorthOwn': 'North Indian: the houses stay fixed and the signs move. House 1, this chart\'s own Lagna, is the top diamond.',
-      'schemeSouthOwn': 'South Indian: the signs stay fixed and the houses move. This chart\'s own Lagna sign is the box marked Asc.',
-      'guideNorthMoon1': 'The top diamond is house 1, your Moon sign. Count the other houses anticlockwise from it.',
-      'guideSouthMoon1': 'The highlighted box is house 1, your Moon sign. Count the other houses clockwise from it.',
+      'schemeNorthMoon':
+          'North Indian: the houses stay fixed and the signs move. House 1, your Moon sign, is the top diamond.',
+      'schemeSouthMoon':
+          'South Indian: the signs stay fixed and the houses move. Your Moon sign is the highlighted box, house 1.',
+      'schemeNorthOwn':
+          'North Indian: the houses stay fixed and the signs move. House 1, this chart\'s own Lagna, is the top diamond.',
+      'schemeSouthOwn':
+          'South Indian: the signs stay fixed and the houses move. This chart\'s own Lagna sign is the box marked Asc.',
+      'guideNorthMoon1':
+          'The top diamond is house 1, your Moon sign. Count the other houses anticlockwise from it.',
+      'guideSouthMoon1':
+          'The highlighted box is house 1, your Moon sign. Count the other houses clockwise from it.',
       'loveAscendant': '{s} Ascendant',
       'love7th': '7th house',
       'tileSign': 'Sign',
@@ -657,7 +894,8 @@ class Strings {
       'lagnaWord': 'Lagna',
       'addBirthTime': 'Add your birth time',
       'chartNeedsTime': 'The full chart needs your birth time',
-      'chartNeedsTimeBody': 'Without it we cannot place your lagna, houses or running period.',
+      'chartNeedsTimeBody':
+          'Without it we cannot place your lagna, houses or running period.',
       'yourMoonSign': 'Your Moon sign',
       'unknownTime': 'I don\'t know my birth time',
       'phTime': 'HH : MM',
@@ -665,14 +903,17 @@ class Strings {
       'pm': 'PM',
       'phPlace': 'Search city or town',
       'placeHint': 'Used for your ascendant and time zone.',
-      'unknownTimeHint': 'We will suggest your Moon sign from your birth date and name.',
+      'unknownTimeHint':
+          'We will suggest your Moon sign from your birth date and name.',
       'errTime': 'Enter a valid time, for example 07 : 45.',
       'whichMoonTitle': 'Which is your Moon sign?',
-      'whichMoonSub': 'On {date} the Moon moved from one sign to the next, and without a birth time we cannot tell which you were born under.',
+      'whichMoonSub':
+          'On {date} the Moon moved from one sign to the next, and without a birth time we cannot tell which you were born under.',
       'nameFits': 'Fits your name “{s}”',
       'confirmSign': 'Confirm {sign}',
       'launchTitle': 'Twelve signs. One for you.',
-      'launchSub': 'Sign in for a daily card made for your Moon sign and birth chart.',
+      'launchSub':
+          'Sign in for a daily card made for your Moon sign and birth chart.',
       'legalLead': 'By continuing you agree to our ',
       'legalTerms': 'Terms and Conditions',
       'legalAnd': ' and ',
@@ -708,20 +949,27 @@ class Strings {
       'signOutBody': 'You can sign in again any time.',
       'deleteAccount': 'Delete my account',
       'deleteTitle': 'Delete your account?',
-      'deleteBody': 'This permanently removes your account, birth details, chats and settings from our servers. It cannot be undone. It does not cancel a Google Play subscription: cancel that in Google Play first.',
+      'deleteBody':
+          'This permanently removes your account, birth details, chats and settings from our servers. It cannot be undone. It does not cancel a Google Play subscription: cancel that in Google Play first.',
       'deleteConfirm': 'Delete everything',
       'cancel': 'Cancel',
       'deleteFailed': 'Could not delete the account. Please try again.',
       'consentTitle': 'Before we begin',
-      'consentIntro': 'AstroDaily works with personal details. Here is what that means.',
-      'consentPoint1': 'We keep your Google sign-in details, your birth details and your chat messages so the app can work for you.',
-      'consentPoint2': 'Your chat messages, with a short summary of your chart and day (never your name, email or birth date), are processed by Google Gemini to write answers.',
-      'consentPoint3': 'Nobody else sees your birth details. We do not sell data and we show no ads.',
-      'consentPoint4': 'You can delete your account and everything in it at any time from the Me tab.',
+      'consentIntro':
+          'AstroDaily works with personal details. Here is what that means.',
+      'consentPoint1':
+          'We keep your Google sign-in details, your birth details and your chat messages so the app can work for you.',
+      'consentPoint2':
+          'Your chat messages, with a short summary of your chart and day (never your name, email or birth date), are processed by Google Gemini to write answers.',
+      'consentPoint3':
+          'Nobody else sees your birth details. We do not sell data and we show no ads.',
+      'consentPoint4':
+          'You can delete your account and everything in it at any time from the Me tab.',
       'understood': 'I understood',
       'dataUseInfo': 'How we use your data',
       'birthTitle': 'Your birth details',
-      'birthHelp': 'Your chart is worked out from the date, exact time and place you were born. Family members can tell you the time if you are not sure.',
+      'birthHelp':
+          'Your chart is worked out from the date, exact time and place you were born. Family members can tell you the time if you are not sure.',
       'birthDate': 'Date of birth',
       'birthTime': 'Time of birth',
       'birthPlace': 'Place of birth',
@@ -741,12 +989,15 @@ class Strings {
       'askHint': 'Ask about your day or chart',
       'askClear': 'Clear chat',
       'askClearTitle': 'Clear this chat?',
-      'askClearBody': 'The messages will be deleted and the next chat starts fresh.',
-      'askDisclaimer': 'For reflection only. Not medical, legal or financial advice.',
+      'askClearBody':
+          'The messages will be deleted and the next chat starts fresh.',
+      'askDisclaimer':
+          'For reflection only. Not medical, legal or financial advice.',
       'askSend': 'Send',
       'askThinking': 'Thinking…',
       'askLimit': 'You have used today\'s messages. Please come back tomorrow.',
-      'askDown': 'The guide is not available right now. Please try again shortly.',
+      'askDown':
+          'The guide is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
       'askLeft': '{n} messages left today',
       'askAbout': 'Ask about this',
@@ -797,9 +1048,13 @@ class Strings {
       'taskHousewarming': 'Housewarming',
       'taskProperty': 'Property',
       'dcCardTitle': 'Is a date good for it?',
-      'dcCardSub': 'Check a day for a journey, marriage, an event, a job and more',
+      'dcCardSub':
+          'Check a day for a journey, marriage, an event, a job and more',
       'dcTitle': 'Pick a date',
       'calOpenDay': 'Open this day',
+      'calSeeDay': 'See this day',
+      'calTools': 'TOOLS',
+      'dcShort': 'Date check',
       'calUnlockDay': 'Unlock this day',
       'calUnlockTitle': 'See every day of the month',
       'calUnlockLine': 'Scores for all days: Premium',
@@ -826,7 +1081,8 @@ class Strings {
       'rateOkay': 'Okay',
       'rateAvoid': 'Avoid',
       'muhurtaLocked': 'Muhurta is part of Premium.',
-      'muhurtaNote': 'An indicative guide from traditional panchang rules, which differ between regions and texts. The rating is the app\'s own score, and Choghadiya is a regional tradition.',
+      'muhurtaNote':
+          'An indicative guide from traditional panchang rules, which differ between regions and texts. The rating is the app\'s own score, and Choghadiya is a regional tradition.',
       'muhurtaWhere': 'Where will it happen?',
       'useHomeCity': 'Use my home city',
       'directionOfTravel': 'Direction of travel',
@@ -859,6 +1115,38 @@ class Strings {
       'unitMonth': 'month',
       'unitYear': 'year',
       'closeIt': 'Close',
+      'payTitle': 'Plan your days\nwith the stars',
+      'paySub': 'Every good time, every area, every day. Ask Astro anything.',
+      'payChoose': 'CHOOSE YOUR PLAN',
+      'payWhat': 'WHAT YOU GET',
+      'payPeek': 'A PEEK INSIDE',
+      'planFree': 'Free',
+      'planForever': 'forever',
+      'planPerMonth': 'per month',
+      'planPerYear': 'per year',
+      'planBest': 'BEST VALUE',
+      'planApprox': '₹{n} a month',
+      'colFree': 'FREE',
+      'colPremium': 'PREMIUM',
+      'rowAreas': 'Career & Money',
+      'rowAreasMore': 'Love, Health, Mind',
+      'rowTimes': 'Best times & times to avoid',
+      'rowHoroscope': 'Full daily horoscope',
+      'rowReminders': 'Reminders for good times',
+      'rowAsk': 'Ask Astro',
+      'rowCalendar': 'Calendar days ahead',
+      'rowPlanets': 'Planet stories',
+      'rowMore': 'Date check & all Sounds',
+      'valTeaser': 'teaser',
+      'valLimit': 'daily limit',
+      'valMore': 'more',
+      'valSome': 'some',
+      'valAll': 'all',
+      'peekTimes': 'Best time today',
+      'peekTimesBody': 'Know when to start, sign or travel.',
+      'peekSky': 'Sky ahead',
+      'peekSkyBody': 'Full Moon reminders before they arrive.',
+      'continueWith': 'Continue with {plan} · {price}',
       'planMonthly': 'Monthly',
       'planYearly': 'Yearly',
       'saveYearly': 'Save {n}%',
@@ -869,7 +1157,8 @@ class Strings {
       'premiumEnds': 'Ends on {d}',
       'premiumTrialEnds': 'Free trial, ends on {d}',
       'testStoreTitle': 'Test store',
-      'testStoreBody': 'Buy {plan} for ₹{p}? This is a test: no money is charged.',
+      'testStoreBody':
+          'Buy {plan} for ₹{p}? This is a test: no money is charged.',
       'testCancel': 'Cancel subscription (test)',
       'testEnd': 'End now (test)',
       'buy': 'Buy',
@@ -878,7 +1167,8 @@ class Strings {
       'readFull': 'Read the full horoscope with Premium',
       'lockedDay': 'Days after tomorrow are part of Premium.',
       'seePremium': 'See Premium',
-      'purchaseFailed': 'The purchase could not be completed. Please try again.',
+      'purchaseFailed':
+          'The purchase could not be completed. Please try again.',
       'premiumActive': 'Premium is now active.',
       'skyTitle': 'Sky',
       'skyAhead': 'The sky ahead',
@@ -897,8 +1187,10 @@ class Strings {
       'skyHouse': 'House {n}',
       'skyDays': 'in {n} days',
       'skyNone': 'Nothing coming up here.',
-      'skyNeedProfile': 'Add your birth details to see what each event means for you.',
-      'skyLoadError': 'Could not load the sky. Check your connection and try again.',
+      'skyNeedProfile':
+          'Add your birth details to see what each event means for you.',
+      'skyLoadError':
+          'Could not load the sky. Check your connection and try again.',
       'skyFromMoon': 'Counted from your Moon sign',
       'accountDeleted': 'Your account was deleted.',
       'freePlan': 'Free plan',
@@ -914,7 +1206,8 @@ class Strings {
       'today': 'आज',
       'homeWidget': 'होम-स्क्रीन विजेट',
       'addWidget': 'जोड़ें',
-      'widgetManual': 'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
+      'widgetManual':
+          'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
       'worshipToday': 'आज की उपासना',
       'didYouKnow': 'क्या आप जानते हैं?',
@@ -925,11 +1218,14 @@ class Strings {
       'japaReset': 'फिर से शुरू करें',
       'colourOfDay': 'आज का रंग',
       'offeringOfDay': 'पारंपरिक चढ़ावा',
-      'worshipNote': 'परंपराएँ परिवार और क्षेत्र के अनुसार अलग हो सकती हैं। यह चिंतन और भक्ति के लिए है, सलाह नहीं।',
+      'worshipNote':
+          'परंपराएँ परिवार और क्षेत्र के अनुसार अलग हो सकती हैं। यह चिंतन और भक्ति के लिए है, सलाह नहीं।',
       'worshipReminder': 'उपासना याद दिलाना',
-      'worshipReminderNote': 'सुबह वार के हिसाब से संदेश, जैसे "मंगलवार हनुमान जी का दिन है"।',
+      'worshipReminderNote':
+          'सुबह वार के हिसाब से संदेश, जैसे "मंगलवार हनुमान जी का दिन है"।',
       'notifications': 'सूचनाएँ',
-      'inboxEmpty': 'अभी कुछ नहीं। हमारे भेजे संदेश यहाँ दिखेंगे, ताकि छूटा हुआ संदेश आप पढ़ सकें।',
+      'inboxEmpty':
+          'अभी कुछ नहीं। हमारे भेजे संदेश यहाँ दिखेंगे, ताकि छूटा हुआ संदेश आप पढ़ सकें।',
       'yesterday': 'कल',
       'open': 'खोलें',
       'weekAhead': 'आपका आने वाला हफ़्ता',
@@ -940,13 +1236,17 @@ class Strings {
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',
       'dailyReminder': 'रोज़ की याद',
-      'dailyReminderNote': 'हर सुबह देखिए कि कोई ग्रह आपके दिन पर कैसे असर डालता है।',
+      'dailyReminderNote':
+          'हर सुबह देखिए कि कोई ग्रह आपके दिन पर कैसे असर डालता है।',
       'reminderTime': 'याद का समय',
       'transitAlerts': 'ग्रह परिवर्तन अलर्ट',
-      'transitAlertsNote': 'जब कोई ग्रह राशि बदलता है या वक्री होता है, तब संदेश।',
+      'transitAlertsNote':
+          'जब कोई ग्रह राशि बदलता है या वक्री होता है, तब संदेश।',
       'extraTips': 'सुझाव और याद दिलाना',
-      'extraTipsNote': 'जन्मदिन, चंद्र दिन, रविवार को हफ़्ते की झलक और शाम को कल की झलक। दिन में एक से ज़्यादा नहीं।',
-      'notifyDenied': 'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',
+      'extraTipsNote':
+          'जन्मदिन, चंद्र दिन, रविवार को हफ़्ते की झलक और शाम को कल की झलक। दिन में एक से ज़्यादा नहीं।',
+      'notifyDenied':
+          'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',
       'special_ekadashi': 'एकादशी',
       'special_pradosh': 'प्रदोष',
       'special_sankashti': 'संकष्टी चतुर्थी',
@@ -966,12 +1266,75 @@ class Strings {
       'goEasyOn': 'थोड़ा संभलकर',
       'goodTime': 'शुभ समय',
       'goEasyTime': 'संभलकर',
+      'askWhy': 'क्यों पूछें',
+      'whySuits': 'आज यह मेरे लिए ठीक क्यों है?',
+      'whyEasy': 'आज इसमें ढील क्यों देनी चाहिए?',
+      'signCaption': '{sign} · आपकी चंद्र राशि',
+      'headline1': 'धीमा दिन। आराम से चलें।',
+      'headline2': 'शांत दिन। रोज़ के काम करें।',
+      'headline3': 'सामान्य दिन। धीरे-धीरे आगे बढ़ें।',
+      'headline4': 'अच्छा दिन। पहल करें।',
+      'headline5': 'बहुत अच्छा दिन। आगे बढ़ें।',
+      'areaShort_career': 'करियर',
+      'areaShort_money': 'पैसा',
+      'areaShort_relationships': 'प्यार',
+      'areaShort_health': 'सेहत',
+      'areaShort_mind': 'मन',
+      'askAboutArea': '{area} के बारे में पूछें',
+      'areaLocked': 'Premium से {area} खोलें',
+      'bestTimeToday': 'आज का शुभ समय',
+      'bestTimeTomorrow': 'कल का शुभ समय',
+      'bestTimeThatDay': 'उस दिन का शुभ समय',
+      'dayLockedTitle': 'आगे के दिनों की योजना बनाएँ',
+      'dayLockedBody': 'प्रीमियम के साथ हर दिन का स्कोर, शुभ समय और क्या टालें, सब देखें।',
+      'nextWindow': 'अगला',
+      'opensIn': '{t} में शुरू',
+      'openNow': 'अभी चल रहा है',
+      'unitHour': 'घं',
+      'unitMin': 'मि',
+      'remindBefore': 'शुरू होने से पहले याद दिलाएँ',
+      'reminderSetAt': '{t} पर याद दिलाएँगे ✓',
+      'reminderNeedsAllow': 'याद के लिए फ़ोन की सेटिंग में सूचनाएँ चालू करें',
+      'noMoreToday': 'आज अब कोई शुभ समय नहीं बचा',
+      'seeAll': 'सब देखें',
+      'allTimes': 'सारे समय',
+      'windowDone': 'हो गया',
+      'windowNow': 'अभी',
+      'remindMe': 'याद दिलाएँ',
+      'reminderSet': 'याद दिलाएँगे ✓',
+      'askAnything': 'ज्योतिष से कुछ भी पूछें…',
+      'dcPickAnother': 'दूसरी तारीख चुनें',
+      'chLockHouse': 'आपके जीवन में इसका क्या मतलब है, पढ़ें',
+      'chLockAspects': 'देखें यह किसे प्रभावित करता है',
+      'chMorePlanets': '{n} और ग्रह',
+      'chMoreLine': 'पूरी व्याख्या: प्रीमियम',
+      'chPremiumTitle': 'आपकी पूरी कुंडली व्याख्या',
+      'chPremiumBody': 'हर भाव में हर ग्रह, चारों विभाजित कुंडलियाँ, सभी योग, हर दशा और परिवार की कुंडलियाँ।',
+      'chYogasFree': '{n} मिले · 1 मुफ़्त पढ़ें',
+      'chYogaLock': 'हर योग पढ़ें',
+      'chHowTo': 'इस कुंडली को कैसे पढ़ें',
+      'chDashaLock': 'हर उप-काल का फल देखें',
+      'chTapPlanet': 'पढ़ने के लिए ग्रह पर टैप करें।',
+      'seeAllSlots': 'सभी 16 समय देखें',
+      'showLess': 'कम दिखाएँ',
+      'muLockedA': 'हर दिन आपके काम का सबसे अच्छा समय',
+      'muLockedB': 'अभी और पूरे दिन का चौघड़िया',
+      'muLockedC': 'राहु काल और अभिजीत मुहूर्त',
+      'askChartHint': 'अपनी कुंडली के बारे में पूछें…',
+      'askSoundsHint': 'कोई ध्वनि या मंत्र माँगें…',
+      'askThisDate': 'इस तारीख के बारे में पूछें…',
+      'askThisDay': 'इस दिन के बारे में पूछें…',
+      'askMyWeek': 'मेरे हफ़्ते के बारे में पूछें…',
+      'windowSoonTitle': '{label} 15 मिनट में शुरू',
+      'skySoonTitle': 'आज: {title}',
+      'timesLocked': 'सारे शुभ समय Premium में देखें',
       'panchang': 'पंचांग',
       'tithi': 'तिथि',
       'nakshatra': 'नक्षत्र',
       'yoga': 'योग',
       'chooseMoonSign': 'अपनी चंद्र राशि चुनें',
-      'moonSignHelp': 'आपकी चंद्र राशि आपके दैनिक मार्गदर्शन का आधार है। इसे कभी भी बदल सकते हैं।',
+      'moonSignHelp':
+          'आपकी चंद्र राशि आपके दैनिक मार्गदर्शन का आधार है। इसे कभी भी बदल सकते हैं।',
       'moonSign': 'चंद्र राशि',
       'language': 'भाषा',
       'retry': 'फिर कोशिश करें',
@@ -979,8 +1342,10 @@ class Strings {
       'signInNeeded': 'आगे बढ़ने के लिए साइन इन करें',
       'comingSoon': 'जल्द आ रहा है',
       'chartSoon': 'जन्म विवरण जोड़ने के बाद आपकी कुंडली यहाँ दिखेगी।',
-      'askSoon': 'अपने दिन और कुंडली के बारे में गाइड से पूछें। पहले साइन इन करना होगा।',
-      'about': 'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
+      'askSoon':
+          'अपने दिन और कुंडली के बारे में गाइड से पूछें। पहले साइन इन करना होगा।',
+      'about':
+          'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'englishWording': 'कुछ पंक्तियाँ अभी अंग्रेज़ी में दिखाई गई हैं।',
       'theme': 'रात्रि',
       'homeCity': 'अपना शहर',
@@ -999,7 +1364,8 @@ class Strings {
       'helpDesk': 'हेल्प डेस्क',
       'helpNoMail': 'कोई ईमेल ऐप नहीं मिला। support@astrodaily.co.in पर लिखें।',
       'signInTitle': 'साइन इन',
-      'signInBody': 'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
+      'signInBody':
+          'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
       'continueLabel': 'आगे बढ़ें',
       'chartScheme': 'कुंडली चार्ट',
@@ -1030,40 +1396,57 @@ class Strings {
       'pratyantar': 'प्रत्यंतर दशा',
       'untilDate': '{d} तक',
       'allPeriods': 'सभी महादशाएँ',
-      'schemeNorthNote': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपका लग्न, सबसे ऊपर का हीरा है।',
-      'schemeSouthNote': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपका लग्न वह खाना है जिस पर ल लिखा है।',
+      'schemeNorthNote':
+          'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपका लग्न, सबसे ऊपर का हीरा है।',
+      'schemeSouthNote':
+          'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपका लग्न वह खाना है जिस पर ल लिखा है।',
       'planetLetters': 'ग्रहों के अक्षर',
       'guideTitle': 'अपनी कुंडली कैसे पढ़ें',
-      'guideNorth1': 'सबसे ऊपर का हीरा भाव 1 है। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
-      'guideSouth1': 'जिस खाने पर ल लिखा है वह भाव 1 है। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
-      'guideNorth2': 'हर भाव का चमकीला अंक भाव है। छोटा धूसर अंक उसकी राशि है, 1 (मेष) से 12 (मीन) तक।',
-      'guideSouth2': 'खाने कभी नहीं हिलते: मीन ऊपर बाएँ है, फिर राशियाँ घड़ी की दिशा में चलती हैं। खाने का चमकीला अंक उसका भाव है।',
+      'guideNorth1':
+          'सबसे ऊपर का हीरा भाव 1 है। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
+      'guideSouth1':
+          'जिस खाने पर ल लिखा है वह भाव 1 है। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
+      'guideNorth2':
+          'हर भाव का चमकीला अंक भाव है। छोटा धूसर अंक उसकी राशि है, 1 (मेष) से 12 (मीन) तक।',
+      'guideSouth2':
+          'खाने कभी नहीं हिलते: मीन ऊपर बाएँ है, फिर राशियाँ घड़ी की दिशा में चलती हैं। खाने का चमकीला अंक उसका भाव है।',
       'guide3': 'अक्षर उस भाव में बैठे ग्रह हैं। (R) का मतलब ग्रह वक्री है।',
-      'guide4': 'ग्रह अपने भाव और अपनी राशि के अनुसार फल देता है। हर ग्रह का अर्थ जानने के लिए कुंडली टैब की ग्रह सूची खोलें।',
+      'guide4':
+          'ग्रह अपने भाव और अपनी राशि के अनुसार फल देता है। हर ग्रह का अर्थ जानने के लिए कुंडली टैब की ग्रह सूची खोलें।',
       'guideH1': '1. अपना लग्न खोजें',
       'guideH2': '2. अंक पढ़ें',
       'guideH3': '3. ग्रह खोजें',
       'guideH4': '4. सब जोड़कर देखें',
       'chartRashi': 'जन्म कुंडली',
       'chartNavamsa': 'नवांश',
-      'navamsaNote': 'नवांश (D9) हर राशि को नौ भागों में बाँटता है। इसे विवाह, साझेदारी और हर ग्रह की भीतरी शक्ति के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'navamsaNote':
+          'नवांश (D9) हर राशि को नौ भागों में बाँटता है। इसे विवाह, साझेदारी और हर ग्रह की भीतरी शक्ति के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
       'chartMoon': 'चंद्र कुंडली',
       'chartSaptamsa': 'D7 संतान',
       'chartDashamsa': 'D10 करियर',
-      'moonNote': 'चंद्र कुंडली में ग्रह और राशियाँ वही रहती हैं, पर गिनती लग्न की जगह आपकी चंद्र राशि से होती है। यह दिखाती है कि भीतर से आपको चीज़ें कैसी लगती हैं।',
-      'saptamsaNote': 'D7 (सप्तांश) हर राशि को सात भागों में बाँटता है। इसे संतान और अपने बनाए परिवार के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
-      'dashamsaNote': 'D10 (दशांश) हर राशि को दस भागों में बाँटता है। इसे करियर और समाज में स्थान के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'moonNote':
+          'चंद्र कुंडली में ग्रह और राशियाँ वही रहती हैं, पर गिनती लग्न की जगह आपकी चंद्र राशि से होती है। यह दिखाती है कि भीतर से आपको चीज़ें कैसी लगती हैं।',
+      'saptamsaNote':
+          'D7 (सप्तांश) हर राशि को सात भागों में बाँटता है। इसे संतान और अपने बनाए परिवार के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
+      'dashamsaNote':
+          'D10 (दशांश) हर राशि को दस भागों में बाँटता है। इसे करियर और समाज में स्थान के लिए देखा जाता है। इसे उसी तरह पढ़ें, पर इसका अपना लग्न होता है।',
       'loveCardTitle': 'अपना जीवनसाथी खोजें',
       'loveTag': 'आपकी कुंडली पर आधारित',
       'loveTitle': 'प्रेम और साझेदारी',
       'loveWriting': 'आपकी कुंडली पढ़ी जा रही है…',
       'loveFailed': 'अभी आपका पाठ नहीं लिखा जा सका।',
-      'schemeNorthMoon': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपकी चंद्र राशि, सबसे ऊपर का हीरा है।',
-      'schemeSouthMoon': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपकी चंद्र राशि वह चमकीला खाना है, भाव 1।',
-      'schemeNorthOwn': 'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, इस कुंडली का अपना लग्न, सबसे ऊपर का हीरा है।',
-      'schemeSouthOwn': 'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। इस कुंडली का अपना लग्न वह खाना है जिस पर ल लिखा है।',
-      'guideNorthMoon1': 'सबसे ऊपर का हीरा भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
-      'guideSouthMoon1': 'चमकीला खाना भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
+      'schemeNorthMoon':
+          'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, आपकी चंद्र राशि, सबसे ऊपर का हीरा है।',
+      'schemeSouthMoon':
+          'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। आपकी चंद्र राशि वह चमकीला खाना है, भाव 1।',
+      'schemeNorthOwn':
+          'उत्तर भारतीय: भाव स्थिर रहते हैं और राशियाँ बदलती हैं। भाव 1, इस कुंडली का अपना लग्न, सबसे ऊपर का हीरा है।',
+      'schemeSouthOwn':
+          'दक्षिण भारतीय: राशियाँ स्थिर रहती हैं और भाव बदलते हैं। इस कुंडली का अपना लग्न वह खाना है जिस पर ल लिखा है।',
+      'guideNorthMoon1':
+          'सबसे ऊपर का हीरा भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे वामावर्त (उल्टी दिशा में) गिनें।',
+      'guideSouthMoon1':
+          'चमकीला खाना भाव 1 है, आपकी चंद्र राशि। बाकी भाव उससे दक्षिणावर्त (घड़ी की दिशा में) गिनें।',
       'loveAscendant': '{s} लग्न',
       'love7th': '7वाँ भाव',
       'tileSign': 'राशि',
@@ -1113,7 +1496,8 @@ class Strings {
       'lagnaWord': 'लग्न',
       'addBirthTime': 'अपना जन्म का समय जोड़ें',
       'chartNeedsTime': 'पूरी कुंडली के लिए जन्म का समय चाहिए',
-      'chartNeedsTimeBody': 'इसके बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
+      'chartNeedsTimeBody':
+          'इसके बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
       'yourMoonSign': 'आपकी चंद्र राशि',
       'unknownTime': 'मुझे अपने जन्म का समय नहीं पता',
       'phTime': 'घं : मि',
@@ -1121,14 +1505,17 @@ class Strings {
       'pm': 'PM',
       'phPlace': 'शहर या कस्बा खोजें',
       'placeHint': 'आपके लग्न और समय क्षेत्र के लिए।',
-      'unknownTimeHint': 'हम आपकी जन्म तिथि और नाम से आपकी चंद्र राशि सुझाएँगे।',
+      'unknownTimeHint':
+          'हम आपकी जन्म तिथि और नाम से आपकी चंद्र राशि सुझाएँगे।',
       'errTime': 'सही समय लिखिए, जैसे 07 : 45।',
       'whichMoonTitle': 'आपकी चंद्र राशि कौन सी है?',
-      'whichMoonSub': '{date} को चंद्रमा एक राशि से दूसरी राशि में गया था, और जन्म का समय न होने से हम नहीं बता सकते कि आप किसके अंतर्गत जन्मे।',
+      'whichMoonSub':
+          '{date} को चंद्रमा एक राशि से दूसरी राशि में गया था, और जन्म का समय न होने से हम नहीं बता सकते कि आप किसके अंतर्गत जन्मे।',
       'nameFits': 'आपके नाम “{s}” से मेल खाता है',
       'confirmSign': '{sign} पक्का करें',
       'launchTitle': 'बारह राशियाँ। एक आपकी।',
-      'launchSub': 'अपनी चंद्र राशि और जन्म कुंडली का रोज़ का कार्ड पाने के लिए साइन इन करें।',
+      'launchSub':
+          'अपनी चंद्र राशि और जन्म कुंडली का रोज़ का कार्ड पाने के लिए साइन इन करें।',
       'legalLead': 'जारी रखकर आप हमारी ',
       'legalTerms': 'शर्तें और नियम',
       'legalAnd': ' और ',
@@ -1136,7 +1523,8 @@ class Strings {
       'legalTail': ' से सहमत होते हैं।',
       'pageLoadFailed': 'यह पेज नहीं खुल सका। इंटरनेट जाँचें।',
       'setupTitle': 'अपने बारे में थोड़ा बताइए',
-      'setupSub': 'आपकी जन्म तिथि से आपकी चंद्र राशि और आज का कार्ड तय होता है।',
+      'setupSub':
+          'आपकी जन्म तिथि से आपकी चंद्र राशि और आज का कार्ड तय होता है।',
       'firstName': 'पहला नाम',
       'lastName': 'उपनाम',
       'dob': 'जन्म तिथि',
@@ -1164,20 +1552,27 @@ class Strings {
       'signOutBody': 'आप कभी भी फिर से साइन इन कर सकते हैं।',
       'deleteAccount': 'मेरा खाता हटाएँ',
       'deleteTitle': 'खाता हटाएँ?',
-      'deleteBody': 'इससे आपका खाता, जन्म विवरण, चैट और सेटिंग हमारे सर्वर से हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता। इससे Google Play की सदस्यता रद्द नहीं होती: पहले उसे Google Play में रद्द करें।',
+      'deleteBody':
+          'इससे आपका खाता, जन्म विवरण, चैट और सेटिंग हमारे सर्वर से हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता। इससे Google Play की सदस्यता रद्द नहीं होती: पहले उसे Google Play में रद्द करें।',
       'deleteConfirm': 'सब कुछ हटाएँ',
       'cancel': 'रद्द करें',
       'deleteFailed': 'खाता नहीं हट सका। कृपया फिर कोशिश करें।',
       'consentTitle': 'शुरू करने से पहले',
-      'consentIntro': 'AstroDaily निजी जानकारी के साथ काम करता है। इसका मतलब यह है।',
-      'consentPoint1': 'हम आपका Google साइन-इन विवरण, जन्म विवरण और चैट संदेश रखते हैं ताकि ऐप आपके लिए काम कर सके।',
-      'consentPoint2': 'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार (नाम, ईमेल या जन्म तिथि नहीं) उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं।',
-      'consentPoint3': 'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
-      'consentPoint4': 'आप कभी भी "मैं" टैब से अपना खाता और उसका सारा डेटा हटा सकते हैं।',
+      'consentIntro':
+          'AstroDaily निजी जानकारी के साथ काम करता है। इसका मतलब यह है।',
+      'consentPoint1':
+          'हम आपका Google साइन-इन विवरण, जन्म विवरण और चैट संदेश रखते हैं ताकि ऐप आपके लिए काम कर सके।',
+      'consentPoint2':
+          'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार (नाम, ईमेल या जन्म तिथि नहीं) उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं।',
+      'consentPoint3':
+          'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
+      'consentPoint4':
+          'आप कभी भी "मैं" टैब से अपना खाता और उसका सारा डेटा हटा सकते हैं।',
       'understood': 'समझ गए',
       'dataUseInfo': 'हम आपका डेटा कैसे इस्तेमाल करते हैं',
       'birthTitle': 'आपका जन्म विवरण',
-      'birthHelp': 'आपकी कुंडली जन्म की तारीख़, सही समय और जगह से बनती है। समय पक्का न हो तो परिवार से पूछ लें।',
+      'birthHelp':
+          'आपकी कुंडली जन्म की तारीख़, सही समय और जगह से बनती है। समय पक्का न हो तो परिवार से पूछ लें।',
       'birthDate': 'जन्म तिथि',
       'birthTime': 'जन्म का समय',
       'birthPlace': 'जन्म स्थान',
@@ -1191,14 +1586,17 @@ class Strings {
       'birthIncomplete': 'कृपया तारीख़, समय और जगह चुनें।',
       'personalCard': 'निजी',
       'yourBirth': 'जन्म',
-      'chartSignIn': 'अपनी कुंडली देखने के लिए साइन इन करें और जन्म विवरण जोड़ें।',
+      'chartSignIn':
+          'अपनी कुंडली देखने के लिए साइन इन करें और जन्म विवरण जोड़ें।',
       'chartNext': 'आपकी कुंडली का दृश्य अगला काम है, जो हम बना रहे हैं।',
-      'askSignIn': 'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
+      'askSignIn':
+          'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
       'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
       'askClear': 'चैट साफ़ करें',
       'askClearTitle': 'यह चैट साफ़ करें?',
       'askClearBody': 'संदेश हटा दिए जाएँगे और अगली चैट नई शुरू होगी।',
-      'askDisclaimer': 'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
+      'askDisclaimer':
+          'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'askSend': 'भेजें',
       'askThinking': 'सोच रहा हूँ…',
       'askLimit': 'आज के संदेश पूरे हो गए। कृपया कल फिर आइए।',
@@ -1256,6 +1654,9 @@ class Strings {
       'dcCardSub': 'यात्रा, विवाह, आयोजन, नौकरी और बहुत कुछ के लिए दिन जाँचें',
       'dcTitle': 'तारीख चुनें',
       'calOpenDay': 'यह दिन खोलें',
+      'calSeeDay': 'यह दिन देखें',
+      'calTools': 'उपकरण',
+      'dcShort': 'तिथि जाँच',
       'calUnlockDay': 'यह दिन अनलॉक करें',
       'calUnlockTitle': 'महीने का हर दिन देखें',
       'calUnlockLine': 'सभी दिनों का स्कोर: प्रीमियम',
@@ -1282,7 +1683,8 @@ class Strings {
       'rateOkay': 'ठीक',
       'rateAvoid': 'टालें',
       'muhurtaLocked': 'मुहूर्त प्रीमियम का हिस्सा है।',
-      'muhurtaNote': 'पारंपरिक पंचांग नियमों पर आधारित एक संकेतक मार्गदर्शन, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं। रेटिंग ऐप का अपना स्कोर है और चौघड़िया एक क्षेत्रीय परंपरा है।',
+      'muhurtaNote':
+          'पारंपरिक पंचांग नियमों पर आधारित एक संकेतक मार्गदर्शन, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं। रेटिंग ऐप का अपना स्कोर है और चौघड़िया एक क्षेत्रीय परंपरा है।',
       'muhurtaWhere': 'यह कहाँ होगा?',
       'useHomeCity': 'मेरा शहर ही रखें',
       'directionOfTravel': 'यात्रा की दिशा',
@@ -1315,17 +1717,51 @@ class Strings {
       'unitMonth': 'माह',
       'unitYear': 'वर्ष',
       'closeIt': 'बंद करें',
+      'payTitle': 'सितारों के साथ\nअपने दिन की योजना बनाएँ',
+      'paySub': 'हर शुभ समय, हर क्षेत्र, हर दिन। Astro से कुछ भी पूछें।',
+      'payChoose': 'अपना प्लान चुनें',
+      'payWhat': 'आपको क्या मिलेगा',
+      'payPeek': 'एक झलक',
+      'planFree': 'मुफ़्त',
+      'planForever': 'हमेशा',
+      'planPerMonth': 'प्रति माह',
+      'planPerYear': 'प्रति वर्ष',
+      'planBest': 'सबसे किफ़ायती',
+      'planApprox': '₹{n} प्रति माह',
+      'colFree': 'मुफ़्त',
+      'colPremium': 'प्रीमियम',
+      'rowAreas': 'करियर और धन',
+      'rowAreasMore': 'प्रेम, स्वास्थ्य, मन',
+      'rowTimes': 'शुभ और बचने के समय',
+      'rowHoroscope': 'पूरा दैनिक राशिफल',
+      'rowReminders': 'शुभ समय की याद',
+      'rowAsk': 'Astro से पूछें',
+      'rowCalendar': 'आगे के दिनों का कैलेंडर',
+      'rowPlanets': 'ग्रहों की कहानियाँ',
+      'rowMore': 'तिथि जाँच और सभी साउंड',
+      'valTeaser': 'झलक',
+      'valLimit': 'रोज़ की सीमा',
+      'valMore': 'ज़्यादा',
+      'valSome': 'कुछ',
+      'valAll': 'सभी',
+      'peekTimes': 'आज का शुभ समय',
+      'peekTimesBody': 'जानें कब शुरू करें, हस्ताक्षर करें या यात्रा करें।',
+      'peekSky': 'आगे का आकाश',
+      'peekSkyBody': 'पूर्णिमा से पहले ही याद दिलाएँ।',
+      'continueWith': '{plan} के साथ आगे बढ़ें · {price}',
       'planMonthly': 'मासिक',
       'planYearly': 'वार्षिक',
       'saveYearly': '{n}% की बचत',
-      'renewNote': 'अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
+      'renewNote':
+          'अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
       'subsUnavailable': 'सदस्यता अभी उपलब्ध नहीं है।',
       'youArePremium': 'आपके पास प्रीमियम है',
       'premiumRenews': 'नवीनीकरण: {d}',
       'premiumEnds': 'समाप्त: {d}',
       'premiumTrialEnds': 'मुफ़्त ट्रायल, समाप्त: {d}',
       'testStoreTitle': 'टेस्ट स्टोर',
-      'testStoreBody': '{plan} ₹{p} में खरीदें? यह एक टेस्ट है: कोई पैसा नहीं कटेगा।',
+      'testStoreBody':
+          '{plan} ₹{p} में खरीदें? यह एक टेस्ट है: कोई पैसा नहीं कटेगा।',
       'testCancel': 'सदस्यता रद्द करें (टेस्ट)',
       'testEnd': 'अभी समाप्त करें (टेस्ट)',
       'buy': 'खरीदें',
@@ -1353,7 +1789,8 @@ class Strings {
       'skyHouse': 'भाव {n}',
       'skyDays': '{n} दिन में',
       'skyNone': 'यहाँ कुछ आने वाला नहीं है।',
-      'skyNeedProfile': 'हर घटना का आपके लिए क्या मतलब है, यह देखने के लिए अपना जन्म विवरण जोड़ें।',
+      'skyNeedProfile':
+          'हर घटना का आपके लिए क्या मतलब है, यह देखने के लिए अपना जन्म विवरण जोड़ें।',
       'skyLoadError': 'आसमान लोड नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
       'skyFromMoon': 'आपकी चंद्र राशि से गिना गया',
       'accountDeleted': 'आपका खाता हटा दिया गया है।',

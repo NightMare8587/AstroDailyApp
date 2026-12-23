@@ -24,6 +24,7 @@ Future<FakeApi> open(WidgetTester tester, {bool full = true, Map<String, Object>
 }
 
 void main() {
+  sheetTests();
   testWidgets('Premium: the verdict, the best times, every reason and better days; tapping a better day checks it', (tester) async {
     final api = await open(tester);
     expect(find.byType(DateCheckPage), findsOneWidget);
@@ -47,12 +48,10 @@ void main() {
     expect(k('dc-reason'), findsOneWidget);
     expect(k('dc-full-locked'), findsOneWidget); // times, reasons and better days are Premium
     expect(k('dc-window'), findsNothing);
-    await tester.tap(k('dc-task-marriage'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('dc-task-marriage'));
     expect(k('dc-task-locked'), findsOneWidget);
     expect(api.dateChecks.every((c) => c.$1 != 'marriage'), isTrue); // never asked the server
-    await tester.tap(k('dc-task-celebration'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('dc-task-celebration'));
     expect(api.dateChecks.last.$1, 'celebration');
     expect(k('dc-verdict'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -60,14 +59,38 @@ void main() {
 
   testWidgets('"Ask about this" carries the activity, the date and the verdict into a chat', (tester) async {
     final api = await open(tester);
-    await tester.ensureVisible(k('ask-about-datecheck'));
-    await tester.pumpAndSettle();
-    await tester.tap(k('ask-about-datecheck'));
+    await tester.tap(k('ask-bar')); // the pinned bar replaced the button
     await tester.pumpAndSettle();
     final t = api.topicChats.single;
     expect(t.source, 'datecheck');
     expect(t.note, contains('Planning'));
     expect(find.text('Which date would you suggest instead?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+void sheetTests() {
+  testWidgets('"Pick another date" opens a month sheet; a day in it becomes the date and closes it', (tester) async {
+    final api = await open(tester);
+    final target = DateTime.now().add(const Duration(days: 9));
+    await tester.tap(k('dc-date'));
+    await tester.pumpAndSettle();
+    if (target.month != DateTime.now().month) {
+      await tester.tap(k('dc-sheet-next'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(k('dc-sheet-day-${target.day}'));
+    await tester.pumpAndSettle();
+    expect(k('dc-sheet-month'), findsNothing); // closed
+    expect(api.dateChecks.last.$2.day, target.day); // and it checked that day
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Premium: the best window has a Remind me that plans a reminder', (tester) async {
+    await open(tester);
+    await tapKey(tester, const ValueKey('dc-remind'));
+    expect(reminderLog.scheduled.single.id, greaterThan(8500000));
+    expect(find.textContaining('Reminder set'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

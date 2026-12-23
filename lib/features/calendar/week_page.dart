@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/calendar.dart';
 import '../../core/api/chat.dart';
-import '../ask/ask_screen.dart';
+import '../today/ask_bar.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -185,6 +185,7 @@ class WeekPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Night.night950,
+      bottomNavigationBar: week.isEmpty ? null : AskPageBar(hint: s.askMyWeek, topic: askTopic()),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -197,7 +198,6 @@ class WeekPage extends ConsumerWidget {
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
                     glance(),
-                    if (week.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 14), child: Align(alignment: Alignment.centerLeft, child: AskAboutButton(topic: askTopic()))),
                     for (final d in week) row(d),
                   ]),
       ),

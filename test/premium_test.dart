@@ -50,20 +50,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('See what Premium adds'), findsOneWidget);
       await tapKey(tester, const ValueKey('me-premium'));
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
-      expect(find.text('Unlock all features'), findsOneWidget);
-      for (final f in ['Horoscope', 'Planets', 'Calendar', 'Muhurta', 'Shubh time', 'Ask']) {
-        expect(find.text(f), findsOneWidget);
-      }
-      expect(find.textContaining('30 chat'), findsNothing); // no long sentences on the product page
-      expect(find.textContaining('Good time and go-easy'), findsNothing);
-      expect(find.text('Yearly'), findsOneWidget); // the switch is on yearly at first
-      expect(tester.widget<Switch>(k('plan-toggle')).value, isTrue);
+      expect(k('paywall-title'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
+      expect(k('plan-free'), findsOneWidget);
+      expect(k('plan-monthly'), findsOneWidget);
+      expect(k('plan-yearly'), findsOneWidget);
+      expect(k('compare-table'), findsOneWidget);
+      expect(k('plan-toggle'), findsNothing); // three cards, no switch
       expect(find.text('Save 32%'), findsOneWidget);
-      expect(find.textContaining('₹399'), findsOneWidget);
+      expect(find.text('Continue with Yearly · ₹399'), findsOneWidget); // yearly is chosen at first
       expect(find.textContaining('trial'), findsNothing); // a direct payment: no trial wording
       expect(find.textContaining('free'), findsNothing);
-      expect(find.text('Continue'), findsOneWidget);
     });
 
     testWidgets('buying the yearly plan (the one chosen at first) goes through the test store and unlocks', (tester) async {
@@ -82,7 +79,7 @@ void main() {
     testWidgets('the close button leaves the page', (tester) async {
       await pump(tester, api: FakeApi()..sub = free);
       await openPremiumFromMe(tester);
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
       await tapKey(tester, const ValueKey('paywall-close'));
       expect(k('buy'), findsNothing);
       expect(k('me-premium'), findsOneWidget);
@@ -91,8 +88,8 @@ void main() {
     testWidgets('choosing monthly buys monthly; backing out of the test store buys nothing', (tester) async {
       final api = await pump(tester, api: FakeApi()..sub = free);
       await openPremiumFromMe(tester);
-      await tapKey(tester, const ValueKey('plan-toggle'));
-      expect(find.textContaining('₹49'), findsOneWidget);
+      await tapKey(tester, const ValueKey('plan-monthly'));
+      expect(find.text('Continue with Monthly · ₹49'), findsOneWidget);
       await tapBuy(tester);
       await answerStore(tester, buy: false);
       expect(api.bought, isEmpty);
@@ -135,43 +132,82 @@ void main() {
       await tapKey(tester, const ValueKey('test-end'));
       expect(k('premium-status'), findsNothing); // back to the plans
       expect(k('buy'), findsOneWidget);
-      expect(tester.widget<Switch>(k('plan-toggle')).value, isTrue); // and on Yearly again
+      expect(find.textContaining('Continue with Yearly'), findsOneWidget); // and on Yearly again
     });
 
     testWidgets('in Hindi the page and the plans are in Hindi', (tester) async {
       await pump(tester, api: FakeApi()..sub = free, prefs: {'lang': 'hi'});
       await openPremiumFromMe(tester);
-      expect(find.text('AstroDaily प्रीमियम'), findsOneWidget);
-      expect(find.text('राशिफल'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
       expect(find.text('वार्षिक'), findsOneWidget);
-      expect(find.textContaining('₹399'), findsOneWidget);
-      expect(find.text('आगे बढ़ें'), findsOneWidget);
+      expect(k('plan-free'), findsOneWidget);
+      expect(find.text('वार्षिक के साथ आगे बढ़ें · ₹399'), findsOneWidget);
     });
   });
 
   group('what a free account sees locked', () {
-    testWidgets('Today: a free account sees no lock card where the times were', (tester) async {
+    testWidgets('Today: a free account sees a lock where the best time is, and it opens Premium', (tester) async {
       await pump(tester, api: FakeApi()..sub = free..windowsLocked = true);
-      expect(find.text('Good time'), findsNothing);
-      expect(find.textContaining('go-easy time'), findsNothing); // nothing in its place either
-      expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+      expect(k('best-time-card'), findsNothing);
+      expect(k('best-time-locked'), findsOneWidget);
+      await tapKey(tester, const ValueKey('best-time-locked'));
+      expect(k('paywall-title'), findsOneWidget);
     });
 
-    testWidgets('Today: a paying account sees the times', (tester) async {
+    testWidgets('Today: a later day on the strip stays on Today; a free account sees a lock there and it opens Premium', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsWidgets); // the later tiles carry a small lock
+      await tapKey(tester, const ValueKey('day-tile-3'));
+      expect(k('locked-day'), findsOneWidget);
+      expect(k('open-calendar'), findsOneWidget); // still on Today: no Calendar page was opened
+      expect(k('best-time-card'), findsNothing);
+      await tapKey(tester, const ValueKey('locked-day-open'));
+      expect(k('paywall-title'), findsOneWidget);
+    });
+
+    testWidgets('Today: a paying account sees that day in place, without the written paragraph', (tester) async {
       await pump(tester);
-      expect(find.text('Good time'), findsOneWidget);
+      await tapKey(tester, const ValueKey('day-tile-3'));
+      expect(k('locked-day'), findsNothing);
+      expect(k('best-time-card'), findsOneWidget);
+      expect(k('daily-text'), findsNothing); // the written paragraph is for today and tomorrow only
+      await tapKey(tester, const ValueKey('day-tile-0'));
+      expect(k('daily-text'), findsOneWidget);
+    });
+
+    testWidgets('Today: a paying account sees the best time', (tester) async {
+      await pump(tester);
+      expect(k('best-time-card'), findsOneWidget);
+      expect(k('best-time-locked'), findsNothing);
+    });
+
+    testWidgets('Today: a free account sees Career and Money open and Love, Health and Mind locked', (tester) async {
+      await pump(tester, api: FakeApi()..sub = free);
+      for (final key in ['career', 'money']) {
+        expect(find.descendant(of: k('area-tile-$key'), matching: find.byIcon(Icons.lock_outline_rounded)), findsNothing, reason: key);
+      }
+      for (final key in ['relationships', 'health', 'mind']) {
+        expect(find.descendant(of: k('area-tile-$key'), matching: find.byIcon(Icons.lock_outline_rounded)), findsOneWidget, reason: key);
+      }
+      await tapKey(tester, const ValueKey('area-tile-mind'));
+      expect(k('paywall-title'), findsOneWidget);
+    });
+
+    testWidgets('Today: a paying account has no area locked', (tester) async {
+      await pump(tester);
+      expect(find.descendant(of: k('area-tile-mind'), matching: find.byIcon(Icons.lock_outline_rounded)), findsNothing);
     });
 
     testWidgets('Today: a free account reads the opening of the horoscope, then a blurred lock that opens Premium', (tester) async {
       final api = FakeApi()..sub = free..dailyTextLocked = true;
       await pump(tester, api: api);
       expect(find.text('${api.dailyText.split('.').first}.'), findsOneWidget);
-      expect(k('daily-text-locked'), findsOneWidget);
+      expect(k('daily-text-premium'), findsOneWidget);
       expect(find.text('Read the full horoscope with Premium'), findsOneWidget);
       await tester.ensureVisible(k('daily-text-premium'));
       await tester.pump();
       await tapKey(tester, const ValueKey('daily-text-premium'));
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
     });
 
     testWidgets('Today: a paying account reads the whole horoscope and sees no lock', (tester) async {
@@ -195,7 +231,7 @@ void main() {
       expect(k('planet-headline'), findsNothing);
       expect(find.text('Unlock with Premium'), findsOneWidget);
       await tapKey(tester, const ValueKey('planet-unlock'));
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
     });
 
     testWidgets('Planets: only a card that can be read has a share button', (tester) async {
@@ -237,14 +273,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(k('cal-unlock'), findsOneWidget); // one line, not a lock on every day
       expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      await tester.tap(k('cal-toggle')); // open the week out into the month
-      await tester.pumpAndSettle();
       await tester.tap(k('cal-day-13'));
       await tester.pumpAndSettle();
       expect(find.text('Unlock this day'), findsOneWidget);
       await tester.tap(k('cal-open-day'));
       await tester.pumpAndSettle();
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
     });
 
     testWidgets('Ask: when the free messages run out there is a way to Premium', (tester) async {
@@ -258,7 +292,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(k('ask-problem'), findsOneWidget);
       await tapKey(tester, const ValueKey('ask-premium'));
-      expect(find.text('AstroDaily Premium'), findsOneWidget);
+      expect(k('paywall-title'), findsOneWidget);
     });
 
     testWidgets('Ask: a paying account that hits the limit gets no upsell', (tester) async {

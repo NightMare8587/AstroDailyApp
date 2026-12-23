@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/chat.dart';
+import '../../core/api/models.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
+import '../../core/state/providers.dart';
+import '../../core/theme/tokens.dart';
+import '../ask/ask_screen.dart';
+import '../premium/paywall_page.dart';
+import 'today_style.dart';
+
+/// Career and Money are open for everyone. The other areas are for Premium: a free account sees a lock, and a tap on it
+/// opens Premium. Nothing is locked until the server has said the account is free.
+const _openAreas = {'career', 'money'};
+
+/// The five life areas as five equal tiles, each with a bar in its own colour along the bottom.
+class AreaTiles extends ConsumerWidget {
+  const AreaTiles({super.key, required this.card});
+  final DayCard card;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final free = ref.watch(isPremiumProvider) == false;
+    return Row(
+      children: [
+        for (final (i, a) in card.areas.indexed) ...[
+          if (i > 0) const SizedBox(width: Gap.s),
+          Expanded(
+            child: _Tile(
+              area: a,
+              s: settings.s,
+              locked: free && !_openAreas.contains(a.key),
+              card: card,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.area,
+    required this.s,
+    required this.locked,
+    required this.card,
+  });
+  final Area area;
+  final Strings s;
+  final bool locked;
+  final DayCard card;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Night.areaColor(area.key);
+    return Material(
+      key: ValueKey('area-tile-${area.key}'),
+      color: Night.surface,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          if (locked) {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+          } else {
+            showModalBottomSheet<void>(
+              context: context,
+              backgroundColor: Night.dusk,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              builder: (_) => _AreaSheet(area: area, s: s, card: card),
+            );
+          }
+        },
+        child: SizedBox(
+          height: 64,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    s.areaShort(area.key, area.name.of(s.lang)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TodayType.caption,
+                  ),
+                  const SizedBox(height: 2),
+                  locked
+                      ? const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 16,
+                          color: Night.muted,
+                        )
+                      : Text('${area.score}', style: TodayType.title),
+                ],
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  height: 4,
+                  color: color.withValues(alpha: locked ? .35 : 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A short sheet for an open area: its score, what the score means, and a way into the chat about it.
+class _AreaSheet extends ConsumerWidget {
+  const _AreaSheet({required this.area, required this.s, required this.card});
+  final Area area;
+  final Strings s;
+  final DayCard card;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = area.name.of(s.lang);
+    final band = area.score >= 4
+        ? s.goodDay
+        : (area.score <= 2 ? s.easyDay : s.steadyDay);
+    final signedIn = ref.watch(authProvider.select((a) => a.signedIn));
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.m, Gap.l),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .25),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: Gap.l),
+            Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: Night.areaColor(area.key),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: Gap.s),
+                Expanded(child: Text(name, style: TodayType.title)),
+              ],
+            ),
+            const SizedBox(height: Gap.m),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('${area.score}', style: TodayType.hero),
+                const SizedBox(width: Gap.s),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('/ 5 · $band', style: TodayType.body),
+                ),
+              ],
+            ),
+            if (signedIn) ...[
+              const SizedBox(height: Gap.l),
+              FilledButton.icon(
+                key: const ValueKey('area-sheet-ask'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: const StadiumBorder(),
+                ),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AskTopicPage(
+                        topic: AskTopic(
+                          source: 'today',
+                          label: '${card.date} ${area.name.of('en')}',
+                          note:
+                              '${area.name.of('en')} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
+                          starters: s.askStarters('today'),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                label: Text(s.askAboutArea(name)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

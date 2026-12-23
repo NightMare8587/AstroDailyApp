@@ -74,17 +74,17 @@ void main() {
     expect(k('mu-now-left'), findsOneWidget);
     expect(find.descendant(of: k('mu-next-slot'), matching: find.textContaining('Rog')), findsOneWidget);
     // the task verdict with its reasons
-    await tester.scrollUntilVisible(k('mu-best'), 300);
+    await tester.scrollUntilVisible(k('mu-best'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Best time for this: Journey'), findsOneWidget);
     expect(find.text('09:30–10:45'), findsOneWidget);
     expect(find.text('· Thursday is a favourable day'), findsOneWidget);
     // the day's choghadiya, special times and the 15 muhurtas
-    await tester.scrollUntilVisible(k('mu-timeline'), 400);
+    await tester.scrollUntilVisible(k('mu-timeline'), 400, scrollable: find.byType(Scrollable).first);
     expect(find.text('CHOGHADIYA THROUGH THE DAY'.replaceAll('CHOGHADIYA THROUGH THE DAY', 'Choghadiya through the day')), findsOneWidget);
-    await tester.scrollUntilVisible(k('mu-special'), 600);
+    await tester.scrollUntilVisible(k('mu-special'), 600, scrollable: find.byType(Scrollable).first);
     expect(find.text('Rahu Kaal'), findsOneWidget);
     expect(find.text('10:53–12:09'), findsOneWidget);
-    await tester.scrollUntilVisible(k('mu-fifteen'), 600);
+    await tester.scrollUntilVisible(k('mu-fifteen'), 600, scrollable: find.byType(Scrollable).first);
     expect(find.text('6 of 15 · day'), findsOneWidget);
     expect(find.text('Vishvedeva'), findsOneWidget);
   });
@@ -122,8 +122,7 @@ void main() {
 
   testWidgets('choosing another task asks for it', (tester) async {
     final api = await openMuhurta(tester);
-    await tester.tap(k('task-vehicle'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('task-vehicle'));
     expect(api.muhurtaDayCalls.last, ('vehicle', today()));
     expect(api.muhurtaCalls.any((c) => c.$1 == 'vehicle'), isTrue); // and the month ratings for the dots
   });
@@ -131,16 +130,14 @@ void main() {
   testWidgets('the direction of travel is only for a journey; choosing one is sent, choosing it again clears it', (tester) async {
     final api = await openMuhurta(tester);
     expect(k('direction-south'), findsOneWidget); // travel is the first task
-    await tester.tap(k('direction-south'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('direction-south'));
     expect(api.muhurtaWhere.last, (null, 'south'));
-    await tester.tap(k('direction-south'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('direction-south'));
     expect(api.muhurtaWhere.last, (null, null));
-    await tester.tap(k('direction-west'));
+    await tapKey(tester, const ValueKey('direction-west'));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600)); // back to the top, where the tasks are
     await tester.pumpAndSettle();
-    await tester.tap(k('task-vehicle'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('task-vehicle'));
     expect(k('direction-west'), findsNothing);
     expect(api.muhurtaWhere.last, (null, null)); // a direction is not sent for another task
   });
@@ -190,7 +187,7 @@ void main() {
     expect(k('mu-now'), findsNothing);
     await tester.tap(k('muhurta-locked'));
     await tester.pumpAndSettle();
-    expect(find.text('AstroDaily Premium'), findsOneWidget);
+    expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);
   });
 
   testWidgets('in Hindi the page, the tasks, the slots and the 15 muhurtas are in Hindi', (tester) async {
@@ -198,7 +195,7 @@ void main() {
     expect(find.text('यात्रा'), findsOneWidget);
     expect(find.text('अभी का चौघड़िया'.toUpperCase()), findsOneWidget);
     expect(find.text('शुभ'), findsWidgets);
-    await tester.scrollUntilVisible(k('mu-fifteen'), 800);
+    await tester.scrollUntilVisible(k('mu-fifteen'), 800, scrollable: find.byType(Scrollable).first);
     expect(find.text('15 में से 6 · दिन'), findsOneWidget);
     expect(find.text('वाराह'), findsOneWidget);
   });

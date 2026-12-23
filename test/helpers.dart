@@ -13,6 +13,8 @@ import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/api/inbox.dart';
 import 'package:astrodaily/core/push/push_service.dart';
+import 'package:astrodaily/core/reminders/local_reminders.dart';
+import 'package:astrodaily/features/today/window_clock.dart' show nowProvider;
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
@@ -507,7 +509,7 @@ class FakeApi extends ApiClient {
       reason: date.day.isEven ? const Named('Tuesday is avoided for it', 'मंगलवार वर्जित है') : const Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'),
       full: dateCheckFull,
       reasons: dateCheckFull ? const [Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'), Named('Pushya nakshatra is favourable', 'पुष्य नक्षत्र शुभ है')] : const [],
-      windows: dateCheckFull ? [MuhurtaWindow(start: '09:30', end: '10:45', startAt: DateTime.utc(2025, 1, 1, 9, 30), endAt: DateTime.utc(2025, 1, 1, 10, 45), reasons: const [])] : const [],
+      windows: dateCheckFull ? [MuhurtaWindow(start: '09:30', end: '10:45', startAt: DateTime(2099, 1, 1, 9, 30), endAt: DateTime(2099, 1, 1, 10, 45), reasons: const [])] : const [], // far ahead: always still to come
       better: dateCheckFull ? [BetterDay(date: day.add(const Duration(days: 1)), rating: 'best')] : const [],
     );
   }
@@ -712,6 +714,12 @@ Future<Harness> pumpAuthApp(
       zodiacAnimatedProvider.overrideWithValue(false),
       soundPlayerProvider.overrideWithValue(soundLog = FakeSoundPlayer()),
       analyticsProvider.overrideWithValue(analyticsLog = RecordingAnalytics()),
+      localRemindersProvider.overrideWithValue(reminderLog = FakeReminders()),
+      // Six in the morning, so the day's good times are all still ahead whatever the real clock says.
+      nowProvider.overrideWithValue(() {
+        final n = DateTime.now();
+        return DateTime(n.year, n.month, n.day, 6);
+      }),
       ...overrides,
     ],
     child: const AstroDailyApp(),
@@ -725,6 +733,24 @@ Future<Harness> pumpAuthApp(
   }
   return h;
 }
+
+/// Remembers the reminders the app asked the phone for, so a test can check them. [allow] false is a phone that refuses.
+class FakeReminders implements LocalReminders {
+  final scheduled = <({int id, DateTime at, String title})>[];
+  bool allow = true;
+
+  @override
+  Future<bool> schedule({required int id, required DateTime at, required String title, String? body}) async {
+    if (!allow) return false;
+    scheduled.add((id: id, at: at, title: title));
+    return true;
+  }
+
+  @override
+  Future<void> cancel(int id) async {}
+}
+
+late FakeReminders reminderLog;
 
 /// A person who has signed in, agreed to the terms and finished the setup page.
 const readyUser = AppUser(

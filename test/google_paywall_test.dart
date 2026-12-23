@@ -39,11 +39,9 @@ void main() {
     await tester.tap(k('tab-4'));
     await tester.pumpAndSettle();
     await tapKey(tester, const ValueKey('me-premium'));
-    expect(find.textContaining('₹399.00'), findsOneWidget); // the store's text, not our record
+    expect(find.textContaining('₹399.00'), findsAtLeastNWidgets(1)); // the store's text, not our record
 
-    await tester.ensureVisible(k('buy'));
-    await tester.tap(k('buy'));
-    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('buy'));
     expect(api.bought, ['play-token-for-yearly']);
     expect(store.finished, ['play-token-for-yearly']);
     expect(k('premium-status'), findsOneWidget);

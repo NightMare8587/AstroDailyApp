@@ -11,8 +11,10 @@ import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
+import '../today/today_style.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
+import 'chart_lock.dart';
 import 'chart_scheme_page.dart';
 import 'dasha_page.dart';
 import 'yogas_page.dart';
@@ -130,11 +132,14 @@ class _ProfileChips extends ConsumerWidget {
             child: GestureDetector(
               key: ValueKey('chart-person-${p.id}'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
+              onTap: () => p.id != meId && isFreeAccount(ref) ? openPaywall(context) : ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: p.id == selected ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                child: Text(p.id == meId ? myName : p.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.id == selected ? Night.night950 : Night.muted)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(p.id == meId ? myName : p.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.id == selected ? Night.night950 : Night.muted)),
+                  if (p.id != meId && isFreeAccount(ref)) const Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.lock_outline_rounded, size: 13, color: Night.gold, key: ValueKey('chart-person-lock'))),
+                ]),
               ),
             ),
           ),
@@ -322,7 +327,7 @@ class _Wheel extends StatelessWidget {
 /// A round placeholder for the planet picture: the planet's letters. Pictures come later.
 String _inSign(Strings s, String planet, String sign) => s.inSign.replaceAll('{p}', planet).replaceAll('{s}', sign);
 
-class _Core extends StatelessWidget {
+class _Core extends ConsumerWidget {
   const _Core({required this.kundli, required this.s, required this.lang, required this.isMe});
   final Kundli kundli;
   final Strings s;
@@ -330,7 +335,8 @@ class _Core extends StatelessWidget {
   final bool isMe; // the soulmate card is the signed-in person's own
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final free = isFreeAccount(ref);
     Widget card(String key, String planet, String tag, String title, String sub, Meaning? meaning, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
@@ -422,7 +428,7 @@ class _Core extends StatelessWidget {
                 const Icon(Icons.auto_awesome_rounded, color: Night.gold),
                 const SizedBox(width: 12),
                 Expanded(child: Text(s.yogasTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700))),
-                Text('${kundli.yogas.length}', key: const ValueKey('core-yogas-count'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Night.gold)),
+                Text(free && kundli.yogas.length > 1 ? s.chYogasFree.replaceAll('{n}', '${kundli.yogas.length}') : '${kundli.yogas.length}', key: const ValueKey('core-yogas-count'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Night.gold)),
                 const SizedBox(width: 4),
                 const Icon(Icons.chevron_right_rounded, color: Night.muted),
               ]),
@@ -430,6 +436,20 @@ class _Core extends StatelessWidget {
           ),
         ),
       ),
+      if (free)
+        TodayCard(
+          key: const ValueKey('chart-premium-card'),
+          onTap: () => openPaywall(context),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('PREMIUM', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Night.gold)),
+            const SizedBox(height: 4),
+            Text(s.chPremiumTitle, style: TodayType.title),
+            const SizedBox(height: 6),
+            Text(s.chPremiumBody, style: TodayType.body),
+            const SizedBox(height: 12),
+            LightPillButton(label: s.seePremium, onTap: () => openPaywall(context)),
+          ]),
+        ),
     ]);
   }
 }

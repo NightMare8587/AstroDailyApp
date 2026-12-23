@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../today/today_style.dart';
 import 'paywall_page.dart';
 
-/// A part of the app that is for paying users: says so and opens the Premium page.
+/// A part of the app that is for paying users: says so and opens the Premium page. Styled like the Today cards.
 class LockCard extends StatelessWidget {
   const LockCard({super.key, required this.title, required this.line});
   final String title;
@@ -11,27 +12,24 @@ class LockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Night.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Night.gold.withValues(alpha: .35))),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 22),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+    return TodayCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 24),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TodayType.title),
                 const SizedBox(height: 2),
-                Text(line, style: const TextStyle(color: Night.gold, fontSize: 13, fontWeight: FontWeight.w600)),
-              ]),
+                Text(line, style: TodayType.body.copyWith(color: Night.gold, fontWeight: FontWeight.w600)),
+              ],
             ),
-            const Icon(Icons.chevron_right_rounded, color: Night.muted),
-          ]),
-        ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: Night.muted),
+        ],
       ),
     );
   }

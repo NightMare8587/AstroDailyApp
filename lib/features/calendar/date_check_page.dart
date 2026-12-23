@@ -10,8 +10,10 @@ import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../ask/ask_screen.dart';
 import '../premium/lock_card.dart';
+import '../today/ask_bar.dart';
+import '../today/today_style.dart';
+import 'window_remind.dart';
 import 'muhurta_page.dart' show ratingColor;
 
 /// The activities, in the order shown. The first few are free; the server decides (a free account gets status 402 for
@@ -69,8 +71,15 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     }
   }
 
+  /// The month sheet: a plain grid of days from today to a year ahead; a tap picks the day and closes it.
   Future<void> _pick() async {
-    final d = await showDatePicker(context: context, initialDate: _date, firstDate: _today, lastDate: _today.add(const Duration(days: 365)));
+    final d = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: Night.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => _DateSheet(today: _today, selected: _date),
+    );
     if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day));
   }
 
@@ -81,44 +90,177 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     final lang = settings.lang;
     final premium = ref.watch(isPremiumProvider) == true;
     final locked = !premium && !_freeTasks.contains(_task);
+    final check = locked ? null : ref.watch(dateCheckProvider((_task, _date))).value;
 
     Widget chip(String id) {
       final lockedHere = !premium && !_freeTasks.contains(id);
-      return ChoiceChip(
+      final on = _task == id;
+      return GestureDetector(
         key: ValueKey('dc-task-$id'),
-        selected: _task == id,
-        onSelected: (_) => setState(() => _task = id),
-        avatar: lockedHere ? const Icon(Icons.lock_outline_rounded, size: 15, color: Night.gold) : null,
-        label: Text(dateCheckTaskName(s, id)),
+        onTap: () => setState(() => _task = id),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (lockedHere) ...[const Icon(Icons.lock_outline_rounded, size: 13, color: Night.gold), const SizedBox(width: 4)],
+            Text(dateCheckTaskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
+          ]),
+        ),
       );
     }
+
+    // Five days from the chosen one (never before today): the same tiles as the Today screen.
+    final first = _date.subtract(const Duration(days: 2)).isBefore(_today) ? _today : _date.subtract(const Duration(days: 2));
+    final days = [for (var i = 0; i < 5; i++) DateTime(first.year, first.month, first.day + i)];
+    Widget dayTile(DateTime d) {
+      final on = d == _date;
+      return Expanded(
+        child: GestureDetector(
+          key: ValueKey('dc-day-${d.month}-${d.day}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _date = d),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            height: 56,
+            decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(16)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(d == _today ? s.today : _fmt(d, lang, 'EEE'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.caption.copyWith(color: on ? const Color(0xFF4A4580) : Night.muted)),
+              const SizedBox(height: 2),
+              Text('${d.day}', style: TodayType.title.copyWith(color: on ? Night.night950 : Night.text)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final en = Strings('en');
+    final topic = AskTopic(
+      source: 'datecheck',
+      label: '${dateCheckTaskName(en, _task)}, ${_fmt(_date, 'en', 'd MMM y')}',
+      note: 'Planning ${dateCheckTaskName(en, _task).toLowerCase()} on ${_fmt(_date, 'en', 'EEEE d MMMM y')}.${check == null ? '' : ' AstroDaily rates it ${check.rating}.${check.reason == null ? '' : ' Main reason: ${check.reason!.en}.'}'}',
+      starters: s.askStarters('datecheck'),
+    );
 
     return StarryBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.dcTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.dcTitle, style: TodayType.title)),
+        bottomNavigationBar: AskPageBar(hint: s.askThisDate, topic: topic),
         body: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 28), children: [
-            Text(s.dcPlanning.toUpperCase(), style: const TextStyle(fontSize: 12, letterSpacing: 1.1, color: Night.muted, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [for (final id in dateCheckTasks) chip(id)]),
-            const SizedBox(height: 22),
-            Text(s.dcWhich.toUpperCase(), style: const TextStyle(fontSize: 12, letterSpacing: 1.1, color: Night.muted, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              key: const ValueKey('dc-date'),
-              onPressed: _pick,
-              icon: const Icon(Icons.event_rounded, size: 18),
-              label: Text(_fmt(_date, lang)),
-              style: OutlinedButton.styleFrom(foregroundColor: Night.text, side: const BorderSide(color: Night.line), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+          child: ListView(padding: const EdgeInsets.fromLTRB(Gap.m, 4, Gap.m, Gap.l), children: [
+            Text(s.dcPlanning.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
+            const SizedBox(height: Gap.s),
+            SizedBox(
+              height: 36,
+              child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final id in dateCheckTasks) ...[chip(id), const SizedBox(width: 8)]])),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: Gap.l),
+            Text(s.dcWhich.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
+            const SizedBox(height: Gap.s),
+            Row(children: [for (final d in days) dayTile(d)]),
+            const SizedBox(height: Gap.s),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GestureDetector(
+                key: const ValueKey('dc-date'),
+                onTap: _pick,
+                child: Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.event_rounded, size: 16, color: Night.teal),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(s.dcPickAnother, maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.body.copyWith(color: Night.text))),
+                  ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: Gap.m),
+            Text(_fmt(_date, lang), key: const ValueKey('dc-date-line'), style: TodayType.caption),
+            const SizedBox(height: Gap.s),
             if (locked)
               LockCard(key: const ValueKey('dc-task-locked'), title: dateCheckTaskName(s, _task), line: s.dcTaskLocked)
             else
               _Result(task: _task, date: _date, fmt: _fmt, onPickDate: (d) => setState(() => _date = d)),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// A bottom sheet with one month at a time: arrows to change month, today ringed, days before today dimmed.
+class _DateSheet extends ConsumerStatefulWidget {
+  const _DateSheet({required this.today, required this.selected});
+  final DateTime today;
+  final DateTime selected;
+  @override
+  ConsumerState<_DateSheet> createState() => _DateSheetState();
+}
+
+class _DateSheetState extends ConsumerState<_DateSheet> {
+  late DateTime _month = DateTime(widget.selected.year, widget.selected.month);
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final lang = settings.lang;
+    String fmt(DateTime d, String p) {
+      try {
+        return DateFormat(p, lang == 'hi' ? 'hi' : 'en').format(d);
+      } catch (_) {
+        return '${d.year}-${d.month}';
+      }
+    }
+
+    final last = widget.today.add(const Duration(days: 365));
+    final first = DateTime(widget.today.year, widget.today.month);
+    final canPrev = _month.isAfter(first);
+    final canNext = DateTime(_month.year, _month.month + 1).isBefore(last);
+    final lead = _month.weekday % 7; // Sunday first
+    final count = DateTime(_month.year, _month.month + 1, 0).day;
+    Widget cell(int n) {
+      final d = DateTime(_month.year, _month.month, n);
+      final enabled = !d.isBefore(widget.today) && !d.isAfter(last);
+      final sel = d == widget.selected;
+      final isToday = d == widget.today;
+      return GestureDetector(
+        key: ValueKey('dc-sheet-day-$n'),
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? () => Navigator.of(context).pop(d) : null,
+        child: Container(
+          margin: const EdgeInsets.all(2),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: sel ? Night.text : (isToday ? Night.surfaceRaised : null), borderRadius: BorderRadius.circular(12)),
+          child: Text('$n', style: TodayType.body.copyWith(fontWeight: sel || isToday ? FontWeight.w800 : FontWeight.w500, color: sel ? Night.night950 : (enabled ? Night.text : Night.muted.withValues(alpha: .4)))),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, Gap.m),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 40, height: 4, decoration: BoxDecoration(color: Night.muted.withValues(alpha: .5), borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: Gap.s),
+          Row(children: [
+            IconButton(key: const ValueKey('dc-sheet-prev'), onPressed: canPrev ? () => setState(() => _month = DateTime(_month.year, _month.month - 1)) : null, icon: const Icon(Icons.chevron_left_rounded)),
+            Expanded(child: Text(fmt(_month, 'MMMM y'), key: const ValueKey('dc-sheet-month'), textAlign: TextAlign.center, style: TodayType.title)),
+            IconButton(key: const ValueKey('dc-sheet-next'), onPressed: canNext ? () => setState(() => _month = DateTime(_month.year, _month.month + 1)) : null, icon: const Icon(Icons.chevron_right_rounded)),
+          ]),
+          Row(children: [for (var i = 0; i < 7; i++) Expanded(child: Text(fmt(DateTime(2024, 1, 7 + i), 'EEEEE'), textAlign: TextAlign.center, style: TodayType.label.copyWith(color: Night.muted)))]),
+          const SizedBox(height: Gap.s),
+          GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 1.15,
+            children: [for (var i = 0; i < lead; i++) const SizedBox.shrink(), for (var n = 1; n <= count; n++) cell(n)],
+          ),
+        ]),
       ),
     );
   }
@@ -148,67 +290,77 @@ class _Result extends ConsumerWidget {
       data: (c) {
         final color = ratingColor(c.rating);
         final name = switch (c.rating) { 'best' => s.rateBest, 'good' => s.rateGood, 'okay' => s.rateOkay, _ => s.rateAvoid };
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
+        final now = DateTime.now();
+        final upcoming = [for (var i = 0; i < c.windows.length; i++) if (c.windows[i].startAt.isAfter(now)) i];
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TodayCard(
             key: const ValueKey('dc-verdict'),
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: color.withValues(alpha: .6)), boxShadow: [BoxShadow(color: color.withValues(alpha: .18), blurRadius: 24)]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
+                Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
                 const SizedBox(width: 10),
-                Text(name, key: const ValueKey('dc-rating'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
+                Text(name, key: const ValueKey('dc-rating'), style: TodayType.hero.copyWith(color: color)),
               ]),
-              const SizedBox(height: 8),
-              Text(_verdict(s, c.rating), style: const TextStyle(fontSize: 15.5, height: 1.4)),
+              const SizedBox(height: Gap.s),
+              Text(_verdict(s, c.rating), style: TodayType.body.copyWith(color: Night.text)),
               if (c.reason != null) ...[
-                const SizedBox(height: 10),
-                Text(c.reason!.of(lang), key: const ValueKey('dc-reason'), style: const TextStyle(color: Night.muted, height: 1.4)),
+                const SizedBox(height: 4),
+                Text(c.reason!.of(lang), key: const ValueKey('dc-reason'), style: TodayType.body),
               ],
             ]),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Gap.m),
           if (!c.full)
             LockCard(key: const ValueKey('dc-full-locked'), title: s.dcFullTitle, line: s.dcFullLine)
           else ...[
             if (c.windows.isNotEmpty) ...[
               _Heading(s.dcTimes),
-              for (final w in c.windows)
-                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(w.range, key: const ValueKey('dc-window'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Night.teal))),
-              const SizedBox(height: 10),
+              TodayCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  for (final w in c.windows)
+                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(w.range, key: const ValueKey('dc-window'), style: TodayType.hero.copyWith(color: Night.teal, fontFeatures: const [FontFeature.tabularFigures()]))),
+                  if (upcoming.isNotEmpty) ...[
+                    const SizedBox(height: Gap.s),
+                    WindowRemindButton(
+                      key: const ValueKey('dc-remind'),
+                      window: c.windows[upcoming.first],
+                      id: 8500000 + date.month * 10000 + date.day * 100 + upcoming.first,
+                      title: dateCheckTaskName(s, task),
+                    ),
+                  ],
+                ]),
+              ),
+              const SizedBox(height: Gap.m),
             ],
             if (c.reasons.isNotEmpty) ...[
               _Heading(s.dcWhy),
-              for (final r in c.reasons) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('•  ${r.of(lang)}', style: const TextStyle(height: 1.4))),
-              if (c.taraApplied) Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.dcTara, style: const TextStyle(color: Night.muted, fontSize: 13))),
-              const SizedBox(height: 10),
+              for (final r in c.reasons) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('•  ${r.of(lang)}', style: TodayType.body.copyWith(color: Night.text))),
+              if (c.taraApplied) Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.dcTara, style: TodayType.caption)),
+              const SizedBox(height: Gap.m),
             ],
             if (c.better.isNotEmpty) ...[
               _Heading(s.dcBetter),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final b in c.better)
-                  ActionChip(
+                  GestureDetector(
                     key: ValueKey('dc-better-${b.date.month}-${b.date.day}'),
-                    avatar: Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: ratingColor(b.rating))),
-                    label: Text(fmt(b.date, lang, 'EEE d MMM')),
-                    onPressed: () => onPickDate(b.date),
+                    onTap: () => onPickDate(b.date),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: ratingColor(b.rating))),
+                        const SizedBox(width: 8),
+                        Text(fmt(b.date, lang, 'EEE d MMM'), style: TodayType.body.copyWith(color: Night.text)),
+                      ]),
+                    ),
                   ),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: Gap.m),
             ],
           ],
-          const SizedBox(height: 4),
-          AskAboutButton(
-            topic: AskTopic(
-              source: 'datecheck',
-              label: '${dateCheckTaskName(Strings('en'), task)}, ${fmt(date, 'en', 'd MMM y')}',
-              note: 'Planning ${dateCheckTaskName(Strings('en'), task).toLowerCase()} on ${fmt(date, 'en', 'EEEE d MMMM y')}. AstroDaily rates it ${c.rating}.${c.reason == null ? '' : ' Main reason: ${c.reason!.en}.'}',
-              starters: s.askStarters('datecheck'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(s.dcNote, style: const TextStyle(color: Night.muted, fontSize: 11.5)),
+          Text(s.dcNote, style: TodayType.caption),
         ]);
       },
     );
@@ -222,6 +374,6 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text.toUpperCase(), style: const TextStyle(fontSize: 12, letterSpacing: 1.1, color: Night.muted, fontWeight: FontWeight.w700)),
+        child: Text(text.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
       );
 }

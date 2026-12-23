@@ -188,8 +188,9 @@ class Suggestion {
 }
 
 class TimeWindow {
-  const TimeWindow({required this.label, required this.start, required this.end});
+  const TimeWindow({required this.label, required this.start, required this.end, this.reason});
   final String label;
+  final String? reason; // why the window is good (or to go easy in), in the server's words
   final String start; // "HH:MM" at the card's location
   final String end;
 
@@ -201,7 +202,7 @@ class TimeWindow {
   }
 
   factory TimeWindow.fromJson(Map<String, dynamic> j) =>
-      TimeWindow(label: j['label'] as String, start: _clock(j['start'] as String), end: _clock(j['end'] as String));
+      TimeWindow(label: j['label'] as String, start: _clock(j['start'] as String), end: _clock(j['end'] as String), reason: j['reason'] as String?);
 
   String get range => '$start–$end';
 }

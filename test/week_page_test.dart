@@ -69,7 +69,7 @@ void askAboutWeek() {
   testWidgets('"Ask about this" on the week opens a chat that carries the days, the best day and the slowest', (tester) async {
     final api = FakeApi();
     await openWeek(tester, DateTime(2025, 3, 1), api: api);
-    await tester.tap(k('ask-about-week'));
+    await tester.tap(k('ask-bar')); // the pinned bar replaced the button
     await tester.pumpAndSettle();
     final t = api.topicChats.single;
     expect(t.source, 'week');

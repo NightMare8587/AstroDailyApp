@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/i18n/strings.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
 import 'package:astrodaily/core/theme/planet_icon.dart';
 import 'package:flutter/material.dart';
@@ -20,53 +21,67 @@ void main() {
     expect(api.calls.single.rashi, 4);
     expect(api.calls.single.lang, 'en');
     expect(api.calls.single.date, isNull); // "today" lets the server use the place's own date
-    expect(find.text('Cancer'), findsOneWidget);
+    expect(find.textContaining('Cancer'), findsOneWidget); // the caption "Cancer · your Moon sign"
     expect(find.text('Career'), findsOneWidget);
     expect(find.text('Suits today'.toUpperCase()), findsOneWidget);
     final c = fixtureCard();
     expect(find.text(c.dos.first.display), findsOneWidget);
-    expect(find.text(c.best.first.range), findsOneWidget);
+    expect(find.text(c.best.first.range.replaceAll('–', ' – ')), findsOneWidget); // the next good time, as one line
     expect(find.textContaining('For reflection only'), findsOneWidget);
   });
 
-  testWidgets('the good time and the go-easy time come right after the scores, before the long text', (tester) async {
+  testWidgets('the order: the areas, then what suits and what to go easy on side by side, then the best time', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
-    final c = fixtureCard();
-    final lastBar = tester.getBottomLeft(find.text('Mind and learning')).dy;
-    final good = tester.getTopLeft(find.text('Good time')).dy;
-    final easy = tester.getTopLeft(find.text('Go easy')).dy;
+    final tiles = tester.getBottomLeft(find.byKey(const ValueKey('area-tile-mind'))).dy;
     final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase())).dy;
     final goEasyOn = tester.getTopLeft(find.text('Go easy on'.toUpperCase())).dy;
-    expect(good, greaterThan(lastBar)); // under the area scores
-    expect(good, lessThan(suits));
-    expect(easy, lessThan(goEasyOn));
-    expect(good, easy); // side by side
-    expect(find.text(c.best.first.range), findsOneWidget);
+    final best = tester.getTopLeft(find.byKey(const ValueKey('best-time-card'), skipOffstage: false)).dy;
+    expect(suits, greaterThan(tiles)); // under the area tiles
+    expect(goEasyOn, suits); // side by side
+    expect(best, greaterThan(suits)); // the good time follows the suggestions
+    expect(find.text(fixtureCard().best.first.range.replaceAll('–', ' – ')), findsOneWidget);
+  });
+
+  testWidgets('the headline follows the score, and the five areas are five equal tiles', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
+    final c = fixtureCard();
+    expect(find.text(const Strings('en').headline(c.score)), findsOneWidget);
+    final sizes = {for (final a in c.areas) tester.getSize(find.byKey(ValueKey('area-tile-${a.key}')))};
+    expect(sizes.length, 1, reason: 'every area tile is the same size');
+  });
+
+  testWidgets('the day strip has five equal tiles; Tomorrow switches the screen', (tester) async {
+    final api = await pumpApp(tester, prefs: {'rashi': 4});
+    final personal = {for (var i = 0; i < 2; i++) tester.getSize(find.byKey(ValueKey('day-tile-$i')))};
+    expect(personal.length, 1);
+    await tester.tap(find.byKey(const ValueKey('day-tile-1')));
+    await tester.pumpAndSettle();
+    expect(api.calls.length, 2);
   });
 
   testWidgets('a personal card is titled with the Moon sign, not "Your day"', (tester) async {
     final api = FakeApi()..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1990-05-15', birthTime: '10:00', placeName: 'Pune', moonSign: 8));
     await pumpApp(tester, api: api);
     expect(find.byKey(const ValueKey('personal-tag')), findsOneWidget);
-    expect(find.text('Scorpio'), findsOneWidget);
+    expect(find.textContaining('Scorpio'), findsOneWidget);
     expect(find.text('Your day'), findsNothing);
   });
 
   testWidgets('in Hindi the personal card shows the Moon sign in Hindi', (tester) async {
     final api = FakeApi()..profiles.add(const BirthProfile(id: 'p1', label: 'Me', birthDate: '1990-05-15', birthTime: '10:00', placeName: 'Pune', moonSign: 8));
     await pumpApp(tester, api: api, prefs: {'lang': 'hi'});
-    expect(find.text('वृश्चिक'), findsOneWidget);
+    expect(find.textContaining('वृश्चिक'), findsOneWidget);
   });
 
   testWidgets('a saved Moon sign loads straight away', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 9});
     expect(api.calls.single.rashi, 9);
-    expect(find.text('Sagittarius'), findsOneWidget);
+    expect(find.textContaining('Sagittarius'), findsOneWidget);
   });
 
   testWidgets('Tomorrow asks the server for the next date', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 4});
-    await tester.tap(find.text('Tomorrow'));
+    await tester.tap(find.byKey(const ValueKey('day-tile-1')));
     await tester.pumpAndSettle();
     expect(api.calls.length, 2);
     final asked = api.calls.last.date!;
@@ -82,13 +97,13 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not load today'), findsNothing);
-    expect(find.text('Cancer'), findsOneWidget);
+    expect(find.textContaining('Cancer'), findsOneWidget);
   });
 
   testWidgets('Hindi: labels switch and the server is asked for Hindi', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 4, 'lang': 'hi'});
     expect(api.calls.single.lang, 'hi');
-    expect(find.text('कर्क'), findsOneWidget); // Moon sign in Hindi
+    expect(find.textContaining('कर्क'), findsOneWidget); // Moon sign in Hindi
     expect(find.text('आज'), findsWidgets);
     expect(find.text('करियर'), findsOneWidget);
     expect(find.textContaining('यह केवल चिंतन के लिए है'), findsOneWidget);
@@ -194,7 +209,7 @@ void main() {
 
     testWidgets('Tomorrow asks for tomorrow\'s paragraph', (tester) async {
       final api = await openToday(tester);
-      await tester.tap(find.text('Tomorrow'));
+      await tester.tap(find.byKey(const ValueKey('day-tile-1')));
       await tester.pumpAndSettle();
       expect(find.text('Your horoscope for tomorrow'), findsOneWidget);
       final asked = api.textCalls.last.$2!;

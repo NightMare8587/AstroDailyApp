@@ -25,16 +25,25 @@ class GoogleSignInAuth implements GoogleAuth {
 
   @override
   Future<String?> idToken() async {
-    try {
-      await _ensureInitialized();
-      final account = await GoogleSignIn.instance.authenticate();
-      final token = account.authentication.idToken;
-      if (token == null || token.isEmpty) throw GoogleAuthFailure('Google gave no ID token');
-      return token;
-    } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted) return null;
-      throw GoogleAuthFailure(e.code.name);
+    // Android can answer "cancelled" at once on the first try after a cold start, before the picker was even shown.
+    // A person needs a moment to close it, so a very quick "cancelled" is tried once more instead of being silent.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final started = DateTime.now();
+      try {
+        await _ensureInitialized();
+        final account = await GoogleSignIn.instance.authenticate();
+        final token = account.authentication.idToken;
+        if (token == null || token.isEmpty) throw GoogleAuthFailure('Google gave no ID token');
+        return token;
+      } on GoogleSignInException catch (e) {
+        final quick = DateTime.now().difference(started) < const Duration(milliseconds: 1500);
+        final closed = e.code == GoogleSignInExceptionCode.canceled || e.code == GoogleSignInExceptionCode.interrupted;
+        if (closed && quick && attempt == 0) continue;
+        if (closed) return null;
+        throw GoogleAuthFailure(e.code.name);
+      }
     }
+    return null;
   }
 
   @override

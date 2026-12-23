@@ -12,6 +12,7 @@ import '../api/api_client.dart';
 import '../api/inbox.dart';
 import '../push/push_service.dart';
 import 'auth.dart';
+import 'billing.dart' show isPremiumProvider;
 import '../api/models.dart';
 import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
@@ -19,12 +20,21 @@ import '../widget/widget_card.dart';
 import '../widget/widget_pin.dart';
 
 /// Overridden in main() with the real instance (and in tests with a fake one).
-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw UnimplementedError(),
+);
 
-final apiClientProvider = Provider<ApiClient>((ref) => ApiClient(session: ref.watch(sessionProvider)));
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(session: ref.watch(sessionProvider)),
+);
 
 class Settings {
-  const Settings({required this.lang, this.rashi, this.homePlace, this.cityAsked = false});
+  const Settings({
+    required this.lang,
+    this.rashi,
+    this.homePlace,
+    this.cityAsked = false,
+  });
   final String lang; // en or hi
   final int? rashi; // Moon sign 1..12, null until chosen
   final Place? homePlace; // null = the server's default city (New Delhi)
@@ -32,12 +42,18 @@ class Settings {
 
   Strings get s => Strings(lang);
 
-  Settings copyWith({String? lang, int? rashi, Place? homePlace, bool clearHomePlace = false, bool? cityAsked}) => Settings(
-        lang: lang ?? this.lang,
-        rashi: rashi ?? this.rashi,
-        homePlace: clearHomePlace ? null : (homePlace ?? this.homePlace),
-        cityAsked: cityAsked ?? this.cityAsked,
-      );
+  Settings copyWith({
+    String? lang,
+    int? rashi,
+    Place? homePlace,
+    bool clearHomePlace = false,
+    bool? cityAsked,
+  }) => Settings(
+    lang: lang ?? this.lang,
+    rashi: rashi ?? this.rashi,
+    homePlace: clearHomePlace ? null : (homePlace ?? this.homePlace),
+    cityAsked: cityAsked ?? this.cityAsked,
+  );
 }
 
 class SettingsController extends Notifier<Settings> {
@@ -54,7 +70,8 @@ class SettingsController extends Notifier<Settings> {
     Place? place;
     try {
       final raw = p.getString(_kPlace);
-      if (raw != null) place = Place.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (raw != null)
+        place = Place.fromJson(jsonDecode(raw) as Map<String, dynamic>);
     } catch (_) {
       place = null; // a damaged saved value must never stop the app starting
     }
@@ -73,8 +90,12 @@ class SettingsController extends Notifier<Settings> {
     await ref.read(sharedPreferencesProvider).setString(_kLang, lang);
     final analytics = ref.read(analyticsProvider);
     analytics.userProperty('language', lang);
-    if (syncAccount) analytics.event(AnalyticsEvent.languageChanged, {'lang': lang}); // not when adopting the account's own
-    if (syncAccount) await ref.read(authProvider.notifier).pushPreferences(lang: lang);
+    if (syncAccount)
+      analytics.event(AnalyticsEvent.languageChanged, {
+        'lang': lang,
+      }); // not when adopting the account's own
+    if (syncAccount)
+      await ref.read(authProvider.notifier).pushPreferences(lang: lang);
   }
 
   Future<void> setRashi(int rashi) async {
@@ -88,7 +109,10 @@ class SettingsController extends Notifier<Settings> {
     final p = ref.read(sharedPreferencesProvider);
     await p.setString(_kPlace, jsonEncode(place.toJson()));
     await p.setBool(_kCityAsked, true);
-    if (syncAccount) await ref.read(authProvider.notifier).pushPreferences(homePlaceId: place.id);
+    if (syncAccount)
+      await ref
+          .read(authProvider.notifier)
+          .pushPreferences(homePlaceId: place.id);
   }
 
   /// Back to the server's default city. Also used by "skip" in onboarding.
@@ -101,13 +125,15 @@ class SettingsController extends Notifier<Settings> {
   }
 }
 
-final settingsProvider = NotifierProvider<SettingsController, Settings>(SettingsController.new);
+final settingsProvider = NotifierProvider<SettingsController, Settings>(
+  SettingsController.new,
+);
 
-/// 0 = today, 1 = tomorrow.
+/// 0 = today, 1 = tomorrow, up to 4 = four days ahead (the days after tomorrow are Premium).
 class DayOffset extends Notifier<int> {
   @override
   int build() => 0;
-  void set(int v) => state = v.clamp(0, 1);
+  void set(int v) => state = v.clamp(0, 4);
 }
 
 final dayOffsetProvider = NotifierProvider<DayOffset, int>(DayOffset.new);
@@ -119,12 +145,23 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
   final offset = ref.watch(dayOffsetProvider);
   final mode = ref.watch(todayModeProvider);
   final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
+  // The days after tomorrow are Premium: a free account is shown a lock there, so nothing is asked for.
+  if (offset >= 2 && ref.watch(isPremiumProvider) == false) return null;
   final api = ref.watch(apiClientProvider);
   switch (mode) {
     case TodayMode.personal:
-      return api.myCard(lang: settings.lang, date: date, placeId: settings.homePlace?.id);
+      return api.myCard(
+        lang: settings.lang,
+        date: date,
+        placeId: settings.homePlace?.id,
+      );
     case TodayMode.rashi:
-      return api.rashiCard(rashi: settings.rashi!, lang: settings.lang, date: date, placeId: settings.homePlace?.id);
+      return api.rashiCard(
+        rashi: settings.rashi!,
+        lang: settings.lang,
+        date: date,
+        placeId: settings.homePlace?.id,
+      );
     case TodayMode.loading:
     case TodayMode.needsSign:
       return null;
@@ -133,30 +170,46 @@ final cardProvider = FutureProvider.autoDispose<DayCard?>((ref) async {
 
 /// The written horoscope for today or tomorrow. Only the signed-in person's own chart has one.
 final dailyTextProvider = FutureProvider.autoDispose<DailyText?>(
-    // A refusal because the paragraph is for paying users will not change by asking again; other failures are retried.
-    retry: (count, e) => (e is ApiException && e.status == 402) ? null : ProviderContainer.defaultRetry(count, e), (ref) async {
-  if (ref.watch(todayModeProvider) != TodayMode.personal) return null;
-  final lang = ref.watch(settingsProvider).lang;
-  final offset = ref.watch(dayOffsetProvider);
-  final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
-  return ref.watch(apiClientProvider).dailyHoroscopeText(lang: lang, date: date);
-});
+  // A refusal because the paragraph is for paying users will not change by asking again; other failures are retried.
+  retry: (count, e) => (e is ApiException && e.status == 402)
+      ? null
+      : ProviderContainer.defaultRetry(count, e),
+  (ref) async {
+    if (ref.watch(todayModeProvider) != TodayMode.personal) return null;
+    final lang = ref.watch(settingsProvider).lang;
+    final offset = ref.watch(dayOffsetProvider);
+    final date = offset == 0
+        ? null
+        : DateTime.now().add(Duration(days: offset));
+    return ref
+        .watch(apiClientProvider)
+        .dailyHoroscopeText(lang: lang, date: date);
+  },
+);
 
 /// The day's five planet cards (today or tomorrow). Only the signed-in person's own chart has them.
-final planetCardsProvider = FutureProvider.autoDispose<List<PlanetCard>>(retry: (_, _) => null, (ref) async {
-  final lang = ref.watch(settingsProvider).lang;
-  final offset = ref.watch(dayOffsetProvider);
-  final date = offset == 0 ? null : DateTime.now().add(Duration(days: offset));
-  return ref.watch(apiClientProvider).planetCards(lang: lang, date: date);
-});
+final planetCardsProvider = FutureProvider.autoDispose<List<PlanetCard>>(
+  retry: (_, _) => null,
+  (ref) async {
+    final lang = ref.watch(settingsProvider).lang;
+    final offset = ref.watch(dayOffsetProvider);
+    final date = offset == 0
+        ? null
+        : DateTime.now().add(Duration(days: offset));
+    return ref.watch(apiClientProvider).planetCards(lang: lang, date: date);
+  },
+);
 
 /// The home-screen widget, on Android. Null elsewhere (and in tests unless one is supplied).
-final widgetBridgeProvider = Provider<WidgetBridge?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetBridge() : null);
+final widgetBridgeProvider = Provider<WidgetBridge?>(
+  (ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetBridge() : null,
+);
 
 /// Keeps the widget in step with today's card: when today's card (and later its written paragraph) arrives, the picture
 /// is redrawn and handed to the widget. Only today's card, and only the person's own chart, goes to the widget.
 class _PushedKey {
-  String? key; // the day and language the planet cards were last handed to the widget for
+  String?
+  key; // the day and language the planet cards were last handed to the widget for
 }
 
 final _planetPushed = Provider<_PushedKey>((ref) => _PushedKey());
@@ -164,24 +217,36 @@ final _planetPushed = Provider<_PushedKey>((ref) => _PushedKey());
 final widgetSyncProvider = Provider<void>((ref) {
   final bridge = ref.watch(widgetBridgeProvider);
   if (bridge == null) return;
-  if (ref.watch(todayModeProvider) != TodayMode.personal || ref.watch(dayOffsetProvider) != 0) return;
+  if (ref.watch(todayModeProvider) != TodayMode.personal ||
+      ref.watch(dayOffsetProvider) != 0)
+    return;
   final card = ref.watch(cardProvider).value;
   if (card == null) return;
   final daily = ref.watch(dailyTextProvider).value;
-  final paragraph = daily == null || daily.locked ? null : daily.text; // the widget never shows a preview
+  final paragraph = daily == null || daily.locked
+      ? null
+      : daily.text; // the widget never shows a preview
   final lang = ref.watch(settingsProvider).lang;
-  unawaited(bridge.update(buildWidgetCardData(card: card, paragraph: paragraph, lang: lang)));
+  unawaited(
+    bridge.update(
+      buildWidgetCardData(card: card, paragraph: paragraph, lang: lang),
+    ),
+  );
   // The widget then refreshes itself in the background (with its own narrow token, not the session).
-  unawaited(bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang));
+  unawaited(
+    bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang),
+  );
   // The "Planet card" widget too, when one is on the home screen: nothing is fetched for a widget nobody has.
   final key = '${card.date}|$lang';
   final pushed = ref.read(_planetPushed);
-  if (pushed.key == key) return; // the card and then the paragraph arriving both land here: fetch the planets once
+  if (pushed.key == key)
+    return; // the card and then the paragraph arriving both land here: fetch the planets once
   pushed.key = key;
   unawaited(() async {
     try {
       if (!await bridge.planetWidgetPresent()) {
-        pushed.key = null; // a widget added later is filled the next time this runs
+        pushed.key =
+            null; // a widget added later is filled the next time this runs
         return;
       }
       final cards = await ref.read(apiClientProvider).planetCards(lang: lang);
@@ -191,16 +256,27 @@ final widgetSyncProvider = Provider<void>((ref) {
 });
 
 /// Opens the mail app to write to support. Null where there is no mail intent (everything but Android).
-final helpDeskProvider = Provider<HelpDesk?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidHelpDesk() : null);
+final helpDeskProvider = Provider<HelpDesk?>(
+  (ref) => (!kIsWeb && Platform.isAndroid) ? AndroidHelpDesk() : null,
+);
 
 /// "Add the widget to the home screen". Null where there is no widget (everything but Android).
-final widgetPinnerProvider = Provider<WidgetPinner?>((ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null);
+final widgetPinnerProvider = Provider<WidgetPinner?>(
+  (ref) => (!kIsWeb && Platform.isAndroid) ? AndroidWidgetPinner() : null,
+);
 
 /// Push messages. Null where there are none (everything but Android).
 /// Analytics and crash reports (Firebase on Android, nothing elsewhere and in tests).
-final analyticsProvider = Provider<Analytics>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebaseAnalyticsService() : NoAnalytics());
+final analyticsProvider = Provider<Analytics>(
+  (ref) => (!kIsWeb && Platform.isAndroid)
+      ? FirebaseAnalyticsService()
+      : NoAnalytics(),
+);
 
-final pushTapsProvider = StreamProvider<String>((ref) => ref.watch(pushServiceProvider)?.taps() ?? const Stream<String>.empty());
+final pushTapsProvider = StreamProvider<String>(
+  (ref) =>
+      ref.watch(pushServiceProvider)?.taps() ?? const Stream<String>.empty(),
+);
 
 /// The bell: what was sent to this account. Empty when signed out or when the server cannot be reached.
 final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {
@@ -219,11 +295,19 @@ class PendingAction extends Notifier<String?> {
   void set(String? v) => state = v;
 }
 
-final pendingActionProvider = NotifierProvider<PendingAction, String?>(PendingAction.new);
+final pendingActionProvider = NotifierProvider<PendingAction, String?>(
+  PendingAction.new,
+);
 
-final pushForegroundProvider = StreamProvider<ForegroundPush>((ref) => ref.watch(pushServiceProvider)?.foreground() ?? const Stream<ForegroundPush>.empty());
+final pushForegroundProvider = StreamProvider<ForegroundPush>(
+  (ref) =>
+      ref.watch(pushServiceProvider)?.foreground() ??
+      const Stream<ForegroundPush>.empty(),
+);
 
-final pushServiceProvider = Provider<PushService?>((ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null);
+final pushServiceProvider = Provider<PushService?>(
+  (ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null,
+);
 
 /// A kind of message that is on or off for this account. Turning on asks the phone for permission first.
 abstract class PushSwitch extends AsyncNotifier<bool> {
@@ -244,7 +328,8 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
     final on = await readOn(api);
     if (on && refreshesToken) {
       try {
-        final token = await push.currentToken(); // the token can change; keep the server's copy fresh
+        final token = await push
+            .currentToken(); // the token can change; keep the server's copy fresh
         if (token != null) await api.registerDevice(token);
       } catch (_) {} // a failed refresh must not hide the switch
     }
@@ -284,7 +369,9 @@ class TransitAlerts extends PushSwitch {
   Future<void> writeOn(ApiClient api, bool on) => api.setTransitAlerts(on);
 }
 
-final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(TransitAlerts.new);
+final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(
+  TransitAlerts.new,
+);
 
 /// Tips and reminders: birthday, Moon days, week preview, evening and bedtime messages (at most one a day).
 class ExtraTips extends PushSwitch {
@@ -308,14 +395,17 @@ class WorshipReminder extends PushSwitch {
   Future<void> writeOn(ApiClient api, bool on) => api.setWorship(on);
 }
 
-final worshipReminderProvider = AsyncNotifierProvider<WorshipReminder, bool>(WorshipReminder.new);
+final worshipReminderProvider = AsyncNotifierProvider<WorshipReminder, bool>(
+  WorshipReminder.new,
+);
 
 /// The daily reminder: on or off, and the time of day it comes. Turning it on asks the phone for permission first.
 class DailySetting {
   const DailySetting({required this.on, required this.time});
   final bool on;
   final String time; // "07:30"
-  DailySetting copyWith({bool? on, String? time}) => DailySetting(on: on ?? this.on, time: time ?? this.time);
+  DailySetting copyWith({bool? on, String? time}) =>
+      DailySetting(on: on ?? this.on, time: time ?? this.time);
 }
 
 class DailyReminder extends AsyncNotifier<DailySetting> {
@@ -369,7 +459,8 @@ class DailyReminder extends AsyncNotifier<DailySetting> {
   }
 }
 
-final dailyReminderProvider = AsyncNotifierProvider<DailyReminder, DailySetting>(DailyReminder.new);
+final dailyReminderProvider =
+    AsyncNotifierProvider<DailyReminder, DailySetting>(DailyReminder.new);
 
 /// Notifications are on by default for a new account, but a phone only gets them once its owner says yes to the phone's
 /// own question. So, once, right after the person lands on Today, ask it and register the phone. Never again after that
@@ -384,7 +475,8 @@ Future<void> askForPushOnce(WidgetRef ref) async {
   try {
     final api = ref.read(apiClientProvider);
     final daily = await ref.read(dailyReminderProvider.future);
-    if (!daily.on && !await api.transitAlertsOn()) return; // everything is off: nothing to ask for
+    if (!daily.on && !await api.transitAlertsOn())
+      return; // everything is off: nothing to ask for
     await prefs.setBool(flag, true);
     final token = await push.enable(); // the phone's permission question
     if (token != null) await api.registerDevice(token);

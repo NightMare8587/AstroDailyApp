@@ -7,7 +7,10 @@ import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/planet_icon.dart';
+import '../premium/lock_card.dart';
 import 'chart_diagram.dart';
+import 'chart_lock.dart';
+import 'meaning_page.dart';
 
 /// The birth chart as a diagram, in the North Indian or South Indian style.
 class ChartSchemePage extends ConsumerWidget {
@@ -21,6 +24,7 @@ class ChartSchemePage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final style = ref.watch(chartStyleProvider);
+    final free = isFreeAccount(ref);
 
     String kindLabel(String c) => switch (c) {
           'moon' => s.chartMoon,
@@ -32,6 +36,7 @@ class ChartSchemePage extends ConsumerWidget {
 
     Widget chip(String key, String label, String value) {
       final on = chart == value;
+      final locked = free && value != 'rashi' && value != 'moon';
       return Semantics(
         button: true,
         selected: on,
@@ -39,11 +44,14 @@ class ChartSchemePage extends ConsumerWidget {
         child: GestureDetector(
           key: ValueKey(key),
           behavior: HitTestBehavior.opaque,
-          onTap: () => ref.read(chartKindProvider.notifier).set(value),
+          onTap: () => locked ? openPaywall(context) : ref.read(chartKindProvider.notifier).set(value),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(color: on ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-            child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+              if (locked) const Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.lock_outline_rounded, size: 13, color: Night.gold)),
+            ]),
           ),
         ),
       );
@@ -79,9 +87,12 @@ class ChartSchemePage extends ConsumerWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final c in chartKinds) chip('chart-$c', kindLabel(c), c),
-              ]),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final c in chartKinds) Padding(padding: const EdgeInsets.only(right: 8), child: chip('chart-$c', kindLabel(c), c)),
+                ]),
+              ),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.all(3),
@@ -105,26 +116,28 @@ class ChartSchemePage extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(s.planetLetters, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Night.muted)),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final p in kundli.planets)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(99), border: Border.all(color: Night.line)),
-                    child: Text('${planetAbbr(p.key, settings.lang)} · ${p.name.of(settings.lang)}', style: const TextStyle(fontSize: 12.5, color: Night.text)),
-                  ),
-              ]),
+              const SizedBox(height: 10),
+              Text(s.chTapPlanet, key: const ValueKey('scheme-tap-hint'), style: const TextStyle(fontSize: 13, color: Night.muted)),
               const SizedBox(height: 22),
               _Readings(kundli: kundli, profileId: profileId, chart: chart),
               const SizedBox(height: 22),
-              Text(s.guideTitle, key: const ValueKey('scheme-guide'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Night.text)),
-              const SizedBox(height: 10),
-              _Step(s.guideH1, style == 'south' ? (chart == 'moon' ? s.guideSouthMoon1 : s.guideSouth1) : (chart == 'moon' ? s.guideNorthMoon1 : s.guideNorth1)),
-              _Step(s.guideH2, style == 'south' ? s.guideSouth2 : s.guideNorth2),
-              _Step(s.guideH3, s.guide3),
-              _Step(s.guideH4, s.guide4),
+              Theme(
+                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  key: const ValueKey('scheme-guide'),
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: EdgeInsets.zero,
+                  iconColor: Night.muted,
+                  collapsedIconColor: Night.muted,
+                  title: Text(s.guideTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Night.text)),
+                  children: [
+                    _Step(s.guideH1, style == 'south' ? (chart == 'moon' ? s.guideSouthMoon1 : s.guideSouth1) : (chart == 'moon' ? s.guideNorthMoon1 : s.guideNorth1)),
+                    _Step(s.guideH2, style == 'south' ? s.guideSouth2 : s.guideNorth2),
+                    _Step(s.guideH3, s.guide3),
+                    _Step(s.guideH4, s.guide4),
+                  ],
+                ),
+              ),
             ]),
           ),
         ),
@@ -163,18 +176,19 @@ class _Readings extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
+    final free = isFreeAccount(ref);
     // (key, planet name, sign name, house, meaning) per planet
-    List<(String, String, String, int, Meaning?)>? rows;
+    List<(String, String, String, int, Meaning?, int)>? rows;
     Meaning? lagnaMeaning;
     String? lagnaSign;
     Widget? waiting;
     if (chart == 'rashi') {
-      rows = [for (final p in kundli.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning)];
+      rows = [for (final p in kundli.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning, p.sign.number)];
     } else {
       final data = ref.watch(chartKindDataProvider((profileId, chart)));
       data.when(
         data: (d) {
-          rows = [for (final p in d.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning)];
+          rows = [for (final p in d.planets) (p.key, p.name.of(lang), p.sign.name.of(lang), p.house, p.meaning, p.sign.number)];
           lagnaMeaning = d.lagnaMeaning;
           lagnaSign = d.lagna.name.of(lang);
         },
@@ -182,7 +196,21 @@ class _Readings extends ConsumerWidget {
         error: (_, _) => waiting = Center(child: TextButton(key: const ValueKey('readings-retry'), onPressed: () => ref.invalidate(chartKindDataProvider((profileId, chart))), child: Text(s.tryAgain))),
       );
     }
-    Widget row(String key, String title, String sub, Meaning? m, {bool lagna = false}) => Container(
+    void open(String key, String name, String signName, int signNumber, int house, Meaning m) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => MeaningPage(
+            meaning: m,
+            bodyName: name,
+            signName: signName,
+            signNumber: signNumber,
+            house: house,
+            lang: lang,
+            s: s,
+            planet: chart == 'rashi' ? kundli.planets.where((x) => x.key == key).firstOrNull : null,
+            kundli: kundli)));
+    Widget row(String key, String title, String sub, Meaning? m, {bool lagna = false, VoidCallback? onTap}) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
           key: ValueKey('reading-$key'),
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
@@ -197,6 +225,8 @@ class _Readings extends ConsumerWidget {
                   Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFFB9ADFF))),
                 ]),
               ),
+              if (!lagna) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)), child: Text(planetAbbr(key, lang), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Night.muted))),
+              if (onTap != null) const Icon(Icons.chevron_right_rounded, color: Night.muted),
             ]),
             if (m != null) ...[
               const SizedBox(height: 8),
@@ -205,13 +235,14 @@ class _Readings extends ConsumerWidget {
               Text(m.inSign.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
             ],
           ]),
-        );
+        ));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(s.readingsTitle, key: const ValueKey('readings-title'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       if (waiting != null) waiting!,
       if (lagnaMeaning != null && lagnaSign != null) row('lagna', s.chartLagnaRow, lagnaSign!, lagnaMeaning, lagna: true),
-      for (final r in rows ?? const <(String, String, String, int, Meaning?)>[]) row(r.$1, r.$2, '${r.$3} · ${s.houseN.replaceAll('{n}', '${r.$4}')}', r.$5),
+      for (final r in (rows ?? const <(String, String, String, int, Meaning?, int)>[]).take(free ? 3 : 99)) row(r.$1, r.$2, '${r.$3} · ${s.houseN.replaceAll('{n}', '${r.$4}')}', r.$5, onTap: r.$5 == null ? null : () => open(r.$1, r.$2, r.$3, r.$6, r.$4, r.$5!)),
+      if (free && (rows?.length ?? 0) > 3) LockCard(key: const ValueKey('readings-locked'), title: s.chMorePlanets.replaceAll('{n}', '${rows!.length - 3}'), line: s.chMoreLine),
     ]);
   }
 }
