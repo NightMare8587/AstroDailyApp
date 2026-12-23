@@ -56,6 +56,9 @@ void main() {
       expect(k('plan-monthly'), findsOneWidget);
       expect(k('plan-yearly'), findsOneWidget);
       expect(k('compare-table'), findsOneWidget);
+      final h = [for (final id in ['plan-free', 'plan-monthly', 'plan-yearly']) tester.getSize(k(id)).height];
+      expect(h[1], h[2]); // the badge card is as tall as the others
+      expect(h[0], h[2]);
       expect(k('plan-toggle'), findsNothing); // three cards, no switch
       expect(find.text('Save 32%'), findsOneWidget);
       expect(find.text('Continue with Yearly · ₹399'), findsOneWidget); // yearly is chosen at first

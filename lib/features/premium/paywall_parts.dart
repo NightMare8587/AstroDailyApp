@@ -5,6 +5,21 @@ import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 
 /// The three plan cards: Free (only for comparison), Monthly and Yearly (tap to choose).
+/// The number in a store price text such as "₹99.00" or "₹1,299.00" (null if there is none).
+double? priceNumber(String? text) {
+  final m = RegExp(r'\d[\d.,]*').firstMatch(text ?? '');
+  if (m == null) return null;
+  var n = m.group(0)!;
+  final lastSep = n.lastIndexOf(RegExp(r'[.,]'));
+  if (lastSep >= 0 && n.length - lastSep - 1 <= 2) {
+    n = '${n.substring(0, lastSep).replaceAll(RegExp(r'[.,]'), '')}.${n.substring(lastSep + 1)}'; // a decimal part
+  } else {
+    n = n.replaceAll(RegExp(r'[.,]'), ''); // thousands separators only
+  }
+  final v = double.tryParse(n);
+  return v != null && v > 0 ? v : null;
+}
+
 class PlanCards extends StatelessWidget {
   const PlanCards({
     super.key,
@@ -24,8 +39,11 @@ class PlanCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final save = (monthlyInr != null && yearlyInr != null && monthlyInr! > 0)
-        ? (100 - (yearlyInr! * 100 / (monthlyInr! * 12))).round()
+    // The store's own prices decide the saving and the per-month figure; the server's record is only a fallback.
+    final monthly = priceNumber(price('monthly')) ?? monthlyInr?.toDouble();
+    final yearly = priceNumber(price('yearly')) ?? yearlyInr?.toDouble();
+    final save = (monthly != null && yearly != null && monthly > 0)
+        ? (100 - (yearly * 100 / (monthly * 12))).round()
         : 0;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -64,7 +82,7 @@ class PlanCards extends StatelessWidget {
                   key: const ValueKey('plan-yearly'),
                   name: s.planYearly,
                   price: price('yearly') ?? '₹$yearlyInr',
-                  unit: s.planApprox((yearlyInr! / 12).round()),
+                  unit: s.planApprox(((yearly ?? yearlyInr!) / 12).round()),
                   note: save > 0 ? s.saveYearly(save) : null,
                   badge: s.planBest,
                   selected: selected == 'yearly',
@@ -165,6 +183,7 @@ class _Card extends StatelessWidget {
           );
     if (badge == null) return tappable;
     return Stack(
+      fit: StackFit.passthrough, // keep the row's stretched height, or the badge card is only as tall as its text
       clipBehavior: Clip.none,
       children: [
         tappable,

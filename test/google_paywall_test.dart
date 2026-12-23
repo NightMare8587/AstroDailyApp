@@ -1,6 +1,7 @@
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/billing/store.dart';
 import 'package:astrodaily/core/state/billing.dart';
+import 'package:astrodaily/features/premium/paywall_parts.dart' show priceNumber;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,11 +20,22 @@ class FakeGoogleStore implements Store {
   @override
   Future<List<String>> unfinished() async => leftovers;
 
+  Map<String, String> storePrices = const {'monthly': '₹49.00', 'yearly': '₹399.00 '};
+
   @override
-  Future<Map<String, String>> prices() async => const {'monthly': '₹49.00', 'yearly': '₹399.00 '};
+  Future<Map<String, String>> prices() async => storePrices;
 }
 
 void main() {
+  test('the number in a store price text', () {
+    expect(priceNumber('₹99.00'), 99);
+    expect(priceNumber('₹1,299.00'), 1299);
+    expect(priceNumber('₹1,299'), 1299);
+    expect(priceNumber('99,00 ₹'), 99);
+    expect(priceNumber('Free'), isNull);
+    expect(priceNumber(null), isNull);
+  });
+
   Finder k(String key) => find.byKey(ValueKey(key));
   final plans = const Plans(provider: 'google', plans: [
     Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 7),
@@ -45,6 +57,19 @@ void main() {
     expect(api.bought, ['play-token-for-yearly']);
     expect(store.finished, ['play-token-for-yearly']);
     expect(k('premium-status'), findsOneWidget);
+  });
+
+  testWidgets('the saving and the per-month price come from the store prices, not the server record', (tester) async {
+    final store = FakeGoogleStore()..storePrices = const {'monthly': '₹29.00', 'yearly': '₹99.00'}; // the server still says 49 and 399
+    final api = FakeApi()
+      ..plansResult = plans
+      ..sub = const Subscription(premium: false, provider: 'google');
+    await pumpApp(tester, api: api, overrides: [storeProvider('google').overrideWithValue(store)]);
+    await tester.tap(k('tab-4'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('me-premium'));
+    expect(find.text('Save 72%'), findsOneWidget);
+    expect(find.text('₹8 a month'), findsOneWidget);
   });
 
   testWidgets('opening the page hands over a purchase the server never heard about', (tester) async {
