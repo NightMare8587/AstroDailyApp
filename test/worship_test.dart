@@ -114,7 +114,7 @@ void main() {
   testWidgets('the push action "worship" opens the worship screen', (tester) async {
     final push = FakePush();
     await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
-    push.tapped.add('worship');
+    push.tap('worship');
     await tester.pumpAndSettle();
     expect(find.byType(WorshipPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

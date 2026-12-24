@@ -12,6 +12,7 @@ class FakeIap implements InAppPurchase {
   final events = StreamController<List<PurchaseDetails>>.broadcast();
   final completed = <String>[];
   bool available = true;
+  bool trialAvailable = false;
   String? boughtWithOfferToken;
   List<PurchaseDetails> onBuy = const [];
   List<PurchaseDetails> onRestore = const [];
@@ -26,8 +27,12 @@ class FakeIap implements InAppPurchase {
   Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) async {
     PricingPhaseWrapper phase(String price) =>
         PricingPhaseWrapper(billingCycleCount: 0, billingPeriod: 'P1M', formattedPrice: price, priceAmountMicros: 1, priceCurrencyCode: 'INR', recurrenceMode: RecurrenceMode.infiniteRecurring);
-    SubscriptionOfferDetailsWrapper offer(String plan, String price, {String? offerId}) =>
-        SubscriptionOfferDetailsWrapper(basePlanId: plan, offerId: offerId, offerTags: const [], offerIdToken: 'token-$plan${offerId ?? ''}', pricingPhases: [phase(price)]);
+    SubscriptionOfferDetailsWrapper offer(String plan, String price, {String? offerId, String? freePeriod}) =>
+        SubscriptionOfferDetailsWrapper(basePlanId: plan, offerId: offerId, offerTags: const [], offerIdToken: 'token-$plan${offerId ?? ''}', pricingPhases: [
+          if (freePeriod != null)
+            PricingPhaseWrapper(billingCycleCount: 1, billingPeriod: freePeriod, formattedPrice: 'Free', priceAmountMicros: 0, priceCurrencyCode: 'INR', recurrenceMode: RecurrenceMode.finiteRecurring),
+          phase(price),
+        ]);
     final wrapper = ProductDetailsWrapper(
       description: 'd',
       name: 'Premium',
@@ -35,9 +40,10 @@ class FakeIap implements InAppPurchase {
       productType: ProductType.subs,
       title: 'Premium',
       subscriptionOfferDetails: [
-        offer('monthly', '₹49.00', offerId: 'trial'), // a special offer: not the plain plan
+        offer('monthly', '₹29.00', offerId: 'discount'),
         offer('monthly', '₹49.00'),
         offer('yearly', '₹399.00'),
+        if (trialAvailable) offer('monthly', '₹59.00', offerId: 'trial', freePeriod: 'P2W'),
       ],
     );
     return ProductDetailsResponse(productDetails: GooglePlayProductDetails.fromProductDetails(wrapper), notFoundIDs: const []);
@@ -72,13 +78,34 @@ void main() {
   Future<bool> yes() async => true;
 
   test('the prices are the store\'s own, for the plain plans (not a special offer)', () async {
-    expect(await GooglePlayStore(FakeIap()).prices(), {'monthly': '₹49.00', 'yearly': '₹399.00'});
+    expect(await GooglePlayStore(FakeIap()).offers(), {
+      'monthly': (price: '₹49.00', trialDays: null),
+      'yearly': (price: '₹399.00', trialDays: null),
+    });
   });
 
   test('without Google Play there are no prices and a purchase fails', () async {
     final iap = FakeIap()..available = false;
-    expect(await GooglePlayStore(iap).prices(), isEmpty);
+    expect(await GooglePlayStore(iap).offers(), isEmpty);
     expect(GooglePlayStore(iap).purchase(monthly, trial: false, confirm: yes), throwsStateError);
+  });
+
+  test('the free phase wins for its base plan, and buying uses its offer token', () async {
+    final iap = FakeIap()
+      ..trialAvailable = true
+      ..onBuy = [purchase(PurchaseStatus.purchased)];
+    final store = GooglePlayStore(iap);
+    expect(await store.offers(), {
+      'monthly': (price: '₹59.00', trialDays: 14),
+      'yearly': (price: '₹399.00', trialDays: null),
+    });
+    expect(await store.purchase(monthly, trial: true, confirm: yes), 'play-token-123456');
+    expect(iap.boughtWithOfferToken, 'token-monthlytrial');
+
+    iap.trialAvailable = false;
+    iap.boughtWithOfferToken = null;
+    await expectLater(store.purchase(monthly, trial: true, confirm: yes), throwsStateError);
+    expect(iap.boughtWithOfferToken, isNull);
   });
 
   test('buying starts the plain monthly offer and returns the purchase token; completing tells Google', () async {

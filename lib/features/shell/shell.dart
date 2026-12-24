@@ -80,8 +80,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   }
 
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
-  void _openFromPush(String action) {
-    ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {'action': action});
+  void _openFromPush(String action, {String? campaign}) {
+    ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {
+      'action': action,
+      'campaign': ?campaign,
+    });
     if (action == 'premium') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
       return;
@@ -123,7 +126,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(pushTapsProvider, (_, next) => next.whenData(_openFromPush));
+    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) => _openFromPush(tap.action, campaign: tap.campaign)));
     ref.listen(pendingActionProvider, (_, a) {
       if (a == null) return;
       ref.read(pendingActionProvider.notifier).set(null);
@@ -133,7 +136,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.listen(pushForegroundProvider, (_, next) => next.whenData((m) {
           ref.invalidate(inboxProvider);
           final a = m.action;
-          ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a));
+          ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a, campaign: m.campaign));
         }));
     final s = ref.watch(settingsProvider).s;
     final items = [

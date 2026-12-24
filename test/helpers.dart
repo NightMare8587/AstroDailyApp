@@ -356,6 +356,24 @@ class FakeApi extends ApiClient {
   bool transitOn = false;
   bool alertsFail = false;
   final registeredTokens = <String>[];
+  bool offersOnFlag = true;
+  int paywallViews = 0;
+  bool paywallSeenFails = false;
+
+  @override
+  Future<void> paywallSeen() async {
+    paywallViews++;
+    if (paywallSeenFails) throw ApiException('network');
+  }
+
+  @override
+  Future<bool> offersOn() async => offersOnFlag;
+
+  @override
+  Future<void> setOffers(bool on) async {
+    if (alertsFail) throw ApiException('network');
+    offersOnFlag = on;
+  }
 
   @override
   Future<bool> transitAlertsOn() async => transitOn;
@@ -873,9 +891,11 @@ class FakePush implements PushService {
   @override
   Future<String?> currentToken() async => allowed ? token : null;
 
-  final tapped = StreamController<String>.broadcast();
+  final _tapped = StreamController<PushTap>.broadcast();
+  void tap(String action, {String? campaign}) => _tapped.add((action: action, campaign: campaign));
+
   @override
-  Stream<String> taps() => tapped.stream;
+  Stream<PushTap> taps() => _tapped.stream;
 
   final arrived = StreamController<ForegroundPush>.broadcast();
   @override

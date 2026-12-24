@@ -88,6 +88,17 @@ void main() {
       expect(k('me-premium'), findsOneWidget);
     });
 
+    testWidgets('each opening reports a view and a failed report leaves the paywall usable', (tester) async {
+      final api = await pump(tester, api: FakeApi()..sub = free..paywallSeenFails = true);
+      expect(api.paywallViews, 0);
+      await openPremiumFromMe(tester);
+      expect(api.paywallViews, 1);
+      expect(k('buy'), findsOneWidget);
+      await tapKey(tester, const ValueKey('paywall-close'));
+      await tapKey(tester, const ValueKey('me-premium'));
+      expect(api.paywallViews, 2);
+    });
+
     testWidgets('choosing monthly buys monthly; backing out of the test store buys nothing', (tester) async {
       final api = await pump(tester, api: FakeApi()..sub = free);
       await openPremiumFromMe(tester);

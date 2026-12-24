@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +8,7 @@ import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/analytics/analytics.dart';
+import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/toast.dart';
 import '../../core/theme/starry_background.dart';
@@ -28,10 +31,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   void initState() {
     super.initState();
     ref.read(analyticsProvider).event(AnalyticsEvent.paywallView);
+    if (ref.read(authProvider).signedIn) unawaited(_recordView());
     // A purchase the server may never have heard about (the app closed right after paying) is handed over now.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final plans = await ref.read(plansProvider.future);
+        if (!mounted) return;
         final store = ref.read(storeProvider(plans.provider));
         if (plans.provider == 'google' &&
             store != null &&
@@ -40,6 +45,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         }
       } catch (_) {}
     });
+  }
+
+  Future<void> _recordView() async {
+    try {
+      await ref.read(apiClientProvider).paywallSeen();
+    } catch (_) {} // A failed view report should never interrupt the paywall.
   }
 
   bool _busy = false;
@@ -55,11 +66,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   static String planName(Strings s, String id) =>
       id == 'monthly' ? s.planMonthly : s.planYearly;
 
-  Future<void> _buy(Plans plans, Strings s) async {
+  Future<void> _buy(Plans plans, Plan plan, Strings s, {required bool trial}) async {
     final store = ref.read(storeProvider(plans.provider));
-    final plan = plans.byId(_selected);
-    if (store == null || plan == null) return;
+    if (store == null) return;
     final toaster = ref.read(toasterProvider);
+    final analytics = ref.read(analyticsProvider);
     setState(() => _busy = true);
     try {
       final bought = await ref
@@ -67,7 +78,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           .buy(
             plan,
             store,
-            trial: false,
+            trial: trial,
             confirm: () async =>
                 await showDialog<bool>(
                   context: context,
@@ -95,15 +106,20 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           );
       if (bought) {
         toaster.success(s.premiumActive);
-        ref.read(analyticsProvider).event(AnalyticsEvent.purchase, {
-          'plan': plan.id,
-          'value': plan.priceInr.toDouble(),
-          'currency': 'INR',
-        });
+        if (trial) {
+          analytics.event(AnalyticsEvent.trialStart, {'plan': plan.id});
+        } else {
+          analytics.event(AnalyticsEvent.purchase, {
+            'plan': plan.id,
+            'value': plan.priceInr.toDouble(),
+            'currency': 'INR',
+          });
+        }
       }
     } catch (_) {
       toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
-      ref.read(analyticsProvider).event(AnalyticsEvent.purchaseFailed, {
+      if (mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
+      analytics.event(AnalyticsEvent.purchaseFailed, {
         'plan': plan.id,
       });
     } finally {
@@ -202,13 +218,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           all.plans.isNotEmpty;
       final monthly = all.byId('monthly'), yearly = all.byId('yearly');
       final plan = all.byId(_selected) ?? all.plans.firstOrNull;
-      final enabled = available && !_busy && plan != null;
-      final storePrices =
-          ref.watch(storePricesProvider(all.provider)).value ??
-          const <String, String>{};
+      final offers = ref.watch(storeOffersProvider(all.provider));
+      final offer = offers.value?[plan?.id];
+      final trialDays = all.provider == 'google' ? offer?.trialDays : null;
+      final enabled =
+          available && !_busy && plan != null && (all.provider != 'google' || !offers.isLoading);
       final priceText = plan == null
           ? ''
-          : (storePrices[plan.id] ?? '\u20B9${plan.priceInr}');
+          : (offer?.price ?? '\u20B9${plan.priceInr}');
       pinned = Container(
         padding: const EdgeInsets.fromLTRB(20, Gap.s, 20, Gap.m),
         decoration: const BoxDecoration(
@@ -230,7 +247,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                   child: InkWell(
                     key: const ValueKey('buy'),
                     borderRadius: BorderRadius.circular(99),
-                    onTap: enabled ? () => _buy(all, s) : null,
+                    onTap: enabled ? () => _buy(all, plan, s, trial: trialDays != null) : null,
                     child: Container(
                       height: 54,
                       alignment: Alignment.center,
@@ -245,7 +262,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                               ),
                             )
                           : Text(
-                              plan == null
+                              trialDays != null
+                                  ? s.startFreeTrial
+                                  : plan == null
                                   ? s.continueLabel
                                   : s.continueWith(
                                       planName(s, plan.id),
@@ -265,6 +284,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               ),
             ),
             const SizedBox(height: Gap.s),
+            if (trialDays != null)
+              Text(
+                s.trialPrice(trialDays, priceText),
+                textAlign: TextAlign.center,
+                style: TodayType.caption,
+              ),
             Text(
               available ? s.renewNote : s.subsUnavailable,
               key: const ValueKey('buy-note'),
@@ -285,7 +310,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           PlanCards(
             s: s,
             selected: plan?.id ?? _selected,
-            price: (id) => storePrices[id],
+            price: (id) => offers.value?[id]?.price,
             monthlyInr: monthly?.priceInr,
             yearlyInr: yearly?.priceInr,
             onSelect: (id) {

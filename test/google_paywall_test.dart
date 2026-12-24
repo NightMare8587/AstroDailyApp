@@ -10,9 +10,13 @@ import 'helpers.dart';
 class FakeGoogleStore implements Store {
   final finished = <String>[];
   List<String> leftovers = const [];
+  bool? boughtTrial;
 
   @override
-  Future<String?> purchase(Plan plan, {required bool trial, required Future<bool> Function() confirm}) async => 'play-token-for-${plan.id}';
+  Future<String?> purchase(Plan plan, {required bool trial, required Future<bool> Function() confirm}) async {
+    boughtTrial = trial;
+    return 'play-token-for-${plan.id}';
+  }
 
   @override
   Future<void> complete(String token) async => finished.add(token);
@@ -21,9 +25,11 @@ class FakeGoogleStore implements Store {
   Future<List<String>> unfinished() async => leftovers;
 
   Map<String, String> storePrices = const {'monthly': '₹49.00', 'yearly': '₹399.00 '};
+  Map<String, int> trialDays = const {};
 
   @override
-  Future<Map<String, String>> prices() async => storePrices;
+  Future<Map<String, StoreOffer>> offers() async =>
+      storePrices.map((id, price) => MapEntry(id, (price: price, trialDays: trialDays[id])));
 }
 
 void main() {
@@ -52,11 +58,34 @@ void main() {
     await tester.pumpAndSettle();
     await tapKey(tester, const ValueKey('me-premium'));
     expect(find.textContaining('₹399.00'), findsAtLeastNWidgets(1)); // the store's text, not our record
+    expect(find.text('Start free trial'), findsNothing);
 
     await tapKey(tester, const ValueKey('buy'));
     expect(api.bought, ['play-token-for-yearly']);
+    expect(store.boughtTrial, isFalse);
+    expect(analyticsLog.events, contains('purchase {plan: yearly, value: 399.0, currency: INR}'));
+    expect(analyticsLog.events.where((event) => event.startsWith('trial_start ')), isEmpty);
     expect(store.finished, ['play-token-for-yearly']);
     expect(k('premium-status'), findsOneWidget);
+  });
+
+  testWidgets('the selected Play plan controls the trial copy and purchase', (tester) async {
+    final store = FakeGoogleStore()..trialDays = const {'monthly': 14};
+    final api = FakeApi()
+      ..plansResult = plans
+      ..sub = const Subscription(premium: false, provider: 'google');
+    await pumpApp(tester, api: api, overrides: [storeProvider('google').overrideWithValue(store)]);
+    await tapKey(tester, const ValueKey('tab-4'));
+    await tapKey(tester, const ValueKey('me-premium'));
+    expect(find.text('Start free trial'), findsNothing);
+    await tapKey(tester, const ValueKey('plan-monthly'));
+    expect(find.text('14 days free, then ₹49.00'), findsOneWidget);
+    expect(find.text('Start free trial'), findsOneWidget);
+    await tapKey(tester, const ValueKey('buy'));
+    expect(api.bought, ['play-token-for-monthly']);
+    expect(store.boughtTrial, isTrue);
+    expect(analyticsLog.events, contains('trial_start {plan: monthly}'));
+    expect(analyticsLog.events.where((event) => event.startsWith('purchase ')), isEmpty);
   });
 
   testWidgets('the saving and the per-month price come from the store prices, not the server record', (tester) async {

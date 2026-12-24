@@ -17,12 +17,12 @@ final storeProvider = Provider.family<Store?, String>((ref, provider) => switch 
       _ => null,
     });
 
-/// The store's own prices by plan id (Google Play shows these, not our record). Empty if there are none or they cannot be read.
-final storePricesProvider = FutureProvider.autoDispose.family<Map<String, String>, String>((ref, provider) async {
+/// The store's own prices and eligible trials by plan id. Empty if they cannot be read.
+final storeOffersProvider = FutureProvider.autoDispose.family<Map<String, StoreOffer>, String>((ref, provider) async {
   final store = ref.watch(storeProvider(provider));
   if (store == null) return const {};
   try {
-    return await store.prices();
+    return await store.offers();
   } catch (_) {
     return const {};
   }

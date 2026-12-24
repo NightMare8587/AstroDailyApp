@@ -273,9 +273,9 @@ final analyticsProvider = Provider<Analytics>(
       : NoAnalytics(),
 );
 
-final pushTapsProvider = StreamProvider<String>(
+final pushTapsProvider = StreamProvider<PushTap>(
   (ref) =>
-      ref.watch(pushServiceProvider)?.taps() ?? const Stream<String>.empty(),
+      ref.watch(pushServiceProvider)?.taps() ?? const Stream<PushTap>.empty(),
 );
 
 /// The bell: what was sent to this account. Empty when signed out or when the server cannot be reached.
@@ -317,19 +317,21 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
   /// Whether opening Me re-sends this phone's token (one switch is enough; the token is the phone's, not the kind's).
   bool get refreshesToken => true;
 
+  bool get needsPermission => true;
+
   /// Set when the person said no to the phone's permission question.
   bool denied = false;
 
   @override
   Future<bool> build() async {
     final push = ref.watch(pushServiceProvider);
-    if (push == null) return false;
+    if (push == null && needsPermission) return false;
     final api = ref.read(apiClientProvider);
     final on = await readOn(api);
     if (on && refreshesToken) {
       try {
         final token = await push
-            .currentToken(); // the token can change; keep the server's copy fresh
+            ?.currentToken(); // the token can change; keep the server's copy fresh
         if (token != null) await api.registerDevice(token);
       } catch (_) {} // a failed refresh must not hide the switch
     }
@@ -338,13 +340,13 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
 
   Future<void> set(bool on) async {
     final push = ref.read(pushServiceProvider);
-    if (push == null) return;
+    if (push == null && needsPermission) return;
     final api = ref.read(apiClientProvider);
     denied = false;
     final before = state;
     try {
-      if (on) {
-        final token = await push.enable();
+      if (on && needsPermission) {
+        final token = await push?.enable();
         if (token == null) {
           denied = true;
           ref.notifyListeners();
@@ -384,6 +386,26 @@ class ExtraTips extends PushSwitch {
 }
 
 final extraTipsProvider = AsyncNotifierProvider<ExtraTips, bool>(ExtraTips.new);
+
+/// Premium offers are an account preference, independent of phone permission.
+class Offers extends PushSwitch {
+  @override
+  bool get refreshesToken => false;
+  @override
+  bool get needsPermission => false;
+  @override
+  Future<bool> build() async {
+    if (ref.watch(authProvider.select((auth) => auth.user?.id)) == null) return false;
+    return super.build();
+  }
+
+  @override
+  Future<bool> readOn(ApiClient api) => api.offersOn();
+  @override
+  Future<void> writeOn(ApiClient api, bool on) => api.setOffers(on);
+}
+
+final offersProvider = AsyncNotifierProvider<Offers, bool>(Offers.new);
 
 /// The weekday worship reminder ("Tuesday is Hanuman's day"). Off until the person turns it on.
 class WorshipReminder extends PushSwitch {

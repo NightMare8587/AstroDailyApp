@@ -88,6 +88,8 @@ class Strings {
   String get transitAlertsNote => _t('transitAlertsNote');
   String get extraTips => _t('extraTips');
   String get extraTipsNote => _t('extraTipsNote');
+  String get offers => _t('offers');
+  String get offersNote => _t('offersNote');
   String get notifyDenied => _t('notifyDenied');
   String get spEkadashi => _t('special_ekadashi');
   String get spPradosh => _t('special_pradosh');
@@ -460,6 +462,8 @@ class Strings {
   String get peekSkyBody => _t('peekSkyBody');
   String planApprox(int n) => _t('planApprox').replaceAll('{n}', '$n');
   String continueWith(String plan, String price) => _t('continueWith').replaceAll('{plan}', plan).replaceAll('{price}', price);
+  String get startFreeTrial => _t('startFreeTrial');
+  String trialPrice(int days, String price) => _t(days == 1 ? 'trialPriceOne' : 'trialPrice').replaceAll('{days}', '$days').replaceAll('{price}', price);
   String get planMonthly => _t('planMonthly');
   String get planYearly => _t('planYearly');
   String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
@@ -645,6 +649,8 @@ class Strings {
       'extraTips': 'Tips and reminders',
       'extraTipsNote':
           'Birthday, Moon days, a Sunday look at your week, and an evening look at tomorrow. One a day at most.',
+      'offers': 'Offers',
+      'offersNote': 'Occasional notifications about Premium offers.',
       'notifyDenied':
           'To get alerts, allow notifications for AstroDaily in your phone settings.',
       'special_ekadashi': 'Ekadashi',
@@ -1153,6 +1159,9 @@ class Strings {
       'peekSky': 'Sky ahead',
       'peekSkyBody': 'Full Moon reminders before they arrive.',
       'continueWith': 'Continue with {plan} · {price}',
+      'startFreeTrial': 'Start free trial',
+      'trialPriceOne': '1 day free, then {price}',
+      'trialPrice': '{days} days free, then {price}',
       'planMonthly': 'Monthly',
       'planYearly': 'Yearly',
       'saveYearly': 'Save {n}%',
@@ -1252,6 +1261,8 @@ class Strings {
       'extraTips': 'सुझाव और याद दिलाना',
       'extraTipsNote':
           'जन्मदिन, चंद्र दिन, रविवार को हफ़्ते की झलक और शाम को कल की झलक। दिन में एक से ज़्यादा नहीं।',
+      'offers': 'ऑफ़र',
+      'offersNote': 'प्रीमियम ऑफ़र की सूचनाएँ कभी-कभी पाएँ।',
       'notifyDenied':
           'अलर्ट पाने के लिए फ़ोन की सेटिंग में AstroDaily की सूचनाएँ चालू करें।',
       'special_ekadashi': 'एकादशी',
@@ -1758,6 +1769,9 @@ class Strings {
       'peekSky': 'आगे का आकाश',
       'peekSkyBody': 'पूर्णिमा से पहले ही याद दिलाएँ।',
       'continueWith': '{plan} के साथ आगे बढ़ें · {price}',
+      'startFreeTrial': 'मुफ़्त ट्रायल शुरू करें',
+      'trialPriceOne': '1 दिन मुफ़्त, फिर {price}',
+      'trialPrice': '{days} दिन मुफ़्त, फिर {price}',
       'planMonthly': 'मासिक',
       'planYearly': 'वार्षिक',
       'saveYearly': '{n}% की बचत',

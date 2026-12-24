@@ -14,6 +14,7 @@ class AnalyticsEvent {
   static const paywallView = 'paywall_view';
   static const planSelected = 'plan_selected'; // plan: monthly | yearly
   static const purchase = 'purchase'; // plan, value (rupees), currency
+  static const trialStart = 'trial_start'; // plan
   static const purchaseFailed = 'purchase_failed'; // plan
   static const soundPlay = 'sound_play'; // sound, kind: scene | track, premium
   static const soundTimer = 'sound_timer'; // minutes

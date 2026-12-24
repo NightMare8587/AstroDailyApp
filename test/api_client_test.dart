@@ -83,6 +83,23 @@ void main() {
       return (ApiClient(baseUrl: 'https://api.test', client: client, session: session), reqs, store);
     }
 
+    test('paywall views and the offers preference use the account endpoints', () async {
+      var response = '{}';
+      final (api, reqs, _) = await signedIn((req) => req.url.path == '/v1/me/paywall-seen'
+          ? http.Response('', 204)
+          : http.Response(response, 200));
+      await api.paywallSeen();
+      expect((reqs.last.method, reqs.last.url.path, reqs.last.body), ('POST', '/v1/me/paywall-seen', ''));
+      expect(reqs.last.headers['authorization'], 'Bearer A1');
+      expect(await api.offersOn(), isTrue);
+      response = '{"offers_enabled":false}';
+      expect(await api.offersOn(), isFalse);
+      expect((reqs.last.method, reqs.last.url.path), ('GET', '/v1/me/notifications'));
+      await api.setOffers(false);
+      expect((reqs.last.method, reqs.last.url.path), ('PUT', '/v1/me/notifications'));
+      expect(jsonDecode(reqs.last.body), {'offers_enabled': false});
+    });
+
     test('loginWithGoogle posts the ID token and keeps the tokens it gets back', () async {
       final reqs = <http.Request>[];
       final store = MemoryTokenStore();

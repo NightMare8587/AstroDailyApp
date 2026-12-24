@@ -25,6 +25,24 @@ void main() {
     expect(k('me-transit-alerts'), findsNothing);
   });
 
+  testWidgets('Offers reads and saves the account preference without phone permission', (tester) async {
+    final api = FakeApi()..offersOnFlag = false;
+    await openMe(tester, api: api, prefs: {'lang': 'hi'});
+    final offers = k('me-offers');
+    await tester.scrollUntilVisible(offers, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('ऑफ़र'), findsOneWidget);
+    expect(tester.widget<Switch>(offers).value, isFalse);
+    await tester.tap(offers);
+    await tester.pumpAndSettle();
+    expect(api.offersOnFlag, isTrue);
+    expect(tester.widget<Switch>(offers).value, isTrue);
+    await tester.tap(offers);
+    await tester.pumpAndSettle();
+    expect(api.offersOnFlag, isFalse);
+    expect(tester.widget<Switch>(offers).value, isFalse);
+  });
+
   testWidgets('turning it on asks the phone, registers the token and tells the server', (tester) async {
     final push = FakePush();
     final api = await openMe(tester, push: push);

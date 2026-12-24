@@ -5,6 +5,8 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../api/billing.dart';
 
+typedef StoreOffer = ({String price, int? trialDays});
+
 /// Where a purchase is made. Google Play is the real one; the fake store stands in for testing. It hands back the
 /// purchase token that the server then checks with the store.
 abstract class Store {
@@ -17,8 +19,8 @@ abstract class Store {
   /// Purchases the store has but the server may not know about (the app was closed or offline right after paying).
   Future<List<String>> unfinished();
 
-  /// The store's own price text for each plan ("₹49.00"), by plan id. Empty when the store has no say.
-  Future<Map<String, String>> prices();
+  /// The store's price and any eligible trial, by plan id.
+  Future<Map<String, StoreOffer>> offers();
 }
 
 /// A test store. The server only accepts its tokens when it is itself in fake-store mode.
@@ -36,7 +38,7 @@ class FakeStore implements Store {
   Future<List<String>> unfinished() async => const [];
 
   @override
-  Future<Map<String, String>> prices() async => const {};
+  Future<Map<String, StoreOffer>> offers() async => const {};
 }
 
 /// Google Play. One subscription, `premium`, with two base plans whose ids are the plan ids (`monthly`, `yearly`).
@@ -47,33 +49,44 @@ class GooglePlayStore implements Store {
   static const productId = 'premium';
   final _bought = <String, PurchaseDetails>{}; // token -> the purchase, until the server has accepted it
 
-  /// The offer of the base plan [planId] that has no special offer on it (no trial or discount).
-  Future<GooglePlayProductDetails?> _details(String planId) async {
-    if (!await _iap.isAvailable()) return null;
+  Future<Map<String, ({GooglePlayProductDetails details, StoreOffer offer})>> _offers({required bool includeTrials}) async {
+    if (!await _iap.isAvailable()) return {};
     final r = await _iap.queryProductDetails({productId});
+    final out = <String, ({GooglePlayProductDetails details, StoreOffer offer})>{};
     for (final d in r.productDetails) {
-      if (d is! GooglePlayProductDetails) continue;
-      final offer = d.productDetails.subscriptionOfferDetails?[d.subscriptionIndex ?? 0];
-      if (offer != null && offer.basePlanId == planId && offer.offerId == null) return d;
-    }
-    return null;
-  }
-
-  @override
-  Future<Map<String, String>> prices() async {
-    final out = <String, String>{};
-    for (final id in const ['monthly', 'yearly']) {
-      final d = await _details(id);
-      if (d != null) out[id] = d.price;
+      if (d is! GooglePlayProductDetails || d.id != productId) continue;
+      final index = d.subscriptionIndex;
+      if (index == null) continue;
+      final details = d.productDetails.subscriptionOfferDetails?[index];
+      if (details == null) continue;
+      final id = details.basePlanId;
+      if (details.offerId == null) {
+        out.putIfAbsent(id, () => (details: d, offer: (price: d.price, trialDays: null)));
+      } else if (includeTrials && out[id]?.offer.trialDays == null) {
+        final phases = details.pricingPhases;
+        if (phases.length < 2 || phases.first.priceAmountMicros != 0) continue;
+        final paid = phases.skip(1).where((phase) => phase.priceAmountMicros > 0).firstOrNull;
+        final period = RegExp(r'^P(\d+)([DW])$').firstMatch(phases.first.billingPeriod);
+        final units = int.tryParse(period?.group(1) ?? '') ?? 0;
+        if (units <= 0 || paid == null) continue;
+        final days = units * (period?.group(2) == 'W' ? 7 : 1);
+        out[id] = (details: d, offer: (price: paid.formattedPrice, trialDays: days));
+      }
     }
     return out;
   }
 
   @override
+  Future<Map<String, StoreOffer>> offers() async =>
+      (await _offers(includeTrials: true)).map((id, entry) => MapEntry(id, entry.offer));
+
+  @override
   Future<String?> purchase(Plan plan, {required bool trial, required Future<bool> Function() confirm}) async {
-    final d = await _details(plan.id);
-    if (d == null) throw StateError('Google Play does not offer this plan');
-    final offerToken = d.productDetails.subscriptionOfferDetails![d.subscriptionIndex ?? 0].offerIdToken;
+    final selected = (await _offers(includeTrials: trial))[plan.id];
+    final offerToken = selected?.details.offerToken;
+    if (selected == null || offerToken == null || (trial && selected.offer.trialDays == null)) {
+      throw StateError('Google Play does not offer this plan');
+    }
     final done = Completer<String?>();
     late final StreamSubscription<List<PurchaseDetails>> sub;
     sub = _iap.purchaseStream.listen((events) {
@@ -94,7 +107,7 @@ class GooglePlayStore implements Store {
       }
     });
     try {
-      final started = await _iap.buyNonConsumable(purchaseParam: GooglePlayPurchaseParam(productDetails: d, offerToken: offerToken));
+      final started = await _iap.buyNonConsumable(purchaseParam: GooglePlayPurchaseParam(productDetails: selected.details, offerToken: offerToken));
       if (!started) return null;
       return await done.future;
     } finally {

@@ -97,6 +97,9 @@ class MeScreen extends ConsumerWidget {
                 _PushSwitchRow(s: s, title: s.worshipReminder, note: s.worshipReminderNote, provider: worshipReminderProvider,
                     switchKey: 'me-worship', errorKey: 'worship', icon: Icons.self_improvement_rounded),
               ],
+              if (signedIn)
+                _PushSwitchRow(s: s, title: s.offers, note: s.offersNote, provider: offersProvider,
+                    switchKey: 'me-offers', errorKey: 'offers', icon: Icons.local_offer_outlined),
               if (ref.watch(widgetPinnerProvider) != null)
                 _SettingRow(
                   key: const ValueKey('me-add-widget'),

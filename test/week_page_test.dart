@@ -58,7 +58,7 @@ void main() {
   testWidgets('the push action "week" opens it over the Today tab', (tester) async {
     final push = FakePush();
     await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
-    push.tapped.add('week');
+    push.tap('week');
     await tester.pumpAndSettle();
     expect(find.byType(WeekPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

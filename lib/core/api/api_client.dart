@@ -255,6 +255,20 @@ class ApiClient {
     if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
   }
 
+  Future<void> paywallSeen() async {
+    final r = await _session.send('POST', '/v1/me/paywall-seen');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
+  }
+
+  Future<bool> offersOn() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return j['offers_enabled'] as bool? ?? true;
+  }
+
+  Future<void> setOffers(bool on) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'offers_enabled': on}));
+  }
+
   /// Whether the tips and reminders (birthday, Moon days, week preview, evening and bedtime) are on for this account.
   Future<bool> extraTipsOn() async {
     final j = await _json(await _session.send('GET', '/v1/me/notifications'));
