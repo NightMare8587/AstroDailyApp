@@ -17,6 +17,7 @@ import '../me/city_picker.dart' show CityPicker;
 import '../premium/lock_card.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
+import '../today/why_button.dart';
 import 'window_remind.dart';
 
 const _tasks = ['travel', 'business', 'vehicle', 'housewarming', 'property'];
@@ -366,7 +367,7 @@ class _DayBody extends StatelessWidget {
       _BestCard(detail: detail, task: task, lang: lang, s: s),
       const SizedBox(height: Gap.m),
       if (current != null) ...[
-        _NowCard(slot: current, next: next, now: now, lang: lang, s: s),
+        _NowCard(slot: current, next: next, date: detail.date, now: now, lang: lang, s: s),
         const SizedBox(height: Gap.m),
       ],
       _Timeline(detail: detail, current: current, lang: lang, s: s),
@@ -378,11 +379,19 @@ class _DayBody extends StatelessWidget {
   }
 }
 
+WhyButton _slotWhy(ChoghadiyaSlot slot, DateTime date, Strings s) => WhyButton(
+      s: s,
+      source: 'calendar',
+      label: '${slot.name.of(s.lang)} · ${slot.range} · ${_fmt('d MMM y', date, s.lang)}',
+      reasons: [slot.meaning.of(s.lang)],
+    );
+
 /// The choghadiya running now: a ring that empties as it passes, its name, how long it has left, and what comes next.
 class _NowCard extends StatelessWidget {
-  const _NowCard({required this.slot, required this.next, required this.now, required this.lang, required this.s});
+  const _NowCard({required this.slot, required this.next, required this.date, required this.now, required this.lang, required this.s});
   final ChoghadiyaSlot slot;
   final ChoghadiyaSlot? next;
+  final DateTime date;
   final DateTime now;
   final String lang;
   final Strings s;
@@ -403,7 +412,8 @@ class _NowCard extends StatelessWidget {
         Row(children: [
           Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
           const SizedBox(width: 8),
-          Text(s.choghadiyaNow.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+          Expanded(child: Text(s.choghadiyaNow.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+          _slotWhy(slot, date, s),
         ]),
         const SizedBox(height: 16),
         Row(children: [
@@ -438,7 +448,7 @@ class _NowCard extends StatelessWidget {
         ]),
         const SizedBox(height: 14),
         Text(slot.meaning.of(lang), style: const TextStyle(fontSize: 14, height: 1.45, color: Night.muted)),
-        if (next != null) ...[
+        if (next case final upcoming?) ...[
           const SizedBox(height: 14),
           Container(
             key: const ValueKey('mu-next-slot'),
@@ -449,10 +459,11 @@ class _NowCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${next!.name.of(lang)} · ${next!.range}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  Text(natureName(s, next!.nature), style: TextStyle(color: natureColor(next!.nature), fontSize: 12.5)),
+                  Text('${upcoming.name.of(lang)} · ${upcoming.range}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  Text(natureName(s, upcoming.nature), style: TextStyle(color: natureColor(upcoming.nature), fontSize: 12.5)),
                 ]),
               ),
+              _slotWhy(upcoming, date, s),
             ]),
           ),
         ],
@@ -498,6 +509,7 @@ class _BestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = detail.task;
     final color = ratingColor(t.rating);
+    final label = '${_taskName(s, task)} · ${_fmt('d MMM y', detail.date, lang)}';
     final now = DateTime.now();
     // The first window that has not started yet can be reminded; ids are the day and the place in the list.
     var nextIndex = -1;
@@ -517,6 +529,8 @@ class _BestCard extends StatelessWidget {
             decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
             child: Text(_ratingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
           ),
+          if (t.isAvoid)
+            WhyButton(s: s, source: 'calendar', label: '${_ratingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
         ]),
         const SizedBox(height: Gap.s),
         if (t.isAvoid)
@@ -525,7 +539,10 @@ class _BestCard extends StatelessWidget {
           Text(s.muhurtaNoWindow, style: TodayType.body)
         else
           for (final w in t.windows) ...[
-            Text(w.range, key: ValueKey('mu-window-${w.start}'), style: TodayType.hero.copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()])),
+            Row(children: [
+              Expanded(child: Text(w.range, key: ValueKey('mu-window-${w.start}'), style: TodayType.hero.copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()]))),
+              WhyButton(s: s, source: 'calendar', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
+            ]),
             for (final r in w.reasons) Text('· ${r.of(lang)}', style: TodayType.caption),
             const SizedBox(height: Gap.s),
           ],
@@ -587,6 +604,7 @@ class _TimelineState extends State<_Timeline> {
           ),
           if (_starred(slot)) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.star_rounded, size: 18, color: Night.gold)),
           Text(natureName(s, slot.nature), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+          _slotWhy(slot, detail.date, s),
         ]),
       );
     }

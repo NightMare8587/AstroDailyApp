@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/ring_gradient.dart';
 import '../../core/theme/tokens.dart';
+import 'why_button.dart';
 
 class ScoreRing extends StatelessWidget {
   const ScoreRing({
@@ -212,10 +213,14 @@ class TimeTile extends StatelessWidget {
     required this.caption,
     required this.window,
     required this.color,
+    required this.s,
+    required this.date,
   });
   final String caption;
   final TimeWindow window;
   final Color color;
+  final Strings s;
+  final String date;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +251,7 @@ class TimeTile extends StatelessWidget {
             window.label,
             style: const TextStyle(color: Night.muted, fontSize: 11.5),
           ),
+          WhyButton.dayWindow(s: s, source: 'calendar', date: date, window: window),
         ],
       ),
     );

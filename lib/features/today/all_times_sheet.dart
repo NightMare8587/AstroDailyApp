@@ -4,6 +4,7 @@ import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
 import 'today_style.dart';
+import 'why_button.dart';
 import 'window_clock.dart';
 
 /// Every good and go-easy time of the day, in time order, each with a status: done, now or next.
@@ -85,6 +86,7 @@ class _AllTimes extends StatelessWidget {
                       color: color,
                       phase: phaseOf(w, now, next),
                       s: s,
+                      date: card.date,
                     ),
                 ],
               ),
@@ -102,11 +104,13 @@ class _Row extends StatelessWidget {
     required this.color,
     required this.phase,
     required this.s,
+    required this.date,
   });
   final DayWindow w;
   final Color color;
   final WindowPhase phase;
   final Strings s;
+  final String date;
 
   @override
   Widget build(BuildContext context) {
@@ -147,11 +151,22 @@ class _Row extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                w.label,
-                style: TodayType.bodyStrong.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    w.label,
+                    style: TodayType.bodyStrong.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  WhyButton.dayWindow(
+                    s: s,
+                    source: 'today',
+                    date: date,
+                    window: w.window,
+                  ),
+                ],
               ),
             ),
             if (chip != null)

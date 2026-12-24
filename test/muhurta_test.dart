@@ -185,6 +185,7 @@ void main() {
     expect(k('muhurta-locked'), findsOneWidget);
     expect(find.text('Muhurta is part of Premium.'), findsOneWidget);
     expect(k('mu-now'), findsNothing);
+    expect(find.text('Why?'), findsNothing);
     await tester.tap(k('muhurta-locked'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);
@@ -195,8 +196,27 @@ void main() {
     expect(find.text('यात्रा'), findsOneWidget);
     expect(find.text('अभी का चौघड़िया'.toUpperCase()), findsOneWidget);
     expect(find.text('शुभ'), findsWidgets);
+    final windowWhy = find.descendant(of: k('mu-best'), matching: find.text('क्यों?'));
+    expect(windowWhy, findsOneWidget); // the day rating has no day-wide reason
+    await tester.ensureVisible(windowWhy);
+    await tester.tap(windowWhy);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text('गुरुवार शुभ दिन है')), findsOneWidget);
+    expect(find.text('मार्गदर्शक से पूछें'), findsOneWidget);
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
+    final nextWhy = find.descendant(of: k('mu-next-slot'), matching: find.text('क्यों?'));
+    await tester.ensureVisible(nextWhy);
+    await tester.pumpAndSettle();
+    await tester.tap(nextWhy);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: sheet, matching: find.text('रोग का अर्थ')), findsOneWidget);
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(k('mu-fifteen'), 800, scrollable: find.byType(Scrollable).first);
     expect(find.text('15 में से 6 · दिन'), findsOneWidget);
     expect(find.text('वाराह'), findsOneWidget);
+    expect(find.descendant(of: k('mu-fifteen'), matching: find.text('क्यों?')), findsNothing);
   });
 }

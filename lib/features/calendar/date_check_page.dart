@@ -13,6 +13,7 @@ import '../../core/theme/tokens.dart';
 import '../premium/lock_card.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
+import '../today/why_button.dart';
 import 'window_remind.dart';
 import 'muhurta_page.dart' show ratingColor;
 
@@ -290,6 +291,7 @@ class _Result extends ConsumerWidget {
       data: (c) {
         final color = ratingColor(c.rating);
         final name = switch (c.rating) { 'best' => s.rateBest, 'good' => s.rateGood, 'okay' => s.rateOkay, _ => s.rateAvoid };
+        final label = '${dateCheckTaskName(s, task)} · ${fmt(date, lang, 'd MMM y')}';
         final now = DateTime.now();
         final upcoming = [for (var i = 0; i < c.windows.length; i++) if (c.windows[i].startAt.isAfter(now)) i];
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -299,7 +301,17 @@ class _Result extends ConsumerWidget {
               Row(children: [
                 Container(width: 14, height: 14, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
                 const SizedBox(width: 10),
-                Text(name, key: const ValueKey('dc-rating'), style: TodayType.hero.copyWith(color: color)),
+                Expanded(child: Text(name, key: const ValueKey('dc-rating'), style: TodayType.hero.copyWith(color: color))),
+                WhyButton(
+                  key: const ValueKey('dc-verdict-why'),
+                  s: s,
+                  source: 'datecheck',
+                  label: '$name · $label',
+                  reasons: [
+                    if (c.reason case final reason?) reason.of(lang),
+                    if (c.full) for (final reason in c.reasons) reason.of(lang),
+                  ],
+                ),
               ]),
               const SizedBox(height: Gap.s),
               Text(_verdict(s, c.rating), style: TodayType.body.copyWith(color: Night.text)),
@@ -318,7 +330,10 @@ class _Result extends ConsumerWidget {
               TodayCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   for (final w in c.windows)
-                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(w.range, key: const ValueKey('dc-window'), style: TodayType.hero.copyWith(color: Night.teal, fontFeatures: const [FontFeature.tabularFigures()]))),
+                    Row(children: [
+                      Expanded(child: Text(w.range, key: const ValueKey('dc-window'), style: TodayType.hero.copyWith(color: Night.teal, fontFeatures: const [FontFeature.tabularFigures()]))),
+                      WhyButton(s: s, source: 'datecheck', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
+                    ]),
                   if (upcoming.isNotEmpty) ...[
                     const SizedBox(height: Gap.s),
                     WindowRemindButton(

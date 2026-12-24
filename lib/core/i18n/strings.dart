@@ -109,6 +109,8 @@ class Strings {
   String get goodTime => _t('goodTime');
   String get goEasyTime => _t('goEasyTime');
   String get askWhy => _t('askWhy');
+  String get timingWhy => _t('timingWhy');
+  String get askTheGuide => _t('askTheGuide');
   String get whySuits => _t('whySuits');
   String get whyEasy => _t('whyEasy');
   String signCaption(String sign) =>
@@ -665,6 +667,8 @@ class Strings {
       'goodTime': 'Good time',
       'goEasyTime': 'Go easy',
       'askWhy': 'Ask why',
+      'timingWhy': 'Why?',
+      'askTheGuide': 'Ask the guide',
       'whySuits': 'Why does this suit me today?',
       'whyEasy': 'Why should I go easy on this today?',
       'signCaption': '{sign} · your Moon sign',
@@ -1270,6 +1274,8 @@ class Strings {
       'goodTime': 'शुभ समय',
       'goEasyTime': 'संभलकर',
       'askWhy': 'क्यों पूछें',
+      'timingWhy': 'क्यों?',
+      'askTheGuide': 'मार्गदर्शक से पूछें',
       'whySuits': 'आज यह मेरे लिए ठीक क्यों है?',
       'whyEasy': 'आज इसमें ढील क्यों देनी चाहिए?',
       'signCaption': '{sign} · आपकी चंद्र राशि',

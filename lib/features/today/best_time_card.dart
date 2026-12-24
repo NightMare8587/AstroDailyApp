@@ -11,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
 import 'all_times_sheet.dart';
 import 'today_style.dart';
+import 'why_button.dart';
 import 'window_clock.dart';
 
 /// "Best time today": the next good time as one line, how long until it opens, one reminder button, and the time to go
@@ -153,10 +154,22 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
               style: TodayType.label.copyWith(color: Night.gold),
             ),
             const SizedBox(height: 4),
-            Text(
-              next.range,
-              key: const ValueKey('best-time-range'),
-              style: TodayType.hero,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    next.range,
+                    key: const ValueKey('best-time-range'),
+                    style: TodayType.hero,
+                  ),
+                ),
+                WhyButton.dayWindow(
+                  s: s,
+                  source: 'today',
+                  date: card.date,
+                  window: next.window,
+                ),
+              ],
             ),
             if (next.window.reason != null) ...[
               const SizedBox(height: 4),
@@ -230,6 +243,12 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
                     '${avoidWindow.label} ${avoidWindow.range}',
                     style: TodayType.caption,
                   ),
+                ),
+                WhyButton.dayWindow(
+                  s: s,
+                  source: 'today',
+                  date: card.date,
+                  window: avoidWindow,
                 ),
               ],
             ),

@@ -33,6 +33,12 @@ void main() {
     expect(k('dc-window'), findsOneWidget);
     expect(find.textContaining('Pushya nakshatra is favourable'), findsOneWidget);
     expect(k('dc-full-locked'), findsNothing);
+    expect(find.text('Why?'), findsOneWidget); // the test window has no reason
+    await tapKey(tester, const ValueKey('dc-verdict-why'));
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text('Pushya nakshatra is favourable')), findsOneWidget);
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
     final better = find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('dc-better-'));
     await tester.ensureVisible(better);
     await tester.pumpAndSettle();
@@ -48,8 +54,21 @@ void main() {
     expect(k('dc-reason'), findsOneWidget);
     expect(k('dc-full-locked'), findsOneWidget); // times, reasons and better days are Premium
     expect(k('dc-window'), findsNothing);
+    final reason = tester.widget<Text>(k('dc-reason')).data!;
+    await tapKey(tester, const ValueKey('dc-verdict-why'));
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text(reason)), findsOneWidget);
+    expect(find.textContaining('Pushya'), findsNothing);
+    expect(api.topicChats, isEmpty);
+    await tester.tap(find.text('Ask the guide'));
+    await tester.pumpAndSettle();
+    expect(api.topicChats.single.source, 'datecheck');
+    expect(api.topicChats.single.label, contains('Journey'));
+    expect(api.topicChats.single.note, contains(reason));
+    await tapKey(tester, const ValueKey('ask-topic-back'));
     await tapKey(tester, const ValueKey('dc-task-marriage'));
     expect(k('dc-task-locked'), findsOneWidget);
+    expect(find.text('Why?'), findsNothing);
     expect(api.dateChecks.every((c) => c.$1 != 'marriage'), isTrue); // never asked the server
     await tapKey(tester, const ValueKey('dc-task-celebration'));
     expect(api.dateChecks.last.$1, 'celebration');

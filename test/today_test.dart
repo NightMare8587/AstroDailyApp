@@ -50,6 +50,27 @@ void main() {
     expect(sizes.length, 1, reason: 'every area tile is the same size');
   });
 
+  testWidgets('Today and All times show the reason for the selected timing', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4});
+    final card = fixtureCard();
+    final bestTime = find.byKey(const ValueKey('best-time-card'));
+    final nextWhy = find.descendant(of: bestTime, matching: find.text('Why?')).first;
+    await tester.ensureVisible(nextWhy);
+    await tester.pumpAndSettle();
+    await tester.tap(nextWhy);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text(card.best.first.reason!)), findsOneWidget);
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
+
+    await tapKey(tester, const ValueKey('best-time-see-all'));
+    final firstAvoidWhy = find.descendant(of: sheet, matching: find.text('Why?')).at(1);
+    await tester.tap(firstAvoidWhy);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: sheet.last, matching: find.text(card.avoid.first.reason!)), findsOneWidget);
+  });
+
   testWidgets('the day strip has five equal tiles; Tomorrow switches the screen', (tester) async {
     final api = await pumpApp(tester, prefs: {'rashi': 4});
     final personal = {for (var i = 0; i < 2; i++) tester.getSize(find.byKey(ValueKey('day-tile-$i')))};

@@ -103,6 +103,15 @@ void main() {
     expect([asked.year, asked.month, asked.day], [last.year, last.month, 11]);
     expect(find.text('SUITS TODAY'), findsOneWidget); // the day's card
     expect(k('daily-text'), findsNothing); // the written paragraph is only for today and tomorrow
+    final why = find.text('Why?');
+    expect(why, findsNWidgets(2));
+    await tester.tap(why.last);
+    await tester.pumpAndSettle();
+    expect(find.text(fixtureCard().rahuKaal!.reason!), findsOneWidget);
+    await tester.tap(find.text('Ask the guide'));
+    await tester.pumpAndSettle();
+    expect(api.topicChats.single.source, 'calendar');
+    expect(api.topicChats.single.label, contains(fixtureCard().rahuKaal!.range));
   });
 
   testWidgets('a festival day has a dot, appears in the month list, and shows its name on the day page', (tester) async {
