@@ -66,9 +66,15 @@ class _Tile extends StatelessWidget {
       child: InkWell(
         onTap: () {
           if (locked) {
-            Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+            final source = switch (area.key) {
+              'career' => 'area_career',
+              'money' => 'area_money',
+              'relationships' => 'area_relationships',
+              'health' => 'area_health',
+              'mind' => 'area_mind',
+              _ => 'area',
+            };
+            PaywallPage.openLocked(context, 'area', source: source);
           } else {
             showModalBottomSheet<void>(
               context: context,

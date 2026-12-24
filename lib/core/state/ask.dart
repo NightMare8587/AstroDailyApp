@@ -103,10 +103,10 @@ class AskController extends Notifier<AskState> {
             state = state.copyWith(sending: false, remaining: e.remaining);
         }
       }
-      ref.read(analyticsProvider).event(AnalyticsEvent.askMessage);
+      ref.read(analyticsProvider).event(AnalyticsEvent.askMessage, {'source': 'app'});
       return true;
     } on ApiException catch (e) {
-      if (e.status == 429) ref.read(analyticsProvider).event(AnalyticsEvent.askLimit);
+      if (e.status == 429) ref.read(analyticsProvider).event(AnalyticsEvent.askLimit, {'source': 'app'});
       // Nothing is saved on a failure, so the message leaves the list and the person can send it again.
       state = state.copyWith(messages: before, sending: false, problem: e.status == 429 ? AskProblem.limit : (e.status == 503 ? AskProblem.down : AskProblem.other));
       return false;

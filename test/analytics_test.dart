@@ -38,6 +38,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sign-in')));
     await tester.pumpAndSettle();
     expect(analyticsLog.collecting, isFalse);
-    expect(analyticsLog.events, isNot(contains('login {method: google}')));
+    expect(analyticsLog.events, isEmpty);
+    expect(analyticsLog.props, isEmpty);
   });
 }

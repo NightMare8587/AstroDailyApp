@@ -60,9 +60,7 @@ class LockedDay extends StatelessWidget {
             child: GlowButton(
               key: const ValueKey('locked-day-open'),
               label: s.seePremium,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+              onTap: () => PaywallPage.openLocked(context, 'day', source: 'today_day'),
             ),
           ),
         ],

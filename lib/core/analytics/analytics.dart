@@ -11,6 +11,17 @@ class AnalyticsEvent {
   static const signOut = 'sign_out';
   static const accountDeleted = 'account_deleted';
   static const tabView = 'tab_view'; // tab: today | chart | ask | sounds | me
+  static const purchaseStarted = 'purchase_started';
+  static const purchaseCancelled = 'purchase_cancelled';
+  static const paywallClosed = 'paywall_closed';
+  static const lockTap = 'lock_tap';
+  static const whyTap = 'why_tap';
+  static const quickAskToggled = 'quick_ask_toggled';
+  static const featureOpen = 'feature_open';
+  static const setupStep = 'setup_step';
+  static const reminderSet = 'reminder_set';
+  static const offersToggled = 'offers_toggled';
+  static const notificationPermission = 'notification_permission';
   static const paywallView = 'paywall_view';
   static const planSelected = 'plan_selected'; // plan: monthly | yearly
   static const purchase = 'purchase'; // plan, value (rupees), currency
@@ -25,7 +36,8 @@ class AnalyticsEvent {
   static const languageChanged = 'language_changed'; // lang
   static const skyOpen = 'sky_open';
   static const skyEventOpen = 'sky_event_open'; // kind
-  static const pushOpen = 'push_open'; // action: the screen the notification asked for
+  static const pushOpen =
+      'push_open'; // action: the screen the notification asked for
 }
 
 /// What the app asks of analytics and crash reporting. A fake replaces it in tests; off Android it does nothing.
@@ -45,8 +57,32 @@ class NoAnalytics implements Analytics {
   void userProperty(String name, String? value) {}
 }
 
+/// Also guards the fake and any pending callbacks from screens that have closed.
+class ConsentAnalytics implements Analytics {
+  ConsentAnalytics(this._delegate, this._agreed);
+
+  final Analytics _delegate;
+  final bool Function() _agreed;
+
+  @override
+  Future<void> setCollecting(bool on) =>
+      _delegate.setCollecting(on && _agreed());
+
+  @override
+  void event(String name, [Map<String, Object>? params]) {
+    if (_agreed()) _delegate.event(name, params);
+  }
+
+  @override
+  void userProperty(String name, String? value) {
+    if (_agreed()) _delegate.userProperty(name, value);
+  }
+}
+
 class FirebaseAnalyticsService implements Analytics {
-  bool get _ready => Firebase.apps.isNotEmpty;
+  bool? _collecting;
+  Future<void> _collectionChange = Future.value();
+  Future<void> _metaChange = Future.value();
 
   /// Meta's SDK (it counts installs and opens for Meta ads). Off in the manifest; it starts only after the person has
   /// signed in and agreed, and stops when they sign out.
@@ -68,26 +104,42 @@ class FirebaseAnalyticsService implements Analytics {
   }
 
   @override
-  Future<void> setCollecting(bool on) async {
-    await _meta(on);
-    if (!_ready) return;
-    try {
-      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(on);
-      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(on);
-    } catch (_) {
-      // analytics must never get in the way of the app
-    }
+  Future<void> setCollecting(bool on) {
+    if (_collecting == on) return _collectionChange;
+    _collecting = on;
+    _metaChange = _metaChange.then((_) => _meta(on));
+    return _collectionChange = _collectionChange.then((_) async {
+      if (Firebase.apps.isNotEmpty) {
+        try {
+          await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(on);
+          await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+            on,
+          );
+        } catch (_) {
+          // Analytics must never get in the way of the app.
+        }
+      }
+    });
+  }
+
+  void _send(Future<void> Function(FirebaseAnalytics) send) {
+    if (_collecting != true) return;
+    final change = _collectionChange;
+    change
+        .then((_) async {
+          if (identical(change, _collectionChange) &&
+              Firebase.apps.isNotEmpty) {
+            await send(FirebaseAnalytics.instance);
+          }
+        })
+        .catchError((_) {});
   }
 
   @override
-  void event(String name, [Map<String, Object>? params]) {
-    if (!_ready) return;
-    FirebaseAnalytics.instance.logEvent(name: name, parameters: params).catchError((_) {});
-  }
+  void event(String name, [Map<String, Object>? params]) =>
+      _send((firebase) => firebase.logEvent(name: name, parameters: params));
 
   @override
-  void userProperty(String name, String? value) {
-    if (!_ready) return;
-    FirebaseAnalytics.instance.setUserProperty(name: name, value: value).catchError((_) {});
-  }
+  void userProperty(String name, String? value) =>
+      _send((firebase) => firebase.setUserProperty(name: name, value: value));
 }

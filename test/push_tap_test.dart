@@ -27,7 +27,10 @@ void main() {
     push.tap('premium', campaign: 'offer_week');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paywall-close')), findsOneWidget);
-    expect(analyticsLog.events, contains('push_open {action: premium, campaign: offer_week}'));
+    expect(analyticsLog.events, containsAllInOrder([
+      'push_open {action: premium, campaign: offer_week}',
+      'paywall_view {source: offer_push}',
+    ]));
     await tester.pumpWidget(const SizedBox());
   });
 

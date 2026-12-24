@@ -45,9 +45,12 @@ class MainActivity : AudioServiceActivity() {
                         result.success(null)
                     }
                     "clear" -> {
-                        quickAsk.clear()
+                        quickAsk.clear(call.argument<String>("analyticsOwner"))
                         result.success(null)
                     }
+                    "takeAnalytics" -> result.success(
+                        quickAsk.takeAnalytics(requireNotNull(call.argument<String>("owner")))
+                    )
                     "takeAction" -> {
                         val action = intent.takeIf { it.action == QuickAskNotification.OPEN }
                             ?.getStringExtra(QuickAskNotification.DESTINATION)

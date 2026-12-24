@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feature_open.dart';
 import '../../core/api/chat.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
@@ -234,7 +235,7 @@ class WorshipCard extends ConsumerWidget {
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorshipPage())),
+        onTap: () => openFeature(context, 'worship', (_) => const WorshipPage()),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(children: [

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
+import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import 'today_style.dart';
@@ -15,6 +18,7 @@ class WhyButton extends ConsumerWidget {
     super.key,
     required this.s,
     required this.source,
+    this.analyticsTopic,
     required this.label,
     required this.reasons,
   });
@@ -23,6 +27,7 @@ class WhyButton extends ConsumerWidget {
     super.key,
     required this.s,
     required this.source,
+    this.analyticsTopic,
     required String date,
     required TimeWindow window,
   }) : label = '${window.label} · ${window.range} · $date',
@@ -30,6 +35,7 @@ class WhyButton extends ConsumerWidget {
 
   final Strings s;
   final String source;
+  final String? analyticsTopic;
   final String label;
   final Iterable<String> reasons;
 
@@ -43,6 +49,10 @@ class WhyButton extends ConsumerWidget {
     final signedIn = ref.watch(authProvider.select((auth) => auth.signedIn));
     return TextButton(
       onPressed: () async {
+        ref.read(analyticsProvider).event(AnalyticsEvent.whyTap, {
+          'topic': analyticsTopic ?? source,
+          'premium': ref.read(isPremiumProvider) == true ? 1 : 0,
+        });
         final ask = await showModalBottomSheet<bool>(
           context: context,
           backgroundColor: Night.dusk,

@@ -63,7 +63,7 @@ void main() {
     await tapKey(tester, const ValueKey('buy'));
     expect(api.bought, ['play-token-for-yearly']);
     expect(store.boughtTrial, isFalse);
-    expect(analyticsLog.events, contains('purchase {plan: yearly, value: 399.0, currency: INR}'));
+    expect(analyticsLog.events, contains('purchase {plan: yearly, source: me, value: 399.0, currency: INR}'));
     expect(analyticsLog.events.where((event) => event.startsWith('trial_start ')), isEmpty);
     expect(store.finished, ['play-token-for-yearly']);
     expect(k('premium-status'), findsOneWidget);
@@ -84,7 +84,8 @@ void main() {
     await tapKey(tester, const ValueKey('buy'));
     expect(api.bought, ['play-token-for-monthly']);
     expect(store.boughtTrial, isTrue);
-    expect(analyticsLog.events, contains('trial_start {plan: monthly}'));
+    expect(analyticsLog.events, contains('purchase_started {plan: monthly, source: me}'));
+    expect(analyticsLog.events, contains('trial_start {plan: monthly, source: me}'));
     expect(analyticsLog.events.where((event) => event.startsWith('purchase ')), isEmpty);
   });
 

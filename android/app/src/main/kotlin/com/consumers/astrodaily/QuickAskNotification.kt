@@ -82,8 +82,16 @@ internal class QuickAskNotification(private val context: Context) {
         }
     }
 
-    fun clear() = synchronized(lock) {
-        file.delete()
+    fun clear(analyticsOwner: String? = null) = synchronized(lock) {
+        val existing = if (analyticsOwner != null) read() else null
+        val counts = existing?.takeIf { it.optString("owner") == analyticsOwner }
+            ?.optJSONObject("analytics")
+        if (existing != null && counts != null) {
+            save(JSONObject().put("owner", analyticsOwner)
+                .put("key", UUID.randomUUID().toString()).put("analytics", counts))
+        } else {
+            file.delete()
+        }
         manager.cancel(ID)
         work.cancelAllWorkByTag(CHANNEL)
         Unit
@@ -225,6 +233,15 @@ internal class QuickAskNotification(private val context: Context) {
         QuickAskQuestion(state.getString("baseUrl"), state.getString("token"), text, state.getString("lang"))
     }
 
+    fun takeAnalytics(owner: String): Map<String, Int> = synchronized(lock) {
+        val state = read()
+        if (state.optString("owner") != owner) return emptyMap()
+        val counts = state.optJSONObject("analytics") ?: return emptyMap()
+        state.remove("analytics")
+        save(state)
+        mapOf("sent" to counts.optInt("sent"), "limit" to counts.optInt("limit"))
+    }
+
     fun complete(id: String, token: String?, result: QuickAskResult) = synchronized(lock) {
         val state = read()
         if (state.optString("pending") != id) return
@@ -235,6 +252,16 @@ internal class QuickAskNotification(private val context: Context) {
             result.status
         }
         state.put("status", status)
+        val counter = when (status) {
+            "answered" -> "sent"
+            "free_cap", "premium_cap", "rate" -> "limit"
+            else -> null
+        }
+        if (counter != null) {
+            val counts = state.optJSONObject("analytics") ?: JSONObject()
+            counts.put(counter, counts.optInt(counter) + 1)
+            state.put("analytics", counts)
+        }
         if (status == "open") state.removeToken()
         result.answer?.let { addTurn(state, it, user = false) }
         if (result.retryAfter > 0) {

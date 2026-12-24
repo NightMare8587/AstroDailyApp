@@ -9,6 +9,7 @@ import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
+import '../feature_open.dart';
 import 'day_page.dart';
 
 /// Seven days in a row from [start], each with its score. The best day and the day to go slowly are marked (only among
@@ -138,7 +139,9 @@ class WeekPage extends ConsumerWidget {
       return InkWell(
         key: ValueKey('week-day-${d.date.day}'),
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => d.locked ? const PaywallPage() : DayPage(day: d))),
+        onTap: () => d.locked
+            ? PaywallPage.openLocked(context, 'day', source: 'week_day')
+            : openFeature(context, 'day', (_) => DayPage(day: d)),
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),

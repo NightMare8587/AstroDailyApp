@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
+import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import 'today_style.dart';
@@ -27,6 +30,7 @@ class SuggestionPair extends ConsumerWidget {
           color: Night.teal,
           items: card.dos,
           question: s.whySuits,
+          topic: 'suits_today',
           signedIn: signedIn,
           s: s,
           key: const ValueKey('suits-card'),
@@ -37,6 +41,7 @@ class SuggestionPair extends ConsumerWidget {
           color: Night.gold,
           items: card.donts,
           question: s.whyEasy,
+          topic: 'go_easy',
           signedIn: signedIn,
           s: s,
           key: const ValueKey('goeasy-card'),
@@ -57,13 +62,14 @@ class SuggestionPair extends ConsumerWidget {
   }
 }
 
-class _Half extends StatelessWidget {
+class _Half extends ConsumerWidget {
   const _Half({
     super.key,
     required this.title,
     required this.color,
     required this.items,
     required this.question,
+    required this.topic,
     required this.signedIn,
     required this.s,
   });
@@ -71,11 +77,12 @@ class _Half extends StatelessWidget {
   final Color color;
   final List<Suggestion> items;
   final String question;
+  final String topic;
   final bool signedIn;
   final Strings s;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return TodayCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,19 +101,25 @@ class _Half extends StatelessWidget {
               child: _WhyButton(
                 color: color,
                 label: s.askWhy,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AskTopicPage(
-                      topic: AskTopic(
-                        source: 'today',
-                        label: title,
-                        note:
-                            '$title: ${items.map((e) => e.display).join(' ')}',
-                        starters: [question, ...s.askStarters('today')],
+                onTap: () {
+                  ref.read(analyticsProvider).event(AnalyticsEvent.whyTap, {
+                    'topic': topic,
+                    'premium': ref.read(isPremiumProvider) == true ? 1 : 0,
+                  });
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AskTopicPage(
+                        topic: AskTopic(
+                          source: 'today',
+                          label: title,
+                          note:
+                              '$title: ${items.map((e) => e.display).join(' ')}',
+                          starters: [question, ...s.askStarters('today')],
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ],

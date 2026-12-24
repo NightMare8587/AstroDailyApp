@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feature_open.dart';
 import '../../core/api/love.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
@@ -263,9 +264,7 @@ class _Body extends ConsumerWidget {
           child: InkWell(
             key: const ValueKey('love-compat'),
             borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const MatchPage())),
+            onTap: () => openFeature(context, 'match', (_) => const MatchPage()),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(

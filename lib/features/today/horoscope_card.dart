@@ -95,9 +95,7 @@ class _Body extends StatelessWidget {
             key: const ValueKey('daily-text-premium'),
             child: GlowButton(
               label: readFull,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+              onTap: () => PaywallPage.openLocked(context, 'horoscope'),
             ),
           ),
         ],

@@ -79,6 +79,7 @@ class SkyEntry extends ConsumerWidget {
                         final ok = await ref
                             .read(reminderBookProvider.notifier)
                             .set(
+                              kind: 'sky',
                               id: id,
                               at: at,
                               title: s.skySoonTitle(next.title(lang)),

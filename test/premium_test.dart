@@ -77,6 +77,14 @@ void main() {
       expect(k('premium-status'), findsOneWidget);
       expect(find.text('You have Premium'), findsOneWidget);
       expect(find.textContaining('Renews on'), findsOneWidget);
+      expect(analyticsLog.events, containsAllInOrder([
+        'paywall_view {source: me}',
+        'purchase_started {plan: yearly, source: me}',
+        'purchase {plan: yearly, source: me, value: 399.0, currency: INR}',
+      ]));
+      expect(analyticsLog.props['premium'], 'true');
+      await tapKey(tester, const ValueKey('paywall-close'));
+      expect(analyticsLog.events, isNot(contains('paywall_closed {source: me}')));
     });
 
     testWidgets('the close button leaves the page', (tester) async {
@@ -86,6 +94,7 @@ void main() {
       await tapKey(tester, const ValueKey('paywall-close'));
       expect(k('buy'), findsNothing);
       expect(k('me-premium'), findsOneWidget);
+      expect(analyticsLog.events.where((e) => e == 'paywall_closed {source: me}'), hasLength(1));
     });
 
     testWidgets('each opening reports a view and a failed report leaves the paywall usable', (tester) async {
@@ -108,6 +117,12 @@ void main() {
       await answerStore(tester, buy: false);
       expect(api.bought, isEmpty);
       expect(k('premium-status'), findsNothing);
+      expect(analyticsLog.events, containsAllInOrder([
+        'plan_selected {plan: monthly, source: me}',
+        'purchase_started {plan: monthly, source: me}',
+        'purchase_cancelled {plan: monthly, source: me}',
+      ]));
+      expect(analyticsLog.events.where((e) => e.startsWith('purchase_failed')), isEmpty);
       await tapBuy(tester);
       await answerStore(tester, buy: true);
       expect(api.bought.single, startsWith('fake:monthly:paid:'));
@@ -123,6 +138,11 @@ void main() {
       await answerStore(tester, buy: true);
       expect(k('purchase-failed'), findsOneWidget);
       expect(k('premium-status'), findsNothing);
+      expect(analyticsLog.events, contains('purchase_failed {plan: yearly, source: me}'));
+      expect(analyticsLog.events.where((e) => e.startsWith('purchase_cancelled')), isEmpty);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(analyticsLog.events, contains('paywall_closed {source: me}'));
     });
 
     testWidgets('with no store connected the button is off and says subscriptions are not available yet', (tester) async {
@@ -166,6 +186,10 @@ void main() {
       expect(k('best-time-locked'), findsOneWidget);
       await tapKey(tester, const ValueKey('best-time-locked'));
       expect(k('paywall-title'), findsOneWidget);
+      expect(analyticsLog.events, containsAllInOrder([
+        'lock_tap {feature: best_time}',
+        'paywall_view {source: best_time}',
+      ]));
     });
 
     testWidgets('Today: a later day on the strip stays on Today; a free account sees a lock there and it opens Premium', (tester) async {
@@ -307,6 +331,10 @@ void main() {
       expect(k('ask-problem'), findsOneWidget);
       await tapKey(tester, const ValueKey('ask-premium'));
       expect(k('paywall-title'), findsOneWidget);
+      expect(analyticsLog.events, containsAllInOrder([
+        'ask_limit_reached {source: app}',
+        'paywall_view {source: ask_limit}',
+      ]));
     });
 
     testWidgets('Ask: a paying account that hits the limit gets no upsell', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../feature_open.dart';
 import '../../core/api/kundli.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
@@ -14,6 +15,7 @@ import '../auth/birth_details_page.dart';
 import '../today/today_style.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
+import '../premium/paywall_page.dart';
 import 'chart_lock.dart';
 import 'chart_scheme_page.dart';
 import 'dasha_page.dart';
@@ -132,7 +134,7 @@ class _ProfileChips extends ConsumerWidget {
             child: GestureDetector(
               key: ValueKey('chart-person-${p.id}'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => p.id != meId && isFreeAccount(ref) ? openPaywall(context) : ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
+              onTap: () => p.id != meId && isFreeAccount(ref) ? PaywallPage.openLocked(context, 'chart_profile') : ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: p.id == selected ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
@@ -370,8 +372,7 @@ class _Core extends ConsumerWidget {
           ),
         );
 
-    void open(Meaning meaning, String bodyName, String signName, int signNumber, int? house, {KPlanet? planet}) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => MeaningPage(meaning: meaning, bodyName: bodyName, signName: signName, signNumber: signNumber, house: house, lang: lang, s: s, planet: planet, kundli: kundli)));
+    void open(Meaning meaning, String bodyName, String signName, int signNumber, int? house, {KPlanet? planet}) => openFeature(context, 'chart_meaning', (_) => MeaningPage(meaning: meaning, bodyName: bodyName, signName: signName, signNumber: signNumber, house: house, lang: lang, s: s, planet: planet, kundli: kundli));
 
     final sun = kundli.planet('Sun'), moon = kundli.planet('Moon');
     return Column(children: [
@@ -384,7 +385,7 @@ class _Core extends ConsumerWidget {
           child: InkWell(
             key: const ValueKey('core-love'),
             borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LovePage())),
+            onTap: () => openFeature(context, 'love', (_) => const LovePage()),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Row(children: [
@@ -421,7 +422,7 @@ class _Core extends ConsumerWidget {
           child: InkWell(
             key: const ValueKey('core-yogas'),
             borderRadius: BorderRadius.circular(20),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => YogasPage(kundli: kundli, lang: lang, s: s))),
+            onTap: () => openFeature(context, 'yogas', (_) => YogasPage(kundli: kundli, lang: lang, s: s)),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
@@ -439,7 +440,7 @@ class _Core extends ConsumerWidget {
       if (free)
         TodayCard(
           key: const ValueKey('chart-premium-card'),
-          onTap: () => openPaywall(context),
+          onTap: () => PaywallPage.open(context, 'chart_premium'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('PREMIUM', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Night.gold)),
             const SizedBox(height: 4),
@@ -447,7 +448,7 @@ class _Core extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(s.chPremiumBody, style: TodayType.body),
             const SizedBox(height: 12),
-            LightPillButton(label: s.seePremium, onTap: () => openPaywall(context)),
+            LightPillButton(label: s.seePremium, onTap: () => PaywallPage.open(context, 'chart_premium')),
           ]),
         ),
     ]);
@@ -480,8 +481,7 @@ class _Planets extends StatelessWidget {
         // The text for a planet comes from the server; with none (yet) the row is just facts and does not open.
         onTap: meaning == null
             ? null
-            : () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), signNumber: p.sign.number, house: p.house, lang: lang, s: s, planet: p, kundli: kundli))),
+            : () => openFeature(context, 'chart_meaning', (_) => MeaningPage(meaning: meaning, bodyName: p.name.of(lang), signName: p.sign.name.of(lang), signNumber: p.sign.number, house: p.house, lang: lang, s: s, planet: p, kundli: kundli)),
         child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(children: [
@@ -530,7 +530,7 @@ class _Dasha extends StatelessWidget {
     }
   }
 
-  void _open(BuildContext context, KPeriod p) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DashaPeriodPage(period: p, lang: lang, s: s)));
+  void _open(BuildContext context, KPeriod p) => openFeature(context, 'dasha', (_) => DashaPeriodPage(period: p, lang: lang, s: s));
 
   /// How far through the period today is, 0..1 (the dates are the birth place's own calendar days).
   double _progress(KPeriod p) {

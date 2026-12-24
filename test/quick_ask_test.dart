@@ -190,6 +190,37 @@ void main() {
     );
     expect(find.byKey(const ValueKey('paywall-close')), findsOneWidget);
     expect(calls.where((c) => c.method == 'takeAction'), hasLength(1));
+    expect(analyticsLog.events, contains('paywall_view {source: quick_ask_notification}'));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('drains worker counts once through consented Dart analytics', (tester) async {
+    var counts = {'sent': 2, 'limit': 1};
+    mockChannel((call) {
+      if (call.method != 'takeAnalytics') return null;
+      expect(call.arguments, {'owner': 'u1'});
+      final drained = counts;
+      counts = {};
+      return drained;
+    });
+    await pumpApp(
+      tester,
+      overrides: [quickAskChannelProvider.overrideWithValue(quickAskChannel)],
+    );
+    final sent = analyticsLog.events.where((e) => e == 'ask_message_sent {source: notification}');
+    final limit = analyticsLog.events.where((e) => e == 'ask_limit_reached {source: notification}');
+    expect(sent, hasLength(2));
+    expect(limit, hasLength(1));
+
+    resumeApp(tester);
+    await tester.pumpAndSettle();
+    expect(sent, hasLength(2));
+    expect(limit, hasLength(1));
+
+    await appContainer(tester).read(quickAskEnabledProvider.notifier).set(false);
+    await tester.pumpAndSettle();
+    expect(analyticsLog.events, contains('quick_ask_toggled {on: 0}'));
+    expect(analyticsLog.props['quick_ask'], 'off');
     await tester.pumpWidget(const SizedBox());
   });
 

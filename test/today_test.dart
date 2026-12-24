@@ -69,6 +69,11 @@ void main() {
     await tester.tap(firstAvoidWhy);
     await tester.pumpAndSettle();
     expect(find.descendant(of: sheet.last, matching: find.text(card.avoid.first.reason!)), findsOneWidget);
+    expect(analyticsLog.events, containsAllInOrder([
+      'why_tap {topic: today, premium: 1}',
+      'feature_open {feature: all_times}',
+      'why_tap {topic: today, premium: 1}',
+    ]));
   });
 
   testWidgets('the day strip has five equal tiles; Tomorrow switches the screen', (tester) async {

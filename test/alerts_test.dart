@@ -41,6 +41,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.offersOnFlag, isFalse);
     expect(tester.widget<Switch>(offers).value, isFalse);
+    expect(analyticsLog.events.where((e) => e.startsWith('offers_toggled')), [
+      'offers_toggled {on: 1}',
+      'offers_toggled {on: 0}',
+    ]);
   });
 
   testWidgets('turning it on asks the phone, registers the token and tells the server', (tester) async {
@@ -52,6 +56,11 @@ void main() {
     await tester.tap(k('me-transit-alerts'));
     await tester.pumpAndSettle();
     expect(push.asked, 1);
+    expect(analyticsLog.events, containsAllInOrder([
+      'notification_permission {granted: 1}',
+      'reminder_set {kind: transit_alerts}',
+    ]));
+    expect(analyticsLog.props['notifications'], 'on');
     expect(api.registeredTokens, [FakePush.token]);
     expect(api.transitOn, isTrue);
     expect(switchOn(tester), isTrue);
@@ -68,6 +77,9 @@ void main() {
     await tester.tap(k('me-transit-alerts'));
     await tester.pumpAndSettle();
     expect(k('alerts-denied'), findsOneWidget);
+    expect(analyticsLog.events, contains('notification_permission {granted: 0}'));
+    expect(analyticsLog.events.where((e) => e.startsWith('reminder_set')), isEmpty);
+    expect(analyticsLog.props['notifications'], 'off');
     expect(api.registeredTokens, isEmpty);
     expect(api.transitOn, isFalse);
     expect(switchOn(tester), isFalse);

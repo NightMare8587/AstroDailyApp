@@ -40,7 +40,7 @@ class SoundsScreen extends ConsumerWidget {
             title: t.title(lang),
             playing: playing == SoundSource.track(t).id,
             locked: t.locked,
-            onTap: () => open(t.locked ? const PaywallPage() : PlayerPage.track(t)),
+            onTap: () => t.locked ? PaywallPage.openLocked(context, 'sound_track') : open(PlayerPage.track(t)),
           ),
       ]),
     );

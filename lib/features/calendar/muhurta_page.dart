@@ -226,7 +226,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           const SizedBox(height: 14),
           if (locked)
             Column(children: [
-              LockCard(key: const ValueKey('muhurta-locked'), title: s.muhurtaLocked, line: s.seePremium),
+              LockCard(key: const ValueKey('muhurta-locked'), feature: 'muhurta', title: s.muhurtaLocked, line: s.seePremium),
               const SizedBox(height: Gap.m),
               TodayCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -382,6 +382,7 @@ class _DayBody extends StatelessWidget {
 WhyButton _slotWhy(ChoghadiyaSlot slot, DateTime date, Strings s) => WhyButton(
       s: s,
       source: 'calendar',
+      analyticsTopic: 'muhurta',
       label: '${slot.name.of(s.lang)} · ${slot.range} · ${_fmt('d MMM y', date, s.lang)}',
       reasons: [slot.meaning.of(s.lang)],
     );
@@ -530,7 +531,7 @@ class _BestCard extends StatelessWidget {
             child: Text(_ratingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
           ),
           if (t.isAvoid)
-            WhyButton(s: s, source: 'calendar', label: '${_ratingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
+            WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${_ratingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
         ]),
         const SizedBox(height: Gap.s),
         if (t.isAvoid)
@@ -541,7 +542,7 @@ class _BestCard extends StatelessWidget {
           for (final w in t.windows) ...[
             Row(children: [
               Expanded(child: Text(w.range, key: ValueKey('mu-window-${w.start}'), style: TodayType.hero.copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()]))),
-              WhyButton(s: s, source: 'calendar', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
+              WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
             ]),
             for (final r in w.reasons) Text('· ${r.of(lang)}', style: TodayType.caption),
             const SizedBox(height: Gap.s),

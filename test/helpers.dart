@@ -731,7 +731,7 @@ Future<Harness> pumpAuthApp(
       tokenStoreProvider.overrideWithValue(h.store),
       zodiacAnimatedProvider.overrideWithValue(false),
       soundPlayerProvider.overrideWithValue(soundLog = FakeSoundPlayer()),
-      analyticsProvider.overrideWithValue(analyticsLog = RecordingAnalytics()),
+      analyticsBackendProvider.overrideWithValue(analyticsLog = RecordingAnalytics()),
       localRemindersProvider.overrideWithValue(reminderLog = FakeReminders()),
       // Six in the morning, so the day's good times are all still ahead whatever the real clock says.
       nowProvider.overrideWithValue(() {
@@ -883,13 +883,17 @@ class FakePush implements PushService {
   static const token = 'fake-fcm-token-aaaaaaaaaaaaaaaaaaaa';
 
   @override
-  Future<String?> enable() async {
+  Future<String?> enable({required void Function(bool granted) onPermission}) async {
     asked++;
+    onPermission(allowed);
     return allowed ? token : null;
   }
 
   @override
   Future<String?> currentToken() async => allowed ? token : null;
+
+  @override
+  Future<bool> notificationsAllowed() async => allowed;
 
   final _tapped = StreamController<PushTap>.broadcast();
   void tap(String action, {String? campaign}) => _tapped.add((action: action, campaign: campaign));

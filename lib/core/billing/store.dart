@@ -91,7 +91,11 @@ class GooglePlayStore implements Store {
     late final StreamSubscription<List<PurchaseDetails>> sub;
     sub = _iap.purchaseStream.listen((events) {
       for (final p in events) {
-        if (p.productID != productId || done.isCompleted) continue;
+        if (done.isCompleted) break;
+        // Play sends a synthetic result with no product ID when nothing was bought.
+        final checkoutResult = p.productID.isEmpty &&
+            (p.status == PurchaseStatus.canceled || p.status == PurchaseStatus.error);
+        if (p.productID != productId && !checkoutResult) continue;
         switch (p.status) {
           case PurchaseStatus.purchased:
           case PurchaseStatus.restored:
@@ -108,7 +112,7 @@ class GooglePlayStore implements Store {
     });
     try {
       final started = await _iap.buyNonConsumable(purchaseParam: GooglePlayPurchaseParam(productDetails: selected.details, offerToken: offerToken));
-      if (!started) return null;
+      if (!started && !done.isCompleted) throw StateError('Google Play could not open checkout');
       return await done.future;
     } finally {
       await sub.cancel();

@@ -380,6 +380,11 @@ void main() {
       expect(h.api.lastSetup!['moon'], 2);
       expect(h.api.lastSetup!['time'], isNull);
       expect(k('tab-0'), findsOneWidget);
+      expect(analyticsLog.events.where((e) => e.startsWith('setup_step')), [
+        'setup_step {step: birth_details}',
+        'setup_step {step: moon_sign}',
+        'setup_step {step: done}',
+      ]);
     });
 
     testWidgets('going back saves nothing and leaves the form as it was', (tester) async {

@@ -59,7 +59,7 @@ class MeaningPage extends ConsumerWidget {
             Text(heading, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             if (extra != null) ...[const SizedBox(height: 10), extra],
             const SizedBox(height: 8),
-            if (lockCta != null) PeekLock(text: text, cta: lockCta) else Text(text, style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
+            if (lockCta != null) PeekLock(feature: 'chart_meaning', text: text, cta: lockCta) else Text(text, style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
           ]),
         );
     // The planets it looks at, as the same small icon chips the love page uses.

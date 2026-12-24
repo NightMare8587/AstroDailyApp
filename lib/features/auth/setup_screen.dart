@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/models.dart';
 
 import '../../core/state/auth.dart';
@@ -84,6 +85,16 @@ class SetupScreen extends ConsumerStatefulWidget {
 }
 
 class _SetupScreenState extends ConsumerState<SetupScreen> {
+  final _deferredSteps = <String>{};
+
+  void _recordStep(String step) {
+    if (ref.read(authProvider).user?.consented == true) {
+      ref.read(analyticsProvider).event(AnalyticsEvent.setupStep, {'step': step});
+    } else {
+      _deferredSteps.add(step);
+    }
+  }
+
   late final TextEditingController _first;
   late final TextEditingController _last;
   final _dob = TextEditingController();
@@ -109,6 +120,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   @override
   void initState() {
     super.initState();
+    _recordStep('birth_details');
     final user = ref.read(authProvider).user;
     // Google's name is a suggestion: the first word is the first name, the rest the last name.
     final parts = (user?.name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -221,6 +233,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       final check = await auth.checkMoonSign(birthDate: dob, placeId: _place!.id, firstName: first);
       if (check == null || !mounted) return; // a failure is shown on this page
       if (check.needsChoice) {
+        _recordStep('moon_sign');
         chosenSign = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => MoonSignChoicePage(check: check, birthDate: dob)));
         if (chosenSign == null || !mounted) return; // they went back: nothing is saved
       }
@@ -233,6 +246,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       birthTime: _unknownTime ? null : _time24,
       birthPlaceId: _place!.id,
       moonSign: chosenSign,
+      deferredSteps: _deferredSteps,
     );
     // On success the app moves on by itself (the account is now set up).
   }

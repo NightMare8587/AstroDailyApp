@@ -111,7 +111,7 @@ class DashaPeriodPage extends ConsumerWidget {
                     if (_running(sub)) ...[const SizedBox(height: 10), _bar(_progress(sub))],
                     if (sub.meaning != null) ...[
                       const SizedBox(height: 10),
-                      if (free && !_running(sub)) PeekLock(text: sub.meaning!.of(lang), cta: s.chDashaLock) else Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
+                      if (free && !_running(sub)) PeekLock(feature: 'dasha', text: sub.meaning!.of(lang), cta: s.chDashaLock) else Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
                     ],
                   ]),
                 ),

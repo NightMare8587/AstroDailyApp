@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../feature_open.dart';
 import 'today_style.dart';
 import 'why_button.dart';
 import 'window_clock.dart';
@@ -16,6 +17,7 @@ Future<void> showAllTimes(
   required Strings s,
   required String cityLabel,
 }) {
+  recordFeatureOpen(context, 'all_times');
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

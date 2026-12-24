@@ -15,7 +15,9 @@ class ForegroundPush {
 
 abstract class PushService {
   /// Asks for permission to show notifications and returns this phone's token, or null if it was refused.
-  Future<String?> enable();
+  Future<String?> enable({required void Function(bool granted) onPermission});
+
+  Future<bool> notificationsAllowed();
 
   /// This phone's token if notifications are already allowed, else null. Never asks.
   Future<String?> currentToken();
@@ -37,11 +39,12 @@ class FirebasePushService implements PushService {
       s.authorizationStatus == AuthorizationStatus.authorized || s.authorizationStatus == AuthorizationStatus.provisional;
 
   @override
-  Future<String?> enable() async {
+  Future<String?> enable({required void Function(bool granted) onPermission}) async {
     final m = await _messaging();
-    final settings = await m.requestPermission();
+    final granted = _allowed(await m.requestPermission());
+    onPermission(granted);
     // ignore: deprecated_member_use -- the replacement (register + onRegistered) is an event, not an answer
-    return _allowed(settings) ? m.getToken() : null;
+    return granted ? m.getToken() : null;
   }
 
   @override
@@ -75,6 +78,10 @@ class FirebasePushService implements PushService {
       yield ForegroundPush(title: n.title!, body: n.body ?? '', action: m.data['click_action'] as String?, campaign: _campaign(m));
     }
   }
+
+  @override
+  Future<bool> notificationsAllowed() async =>
+      _allowed(await (await _messaging()).getNotificationSettings());
 
   @override
   Future<String?> currentToken() async {

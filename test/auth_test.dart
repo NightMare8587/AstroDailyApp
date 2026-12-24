@@ -105,6 +105,7 @@ void main() {
       final h = await signInNewUser(tester);
       expect(h.api.log, isNot(contains('setup')));
       expect(h.api.account!.consentVersion, isNull);
+      expect(analyticsLog.events, isEmpty);
       await completeBirthDetails(tester);
       await tester.tap(find.byKey(const ValueKey('setup-continue')));
       await tester.pumpAndSettle();
@@ -115,6 +116,11 @@ void main() {
       });
       expect(h.api.account!.consentVersion, '2026-11');
       expect(find.byKey(const ValueKey('tab-0')), findsOneWidget);
+      expect(analyticsLog.events.where((e) => e.startsWith('setup_step')), [
+        'setup_step {step: birth_details}',
+        'setup_step {step: done}',
+      ]);
+      expect(analyticsLog.props['birth_details'], 'yes');
     });
 
     testWidgets('if saving fails, nothing is recorded as agreed, and the retry records it', (tester) async {

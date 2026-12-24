@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feature_open.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/state/ask.dart';
@@ -50,6 +51,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       unawaited(_takeQuickAskAction());
+      unawaited(_flushQuickAskAnalytics());
       await askForPushOnce(ref, quickAsk: _quickAsk != null && ref.read(quickAskEnabledProvider));
       if (mounted) ref.read(quickAskSyncProvider)?.call();
     });
@@ -66,6 +68,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _wasAway = true;
     if (state != AppLifecycleState.resumed) return;
+    ref.invalidate(notificationStatusProvider);
+    unawaited(_flushQuickAskAnalytics());
     ref.invalidate(inboxProvider); // messages may have come while it was away
     ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
     _wasAway = false;
@@ -76,17 +80,22 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
 
   Future<void> _takeQuickAskAction() async {
     final action = await _quickAsk?.invokeMethod<String>('takeAction');
-    if (mounted && action != null) ref.read(pendingActionProvider.notifier).set(action);
+    if (mounted && action != null) _openFromPush(action, source: 'quick_ask_notification');
+  }
+
+  Future<void> _flushQuickAskAnalytics() async {
+    final channel = _quickAsk;
+    if (channel != null) await flushQuickAskAnalytics(ref, channel);
   }
 
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
-  void _openFromPush(String action, {String? campaign}) {
+  void _openFromPush(String action, {String? campaign, String? source}) {
     ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {
       'action': action,
       'campaign': ?campaign,
     });
     if (action == 'premium') {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+      PaywallPage.open(context, source ?? (campaign == null ? 'push' : 'offer_push'));
       return;
     }
     if (action == 'birth') {
@@ -96,19 +105,21 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     // The Sky page, or one planet's card for today ("planet:<area>"), over the Today tab.
     if (action == 'sky' || action.startsWith('planet:')) {
       setState(() => _tab = 0);
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => action == 'sky' ? const SkyPage() : PlanetStoryPage(initialArea: action.substring(7)),
-      ));
+      if (action == 'sky') {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkyPage()));
+      } else {
+        openFeature(context, 'planet_story', (_) => PlanetStoryPage(initialArea: action.substring(7)));
+      }
       return;
     }
     if (action == 'worship') {
       setState(() => _tab = 0);
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorshipPage()));
+      openFeature(context, 'worship', (_) => const WorshipPage());
       return;
     }
     if (action == 'week') {
       setState(() => _tab = 0);
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => WeekPage(start: WeekPage.startFor(DateTime.now()))));
+      openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())));
       return;
     }
     if (action == 'calendar') {
@@ -130,7 +141,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.listen(pendingActionProvider, (_, a) {
       if (a == null) return;
       ref.read(pendingActionProvider.notifier).set(null);
-      _openFromPush(a);
+      _openFromPush(a, source: 'inbox');
     });
     // A message that arrives while the app is open is shown here (Android does not show those by itself).
     ref.listen(pushForegroundProvider, (_, next) => next.whenData((m) {

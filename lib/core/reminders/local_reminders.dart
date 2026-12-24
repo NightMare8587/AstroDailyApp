@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../state/providers.dart' show sharedPreferencesProvider;
+import '../analytics/analytics.dart';
+import '../state/providers.dart';
 
 /// One-off reminders that the phone itself fires at a set time ("your good time opens in 15 minutes"). They need no
 /// server: the person taps "Remind me" and the phone remembers.
@@ -15,6 +16,9 @@ abstract class LocalReminders {
 }
 
 class PhoneReminders implements LocalReminders {
+  PhoneReminders(this._reportPermission);
+
+  final void Function(bool granted) _reportPermission;
   static const _channelId = 'reminders';
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
@@ -30,7 +34,10 @@ class PhoneReminders implements LocalReminders {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     var allowed = await android?.areNotificationsEnabled() ?? true;
-    if (!allowed) allowed = await android?.requestNotificationsPermission() ?? false;
+    if (!allowed) {
+      allowed = await android?.requestNotificationsPermission() ?? false;
+      _reportPermission(allowed);
+    }
     if (!allowed) return false;
     await _plugin.zonedSchedule(
       id: id,
@@ -53,7 +60,9 @@ class PhoneReminders implements LocalReminders {
   }
 }
 
-final localRemindersProvider = Provider<LocalReminders>((ref) => PhoneReminders());
+final localRemindersProvider = Provider<LocalReminders>(
+  (ref) => PhoneReminders(ref.watch(reportNotificationPermissionProvider)),
+);
 
 /// Which reminders the person has set, kept on the phone: id to the moment it fires. A reminder counts as set until
 /// that moment has passed.
@@ -73,11 +82,12 @@ class ReminderBook extends Notifier<Map<int, int>> {
   bool isSet(int id) => (state[id] ?? 0) > DateTime.now().millisecondsSinceEpoch;
 
   /// Plans the reminder and remembers it. False when the phone refused.
-  Future<bool> set({required int id, required DateTime at, required String title, String? body}) async {
+  Future<bool> set({required String kind, required int id, required DateTime at, required String title, String? body}) async {
     final ok = await ref.read(localRemindersProvider).schedule(id: id, at: at, title: title, body: body);
     if (!ok) return false;
     state = {...state, id: at.millisecondsSinceEpoch};
     await _save();
+    ref.read(analyticsProvider).event(AnalyticsEvent.reminderSet, {'kind': kind});
     return true;
   }
 

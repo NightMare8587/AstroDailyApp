@@ -33,9 +33,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
   @override
   Future<Subscription> build() async {
     if (!ref.watch(authProvider).signedIn) return Subscription.free;
-    final sub = await ref.read(apiClientProvider).subscription();
-    ref.read(analyticsProvider).userProperty('premium', sub.premium ? 'true' : 'false');
-    return sub;
+    return ref.read(apiClientProvider).subscription();
   }
 
   /// Buys [plan] through [store]. Returns false if the person backed out. Throws if the server refuses.
@@ -43,7 +41,6 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     final token = await store.purchase(plan, trial: trial, confirm: confirm);
     if (token == null) return false;
     state = AsyncData(await ref.read(apiClientProvider).buy(plan.id, token));
-    ref.read(analyticsProvider).userProperty('premium', 'true');
     await store.complete(token); // the server has it: now tell the store the purchase is finished
     _unlocked();
     return true;

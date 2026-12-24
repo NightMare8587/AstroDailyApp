@@ -19,18 +19,42 @@ import 'paywall_parts.dart';
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
 /// renews or ends.
 class PaywallPage extends ConsumerStatefulWidget {
-  const PaywallPage({super.key});
+  const PaywallPage({super.key, required this.source});
+
+  final String source;
+
+  static void open(BuildContext context, String source) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+
+  static void openLocked(BuildContext context, String feature, {String? source}) {
+    ProviderScope.containerOf(context, listen: false)
+        .read(analyticsProvider)
+        .event(AnalyticsEvent.lockTap, {'feature': feature});
+    open(context, source ?? feature);
+  }
   @override
   ConsumerState<PaywallPage> createState() => _PaywallPageState();
 }
 
 class _PaywallPageState extends ConsumerState<PaywallPage> {
   String _selected = 'yearly';
+  late final Analytics _analytics;
+  late final String _source;
+  bool _bought = false;
+  bool _closed = false;
+
+  void _reportClose() {
+    if (_closed && !_busy && !_bought) {
+      _analytics.event(AnalyticsEvent.paywallClosed, {'source': _source});
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    ref.read(analyticsProvider).event(AnalyticsEvent.paywallView);
+    _analytics = ref.read(analyticsProvider);
+    _source = widget.source;
+    _analytics.event(AnalyticsEvent.paywallView, {'source': _source});
     if (ref.read(authProvider).signedIn) unawaited(_recordView());
     // A purchase the server may never have heard about (the app closed right after paying) is handed over now.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -68,10 +92,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
 
   Future<void> _buy(Plans plans, Plan plan, Strings s, {required bool trial}) async {
     final store = ref.read(storeProvider(plans.provider));
-    if (store == null) return;
+    if (store == null || _busy) return;
     final toaster = ref.read(toasterProvider);
-    final analytics = ref.read(analyticsProvider);
+    final params = {'plan': plan.id, 'source': _source};
     setState(() => _busy = true);
+    _analytics.event(AnalyticsEvent.purchaseStarted, params);
     try {
       final bought = await ref
           .read(subscriptionProvider.notifier)
@@ -105,25 +130,28 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 false,
           );
       if (bought) {
+        _bought = true;
         toaster.success(s.premiumActive);
         if (trial) {
-          analytics.event(AnalyticsEvent.trialStart, {'plan': plan.id});
+          _analytics.event(AnalyticsEvent.trialStart, params);
         } else {
-          analytics.event(AnalyticsEvent.purchase, {
-            'plan': plan.id,
+          _analytics.event(AnalyticsEvent.purchase, {
+            ...params,
             'value': plan.priceInr.toDouble(),
             'currency': 'INR',
           });
         }
+      } else {
+        _analytics.event(AnalyticsEvent.purchaseCancelled, params);
       }
     } catch (_) {
       toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
       if (mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
-      analytics.event(AnalyticsEvent.purchaseFailed, {
-        'plan': plan.id,
-      });
+      _analytics.event(AnalyticsEvent.purchaseFailed, params);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _busy = false;
+      if (mounted) setState(() {});
+      _reportClose();
     }
   }
 
@@ -315,8 +343,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             yearlyInr: yearly?.priceInr,
             onSelect: (id) {
               setState(() => _selected = id);
-              ref.read(analyticsProvider).event(AnalyticsEvent.planSelected, {
+              _analytics.event(AnalyticsEvent.planSelected, {
                 'plan': id,
+                'source': _source,
               });
             },
           ),
@@ -332,7 +361,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       );
     }
 
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: Night.night950,
       body: StarryBackground(
         child: SafeArea(
@@ -417,6 +446,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           ),
         ),
       ),
+    );
+    return PopScope<void>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop || _closed) return;
+        _closed = true;
+        _reportClose();
+      },
+      child: page,
     );
   }
 }

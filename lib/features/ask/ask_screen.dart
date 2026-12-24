@@ -140,7 +140,7 @@ class _ChatState extends ConsumerState<_Chat> {
             Expanded(child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13))),
             // The free messages are used up: the way on is Premium.
             if (st.problem == AskProblem.limit && ref.watch(isPremiumProvider) != true)
-              TextButton(key: const ValueKey('ask-premium'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())), child: Text(s.seePremium)),
+              TextButton(key: const ValueKey('ask-premium'), onPressed: () => PaywallPage.open(context, 'ask_limit'), child: Text(s.seePremium)),
           ]),
         ),
       if (st.remaining != null)

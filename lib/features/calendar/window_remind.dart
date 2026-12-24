@@ -25,7 +25,7 @@ class WindowRemindButton extends ConsumerWidget {
     Future<void> remind() async {
       var at = window.startAt.subtract(const Duration(minutes: 15));
       if (!at.isAfter(DateTime.now())) at = window.startAt;
-      final ok = await ref.read(reminderBookProvider.notifier).set(id: id, at: at, title: s.windowSoonTitle(title), body: window.range);
+      final ok = await ref.read(reminderBookProvider.notifier).set(kind: 'timing_window', id: id, at: at, title: s.windowSoonTitle(title), body: window.range);
       if (!ok && context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.reminderNeedsAllow)));
     }
 

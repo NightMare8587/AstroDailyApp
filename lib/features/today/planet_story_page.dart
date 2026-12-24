@@ -372,9 +372,7 @@ class PlanetStoryCard extends StatelessWidget {
                         vertical: 12,
                       ),
                     ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PaywallPage()),
-                    ),
+                    onPressed: () => PaywallPage.openLocked(context, 'planet_story'),
                     child: Text(
                       s.unlockPremium,
                       style: const TextStyle(fontWeight: FontWeight.w800),

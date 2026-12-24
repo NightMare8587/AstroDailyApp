@@ -6,14 +6,15 @@ import 'paywall_page.dart';
 
 /// A part of the app that is for paying users: says so and opens the Premium page. Styled like the Today cards.
 class LockCard extends StatelessWidget {
-  const LockCard({super.key, required this.title, required this.line});
+  const LockCard({super.key, required this.title, required this.line, required this.feature});
   final String title;
   final String line;
+  final String feature;
 
   @override
   Widget build(BuildContext context) {
     return TodayCard(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+      onTap: () => PaywallPage.openLocked(context, feature),
       child: Row(
         children: [
           const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 24),

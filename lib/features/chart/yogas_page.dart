@@ -49,7 +49,7 @@ class YogasPage extends ConsumerWidget {
                     ),
                   ]),
                   const SizedBox(height: 10),
-                  if (free && i > 0) PeekLock(text: y.text.of(lang), cta: s.chYogaLock) else Text(y.text.of(lang), style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
+                  if (free && i > 0) PeekLock(feature: 'yogas', text: y.text.of(lang), cta: s.chYogaLock) else Text(y.text.of(lang), style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
                 ]),
               ),
           ]),

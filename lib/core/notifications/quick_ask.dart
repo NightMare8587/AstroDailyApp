@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analytics/analytics.dart';
 import '../config.dart';
 import '../state/auth.dart';
 import '../state/billing.dart';
@@ -27,8 +28,12 @@ class QuickAskEnabled extends Notifier<bool> {
   bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? true;
 
   Future<void> set(bool enabled) async {
+    if (state == enabled) return;
     state = enabled;
     await ref.read(sharedPreferencesProvider).setBool(_key, enabled);
+    ref.read(analyticsProvider).event(AnalyticsEvent.quickAskToggled, {
+      'on': enabled ? 1 : 0,
+    });
   }
 }
 
@@ -59,6 +64,7 @@ class QuickAskSync {
     required String lang,
     bool reopen = false,
     bool clearCap = false,
+    bool enabled = true,
   }) async {
     final generation = ++_generation;
     if (owner != _owner) {
@@ -66,8 +72,11 @@ class QuickAskSync {
       _owner = owner;
     }
     try {
-      if (owner == null) {
-        await channel.invokeMethod<void>('clear');
+      if (owner == null || !enabled) {
+        await channel.invokeMethod<void>(
+          'clear',
+          owner == null ? null : {'analyticsOwner': owner},
+        );
         return;
       }
       final config = await channel.invokeMapMethod<String, int>('prepare', {
@@ -114,7 +123,8 @@ final quickAskSyncProvider = Provider<void Function({bool reopen})?>((ref) {
     if (auth.status == AuthStatus.loading) return;
     unawaited(
       sync.sync(
-        owner: ref.read(quickAskEnabledProvider) ? owner(auth) : null,
+        owner: owner(auth),
+        enabled: ref.read(quickAskEnabledProvider),
         lang: ref.read(settingsProvider).lang,
         reopen: reopen,
         clearCap: clearCap,
@@ -138,3 +148,32 @@ final quickAskSyncProvider = Provider<void Function({bool reopen})?>((ref) {
   }, fireImmediately: true);
   return ({bool reopen = false}) => update(reopen: reopen);
 });
+
+/// The worker can finish with no Flutter engine. Only the same consented account
+/// can drain its counters, and Firebase only sees the event and fixed source.
+Future<void> flushQuickAskAnalytics(
+  WidgetRef ref,
+  MethodChannel channel,
+) async {
+  final user = ref.read(authProvider).user;
+  if (user?.consented != true) return;
+  final owner = user?.id;
+  try {
+    final counts = await channel.invokeMapMethod<String, int>('takeAnalytics', {
+      'owner': owner,
+    });
+    if (counts == null || !ref.context.mounted) return;
+    if (ref.read(authProvider).user?.id != owner) return;
+    final analytics = ref.read(analyticsProvider);
+    for (var i = 0; i < (counts['sent'] ?? 0); i++) {
+      analytics.event(AnalyticsEvent.askMessage, {'source': 'notification'});
+    }
+    for (var i = 0; i < (counts['limit'] ?? 0); i++) {
+      analytics.event(AnalyticsEvent.askLimit, {'source': 'notification'});
+    }
+  } on PlatformException {
+    // A failed read leaves the worker's counters available on the next resume.
+  } on MissingPluginException {
+    // A Flutter test or an older native engine may not have the bridge.
+  }
+}

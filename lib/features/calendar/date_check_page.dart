@@ -183,7 +183,7 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
             Text(_fmt(_date, lang), key: const ValueKey('dc-date-line'), style: TodayType.caption),
             const SizedBox(height: Gap.s),
             if (locked)
-              LockCard(key: const ValueKey('dc-task-locked'), title: dateCheckTaskName(s, _task), line: s.dcTaskLocked)
+              LockCard(key: const ValueKey('dc-task-locked'), feature: 'date_check_task', title: dateCheckTaskName(s, _task), line: s.dcTaskLocked)
             else
               _Result(task: _task, date: _date, fmt: _fmt, onPickDate: (d) => setState(() => _date = d)),
           ]),
@@ -283,7 +283,7 @@ class _Result extends ConsumerWidget {
     return res.when(
       loading: () => const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(key: ValueKey('dc-loading')))),
       error: (e, _) => e is ApiException && e.status == 402
-          ? LockCard(key: const ValueKey('dc-task-locked'), title: dateCheckTaskName(s, task), line: s.dcTaskLocked)
+          ? LockCard(key: const ValueKey('dc-task-locked'), feature: 'date_check_task', title: dateCheckTaskName(s, task), line: s.dcTaskLocked)
           : Column(children: [
               Text(s.loadError, key: const ValueKey('dc-error'), style: const TextStyle(color: Night.muted)),
               TextButton(onPressed: () => ref.invalidate(dateCheckProvider((task, date))), child: Text(s.retry)),
@@ -306,6 +306,7 @@ class _Result extends ConsumerWidget {
                   key: const ValueKey('dc-verdict-why'),
                   s: s,
                   source: 'datecheck',
+                  analyticsTopic: 'date_check',
                   label: '$name · $label',
                   reasons: [
                     if (c.reason case final reason?) reason.of(lang),
@@ -323,7 +324,7 @@ class _Result extends ConsumerWidget {
           ),
           const SizedBox(height: Gap.m),
           if (!c.full)
-            LockCard(key: const ValueKey('dc-full-locked'), title: s.dcFullTitle, line: s.dcFullLine)
+            LockCard(key: const ValueKey('dc-full-locked'), feature: 'date_check_full', title: s.dcFullTitle, line: s.dcFullLine)
           else ...[
             if (c.windows.isNotEmpty) ...[
               _Heading(s.dcTimes),
@@ -332,7 +333,7 @@ class _Result extends ConsumerWidget {
                   for (final w in c.windows)
                     Row(children: [
                       Expanded(child: Text(w.range, key: const ValueKey('dc-window'), style: TodayType.hero.copyWith(color: Night.teal, fontFeatures: const [FontFeature.tabularFigures()]))),
-                      WhyButton(s: s, source: 'datecheck', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
+                      WhyButton(s: s, source: 'datecheck', analyticsTopic: 'date_check', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
                     ]),
                   if (upcoming.isNotEmpty) ...[
                     const SizedBox(height: Gap.s),

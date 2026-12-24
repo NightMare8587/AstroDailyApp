@@ -53,8 +53,10 @@ class FakeIap implements InAppPurchase {
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
     boughtWithOfferToken = (purchaseParam as GooglePlayPurchaseParam).offerToken;
     scheduleMicrotask(() => events.add(onBuy));
-    return true;
+    return startsCheckout;
   }
+
+  bool startsCheckout = true;
 
   @override
   Future<void> restorePurchases({String? applicationUserName}) async => scheduleMicrotask(() => events.add(onRestore));
@@ -66,8 +68,8 @@ class FakeIap implements InAppPurchase {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-PurchaseDetails purchase(PurchaseStatus status, {String token = 'play-token-123456'}) => PurchaseDetails(
-      productID: 'premium',
+PurchaseDetails purchase(PurchaseStatus status, {String token = 'play-token-123456', String productId = 'premium'}) => PurchaseDetails(
+      productID: productId,
       verificationData: PurchaseVerificationData(localVerificationData: '', serverVerificationData: token, source: 'google_play'),
       transactionDate: '1',
       status: status,
@@ -120,11 +122,14 @@ void main() {
   });
 
   test('backing out gives null, a failure throws, a pending payment waits for the result', () async {
-    var iap = FakeIap()..onBuy = [purchase(PurchaseStatus.canceled)];
+    var iap = FakeIap()..onBuy = [purchase(PurchaseStatus.canceled, productId: '')];
     expect(await GooglePlayStore(iap).purchase(monthly, trial: false, confirm: yes), isNull);
 
     iap = FakeIap()..onBuy = [PurchaseDetails(productID: 'premium', verificationData: PurchaseVerificationData(localVerificationData: '', serverVerificationData: '', source: ''), transactionDate: '1', status: PurchaseStatus.error)..error = IAPError(source: 'google_play', code: 'x', message: 'failed')];
     expect(GooglePlayStore(iap).purchase(monthly, trial: false, confirm: yes), throwsA(isA<IAPError>()));
+
+    iap = FakeIap()..startsCheckout = false;
+    await expectLater(GooglePlayStore(iap).purchase(monthly, trial: false, confirm: yes), throwsStateError);
 
     iap = FakeIap()..onBuy = [purchase(PurchaseStatus.pending, token: ''), purchase(PurchaseStatus.purchased, token: 'later-token-123456')];
     expect(await GooglePlayStore(iap).purchase(monthly, trial: false, confirm: yes), 'later-token-123456');

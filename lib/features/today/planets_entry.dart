@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feature_open.dart';
 import '../../core/state/auth.dart' show profilesProvider;
 import '../../core/state/chart.dart' show primaryProfile;
 import '../../core/state/providers.dart';
@@ -22,9 +23,7 @@ class PlanetsEntry extends ConsumerWidget {
     if (me == null || !me.timeKnown) return const SizedBox.shrink();
     return TodayCard(
       key: const ValueKey('planets-entry'),
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const PlanetStoryPage())),
+      onTap: () => openFeature(context, 'planet_story', (_) => const PlanetStoryPage()),
       child: Row(
         children: [
           SizedBox(

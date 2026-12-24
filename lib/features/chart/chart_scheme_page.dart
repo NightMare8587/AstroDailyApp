@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feature_open.dart';
 import '../../core/api/kundli.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/planet_icon.dart';
 import '../premium/lock_card.dart';
 import 'chart_diagram.dart';
+import '../premium/paywall_page.dart';
 import 'chart_lock.dart';
 import 'meaning_page.dart';
 
@@ -44,7 +46,19 @@ class ChartSchemePage extends ConsumerWidget {
         child: GestureDetector(
           key: ValueKey(key),
           behavior: HitTestBehavior.opaque,
-          onTap: () => locked ? openPaywall(context) : ref.read(chartKindProvider.notifier).set(value),
+          onTap: () {
+            if (locked) {
+              final source = switch (value) {
+                'navamsa' => 'chart_navamsa',
+                'saptamsa' => 'chart_saptamsa',
+                'dashamsa' => 'chart_dashamsa',
+                _ => 'chart_scheme',
+              };
+              PaywallPage.openLocked(context, 'chart_scheme', source: source);
+            } else {
+              ref.read(chartKindProvider.notifier).set(value);
+            }
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(color: on ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
@@ -196,8 +210,7 @@ class _Readings extends ConsumerWidget {
         error: (_, _) => waiting = Center(child: TextButton(key: const ValueKey('readings-retry'), onPressed: () => ref.invalidate(chartKindDataProvider((profileId, chart))), child: Text(s.tryAgain))),
       );
     }
-    void open(String key, String name, String signName, int signNumber, int house, Meaning m) => Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => MeaningPage(
+    void open(String key, String name, String signName, int signNumber, int house, Meaning m) => openFeature(context, 'chart_meaning', (_) => MeaningPage(
             meaning: m,
             bodyName: name,
             signName: signName,
@@ -206,7 +219,7 @@ class _Readings extends ConsumerWidget {
             lang: lang,
             s: s,
             planet: chart == 'rashi' ? kundli.planets.where((x) => x.key == key).firstOrNull : null,
-            kundli: kundli)));
+            kundli: kundli));
     Widget row(String key, String title, String sub, Meaning? m, {bool lagna = false, VoidCallback? onTap}) => GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
@@ -242,7 +255,7 @@ class _Readings extends ConsumerWidget {
       if (waiting != null) waiting!,
       if (lagnaMeaning != null && lagnaSign != null) row('lagna', s.chartLagnaRow, lagnaSign!, lagnaMeaning, lagna: true),
       for (final r in (rows ?? const <(String, String, String, int, Meaning?, int)>[]).take(free ? 3 : 99)) row(r.$1, r.$2, '${r.$3} · ${s.houseN.replaceAll('{n}', '${r.$4}')}', r.$5, onTap: r.$5 == null ? null : () => open(r.$1, r.$2, r.$3, r.$6, r.$4, r.$5!)),
-      if (free && (rows?.length ?? 0) > 3) LockCard(key: const ValueKey('readings-locked'), title: s.chMorePlanets.replaceAll('{n}', '${rows!.length - 3}'), line: s.chMoreLine),
+      if (free && (rows?.length ?? 0) > 3) LockCard(key: const ValueKey('readings-locked'), feature: 'chart_readings', title: s.chMorePlanets.replaceAll('{n}', '${rows!.length - 3}'), line: s.chMoreLine),
     ]);
   }
 }

@@ -420,7 +420,7 @@ class _PremiumRow extends ConsumerWidget {
     return InkWell(
       key: const ValueKey('me-premium'),
       borderRadius: BorderRadius.circular(18),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+      onTap: () => PaywallPage.open(context, 'me'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(

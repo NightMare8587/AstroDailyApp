@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../feature_open.dart';
 import '../../core/api/calendar.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
@@ -67,17 +68,18 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   /// Opens [d]: a locked day is the Premium page; one of the next five days is Today at that day; any other day has its own page.
   void _open(CalendarDay d) {
     if (d.locked) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+      PaywallPage.openLocked(context, 'day', source: 'calendar_day');
       return;
     }
     final now = DateTime.now();
     final ahead = d.date.difference(DateTime(now.year, now.month, now.day)).inDays;
     if (ahead >= 0 && ahead <= 4) {
+      recordFeatureOpen(context, 'day');
       ref.read(dayOffsetProvider.notifier).set(ahead);
       Navigator.of(context).popUntil((r) => r.isFirst); // back to Today, which now shows that day
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DayPage(day: d)));
+    openFeature(context, 'day', (_) => DayPage(day: d));
   }
 
   @override
@@ -288,18 +290,18 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             selectedCard(),
             if (anyLocked) ...[
               const SizedBox(height: Gap.m),
-              LockCard(key: const ValueKey('cal-unlock'), title: s.calUnlockTitle, line: s.calUnlockLine),
+              LockCard(key: const ValueKey('cal-unlock'), feature: 'calendar', title: s.calUnlockTitle, line: s.calUnlockLine),
             ],
             const SizedBox(height: Gap.l),
             Text(s.calTools, style: TodayType.label.copyWith(color: Night.muted)),
             const SizedBox(height: Gap.s),
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                tool('open-muhurta', Icons.schedule_rounded, s.muhurta, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MuhurtaPage()))),
+                tool('open-muhurta', Icons.schedule_rounded, s.muhurta, () => openFeature(context, 'muhurta', (_) => const MuhurtaPage())),
                 const SizedBox(width: Gap.s),
-                tool('open-week', Icons.view_week_rounded, s.weekAhead, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WeekPage(start: WeekPage.startFor(DateTime.now()))))),
+                tool('open-week', Icons.view_week_rounded, s.weekAhead, () => openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())))),
                 const SizedBox(width: Gap.s),
-                tool('open-datecheck', Icons.event_available_rounded, s.dcShort, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DateCheckPage()))),
+                tool('open-datecheck', Icons.event_available_rounded, s.dcShort, () => openFeature(context, 'date_check', (_) => const DateCheckPage())),
               ]),
             ),
             if (data.value != null) festivalList(data.value!),

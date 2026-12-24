@@ -47,15 +47,18 @@ class QuickAskWorker(context: Context, params: WorkerParameters) : Worker(contex
                 401, 403 -> QuickAskResult("open")
                 409 -> QuickAskResult("birth")
                 429 -> {
-                    val response = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { JSONObject(it.readText()) }
-                    if (response?.has("premium") == true) {
-                        QuickAskResult(
-                            if (response.getBoolean("premium")) "premium_cap" else "free_cap",
-                            retryAfter = response.getLong("retry_after_seconds").coerceAtLeast(1)
-                        )
-                    } else {
-                        QuickAskResult("rate")
-                    }
+                    runCatching {
+                        val response = connection.errorStream?.bufferedReader(Charsets.UTF_8)
+                            ?.use { JSONObject(it.readText()) }
+                        if (response?.has("premium") == true) {
+                            QuickAskResult(
+                                if (response.getBoolean("premium")) "premium_cap" else "free_cap",
+                                retryAfter = response.getLong("retry_after_seconds").coerceAtLeast(1)
+                            )
+                        } else {
+                            QuickAskResult("rate")
+                        }
+                    }.getOrElse { QuickAskResult("rate") }
                 }
                 else -> QuickAskResult("failed")
             }

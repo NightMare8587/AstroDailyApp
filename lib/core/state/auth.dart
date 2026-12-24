@@ -141,6 +141,7 @@ class AuthController extends Notifier<AuthState> {
     String? birthTime,
     required int birthPlaceId,
     int? moonSign,
+    Set<String> deferredSteps = const {},
   }) async {
     if (state.busy || !state.signedIn) return false;
     state = state.copyWith(busy: true, problem: AuthProblem.none);
@@ -160,11 +161,15 @@ class AuthController extends Notifier<AuthState> {
         moonSign: moonSign,
       );
       state = AuthState(status: AuthStatus.signedIn, user: user);
+      final analytics = ref.read(analyticsProvider);
       if (first) {
-        final analytics = ref.read(analyticsProvider);
         await analytics.setCollecting(true); // they have just agreed to the terms
         analytics.event(AnalyticsEvent.signUp, {'method': 'google'});
       }
+      for (final step in deferredSteps) {
+        analytics.event(AnalyticsEvent.setupStep, {'step': step});
+      }
+      analytics.event(AnalyticsEvent.setupStep, {'step': 'done'});
       return true;
     } catch (_) {
       state = state.copyWith(busy: false, problem: AuthProblem.failed);

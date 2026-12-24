@@ -52,7 +52,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
       at = w.start; // opens within 15 minutes: remind when it opens
     final ok = await ref
         .read(reminderBookProvider.notifier)
-        .set(id: id, at: at, title: s.windowSoonTitle(w.label), body: w.range);
+        .set(kind: 'timing_window', id: id, at: at, title: s.windowSoonTitle(w.label), body: w.range);
     if (!ok && mounted)
       ScaffoldMessenger.of(
         context,
@@ -72,9 +72,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
     if (card.windowsLocked) {
       return TodayCard(
         key: const ValueKey('best-time-locked'),
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const PaywallPage())),
+        onTap: () => PaywallPage.openLocked(context, 'best_time'),
         child: Row(
           children: [
             const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 22),

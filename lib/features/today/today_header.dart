@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../feature_open.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/providers.dart';
@@ -109,9 +110,7 @@ class TodayHeader extends ConsumerWidget {
               key: const ValueKey('open-inbox'),
               tooltip: s.notifications,
               onPressed: () async {
-                await Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const InboxPage()));
+                await openFeature(context, 'inbox', (_) => const InboxPage());
                 ref.invalidate(
                   inboxProvider,
                 ); // the dot is gone once they were read
@@ -161,7 +160,12 @@ class DayStrip extends ConsumerWidget {
                     number: '${now.add(Duration(days: i)).day}',
                     on: offset == i,
                     locked: i >= 2 && ref.watch(isPremiumProvider) == false,
-                    onTap: () => ref.read(dayOffsetProvider.notifier).set(i),
+                    onTap: () {
+                      if (offset != i && (i < 2 || ref.read(isPremiumProvider) != false)) {
+                        recordFeatureOpen(context, 'day');
+                      }
+                      ref.read(dayOffsetProvider.notifier).set(i);
+                    },
                   )
                 : const SizedBox(height: 56),
           ),

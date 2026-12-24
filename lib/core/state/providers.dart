@@ -267,11 +267,21 @@ final widgetPinnerProvider = Provider<WidgetPinner?>(
 
 /// Push messages. Null where there are none (everything but Android).
 /// Analytics and crash reports (Firebase on Android, nothing elsewhere and in tests).
-final analyticsProvider = Provider<Analytics>(
+final analyticsBackendProvider = Provider<Analytics>(
   (ref) => (!kIsWeb && Platform.isAndroid)
       ? FirebaseAnalyticsService()
       : NoAnalytics(),
 );
+
+final analyticsProvider = Provider<Analytics>((ref) {
+  return ConsentAnalytics(
+    ref.watch(analyticsBackendProvider),
+    () {
+      final auth = ref.read(authProvider);
+      return auth.signedIn && auth.user?.consented == true;
+    },
+  );
+});
 
 final pushTapsProvider = StreamProvider<PushTap>(
   (ref) =>
@@ -309,6 +319,20 @@ final pushServiceProvider = Provider<PushService?>(
   (ref) => (!kIsWeb && Platform.isAndroid) ? FirebasePushService() : null,
 );
 
+final notificationStatusProvider = FutureProvider<bool?>((ref) async {
+  final push = ref.watch(pushServiceProvider);
+  return push == null ? false : push.notificationsAllowed();
+});
+
+final reportNotificationPermissionProvider = Provider<void Function(bool)>((ref) {
+  return (granted) {
+    ref.read(analyticsProvider).event(
+      AnalyticsEvent.notificationPermission, {'granted': granted ? 1 : 0},
+    );
+    ref.invalidate(notificationStatusProvider);
+  };
+});
+
 /// A kind of message that is on or off for this account. Turning on asks the phone for permission first.
 abstract class PushSwitch extends AsyncNotifier<bool> {
   Future<bool> readOn(ApiClient api);
@@ -318,6 +342,8 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
   bool get refreshesToken => true;
 
   bool get needsPermission => true;
+
+  String get analyticsKind;
 
   /// Set when the person said no to the phone's permission question.
   bool denied = false;
@@ -346,7 +372,7 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
     final before = state;
     try {
       if (on && needsPermission) {
-        final token = await push?.enable();
+        final token = await push?.enable(onPermission: ref.read(reportNotificationPermissionProvider));
         if (token == null) {
           denied = true;
           ref.notifyListeners();
@@ -356,6 +382,11 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
       }
       await writeOn(api, on);
       state = AsyncData(on);
+      if (analyticsKind == 'offers') {
+        ref.read(analyticsProvider).event(AnalyticsEvent.offersToggled, {'on': on ? 1 : 0});
+      } else if (on && before.value != true) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.reminderSet, {'kind': analyticsKind});
+      }
     } catch (e) {
       state = before;
       rethrow;
@@ -365,6 +396,8 @@ abstract class PushSwitch extends AsyncNotifier<bool> {
 
 /// Planet change alerts.
 class TransitAlerts extends PushSwitch {
+  @override
+  String get analyticsKind => 'transit_alerts';
   @override
   Future<bool> readOn(ApiClient api) => api.transitAlertsOn();
   @override
@@ -378,6 +411,8 @@ final transitAlertsProvider = AsyncNotifierProvider<TransitAlerts, bool>(
 /// Tips and reminders: birthday, Moon days, week preview, evening and bedtime messages (at most one a day).
 class ExtraTips extends PushSwitch {
   @override
+  String get analyticsKind => 'extra_tips';
+  @override
   bool get refreshesToken => false;
   @override
   Future<bool> readOn(ApiClient api) => api.extraTipsOn();
@@ -389,6 +424,8 @@ final extraTipsProvider = AsyncNotifierProvider<ExtraTips, bool>(ExtraTips.new);
 
 /// Premium offers are an account preference, independent of phone permission.
 class Offers extends PushSwitch {
+  @override
+  String get analyticsKind => 'offers';
   @override
   bool get refreshesToken => false;
   @override
@@ -409,6 +446,8 @@ final offersProvider = AsyncNotifierProvider<Offers, bool>(Offers.new);
 
 /// The weekday worship reminder ("Tuesday is Hanuman's day"). Off until the person turns it on.
 class WorshipReminder extends PushSwitch {
+  @override
+  String get analyticsKind => 'worship';
   @override
   bool get refreshesToken => false;
   @override
@@ -457,7 +496,7 @@ class DailyReminder extends AsyncNotifier<DailySetting> {
     final before = state;
     try {
       if (on) {
-        final token = await push.enable();
+        final token = await push.enable(onPermission: ref.read(reportNotificationPermissionProvider));
         if (token == null) {
           denied = true;
           ref.notifyListeners();
@@ -467,6 +506,9 @@ class DailyReminder extends AsyncNotifier<DailySetting> {
       }
       await api.setDailyReminder(on: on);
       state = AsyncData(now.copyWith(on: on));
+      if (on && !now.on) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.reminderSet, {'kind': 'daily'});
+      }
     } catch (e) {
       state = before;
       rethrow;
@@ -478,6 +520,9 @@ class DailyReminder extends AsyncNotifier<DailySetting> {
     if (now == null) return;
     await ref.read(apiClientProvider).setDailyReminder(time: time);
     state = AsyncData(now.copyWith(time: time));
+    if (now.on && time != now.time) {
+      ref.read(analyticsProvider).event(AnalyticsEvent.reminderSet, {'kind': 'daily'});
+    }
   }
 }
 
@@ -500,8 +545,10 @@ Future<void> askForPushOnce(WidgetRef ref, {bool quickAsk = false}) async {
       final daily = await ref.read(dailyReminderProvider.future);
       if (!daily.on && !await api.transitAlertsOn()) return;
     }
+    if (!ref.context.mounted) return;
+    final reportPermission = ref.read(reportNotificationPermissionProvider);
     await prefs.setBool(flag, true);
-    final token = await push.enable(); // the phone's permission question
+    final token = await push.enable(onPermission: reportPermission); // the phone's permission question
     if (token != null) await api.registerDevice(token);
   } catch (_) {}
 }
