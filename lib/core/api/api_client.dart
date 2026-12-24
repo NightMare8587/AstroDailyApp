@@ -455,6 +455,15 @@ class ApiClient {
     return token;
   }
 
+  /// A dedicated token that can only send a question through the Android notification.
+  Future<({String token, DateTime expiresAt})> askToken() async {
+    final j = await _json(await _session.send('POST', '/v1/me/ask-token'));
+    final token = j['token'];
+    final expiresAt = DateTime.tryParse('${j['expires_at']}');
+    if (token is! String || token.isEmpty || expiresAt == null) throw ApiException('bad response');
+    return (token: token, expiresAt: expiresAt);
+  }
+
   /// The written horoscope for the signed-in person's own profile (built once per day by the server).
   Future<DailyText> dailyHoroscopeText({required String lang, DateTime? date}) async {
     final q = <String, String>{'lang': lang};

@@ -17,13 +17,13 @@ class AskState {
   final AskProblem? problem;
   final int? remaining; // messages left today, known after the first reply
 
-  AskState copyWith({bool? loading, bool? loadFailed, List<ChatMessage>? messages, bool? sending, AskProblem? problem, bool clearProblem = false, int? remaining}) => AskState(
+  AskState copyWith({bool? loading, bool? loadFailed, List<ChatMessage>? messages, bool? sending, AskProblem? problem, bool clearProblem = false, int? remaining, bool clearRemaining = false}) => AskState(
         loading: loading ?? this.loading,
         loadFailed: loadFailed ?? this.loadFailed,
         messages: messages ?? this.messages,
         sending: sending ?? this.sending,
         problem: clearProblem ? null : (problem ?? this.problem),
-        remaining: remaining ?? this.remaining,
+        remaining: clearRemaining ? null : (remaining ?? this.remaining),
       );
 }
 
@@ -43,6 +43,25 @@ class AskController extends Notifier<AskState> {
   }
 
   ApiClient get _api => ref.read(apiClientProvider);
+
+  Future<void> reload() async {
+    if (topic != null || state.loading || state.sending) return;
+    final before = state;
+    try {
+      final history = await _api.chatHistory();
+      // A send or another history update may have changed the chat while we waited.
+      if (!ref.mounted || !identical(state, before)) return;
+      final changed = _id != history.id || before.messages.length != history.messages.length;
+      _id = history.id;
+      state = before.copyWith(
+        messages: history.messages,
+        loadFailed: false,
+        clearRemaining: changed,
+      );
+    } catch (_) {
+      // Keep the current chat when the background refresh fails.
+    }
+  }
 
   Future<void> load() async {
     state = state.copyWith(loading: true, loadFailed: false);

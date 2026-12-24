@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/notifications/quick_ask.dart';
+import '../../core/state/ask.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/toast.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
+import '../auth/birth_details_page.dart';
 import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
@@ -28,27 +34,49 @@ class Shell extends ConsumerStatefulWidget {
 class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   static const _tabNames = ['today', 'chart', 'ask', 'sounds', 'me'];
   int _tab = 0;
+  MethodChannel? _quickAsk;
+  bool _wasAway = false;
   bool _askOpened = false; // the chat starts (and may create a conversation on the server) only once it is opened
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Notifications are on by default; this is the one moment the phone's permission question is asked.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) askForPushOnce(ref);
+    _quickAsk = ref.read(quickAskChannelProvider);
+    _quickAsk?.setMethodCallHandler((call) async {
+      if (call.method == 'actionAvailable') await _takeQuickAskAction();
+    });
+    // Wait for the shell's pending-action listener on a cold start.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      unawaited(_takeQuickAskAction());
+      await askForPushOnce(ref, quickAsk: _quickAsk != null && ref.read(quickAskEnabledProvider));
+      if (mounted) ref.read(quickAskSyncProvider)?.call();
     });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _quickAsk?.setMethodCallHandler(null);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) ref.invalidate(inboxProvider); // messages may have come while it was away
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) _wasAway = true;
+    if (state != AppLifecycleState.resumed) return;
+    ref.invalidate(inboxProvider); // messages may have come while it was away
+    ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
+    _wasAway = false;
+    if (_quickAsk != null && ref.read(askProvider.exists)) {
+      unawaited(ref.read(askProvider.notifier).reload());
+    }
+  }
+
+  Future<void> _takeQuickAskAction() async {
+    final action = await _quickAsk?.invokeMethod<String>('takeAction');
+    if (mounted && action != null) ref.read(pendingActionProvider.notifier).set(action);
   }
 
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
@@ -56,6 +84,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {'action': action});
     if (action == 'premium') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallPage()));
+      return;
+    }
+    if (action == 'birth') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage()));
       return;
     }
     // The Sky page, or one planet's card for today ("planet:<area>"), over the Today tab.

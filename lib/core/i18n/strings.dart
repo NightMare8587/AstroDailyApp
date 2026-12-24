@@ -80,6 +80,7 @@ class Strings {
   String get fullMoon => _t('fullMoon');
   String get newMoon => _t('newMoon');
   String get festivals => _t('festivals');
+  String get askFromNotifications => _t('askFromNotifications');
   String get dailyReminder => _t('dailyReminder');
   String get dailyReminderNote => _t('dailyReminderNote');
   String get reminderTime => _t('reminderTime');
@@ -632,6 +633,7 @@ class Strings {
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
       'festivals': 'Festivals',
+      'askFromNotifications': 'Ask from notifications',
       'dailyReminder': 'Daily reminder',
       'dailyReminderNote': 'Every morning, see how a planet affects your day.',
       'reminderTime': 'Reminder time',
@@ -1235,6 +1237,7 @@ class Strings {
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',
+      'askFromNotifications': 'नोटिफ़िकेशन से पूछें',
       'dailyReminder': 'रोज़ की याद',
       'dailyReminderNote':
           'हर सुबह देखिए कि कोई ग्रह आपके दिन पर कैसे असर डालता है।',

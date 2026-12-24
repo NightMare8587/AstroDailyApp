@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/billing.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/notifications/quick_ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/analytics/analytics.dart';
@@ -71,6 +72,21 @@ class MeScreen extends ConsumerWidget {
                 chevron: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
               ),
+              if (ref.watch(quickAskChannelProvider) != null)
+                _SettingRow(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: s.askFromNotifications,
+                  trailing: Switch(
+                    key: const ValueKey('me-quick-ask'),
+                    value: ref.watch(quickAskEnabledProvider),
+                    onChanged: (on) async {
+                      await ref.read(quickAskEnabledProvider.notifier).set(on);
+                      if (!on || !context.mounted) return;
+                      await askForPushOnce(ref, quickAsk: true);
+                      if (context.mounted) ref.read(quickAskSyncProvider)?.call();
+                    },
+                  ),
+                ),
               if (ref.watch(pushServiceProvider) != null) ...[
                 _DailyReminderRow(s: s),
                 if (ref.watch(dailyReminderProvider).value?.on ?? false) _ReminderTimeRow(s: s),
