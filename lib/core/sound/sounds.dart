@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../api/sounds.dart';
 import '../analytics/analytics.dart';
+import '../i18n/strings.dart';
 import '../state/providers.dart';
 import 'noise.dart';
 
@@ -18,19 +19,30 @@ class SoundSource {
       : id = 'noise:${k.name}',
         kind = k,
         url = null,
-        title = switch (k) {
-          NoiseKind.calm => 'Calm',
-          NoiseKind.focus => 'Focus',
-          _ => '${k.name[0].toUpperCase()}${k.name.substring(1)} noise',
-        };
+        _track = null;
   SoundSource.track(SoundTrack t)
       : id = 'track:${t.id}',
         kind = null,
         url = t.url,
-        title = t.titleEn;
-  final String id, title;
+        _track = t;
+  final String id;
   final NoiseKind? kind;
   final String? url;
+  final SoundTrack? _track;
+
+  String title(String lang) {
+    final track = _track;
+    if (track != null) return track.title(lang);
+    final s = Strings(lang);
+    return switch (kind) {
+      NoiseKind.calm => s.sceneCalm,
+      NoiseKind.focus => s.sceneFocus,
+      NoiseKind.brown => s.sceneSleep,
+      NoiseKind.white => s.whiteNoise,
+      NoiseKind.pink => s.pinkNoise,
+      null => '',
+    };
+  }
 }
 
 /// Plays one looping sound. Swapped for a fake in tests.
@@ -40,11 +52,13 @@ abstract class SoundPlayer {
 }
 
 class JustAudioSoundPlayer implements SoundPlayer {
+  JustAudioSoundPlayer(this._lang);
+  final String Function() _lang;
   AudioPlayer? _player;
 
   @override
   Future<void> play(SoundSource source) async {
-    final tag = MediaItem(id: source.id, title: source.title);
+    final tag = MediaItem(id: source.id, title: source.title(_lang()));
     final AudioSource audio;
     final kind = source.kind;
     if (kind != null) {
@@ -65,7 +79,7 @@ class JustAudioSoundPlayer implements SoundPlayer {
   Future<void> stop() async => _player?.stop();
 }
 
-final soundPlayerProvider = Provider<SoundPlayer>((ref) => JustAudioSoundPlayer());
+final soundPlayerProvider = Provider<SoundPlayer>((ref) => JustAudioSoundPlayer(() => ref.read(settingsProvider).lang));
 
 class SoundsState {
   const SoundsState({this.playing, this.timerMinutes, this.endsAt});

@@ -73,7 +73,8 @@ class FakeGoogle implements GoogleAuth {
 
 /// An ApiClient that never touches the network.
 class FakeApi extends ApiClient {
-  FakeApi({this.fail = false, Map<String, dynamic>? json}) : _json = json ?? fixtureJson();
+  FakeApi({this.fail = false, Map<String, dynamic>? json})
+      : _json = json ?? fixtureJson();
   bool fail;
   final Map<String, dynamic> _json;
   final calls = <Call>[];
@@ -89,14 +90,16 @@ class FakeApi extends ApiClient {
   bool meOffline = false;
   bool deleteFails = false;
   bool updateFails = false;
-  Completer<void>? holdUpdate; // when set, updateMe answers only once the test completes it
+  Completer<void>?
+      holdUpdate; // when set, updateMe answers only once the test completes it
   bool createFails = false;
   Map<String, Object?>? lastCreate;
   Map<String, Object?>? lastUpdate;
   Map<String, Object?>? lastSetup;
   MoonSignCheck checkResult = const MoonSignCheck(candidates: [4], needsChoice: false, moonSign: 4);
   bool checkFails = false;
-  Completer<void>? holdSetup; // when set, setup answers only once the test completes it
+  Completer<void>?
+      holdSetup; // when set, setup answers only once the test completes it
   final checks = <Map<String, Object?>>[];
   bool kundliFails = false;
   final kundliCalls = <String>[];
@@ -115,7 +118,9 @@ class FakeApi extends ApiClient {
   Future<AppUser> me() async {
     log.add('me');
     if (meOffline) throw ApiException('network');
-    if (meFails401 || account == null) throw ApiException('signed out', status: 401);
+    if (meFails401 || account == null) {
+      throw ApiException('signed out', status: 401);
+    }
     return account!;
   }
 
@@ -132,7 +137,19 @@ class FakeApi extends ApiClient {
     bool clearGender = false,
   }) async {
     if (updateFails) throw ApiException('status', status: 500);
-    log.add('update:${[if (language != null) 'lang=$language', if (consentVersion != null) 'consent=$consentVersion', if (homePlaceId != null) 'home=$homePlaceId', if (clearHomePlace) 'home=null', if (firstName != null) 'first=$firstName', if (lastName != null) 'last=$lastName', if (dateOfBirth != null) 'dob=$dateOfBirth', if (gender != null) 'gender=$gender', if (clearGender) 'gender=null'].join(',')}');
+    log.add(
+      'update:${[
+        if (language != null) 'lang=$language',
+        if (consentVersion != null) 'consent=$consentVersion',
+        if (homePlaceId != null) 'home=$homePlaceId',
+        if (clearHomePlace) 'home=null',
+        if (firstName != null) 'first=$firstName',
+        if (lastName != null) 'last=$lastName',
+        if (dateOfBirth != null) 'dob=$dateOfBirth',
+        if (gender != null) 'gender=$gender',
+        if (clearGender) 'gender=null'
+      ].join(',')}',
+    );
     if (holdUpdate != null) await holdUpdate!.future;
     lastUpdate = {'language': language, 'consent': consentVersion, 'home': homePlaceId, 'clear': clearHomePlace, 'first': firstName, 'last': lastName, 'dob': dateOfBirth, 'gender': gender};
     final a = account!;
@@ -206,20 +223,50 @@ class FakeApi extends ApiClient {
     calendarCalls.add('$year-$month');
     if (calendarFails) throw ApiException('network');
     final last = DateTime(year, month + 1, 0).day;
-    return CalendarMonth(year: year, month: month, days: [
-      for (var d = 1; d <= last; d++)
-        CalendarDay(
-          date: DateTime(year, month, d),
-          score: d == 3 ? 4 : d == 4 ? 2 : 3,
-          tithi: d == 10 ? 15 : d == 20 ? 30 : d == 11 ? 26 : 5,
-          tithiName: d == 10 ? const Named('Purnima', 'पूर्णिमा') : d == 20 ? const Named('Amavasya', 'अमावस्या') : const Named('Panchami', 'पंचमी'),
-          paksha: d <= 10 ? 'shukla' : 'krishna',
-          moon: d == 10 ? 'full' : d == 20 ? 'new' : null,
-          special: d == 10 ? 'special_purnima' : d == 11 ? 'special_ekadashi' : null,
-          locked: lockedAfterDay != null && d > lockedAfterDay!,
-          festivals: d == 14 ? const [Named('Diwali (Lakshmi Puja)', 'दिवाली (लक्ष्मी पूजा)')] : const [],
-        ),
-    ]);
+    return CalendarMonth(
+      year: year,
+      month: month,
+      days: [
+        for (var d = 1; d <= last; d++)
+          CalendarDay(
+            date: DateTime(year, month, d),
+            score: d == 3
+                ? 4
+                : d == 4
+                    ? 2
+                    : 3,
+            tithi: d == 10
+                ? 15
+                : d == 20
+                    ? 30
+                    : d == 11
+                        ? 26
+                        : 5,
+            tithiName: d == 10
+                ? const Named('Purnima', 'पूर्णिमा')
+                : d == 20
+                    ? const Named('Amavasya', 'अमावस्या')
+                    : const Named('Panchami', 'पंचमी'),
+            paksha: d <= 10 ? 'shukla' : 'krishna',
+            moon: d == 10
+                ? 'full'
+                : d == 20
+                    ? 'new'
+                    : null,
+            special: d == 10
+                ? 'special_purnima'
+                : d == 11
+                    ? 'special_ekadashi'
+                    : null,
+            locked: lockedAfterDay != null && d > lockedAfterDay!,
+            festivals: d == 14
+                ? const [
+                    Named('Diwali (Lakshmi Puja)', 'दिवाली (लक्ष्मी पूजा)'),
+                  ]
+                : const [],
+          ),
+      ],
+    );
   }
 
   // ---- subscriptions. The generic suite runs as a paying account; premium tests set `sub` to free.
@@ -263,8 +310,14 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<Subscription> fakeCancel() async =>
-      sub = Subscription(premium: true, plan: sub.plan, expiresAt: sub.expiresAt, autoRenewing: false, trial: sub.trial, provider: 'fake');
+  Future<Subscription> fakeCancel() async => sub = Subscription(
+        premium: true,
+        plan: sub.plan,
+        expiresAt: sub.expiresAt,
+        autoRenewing: false,
+        trial: sub.trial,
+        provider: 'fake',
+      );
 
   @override
   Future<Subscription> fakeExpire() async => sub = const Subscription(premium: false, provider: 'fake');
@@ -288,8 +341,18 @@ class FakeApi extends ApiClient {
   MuhurtaDay _muhurtaDay(String task, DateTime date, int i) => MuhurtaDay(
         date: DateTime(date.year, date.month, date.day),
         rating: i % 3 == 2 ? 'avoid' : (i == 0 ? 'best' : 'good'),
-        windows: i % 3 == 2 ? const [] : [_window(DateTime.utc(date.year, date.month, date.day, 9, 30), DateTime.utc(date.year, date.month, date.day, 10, 45), task)],
-        avoid: i % 3 == 2 ? [const Named('A Rikta tithi is avoided', 'रिक्ता तिथि वर्जित है')] : const [],
+        windows: i % 3 == 2
+            ? const []
+            : [
+                _window(
+                  DateTime.utc(date.year, date.month, date.day, 9, 30),
+                  DateTime.utc(date.year, date.month, date.day, 10, 45),
+                  task,
+                ),
+              ],
+        avoid: i % 3 == 2
+            ? [const Named('A Rikta tithi is avoided', 'रिक्ता तिथि वर्जित है')]
+            : const [],
       );
 
   @override
@@ -343,9 +406,35 @@ class FakeApi extends ApiClient {
             name: Named(['Rudra', 'Ahi', 'Mitra', 'Pitru', 'Vasu', 'Varaha', 'Vishvedeva', 'Vidhi', 'Satamukhi', 'Puruhuta', 'Vahini', 'Naktancara', 'Varuna', 'Aryaman', 'Bhaga'][i], ['रुद्र', 'आहि', 'मित्र', 'पितृ', 'वसु', 'वाराह', 'विश्वेदेवा', 'विधि', 'सतमुखी', 'पुरुहूत', 'वाहिनी', 'नक्तनकरा', 'वरुण', 'अर्यमन्', 'भग'][i]),
             start: _hhmm(base.add(Duration(minutes: 40 * i))),
             end: _hhmm(base.add(Duration(minutes: 40 * (i + 1)))),
-            startAt: isToday ? now.toUtc().subtract(const Duration(minutes: 10)).add(Duration(minutes: 40 * (i - 5))) : base.add(Duration(minutes: 40 * i)),
-            endAt: isToday ? now.toUtc().subtract(const Duration(minutes: 10)).add(Duration(minutes: 40 * (i - 4))) : base.add(Duration(minutes: 40 * (i + 1))),
-            good: const [false, false, true, false, true, true, true, true, true, false, false, false, true, true, false][i],
+            startAt: isToday
+                ? now
+                    .toUtc()
+                    .subtract(const Duration(minutes: 10))
+                    .add(Duration(minutes: 40 * (i - 5)))
+                : base.add(Duration(minutes: 40 * i)),
+            endAt: isToday
+                ? now
+                    .toUtc()
+                    .subtract(const Duration(minutes: 10))
+                    .add(Duration(minutes: 40 * (i - 4)))
+                : base.add(Duration(minutes: 40 * (i + 1))),
+            good: const [
+              false,
+              false,
+              true,
+              false,
+              true,
+              true,
+              true,
+              true,
+              true,
+              false,
+              false,
+              false,
+              true,
+              true,
+              false,
+            ][i],
           ),
       ],
       task: first,
@@ -496,8 +585,12 @@ class FakeApi extends ApiClient {
   Future<LoveReading> loveReading({required String lang}) async {
     loveCalls++;
     if (loveFails) throw ApiException('status', status: 503);
-    final j = jsonDecode(File('test/fixtures/love.json').readAsStringSync()) as Map<String, dynamic>;
-    return LoveReading(text: loveText, facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>));
+    final j = jsonDecode(File('test/fixtures/love.json').readAsStringSync())
+        as Map<String, dynamic>;
+    return LoveReading(
+      text: loveText,
+      facts: LoveFacts.fromJson(j['facts'] as Map<String, dynamic>),
+    );
   }
 
   List<ChatMessage> chatSaved = [];
@@ -523,7 +616,9 @@ class FakeApi extends ApiClient {
   @override
   Future<DateCheck> dateCheck(String task, DateTime date, {int? placeId}) async {
     dateChecks.add((task, date));
-    if (!dateCheckFull && !{'travel', 'celebration', 'job'}.contains(task)) throw ApiException('premium_required', status: 402);
+    if (!dateCheckFull && !{'travel', 'celebration', 'job'}.contains(task)) {
+      throw ApiException('premium_required', status: 402);
+    }
     final day = DateTime(date.year, date.month, date.day);
     return DateCheck(
       task: task,
@@ -538,6 +633,8 @@ class FakeApi extends ApiClient {
   }
 
   final chatRequests = <({String conversationId, AskTopic? topic})>[];
+  final chatPhotoCalls = <ChatPhoto?>[];
+  String? chatAction;
   int chatTopicLeft = 2;
   int? chatTopicSendStatus;
   String? chatSendReason;
@@ -545,14 +642,23 @@ class FakeApi extends ApiClient {
   int? chatRetryAfterSeconds;
   int? chatTopicRetryAfterSeconds;
 
-  Completer<void>? holdChat; // when set, the answer waits for it after its first piece
+  Completer<void>?
+      holdChat; // when set, the answer waits for it after its first piece
   int chatDeletes = 0;
 
   @override
-  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang, AskTopic? topic}) async* {
+  Stream<ChatEvent> sendChat(
+    String conversationId,
+    String text, {
+    required String lang,
+    AskTopic? topic,
+    ChatPhoto? photo,
+  }) async* {
     chatRequests.add((conversationId: conversationId, topic: topic));
+    chatPhotoCalls.add(photo);
     final status = topic == null ? chatSendStatus : chatTopicSendStatus;
-    final retryAfter = topic == null ? chatRetryAfterSeconds : chatTopicRetryAfterSeconds;
+    final retryAfter =
+        topic == null ? chatRetryAfterSeconds : chatTopicRetryAfterSeconds;
     if (status != null) {
       throw ApiException('status', status: status,
           reason: topic == null ? chatSendReason : chatTopicSendReason,
@@ -563,8 +669,16 @@ class FakeApi extends ApiClient {
     yield ChatDelta(answer.substring(0, 6));
     if (holdChat != null) await holdChat!.future;
     yield ChatDelta(answer.substring(6));
-    chatSaved = [...chatSaved, ChatMessage(role: 'user', text: text), ChatMessage(role: 'assistant', text: answer)];
-    yield ChatDone(topic == null ? chatLeft : chatTopicLeft, retryAfterSeconds: retryAfter);
+    chatSaved = [
+      ...chatSaved,
+      ChatMessage(role: 'user', text: text),
+      ChatMessage(role: 'assistant', text: answer),
+    ];
+    yield ChatDone(
+      topic == null ? chatLeft : chatTopicLeft,
+      retryAfterSeconds: retryAfter,
+      action: chatAction,
+    );
   }
 
   @override
@@ -580,7 +694,8 @@ class FakeApi extends ApiClient {
   Future<List<PlanetCard>> planetCards({required String lang, DateTime? date}) async {
     planetCardCalls.add((lang, date));
     if (planetCardsFail) throw ApiException('status', status: 503);
-    final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync()) as Map<String, dynamic>;
+    final j = jsonDecode(File('test/fixtures/planets.json').readAsStringSync())
+        as Map<String, dynamic>;
     return [
       for (final c in j['cards'] as List)
         PlanetCard.fromJson(planetsLocked && (c as Map<String, dynamic>)['area'] != 'relationships'
@@ -601,7 +716,8 @@ class FakeApi extends ApiClient {
     matchCalls.add(profileId);
     matchSwaps.add(swap);
     if (matchFails) throw ApiException('status', status: 503);
-    final j = jsonDecode(File('test/fixtures/match.json').readAsStringSync()) as Map<String, dynamic>;
+    final j = jsonDecode(File('test/fixtures/match.json').readAsStringSync())
+        as Map<String, dynamic>;
     if (swap) {
       // the same match with the columns swapped
       final a = j['a'], b = j['b'];
@@ -678,7 +794,8 @@ class FakeApi extends ApiClient {
   // place search
   final searches = <String>[];
   bool searchFail = false;
-  final held = <String, Completer<List<Place>>>{}; // queries answered only when the test says so
+  final held = <String,
+      Completer<List<Place>>>{}; // queries answered only when the test says so
 
   @override
   Future<List<Place>> searchPlaces(String query, {int limit = 8}) async {
@@ -768,6 +885,7 @@ Future<Harness> pumpAuthApp(
 class FakeReminders implements LocalReminders {
   final scheduled = <({int id, DateTime at, String title})>[];
   bool allow = true;
+  int channelRefreshes = 0;
 
   @override
   Future<bool> schedule({required int id, required DateTime at, required String title, String? body}) async {
@@ -778,6 +896,9 @@ class FakeReminders implements LocalReminders {
 
   @override
   Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> refreshChannel() async => channelRefreshes++;
 }
 
 late FakeReminders reminderLog;
@@ -865,7 +986,12 @@ class FakeWidgetBridge implements WidgetBridge {
   Future<bool> planetWidgetPresent() async => planetWidget;
 
   @override
-  Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang) async => planetUpdates.add((cards, isoDate, lang));
+  Future<void> updatePlanets(
+    List<PlanetCard> cards,
+    String isoDate,
+    String lang,
+  ) async =>
+      planetUpdates.add((cards, isoDate, lang));
 
   @override
   Future<void> update(WidgetCardData data) async => updates.add(data);

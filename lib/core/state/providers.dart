@@ -70,8 +70,9 @@ class SettingsController extends Notifier<Settings> {
     Place? place;
     try {
       final raw = p.getString(_kPlace);
-      if (raw != null)
+      if (raw != null) {
         place = Place.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      }
     } catch (_) {
       place = null; // a damaged saved value must never stop the app starting
     }
@@ -90,12 +91,14 @@ class SettingsController extends Notifier<Settings> {
     await ref.read(sharedPreferencesProvider).setString(_kLang, lang);
     final analytics = ref.read(analyticsProvider);
     analytics.userProperty('language', lang);
-    if (syncAccount)
+    if (syncAccount) {
       analytics.event(AnalyticsEvent.languageChanged, {
         'lang': lang,
       }); // not when adopting the account's own
-    if (syncAccount)
+    }
+    if (syncAccount) {
       await ref.read(authProvider.notifier).pushPreferences(lang: lang);
+    }
   }
 
   Future<void> setRashi(int rashi) async {
@@ -109,10 +112,11 @@ class SettingsController extends Notifier<Settings> {
     final p = ref.read(sharedPreferencesProvider);
     await p.setString(_kPlace, jsonEncode(place.toJson()));
     await p.setBool(_kCityAsked, true);
-    if (syncAccount)
+    if (syncAccount) {
       await ref
           .read(authProvider.notifier)
           .pushPreferences(homePlaceId: place.id);
+    }
   }
 
   /// Back to the server's default city. Also used by "skip" in onboarding.
@@ -218,8 +222,9 @@ final widgetSyncProvider = Provider<void>((ref) {
   final bridge = ref.watch(widgetBridgeProvider);
   if (bridge == null) return;
   if (ref.watch(todayModeProvider) != TodayMode.personal ||
-      ref.watch(dayOffsetProvider) != 0)
+      ref.watch(dayOffsetProvider) != 0) {
     return;
+  }
   final card = ref.watch(cardProvider).value;
   if (card == null) return;
   final daily = ref.watch(dailyTextProvider).value;
@@ -239,8 +244,9 @@ final widgetSyncProvider = Provider<void>((ref) {
   // The "Planet card" widget too, when one is on the home screen: nothing is fetched for a widget nobody has.
   final key = '${card.date}|$lang';
   final pushed = ref.read(_planetPushed);
-  if (pushed.key == key)
+  if (pushed.key == key) {
     return; // the card and then the paragraph arriving both land here: fetch the planets once
+  }
   pushed.key = key;
   unawaited(() async {
     try {

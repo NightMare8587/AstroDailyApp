@@ -45,12 +45,20 @@ void main() {
     expect(c.rahuKaal!.label, 'Rahu Kaal');
   });
 
+  test('rahuKaal is found in Hindi too', () {
+    final json = fixtureJson();
+    final avoid = (json['windows'] as Map<String, dynamic>)['avoid'] as List;
+    final rahu = avoid.firstWhere((w) => (w as Map<String, dynamic>)['label'] == 'Rahu Kaal') as Map<String, dynamic>;
+    rahu['label'] = 'राहु काल';
+    expect(DayCard.fromJson(json).rahuKaal!.start, '12:04');
+  });
+
   test('there are twelve Moon signs, each with a Hindi name', () {
     expect(moonSigns.length, 12);
     expect(moonSigns.every((m) => m.hi.isNotEmpty), isTrue);
   });
 
-  test('Hindi covers every English UI string', () {
+  test('every English UI string has a Hindi value', () {
     expect(Strings.missingHindiKeys(), isEmpty);
   });
 }

@@ -139,7 +139,7 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     final en = Strings('en');
     final topic = AskTopic(
       source: 'datecheck',
-      label: '${dateCheckTaskName(en, _task)}, ${_fmt(_date, 'en', 'd MMM y')}',
+      label: '${dateCheckTaskName(s, _task)}, ${_fmt(_date, lang, 'd MMM y')}',
       note: 'Planning ${dateCheckTaskName(en, _task).toLowerCase()} on ${_fmt(_date, 'en', 'EEEE d MMMM y')}.${check == null ? '' : ' AstroDaily rates it ${check.rating}.${check.reason == null ? '' : ' Main reason: ${check.reason!.en}.'}'}',
       starters: s.askStarters('datecheck'),
     );
@@ -342,6 +342,8 @@ class _Result extends ConsumerWidget {
                       window: c.windows[upcoming.first],
                       id: 8500000 + date.month * 10000 + date.day * 100 + upcoming.first,
                       title: dateCheckTaskName(s, task),
+                      titleEn: dateCheckTaskName(const Strings('en'), task),
+                      titleHi: dateCheckTaskName(const Strings('hi'), task),
                     ),
                   ],
                 ]),

@@ -99,6 +99,7 @@ void main() {
     expect(topic.note, contains('Venus'));
     expect(topic.note, contains('2026-12-25'));
     expect(topic.starters, isNotEmpty);
+    expect(solarAskTopic(body: 'Venus', date: '2026-12-25', s: const Strings('hi'))!.label, 'शुक्र, 2026-12-25');
     expect(solarAskTopic(body: 'Earth', date: '2026-12-25', s: const Strings('en')), isNull);
     expect(solarAskTopic(body: 'Uranus', date: '2026-12-25', s: const Strings('en')), isNull);
 

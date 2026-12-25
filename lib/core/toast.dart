@@ -29,7 +29,7 @@ class Toaster {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Night.cyan.withValues(alpha: .5))),
         duration: const Duration(seconds: 8),
-        action: onOpen == null ? null : SnackBarAction(label: openLabel ?? 'Open', textColor: Night.cyan, onPressed: onOpen),
+        action: onOpen == null || openLabel == null ? null : SnackBarAction(label: openLabel, textColor: Night.cyan, onPressed: onOpen),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(color: Night.text, fontSize: 14.5, fontWeight: FontWeight.w700)),
           if (body.isNotEmpty) Text(body, style: const TextStyle(color: Night.muted, fontSize: 13, height: 1.35)),

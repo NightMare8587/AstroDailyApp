@@ -31,6 +31,7 @@ class AskState {
     this.welcome,
     this.conversationId,
     this.welcomePending = false,
+    this.action,
   });
 
   final bool loading, loadFailed, needsBirth, sending, welcomePending;
@@ -41,6 +42,7 @@ class AskState {
   final AskResetTimes resetTimes;
   final DhruvWelcome? welcome;
   final String? conversationId;
+  final String? action; // optional action from the latest reply, e.g. "open_match"
 
   AskState copyWith({
     bool? loading,
@@ -62,6 +64,8 @@ class AskState {
     bool? welcomePending,
     bool clearWelcome = false,
     String? conversationId,
+    String? action,
+    bool clearAction = false,
   }) => AskState(
     loading: loading ?? this.loading,
     loadFailed: loadFailed ?? this.loadFailed,
@@ -81,6 +85,7 @@ class AskState {
     welcome: clearWelcome ? null : (welcome ?? this.welcome),
     welcomePending: welcomePending ?? this.welcomePending,
     conversationId: conversationId ?? this.conversationId,
+    action: clearAction ? null : (action ?? this.action),
   );
 }
 
@@ -381,11 +386,11 @@ class AskController extends Notifier<AskState> {
     await ref.read(sharedPreferencesProvider).setBool(key, true);
   }
 
-  Future<bool> send(String text, {AskTopic? topic}) async {
+  Future<bool> send(String text, {AskTopic? topic, ChatPhoto? photo}) async {
     final id = _id;
     final t = text.trim();
     if (id == null ||
-        t.isEmpty ||
+        (t.isEmpty && photo == null) ||
         _mutating ||
         state.sending ||
         state.welcomePending) {
@@ -395,12 +400,14 @@ class AskController extends Notifier<AskState> {
     _mutating = true;
     final before = state.messages;
     final contextual = topic != null;
-    final user = ChatMessage(role: 'user', text: t);
+    final userText = photo == null ? t : (t.isEmpty ? '[photo]' : '[photo] $t');
+    final user = ChatMessage(role: 'user', text: userText);
     state = state.copyWith(
       messages: [...before, user],
       sending: true,
       clearProblem: !contextual,
       clearTopicProblem: contextual,
+      clearAction: true,
     );
     var answer = '';
     void show() => state = state.copyWith(
@@ -416,6 +423,7 @@ class AskController extends Notifier<AskState> {
         t,
         lang: ref.read(settingsProvider).lang,
         topic: topic,
+        photo: photo,
       )) {
         if (!_current(generation)) return false;
         switch (e) {
@@ -435,6 +443,7 @@ class AskController extends Notifier<AskState> {
               remaining: contextual ? null : e.remaining,
               topicRemaining: contextual ? e.remaining : null,
               clearWelcome: true,
+              action: e.action,
             );
         }
       }

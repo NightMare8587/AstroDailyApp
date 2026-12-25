@@ -195,6 +195,7 @@ void main() {
     await openMuhurta(tester, prefs: {'lang': 'hi'});
     expect(find.text('यात्रा'), findsOneWidget);
     expect(find.text('अभी का चौघड़िया'.toUpperCase()), findsOneWidget);
+    expect(tester.widget<Text>(k('mu-now-name')).data, 'शुभ');
     expect(find.text('शुभ'), findsWidgets);
     final windowWhy = find.descendant(of: k('mu-best'), matching: find.text('क्यों?'));
     expect(windowWhy, findsOneWidget); // the day rating has no day-wide reason
@@ -203,7 +204,7 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     expect(find.descendant(of: sheet, matching: find.text('गुरुवार शुभ दिन है')), findsOneWidget);
-    expect(find.text('मार्गदर्शक से पूछें'), findsOneWidget);
+    expect(find.text('ध्रुव से पूछें'), findsOneWidget);
     Navigator.of(tester.element(sheet)).pop();
     await tester.pumpAndSettle();
     final nextWhy = find.descendant(of: k('mu-next-slot'), matching: find.text('क्यों?'));

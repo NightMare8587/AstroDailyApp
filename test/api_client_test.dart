@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/chat.dart';
@@ -258,6 +259,19 @@ void main() {
         'topic': 'calendar', 'topic_label': '🌙' * 80, 'topic_note': 'क' * 600,
       });
       expect((events.single as ChatDone).remaining, 2);
+    });
+
+    test('sendChat sends one photo as base64 JSON and reads an optional action', () async {
+      const body = 'event: done\ndata: {"remaining_today": 2, "action": {"type": "open_match"}}\n\n';
+      final (api, reqs, _) = await signedIn((_) => http.Response(body, 200));
+      final done = await api.sendChat(
+        'c1', 'Hi', lang: 'en', photo: ChatPhoto(bytes: Uint8List.fromList([1, 2, 3])),
+      ).single as ChatDone;
+      expect(done.action, 'open_match');
+      expect(jsonDecode(reqs.single.body), {
+        'text': 'Hi', 'lang': 'en', 'dhruv': true,
+        'image': {'mime_type': 'image/jpeg', 'data': 'AQID'},
+      });
     });
 
     test('chat retry metadata distinguishes daily limits from rate limits', () async {

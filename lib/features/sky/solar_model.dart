@@ -74,13 +74,19 @@ SolarMessage parseSolarMessage(String raw) {
   };
 }
 
+const _solarPlanetHi = {
+  'Sun': 'सूर्य', 'Moon': 'चंद्र', 'Mars': 'मंगल', 'Mercury': 'बुध', 'Jupiter': 'गुरु',
+  'Venus': 'शुक्र', 'Saturn': 'शनि', 'Rahu': 'राहु', 'Ketu': 'केतु',
+};
+
 /// What Dhruv is told when the person asks about the selected body on [date]. Null for Earth or a body with no role.
 AskTopic? solarAskTopic({required String body, required String date, required Strings s}) {
   if (body == 'Earth' || !solarRoles.contains(body)) return null;
   final day = date.trim();
+  final name = s.lang == 'hi' ? (_solarPlanetHi[body] ?? body) : body;
   return AskTopic(
     source: 'planet',
-    label: day.isEmpty ? body : '$body, $day',
+    label: day.isEmpty ? name : '$name, $day',
     note: day.isEmpty ? '$body was selected in the solar system view.' : '$body was selected in the solar system view for $day.',
     starters: s.askStarters('planet'),
   );

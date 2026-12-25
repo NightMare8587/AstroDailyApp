@@ -177,9 +177,8 @@ void main() {
     'reuses a fresh native token and renews one that is old or near expiry',
     () async {
       var config = <String, int>{
-        'issuedAt': now
-            .subtract(const Duration(days: 1))
-            .millisecondsSinceEpoch,
+        'issuedAt':
+            now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
         'expiresAt': token.expiresAt.millisecondsSinceEpoch,
       };
       mockChannel((call) => call.method == 'prepare' ? config : null);
@@ -196,9 +195,8 @@ void main() {
 
       config = {
         ...config,
-        'issuedAt': now
-            .subtract(const Duration(days: 7))
-            .millisecondsSinceEpoch,
+        'issuedAt':
+            now.subtract(const Duration(days: 7)).millisecondsSinceEpoch,
       };
       await sync.sync(owner: 'u1', lang: 'hi');
       expect(calls.last.method, 'install');
@@ -215,6 +213,29 @@ void main() {
         ),
         isTrue,
       );
+    },
+  );
+
+  testWidgets(
+    'switching language in Me re-prepares the quick reply box in the new language',
+    (tester) async {
+      mockChannel((_) => null);
+      final api = await pumpApp(
+        tester,
+        prefs: {'rashi': 4},
+        overrides: [
+          quickAskChannelProvider.overrideWithValue(quickAskChannel),
+          pushServiceProvider.overrideWithValue(FakePush()),
+        ],
+      );
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('lang-hi'));
+      expect(api.log, contains('update:lang=hi'));
+      final langs = calls
+          .where((c) => c.method == 'prepare')
+          .map((c) => (c.arguments as Map)['lang']);
+      expect(langs, contains('hi'));
     },
   );
 
@@ -345,9 +366,7 @@ void main() {
       expect(reopen.arguments, containsPair('clearCap', true));
       calls.clear();
 
-      final bought = await container
-          .read(subscriptionProvider.notifier)
-          .buy(
+      final bought = await container.read(subscriptionProvider.notifier).buy(
             api.plansResult.plans.first,
             FakeStore(),
             trial: false,

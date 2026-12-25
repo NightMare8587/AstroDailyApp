@@ -78,7 +78,7 @@ class WeekPage extends ConsumerWidget {
     // What the guide is told about this week: each open day and its score, and which are best and slowest.
     AskTopic askTopic() => AskTopic(
           source: 'week',
-          label: 'The week ahead',
+          label: s.weekTopic,
           note: [
             for (final d in week) if (!d.locked) '${_fmt('EEE d MMM', d.date, 'en')} ${d.score}',
             if (best != null) 'best ${_fmt('EEE', best.date, 'en')}',

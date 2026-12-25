@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_moments/app_moments.dart';
 import '../../core/notifications/quick_ask.dart';
+import '../../core/reminders/local_reminders.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
@@ -20,6 +22,7 @@ class Root extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(quickAskSyncProvider);
+    ref.watch(appMomentsProvider); // records app opens for rating eligibility; does not show anything on launch
     final status = ref.watch(authProvider.select((a) => a.status));
     final needsSetup = ref.watch(authProvider.select((a) => a.needsSetup));
     // Signing out (or deleting the account) also stops the widget and blanks it, so it never shows the next person.
@@ -37,7 +40,12 @@ class Root extends ConsumerWidget {
     }
     if (status == AuthStatus.signedOut) return const LaunchScreen();
     if (needsSetup) return const SetupScreen();
-    ref.watch(widgetSyncProvider); // keeps the home-screen widget in step with today's card (Android only)
+    ref.watch(
+      reminderBookProvider,
+    ); // keeps app-made reminders in step with the app language (Android only)
+    ref.watch(
+      widgetSyncProvider,
+    ); // keeps the home-screen widget in step with today's card (Android only)
     return const Shell();
   }
 }

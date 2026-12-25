@@ -270,7 +270,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
             final d = dayOf(_selected);
             return AskTopic(
               source: 'calendar',
-              label: _fmt('EEEE, d MMMM', _selected, 'en'),
+              label: _fmt('EEEE, d MMMM', _selected, lang),
               note: d == null || d.locked ? '' : '${d.tithiName.en}, ${d.paksha} paksha. AstroDaily scores the day ${d.score} out of 5.${d.festivals.isEmpty ? '' : ' ${d.festivals.map((f) => f.en).join(', ')}.'}',
               starters: s.askStarters('calendar'),
             );

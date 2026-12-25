@@ -11,18 +11,24 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/i18n/strings.dart';
 import 'core/state/providers.dart';
 import 'core/widget/widget_background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting();
+  final prefs = await SharedPreferences.getInstance();
+  final lang = Strings.supported.contains(prefs.getString('lang')) ? prefs.getString('lang')! : 'en';
   if (!kIsWeb && Platform.isAndroid) await WidgetBackground.initialize(); // the widget's background refresh
   if (!kIsWeb && Platform.isAndroid) {
-    await JustAudioBackground.init(androidNotificationChannelId: 'com.consumers.astrodaily.sounds', androidNotificationChannelName: 'Sounds', androidNotificationIcon: 'drawable/ic_notification');
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.consumers.astrodaily.sounds',
+      androidNotificationChannelName: Strings(lang).sounds,
+      androidNotificationIcon: 'drawable/ic_notification',
+    );
   }
   if (!kIsWeb && Platform.isAndroid) await _startCrashReports();
-  final prefs = await SharedPreferences.getInstance();
   runApp(ProviderScope(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
     child: const AstroDailyApp(),

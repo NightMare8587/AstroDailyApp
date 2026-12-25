@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">AstroDaily: आपका दिन</string>
+    <string name="widget_description">एक नज़र में आपका दिन: स्कोर, राशिफल की एक पंक्ति और शुभ समय।</string>
+    <string name="widget_open_app">आज देखने के लिए AstroDaily खोलें</string>
+    <string name="planet_widget_name">AstroDaily: ग्रह कार्ड</string>
+    <string name="planet_widget_description">आज के आपके ग्रह, एक बार में एक कार्ड। अगला देखने के लिए टैप करें।</string>
+</resources>

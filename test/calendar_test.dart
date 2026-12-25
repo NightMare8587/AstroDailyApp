@@ -108,7 +108,7 @@ void main() {
     await tester.tap(why.last);
     await tester.pumpAndSettle();
     expect(find.text(fixtureCard().rahuKaal!.reason!), findsOneWidget);
-    await tester.tap(find.text('Ask the guide'));
+    await tester.tap(find.text('Ask Dhruv'));
     await tester.pumpAndSettle();
     final topic = await sendTopicStarter(tester, api);
     expect(topic.source, 'calendar');

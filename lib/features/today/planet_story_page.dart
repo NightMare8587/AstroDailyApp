@@ -223,7 +223,7 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
 /// What the guide is told about a planet card: the planet and area, where it sits, and the card's own text.
 AskTopic _topic(PlanetCard c, Strings s) => AskTopic(
   source: 'planet',
-  label: '${c.planetName.of('en')}, ${c.areaName.of('en')}',
+  label: '${c.planetName.of(s.lang)}, ${c.areaName.of(s.lang)}',
   note: '${c.headline}. ${c.message}',
   starters: s.askStarters('planet'),
 );

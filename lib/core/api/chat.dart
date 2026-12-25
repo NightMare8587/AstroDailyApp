@@ -1,3 +1,12 @@
+import 'dart:typed_data';
+
+/// One photo chosen in the Dhruv chat: already downscaled to a JPEG (max 1280 px) with EXIF/location metadata removed.
+class ChatPhoto {
+  const ChatPhoto({required this.bytes, this.mimeType = 'image/jpeg'});
+  final Uint8List bytes;
+  final String mimeType;
+}
+
 /// One message in the chat with the guide. [role] is `user` or `assistant`.
 class ChatMessage {
   const ChatMessage({required this.role, required this.text});
@@ -54,11 +63,13 @@ class ChatReplace extends ChatEvent {
   final String text;
 }
 
-/// The answer is complete and saved; [remaining] messages are left today.
+/// The answer is complete and saved; [remaining] messages are left today. [action] is an optional app action
+/// (for example "open_match") that older app versions safely ignore.
 class ChatDone extends ChatEvent {
-  const ChatDone(this.remaining, {this.retryAfterSeconds});
+  const ChatDone(this.remaining, {this.retryAfterSeconds, this.action});
   final int remaining;
   final int? retryAfterSeconds;
+  final String? action;
 }
 
 /// Screen context attached to a message in Dhruv ("Ask about this"). [source] is one of the server's topics (planet, today,

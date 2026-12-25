@@ -92,7 +92,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.label(lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                      if (p.detail() != null) Text(p.detail()!, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+                      if (lang != 'hi' && p.detail() != null) Text(p.detail()!, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
                     ]),
                   ),
                 ]),

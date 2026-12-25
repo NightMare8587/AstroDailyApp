@@ -250,6 +250,59 @@ void main() {
       expect(find.text('मुझे अपने जन्म का समय नहीं पता'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'the language choice switches the page at once, keeps the typed name, and is saved with the new account',
+      (tester) async {
+        const user = AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma');
+        final h = await openSetup(tester, user: user);
+        await type(tester, 'setup-first', 'Asha');
+        await type(tester, 'setup-last', 'Verma');
+        await tester.tap(k('setup-lang-hi'));
+        await tester.pumpAndSettle();
+        expect(find.text('अपने बारे में थोड़ा बताइए'), findsOneWidget);
+        expect(
+          tester.widget<TextField>(k('setup-first')).controller!.text,
+          'Asha',
+        );
+        expect(
+          tester.widget<TextField>(k('setup-last')).controller!.text,
+          'Verma',
+        );
+        expect(
+          h.api.log.where((l) => l.startsWith('update')),
+          isEmpty,
+        ); // no account yet: saved on setup
+        await tester.tap(k('setup-lang-en'));
+        await tester.pumpAndSettle();
+        expect(find.text('Tell us a little about you'), findsOneWidget);
+        expect(
+          tester.widget<TextField>(k('setup-first')).controller!.text,
+          'Asha',
+        );
+        await tester.tap(k('setup-lang-hi'));
+        await tester.pumpAndSettle();
+
+        await completeBirthDetails(tester);
+        await tester.tap(k('setup-continue'));
+        await tester.pumpAndSettle();
+        expect(h.api.lastSetup!['language'], 'hi');
+        expect(k('tab-0'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a consented account switching language on setup saves it to the account at once',
+      (tester) async {
+        final h = await openSetup(tester, prefs: {'lang': 'en'});
+        await tester.tap(k('setup-lang-hi'));
+        await tester.pumpAndSettle();
+        expect(h.api.log.where((l) => l.startsWith('update')), [
+          'update:lang=hi',
+        ]);
+        expect(find.text('अपने बारे में थोड़ा बताइए'), findsOneWidget);
+      },
+    );
   });
 
   group('time of birth', () {
@@ -294,58 +347,87 @@ void main() {
   });
 
   group('place of birth', () {
-    testWidgets('typing shows matching places, picking one fills the field, typing again clears the choice', (tester) async {
-      final h = await openSetup(tester);
-      await completeBirthDetails(tester, pickPlace: false);
-      expect(find.text('Used for your ascendant and time zone.'), findsOneWidget);
-      await tester.enterText(k('setup-place'), 'pun');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(h.api.searches, ['pun']);
-      expect(k('place-${pune.id}'), findsOneWidget);
-      expect(k('place-${punaura.id}'), findsOneWidget);
-      expect(find.text('Used for your ascendant and time zone.'), findsNothing); // the list takes its place
-      await tester.tap(k('place-${pune.id}'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pune, Maharashtra'), findsOneWidget);
-      expect(k('place-${pune.id}'), findsNothing); // the list is closed
-      expect(continueEnabled(tester), isTrue);
+    testWidgets(
+      'typing shows matching places, picking one fills the field, typing again clears the choice',
+      (tester) async {
+        final h = await openSetup(tester);
+        await completeBirthDetails(tester, pickPlace: false);
+        expect(
+          find.text('Used for your ascendant and time zone.'),
+          findsOneWidget,
+        );
+        await tester.enterText(k('setup-place'), 'pun');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expect(h.api.searches, ['pun']);
+        expect(k('place-${pune.id}'), findsOneWidget);
+        expect(k('place-${punaura.id}'), findsOneWidget);
+        expect(
+          find.text('Used for your ascendant and time zone.'),
+          findsNothing,
+        ); // the list takes its place
+        await tester.tap(k('place-${pune.id}'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pune, Maharashtra'), findsOneWidget);
+        expect(k('place-${pune.id}'), findsNothing); // the list is closed
+        expect(continueEnabled(tester), isTrue);
 
-      await tester.enterText(k('setup-place'), 'Pune, Maharashtr'); // editing means the earlier choice no longer stands
-      await tester.pump();
-      expect(continueEnabled(tester), isFalse);
-    });
+        await tester.enterText(
+          k('setup-place'),
+          'Pune, Maharashtr',
+        ); // editing means the earlier choice no longer stands
+        await tester.pump();
+        expect(continueEnabled(tester), isFalse);
+      },
+    );
 
-    testWidgets('fewer than two letters never calls the server; no match and errors each say what happened', (tester) async {
-      final h = await openSetup(tester);
-      await tester.enterText(k('setup-place'), 'p');
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(h.api.searches, isEmpty);
+    testWidgets(
+      'fewer than two letters never calls the server; no match and errors each say what happened',
+      (tester) async {
+        final h = await openSetup(tester);
+        await tester.enterText(k('setup-place'), 'p');
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(h.api.searches, isEmpty);
 
-      await tester.enterText(k('setup-place'), 'zzz');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(k('place-none'), findsOneWidget);
+        await tester.enterText(k('setup-place'), 'zzz');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expect(k('place-none'), findsOneWidget);
 
-      h.api.searchFail = true;
-      await tester.enterText(k('setup-place'), 'pune');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(k('place-error'), findsOneWidget);
-    });
+        h.api.searchFail = true;
+        await tester.enterText(k('setup-place'), 'pune');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expect(k('place-error'), findsOneWidget);
+      },
+    );
 
-    testWidgets('it searches the Hindi names too, and shows Hindi place names', (tester) async {
-      await openSetup(tester, user: const AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma', language: 'hi', consentVersion: '2026-11'), prefs: {'lang': 'hi'});
-      await tester.enterText(k('setup-place'), 'पुणे');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      await tester.tap(k('place-${pune.id}'));
-      await tester.pumpAndSettle();
-      expect(find.text('पुणे, Maharashtra'), findsOneWidget);
-    });
+    testWidgets(
+      'it searches the Hindi names too, and shows Hindi place names',
+      (tester) async {
+        await openSetup(
+          tester,
+          user: const AppUser(
+            id: 'u1',
+            email: 'a@b.c',
+            name: 'Asha Verma',
+            language: 'hi',
+            consentVersion: '2026-11',
+          ),
+          prefs: {'lang': 'hi'},
+        );
+        await tester.enterText(k('setup-place'), 'पुणे');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        await tester.tap(k('place-${pune.id}'));
+        await tester.pumpAndSettle();
+        expect(find.text('पुणे, महाराष्ट्र'), findsOneWidget);
+      },
+    );
   });
 
-  group('the two-sign question (unknown time, the Moon changed sign that day)', () {
+  group('the two-sign question (unknown time, the Moon changed sign that day)',
+      () {
     // Aries and Taurus, and the name "Asha" starts with A, which points to Aries.
     const two = MoonSignCheck(candidates: [1, 2], needsChoice: true, nameHint: NameHint(syllable: 'a', sign: 1));
 
@@ -442,5 +524,10 @@ void main() {
 }
 
 extension on AppUser {
-  AppUser copyForTest({required bool consent}) => AppUser(id: id, email: email, name: name, consentVersion: consent ? consentVersion : null);
+  AppUser copyForTest({required bool consent}) => AppUser(
+        id: id,
+        email: email,
+        name: name,
+        consentVersion: consent ? consentVersion : null,
+      );
 }

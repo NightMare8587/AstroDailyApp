@@ -43,6 +43,10 @@ class AnalyticsEvent {
   static const solarLockedTap = 'solar_locked_tap'; // control: date | slider | play
   static const pushOpen =
       'push_open'; // action: the screen the notification asked for
+  static const reviewRequested = 'review_requested'; // trigger: day_liked | dhruv_reply_read | japa_done | solar_return
+  static const updateOffered = 'update_offered'; // type: flexible | immediate
+  static const updateAccepted = 'update_accepted'; // type
+  static const updateInstalled = 'update_installed';
 }
 
 /// What the app asks of analytics and crash reporting. A fake replaces it in tests; off Android it does nothing.

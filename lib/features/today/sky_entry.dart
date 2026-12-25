@@ -29,17 +29,15 @@ class SkyEntry extends ConsumerWidget {
       when.month,
       when.day,
     ).difference(today).inDays;
-    final label = days <= 0
-        ? s.today
-        : (days == 1 ? s.tomorrow : s.skyDays(days));
+    final label =
+        days <= 0 ? s.today : (days == 1 ? s.tomorrow : s.skyDays(days));
 
     // The reminder comes at 8 in the morning of the day itself; if that has passed, half an hour before the moment.
     var at = DateTime(when.year, when.month, when.day, 8);
     if (!at.isAfter(clock)) at = when.subtract(const Duration(minutes: 30));
     final canRemind = at.isAfter(clock);
     final id = 9000000 + (when.millisecondsSinceEpoch ~/ 86400000) % 100000;
-    final isSet =
-        (ref.watch(reminderBookProvider)[id] ?? 0) >
+    final isSet = (ref.watch(reminderBookProvider)[id] ?? 0) >
         clock.millisecondsSinceEpoch;
 
     return TodayCard(
@@ -76,18 +74,20 @@ class SkyEntry extends ConsumerWidget {
                 onTap: isSet
                     ? null
                     : () async {
-                        final ok = await ref
-                            .read(reminderBookProvider.notifier)
-                            .set(
-                              kind: 'sky',
-                              id: id,
-                              at: at,
-                              title: s.skySoonTitle(next.title(lang)),
-                            );
-                        if (!ok && context.mounted)
+                        final ok =
+                            await ref.read(reminderBookProvider.notifier).set(
+                                  id: id,
+                                  at: at,
+                                  title: s.skySoonTitle(next.title(lang)),
+                                  kind: 'sky',
+                                  titleEn: next.titleEn,
+                                  titleHi: next.titleHi,
+                                );
+                        if (!ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(s.reminderNeedsAllow)),
                           );
+                        }
                       },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

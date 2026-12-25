@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../feature_open.dart';
+import '../../core/app_moments/app_moments.dart';
+import '../../core/app_moments/moment_rules.dart';
 import '../../core/api/chat.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
@@ -46,7 +50,12 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
     if (_count >= japaRound) return;
     setState(() => _count++);
     _save();
-    _count == japaRound ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick();
+    if (_count == japaRound) {
+      HapticFeedback.mediumImpact();
+      unawaited(ref.read(appMomentsProvider.notifier).triggerReview(ReviewTrigger.japaDone));
+    } else {
+      HapticFeedback.selectionClick();
+    }
   }
 
   void _reset() {
@@ -168,8 +177,8 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
                 child: AskAboutButton(
                   topic: AskTopic(
                     source: 'worship',
-                    label: '${w.day('en')} worship: ${w.deity('en')}',
-                    note: 'Mantra ${w.roman}. ${w.meaning('en')}',
+                    label: s.worshipTopic.replaceAll('{day}', w.day(lang)).replaceAll('{deity}', w.deity(lang)),
+                    note: s.worshipTopicNote(w.roman, w.meaning(lang)),
                     starters: s.askStarters('worship'),
                   ),
                 ),

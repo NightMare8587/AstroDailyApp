@@ -293,7 +293,11 @@ void main() {
       await tester.runAsync(() async {
         await tester.tap(k('planet-share'));
         await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        // Rendering the picture takes real time, and more of it when the whole suite is running.
+        for (var i = 0; i < 100 && shared.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          await tester.pump();
+        }
       });
       await tester.pump();
       expect(shared, hasLength(1));

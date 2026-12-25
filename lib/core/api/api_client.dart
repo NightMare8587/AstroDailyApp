@@ -576,11 +576,12 @@ class ApiClient {
 
   /// Sends one message and returns the guide's answer as it is written. Fails with status 429 at the daily limit and 503
   /// if the model is down; if it breaks off midway the stream ends with an error and nothing is saved.
-  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang, AskTopic? topic}) async* {
+  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang, AskTopic? topic, ChatPhoto? photo}) async* {
     final r = await _session.sendStream(
       'POST', '/v1/chat/conversations/$conversationId/messages/stream',
       body: {
         'text': text, 'lang': lang, 'dhruv': true,
+        if (photo != null) 'image': {'mime_type': photo.mimeType, 'data': base64Encode(photo.bytes)},
         if (topic != null) ...{
           'topic': topic.source,
           'topic_label': String.fromCharCodes(topic.label.runes.take(80)),
@@ -620,7 +621,9 @@ class ApiClient {
             yield ChatReplace(j['text'] as String);
           } else if (e == 'done') {
             finished = true;
-            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j));
+            final rawAction = j['action'];
+            final action = rawAction is Map && rawAction['type'] is String ? rawAction['type'] as String : null;
+            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j), action: action);
             return;
           } else if (e == 'error') {
             throw _chatError(j['status'] as int?, j);

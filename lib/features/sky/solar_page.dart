@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/app_moments/app_moments.dart';
+import '../../core/app_moments/moment_rules.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
@@ -28,10 +30,13 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   bool _ready = false;
   bool _failed = false;
   bool _paused = false;
+  DateTime? _enteredAt;
+  bool _returned = false;
 
   @override
   void initState() {
     super.initState();
+    _enteredAt = ref.read(momentClockProvider)();
     WidgetsBinding.instance.addObserver(this);
     ref.read(analyticsProvider).event(AnalyticsEvent.solarOpen, {'source': widget.source});
     _web = ref.read(solarWebFactoryProvider)(SolarWebCallbacks(onMessage: _onMessage, onFailed: _onFailed));
@@ -100,6 +105,17 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     if (config != null) unawaited(_web.configure(config));
   }
 
+  void _onReturned() {
+    if (_returned) return;
+    _returned = true;
+    final entered = _enteredAt;
+    if (entered == null || !_ready || _failed) return;
+    final visit = ref.read(momentClockProvider)().difference(entered);
+    if (visit >= MomentRules.solarMinStay) {
+      unawaited(ref.read(appMomentsProvider.notifier).triggerReview(ReviewTrigger.solarReturn));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
@@ -113,28 +129,33 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
       _config = config;
       unawaited(_web.configure(config));
     }
-    return Scaffold(
-      key: const ValueKey('solar-page'),
-      backgroundColor: Night.night950,
-      appBar: AppBar(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _onReturned();
+      },
+      child: Scaffold(
+        key: const ValueKey('solar-page'),
         backgroundColor: Night.night950,
-        elevation: 0,
-        title: Text(s.solarTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-      ),
-      body: _failed
-          ? _SolarError(s: s, onRetry: _retry)
-          : Stack(
-              children: [
-                Positioned.fill(child: _web.build(context)),
-                if (!_ready)
-                  const Positioned.fill(
-                    child: ColoredBox(
-                      color: Night.night950,
-                      child: Center(child: CircularProgressIndicator(key: ValueKey('solar-loading'))),
+        appBar: AppBar(
+          backgroundColor: Night.night950,
+          elevation: 0,
+          title: Text(s.solarTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        ),
+        body: _failed
+            ? _SolarError(s: s, onRetry: _retry)
+            : Stack(
+                children: [
+                  Positioned.fill(child: _web.build(context)),
+                  if (!_ready)
+                    const Positioned.fill(
+                      child: ColoredBox(
+                        color: Night.night950,
+                        child: Center(child: CircularProgressIndicator(key: ValueKey('solar-loading'))),
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

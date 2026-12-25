@@ -123,7 +123,8 @@ void main() {
     expect(find.text('आप अभी कहाँ रहते हैं?'), findsOneWidget);
     await type(tester, 'पुणे');
     expect(api.searches, ['पुणे']);
-    expect(find.text('पुणे, Maharashtra'), findsOneWidget);
+    expect(find.text('पुणे, महाराष्ट्र'), findsOneWidget);
+    expect(find.text('Pune Division'), findsNothing);
   });
 
   testWidgets('the city chip on Today opens the picker; choosing a city refreshes the card', (tester) async {
@@ -164,7 +165,7 @@ void main() {
 
   test('place labels', () {
     expect(pune.label('en'), 'Pune, Maharashtra');
-    expect(pune.label('hi'), 'पुणे, Maharashtra');
+    expect(pune.label('hi'), 'पुणे, महाराष्ट्र');
     expect(const Place(id: 1, name: 'X').label('hi'), 'X'); // no Hindi name, no state
     expect(pune.detail(), 'Pune Division');
     expect(const Place(id: 1, name: 'Delhi', district: 'Delhi').detail(), isNull);

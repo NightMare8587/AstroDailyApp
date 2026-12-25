@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../feature_open.dart';
 import '../../core/analytics/analytics.dart';
+import '../../core/app_moments/app_moments.dart';
+import '../../core/app_moments/moment_rules.dart';
 import '../../core/api/chat.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/push/dhruv_push.dart';
@@ -46,11 +48,17 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   AskTopic? _askTopic;
   bool _wasAway = false;
   bool _askOpened = false; // Mount the UI on first visit, after the welcome has had a chance to load.
+  Timer? _backTimer;
+  bool _backArmed = false;
+  Timer? _updateTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _updateTimer = Timer(MomentRules.updateMinUse, () {
+      if (mounted) unawaited(_checkForUpdate());
+    });
     _quickAsk = ref.read(quickAskChannelProvider);
     _dhruvPush = ref.read(dhruvPushChannelProvider);
     _dhruvPush?.setMethodCallHandler((call) async {
@@ -72,10 +80,58 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _backTimer?.cancel();
+    _updateTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _quickAsk?.setMethodCallHandler(null);
     _dhruvPush?.setMethodCallHandler(null);
     super.dispose();
+  }
+
+  bool _canOfferUpdate() {
+    if (!mounted) return false;
+    if (_tab == 2 || _tab == 3) return false; // never in chat or sounds
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return false; // keyboard open: typing
+    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false; // a pushed page, sheet or dialog is on top
+    return true;
+  }
+
+  Future<void> _checkForUpdate() async {
+    if (!_canOfferUpdate()) return;
+    await ref.read(appMomentsProvider.notifier).checkForUpdate(
+      canOffer: () => mounted && _canOfferUpdate(),
+    );
+  }
+
+  void _disarmBack() {
+    _backTimer?.cancel();
+    _backTimer = null;
+    _backArmed = false;
+  }
+
+  /// System back on the home shell: other tabs return to Today; Today asks for a second back within two seconds.
+  void _handleBack() {
+    if (_tab != 0) {
+      _disarmBack();
+      _goTo(0);
+      return;
+    }
+    if (_backArmed) {
+      _disarmBack();
+      unawaited(SystemNavigator.pop());
+      return;
+    }
+    _backArmed = true;
+    _backTimer?.cancel();
+    _backTimer = Timer(const Duration(seconds: 2), _disarmBack);
+    final s = ref.read(settingsProvider).s;
+    ref.read(toasterProvider).info(
+      s.pressBackAgain,
+      key: const ValueKey('back-exit-toast'),
+      duration: const Duration(seconds: 2),
+    );
   }
 
   @override
@@ -207,6 +263,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       }
     });
     final unread = ref.watch(askProvider.select((a) => a.welcomePending));
+    final updateReady = ref.watch(appMomentsProvider.select((m) => m.updateReady));
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
@@ -215,7 +272,13 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       (Icons.headphones_rounded, s.sounds),
       (Icons.person_outline_rounded, s.me),
     ];
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: Scaffold(
       backgroundColor: Night.night950,
       body: StarryBackground(
         child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) AskScreen(active: _tab == 2, openedPush: _openedPush, topic: _askTopic, onDismissTopic: () => setState(() => _askTopic = null)) else const SizedBox.shrink(), const SoundsScreen(), const MeScreen()]),
@@ -225,6 +288,28 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (updateReady)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                child: Material(
+                  color: Night.surfaceRaised,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    key: const ValueKey('update-ready-bar'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => ref.read(appMomentsProvider.notifier).restartForUpdate(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(children: [
+                        const Icon(Icons.system_update_alt_rounded, size: 18, color: Night.cyan),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(s.updateReadyRestart, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700))),
+                        const Icon(Icons.restart_alt_rounded, size: 18, color: Night.cyan),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
             // A way into the chat on every tab but Ask itself.
             if (_tab != 2) AskBar(hint: switch (_tab) { 1 => s.askChartHint, 3 => s.askSoundsHint, _ => s.askAnything }, onTap: () => _goTo(2)),
             Padding(
@@ -270,6 +355,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           ]),
         ),
       ),
+    ),
     );
   }
 
@@ -284,8 +370,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.read(askProvider.notifier).activate();
   }
 
-  void _goTo(int i) => setState(() {
-        _selectTab(i);
-        ref.read(analyticsProvider).event(AnalyticsEvent.tabView, {'tab': _tabNames[i]});
-      });
+  void _goTo(int i) {
+    setState(() {
+      _disarmBack();
+      _selectTab(i);
+    });
+    ref.read(analyticsProvider).event(AnalyticsEvent.tabView, {'tab': _tabNames[i]});
+    unawaited(_checkForUpdate());
+  }
 }

@@ -48,15 +48,24 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
   Future<void> _remind(Strings s, DayWindow w, int id) async {
     final now = ref.read(nowProvider)();
     var at = w.start.subtract(const Duration(minutes: 15));
-    if (!at.isAfter(now))
+    if (!at.isAfter(now)) {
       at = w.start; // opens within 15 minutes: remind when it opens
-    final ok = await ref
-        .read(reminderBookProvider.notifier)
-        .set(kind: 'timing_window', id: id, at: at, title: s.windowSoonTitle(w.label), body: w.range);
-    if (!ok && mounted)
+    }
+    final pair = windowLabelPair(w.label);
+    final ok = await ref.read(reminderBookProvider.notifier).set(
+          kind: 'timing_window',
+          id: id,
+          at: at,
+          title: s.windowSoonTitle(w.label),
+          titleEn: pair.en,
+          titleHi: pair.hi,
+          body: w.range,
+        );
+    if (!ok && mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(s.reminderNeedsAllow)));
+    }
   }
 
   @override
@@ -67,8 +76,8 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
     final title = widget.offset == 0
         ? s.bestTimeToday
         : widget.offset == 1
-        ? s.bestTimeTomorrow
-        : s.bestTimeThatDay;
+            ? s.bestTimeTomorrow
+            : s.bestTimeThatDay;
     if (card.windowsLocked) {
       return TodayCard(
         key: const ValueKey('best-time-locked'),
@@ -104,15 +113,13 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
     final best = [for (final w in card.best) DayWindow(w, day)];
     final avoidWindow = card.rahuKaal;
     if (best.isEmpty && avoidWindow == null) return const SizedBox.shrink();
-    final now = widget.offset == 0
-        ? clock
-        : DateTime(day.year, day.month, day.day);
+    final now =
+        widget.offset == 0 ? clock : DateTime(day.year, day.month, day.day);
     final next = nextWindow(best, now);
     final open = next != null && !next.start.isAfter(now);
     final canRemind = next != null && next.start.isAfter(clock);
     final id = next == null ? 0 : reminderIdFor(next, best.indexOf(next));
-    final isSet =
-        (ref.watch(reminderBookProvider)[id] ?? 0) >
+    final isSet = (ref.watch(reminderBookProvider)[id] ?? 0) >
         clock.millisecondsSinceEpoch;
     final setAt = ref.read(reminderBookProvider)[id];
 

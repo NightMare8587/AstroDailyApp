@@ -117,7 +117,9 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         ),
       ),
     ));
-    if (picked != null) ref.read(muhurtaWhereProvider.notifier).setPlace(picked.place);
+    if (picked != null) {
+      ref.read(muhurtaWhereProvider.notifier).setPlace(picked.place);
+    }
   }
 
   Future<void> _openMonth() async {
@@ -169,10 +171,12 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
 
     final topic = AskTopic(
       source: 'calendar',
-      label: 'Muhurta for ${_taskName(Strings('en'), _task)}, ${_fmt('EEE d MMM', _selected, 'en')}',
+      label: s.muhurtaTopic(_taskName(s, _task), _fmt('EEE d MMM', _selected, lang)),
       note: () {
         final d = detail.value;
-        if (d == null) return 'Planning ${_taskName(Strings('en'), _task).toLowerCase()} on ${_fmt('EEEE d MMMM', _selected, 'en')}.';
+        if (d == null) {
+          return 'Planning ${_taskName(Strings('en'), _task).toLowerCase()} on ${_fmt('EEEE d MMMM', _selected, 'en')}.';
+        }
         final w = d.task.windows.map((x) => x.range).join(', ');
         return 'Planning ${_taskName(Strings('en'), _task).toLowerCase()} on ${_fmt('EEEE d MMMM', _selected, 'en')}. The day is rated ${d.task.rating}.${w.isEmpty ? '' : ' Best windows: $w.'}';
       }(),
@@ -424,10 +428,14 @@ class _NowCard extends StatelessWidget {
             child: CustomPaint(
               painter: _RingPainter(fraction, color),
               child: Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(slot.name.en, key: const ValueKey('mu-now-name'), style: TodayType.title),
-                  if (lang == 'hi' || slot.name.hi.isNotEmpty) Text(lang == 'hi' ? slot.name.en : slot.name.hi, style: const TextStyle(color: Night.muted, fontSize: 12)),
-                ]),
+                child: Builder(builder: (context) {
+                  final name = slot.name.of(lang);
+                  final other = lang == 'hi' ? slot.name.en : (slot.name.hi.isEmpty ? '' : slot.name.hi);
+                  return Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title),
+                    if (other.isNotEmpty && other != name) Text(other, style: const TextStyle(color: Night.muted, fontSize: 12)),
+                  ]);
+                }),
               ),
             ),
           ),
@@ -554,6 +562,8 @@ class _BestCard extends StatelessWidget {
             window: t.windows[nextIndex],
             id: 8000000 + detail.date.month * 10000 + detail.date.day * 100 + nextIndex,
             title: _taskName(s, task),
+            titleEn: _taskName(const Strings('en'), task),
+            titleHi: _taskName(const Strings('hi'), task),
           ),
         ],
       ]),

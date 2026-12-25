@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/api/chat.dart';
@@ -11,6 +12,14 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/open_dhruv.dart';
 import 'today_style.dart';
+
+String _friendlyDate(String date, String lang) {
+  try {
+    return DateFormat('d MMM y', lang).format(DateTime.parse(date));
+  } catch (_) {
+    return date;
+  }
+}
 
 /// Shows the explanation already supplied for a timing or verdict.
 class WhyButton extends ConsumerWidget {
@@ -30,7 +39,7 @@ class WhyButton extends ConsumerWidget {
     this.analyticsTopic,
     required String date,
     required TimeWindow window,
-  }) : label = '${window.label} · ${window.range} · $date',
+  }) : label = '${window.label} · ${window.range} · ${_friendlyDate(date, s.lang)}',
        reasons = [?window.reason];
 
   final Strings s;

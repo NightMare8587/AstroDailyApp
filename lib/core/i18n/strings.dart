@@ -46,12 +46,12 @@ class Strings {
   String _t(String key) => (_all[lang]?[key] ?? _all['en']![key]!);
 
   String special(String? key) => switch (key) {
-    'special_ekadashi' => spEkadashi,
-    'special_pradosh' => spPradosh,
-    'special_sankashti' => spSankashti,
-    'special_purnima' => spPurnima,
-    _ => '',
-  };
+        'special_ekadashi' => spEkadashi,
+        'special_pradosh' => spPradosh,
+        'special_sankashti' => spSankashti,
+        'special_purnima' => spPurnima,
+        _ => '',
+      };
   String get homeWidget => _t('homeWidget');
   String get addWidget => _t('addWidget');
   String get widgetManual => _t('widgetManual');
@@ -74,6 +74,15 @@ class Strings {
   String get yesterday => _t('yesterday');
   String get open => _t('open');
   String get weekAhead => _t('weekAhead');
+  String get weekTopic => _t('weekTopic');
+  String get worshipTopic => _t('worshipTopic');
+  String worshipTopicNote(String mantra, String meaning) =>
+      _t('worshipTopicNote')
+          .replaceAll('{m}', mantra)
+          .replaceAll('{meaning}', meaning);
+  String get muhurta => _t('muhurta');
+  String muhurtaTopic(String task, String date) =>
+      _t('muhurtaTopic').replaceAll('{task}', task).replaceAll('{date}', date);
   String get goodDay => _t('goodDay');
   String get easyDay => _t('easyDay');
   String get steadyDay => _t('steadyDay');
@@ -211,6 +220,14 @@ class Strings {
   String get support => _t('support');
   String get helpDesk => _t('helpDesk');
   String get helpNoMail => _t('helpNoMail');
+  String get helpSubject => _t('helpSubject');
+  String get helpWriteAbove => _t('helpWriteAbove');
+  String get helpName => _t('helpName');
+  String get helpEmail => _t('helpEmail');
+  String get helpDevice => _t('helpDevice');
+  String get helpUserId => _t('helpUserId');
+  String get remindersChannel => _t('remindersChannel');
+  String get remindersChannelDescription => _t('remindersChannelDescription');
   String get signInTitle => _t('signInTitle');
   String get signInBody => _t('signInBody');
   String get continueGoogle => _t('continueGoogle');
@@ -420,16 +437,28 @@ class Strings {
   String get dhruvLater => _t('dhruvLater');
   String get dhruvRate => _t('dhruvRate');
   String dhruvAfter(String time) => _t('dhruvAfter').replaceAll('{time}', time);
-  String dhruvRepliesAfter(String time) => _t('dhruvRepliesAfter').replaceAll('{time}', time);
-  String dhruvNextDay(String time) => _t('dhruvNextDay').replaceAll('{time}', time);
-  String dhruvDatedTime(String time, String date) =>
-      _t('dhruvDatedTime').replaceAll('{time}', time).replaceAll('{date}', date);
+  String dhruvRepliesAfter(String time) =>
+      _t('dhruvRepliesAfter').replaceAll('{time}', time);
+  String dhruvNextDay(String time) =>
+      _t('dhruvNextDay').replaceAll('{time}', time);
+  String dhruvDatedTime(String time, String date) => _t('dhruvDatedTime')
+      .replaceAll('{time}', time)
+      .replaceAll('{date}', date);
   String get dhruvPremium => _t('dhruvPremium');
   String get dhruvBirth => _t('dhruvBirth');
   String get dhruvReport => _t('dhruvReport');
   String get dhruvReportSubject => _t('dhruvReportSubject');
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
+  String get photoAttach => _t('photoAttach');
+  String get photoRemove => _t('photoRemove');
+  String get photoNotice => _t('photoNotice');
+  String get photoFailed => _t('photoFailed');
+  String get photoSent => _t('photoSent');
+  String get openCompatibility => _t('openCompatibility');
+  String get pressBackAgain => _t('pressBackAgain');
+  String get rateApp => _t('rateApp');
+  String get updateReadyRestart => _t('updateReadyRestart');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
   String get askAbout => _t('askAbout');
   String get askTry => _t('askTry');
@@ -438,9 +467,9 @@ class Strings {
 
   /// The tappable first questions for a chat opened from a screen ([source] is the topic).
   List<String> askStarters(String source) => [
-    for (var i = 1; i <= 3; i++)
-      if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i'),
-  ];
+        for (var i = 1; i <= 3; i++)
+          if (_all['en']!.containsKey('askSt_$source$i')) _t('askSt_$source$i'),
+      ];
   String get premium => _t('premium');
   String get premiumSubtitle => _t('premiumSubtitle');
   String get close => _t('closeIt');
@@ -476,9 +505,14 @@ class Strings {
   String get peekSkyBody => _t('peekSkyBody');
   String planApprox(String price) => _t('planApprox').replaceAll('{price}', price);
   String get pricesUnavailable => _t('pricesUnavailable');
-  String continueWith(String plan, String price) => _t('continueWith').replaceAll('{plan}', plan).replaceAll('{price}', price);
+  String continueWith(String plan, String price) => _t('continueWith')
+      .replaceAll('{plan}', plan)
+      .replaceAll('{price}', price);
   String get startFreeTrial => _t('startFreeTrial');
-  String trialPrice(int days, String price) => _t(days == 1 ? 'trialPriceOne' : 'trialPrice').replaceAll('{days}', '$days').replaceAll('{price}', price);
+  String trialPrice(int days, String price) =>
+      _t(days == 1 ? 'trialPriceOne' : 'trialPrice')
+          .replaceAll('{days}', '$days')
+          .replaceAll('{price}', price);
   String get planMonthly => _t('planMonthly');
   String get planYearly => _t('planYearly');
   String saveYearly(int n) => _t('saveYearly').replaceAll('{n}', '$n');
@@ -530,7 +564,6 @@ class Strings {
   String get accountDeleted => _t('accountDeleted');
   String get freePlan => _t('freePlan');
   String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
-  String get muhurta => _t('muhurta');
   String get muhurtaIntro => _t('muhurtaIntro');
   String get taskTravel => _t('taskTravel');
   String get taskBusiness => _t('taskBusiness');
@@ -581,6 +614,8 @@ class Strings {
   String get sceneFocusLine => _t('sceneFocusLine');
   String get sceneCalm => _t('sceneCalm');
   String get sceneCalmLine => _t('sceneCalmLine');
+  String get whiteNoise => _t('whiteNoise');
+  String get pinkNoise => _t('pinkNoise');
   String get breatheIn => _t('breatheIn');
   String get breatheOut => _t('breatheOut');
   String get timerOff => _t('timerOff');
@@ -618,8 +653,8 @@ class Strings {
   String get fifteenTitle => _t('fifteenTitle');
   String muhurtaOf(int n) => _t('muhurtaOf').replaceAll('{n}', '$n');
   List<String> get askSuggestions => [
-    for (var i = 1; i <= 4; i++) _t('askSug$i'),
-  ];
+        for (var i = 1; i <= 4; i++) _t('askSug$i'),
+      ];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
 
@@ -653,6 +688,10 @@ class Strings {
       'yesterday': 'Yesterday',
       'open': 'Open',
       'weekAhead': 'Your week ahead',
+      'weekTopic': 'The week ahead',
+      'worshipTopic': '{day} worship: {deity}',
+      'worshipTopicNote': 'Mantra {m}. {meaning}',
+      'muhurtaTopic': 'Muhurta for {task}, {date}',
       'goodDay': 'Good day',
       'easyDay': 'Go-easy day',
       'steadyDay': 'Steady day',
@@ -695,7 +734,7 @@ class Strings {
       'goEasyTime': 'Go easy',
       'askWhy': 'Ask why',
       'timingWhy': 'Why?',
-      'askTheGuide': 'Ask the guide',
+      'askTheGuide': 'Ask Dhruv',
       'whySuits': 'Why does this suit me today?',
       'whyEasy': 'Why should I go easy on this today?',
       'signCaption': '{sign} · your Moon sign',
@@ -773,7 +812,7 @@ class Strings {
       'comingSoon': 'Coming soon',
       'chartSoon':
           'Your birth chart will appear here once you add your birth details.',
-      'askSoon': 'Ask the guide about your day and chart. Sign-in comes first.',
+      'askSoon': 'Ask Dhruv about your day and chart. Sign-in comes first.',
       'about': 'For reflection only. Not medical, legal or financial advice.',
       'englishWording': 'Some lines are shown in English for now.',
       'theme': 'Night',
@@ -793,9 +832,18 @@ class Strings {
       'support': 'Support',
       'helpDesk': 'Help desk',
       'helpNoMail': 'No email app found. Write to support@astrodaily.co.in.',
+      'helpSubject': 'Help/Support',
+      'helpWriteAbove': '(Please write your question above this line)',
+      'helpName': 'Name',
+      'helpEmail': 'Email',
+      'helpDevice': 'Device',
+      'helpUserId': 'User ID',
+      'remindersChannel': 'Reminders',
+      'remindersChannelDescription':
+          'Good times and sky events you asked to be reminded of',
       'signInTitle': 'Sign in',
       'signInBody':
-          'Sign in to get a personal chart, daily messages and the guide. Your Moon sign and city stay on this phone until you do.',
+          'Sign in to get a personal chart, daily messages and Dhruv. Your Moon sign and city stay on this phone until you do.',
       'continueGoogle': 'Continue with Google',
       'continueLabel': 'Continue',
       'chartScheme': 'Chart scheme',
@@ -993,7 +1041,7 @@ class Strings {
       'consentPoint1':
           'We keep your Google sign-in details, your birth details and your chat messages so the app can work for you.',
       'consentPoint2':
-          'Your chat messages, with a short summary of your chart and day (never your name, email or birth date), are processed by Google Gemini to write answers.',
+          'Your chat messages, with a short summary of your chart and day and, if you ask about compatibility, the Moon signs and match scores of your saved people (never your name, email or birth date), are processed by Google Gemini to write answers. If you attach a photo in a chat, the photo is sent to Google Gemini to answer that message and is not saved.',
       'consentPoint3':
           'Nobody else sees your birth details. We do not sell data and we show no ads.',
       'consentPoint4':
@@ -1018,7 +1066,7 @@ class Strings {
       'yourBirth': 'Born',
       'chartSignIn': 'Sign in and add your birth details to see your chart.',
       'chartNext': 'Your birth chart view is the next thing we are building.',
-      'askSignIn': 'Sign in to ask the guide about your day and chart.',
+      'askSignIn': 'Sign in to ask Dhruv about your day and chart.',
       'askHint': 'Ask about your day or chart',
       'dhruv': 'Dhruv',
       'dhruvSubtitle': 'AI astrologer',
@@ -1041,9 +1089,18 @@ class Strings {
           'For reflection only. Not medical, legal or financial advice.',
       'askSend': 'Send',
       'askThinking': 'Thinking…',
-      'askDown':
-          'The guide is not available right now. Please try again shortly.',
+      'askDown': 'Dhruv is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
+      'photoAttach': 'Attach photo',
+      'photoRemove': 'Remove photo',
+      'photoNotice':
+          'Your photo is sent to our AI provider to answer this message and is not saved.',
+      'photoFailed': 'Could not add that photo. Please try another.',
+      'photoSent': 'Photo',
+      'openCompatibility': 'Open Compatibility',
+      'pressBackAgain': 'Press back again to exit',
+      'rateApp': 'Rate AstroDaily',
+      'updateReadyRestart': 'Update ready — Restart',
       'askLeft': '{n} messages left today',
       'askAbout': 'Ask about this',
       'askAboutChip': 'About: {label}',
@@ -1138,6 +1195,8 @@ class Strings {
       'sceneFocusLine': 'A steady mind for the work in front of you.',
       'sceneCalm': 'Calm',
       'sceneCalmLine': 'Let the day soften and settle.',
+      'whiteNoise': 'White noise',
+      'pinkNoise': 'Pink noise',
       'breatheIn': 'Breathe in',
       'breatheOut': 'Breathe out',
       'timerOff': 'Off',
@@ -1284,6 +1343,10 @@ class Strings {
       'yesterday': 'कल',
       'open': 'खोलें',
       'weekAhead': 'आपका आने वाला हफ़्ता',
+      'weekTopic': 'आने वाला हफ़्ता',
+      'worshipTopic': '{day} पूजा: {deity}',
+      'worshipTopicNote': 'मंत्र {m}। {meaning}',
+      'muhurtaTopic': 'मुहूर्त: {task}, {date}',
       'goodDay': 'अच्छा दिन',
       'easyDay': 'सँभलकर चलने का दिन',
       'steadyDay': 'सामान्य दिन',
@@ -1327,7 +1390,7 @@ class Strings {
       'goEasyTime': 'संभलकर',
       'askWhy': 'क्यों पूछें',
       'timingWhy': 'क्यों?',
-      'askTheGuide': 'मार्गदर्शक से पूछें',
+      'askTheGuide': 'ध्रुव से पूछें',
       'whySuits': 'आज यह मेरे लिए ठीक क्यों है?',
       'whyEasy': 'आज इसमें ढील क्यों देनी चाहिए?',
       'signCaption': '{sign} · आपकी चंद्र राशि',
@@ -1404,7 +1467,7 @@ class Strings {
       'comingSoon': 'जल्द आ रहा है',
       'chartSoon': 'जन्म विवरण जोड़ने के बाद आपकी कुंडली यहाँ दिखेगी।',
       'askSoon':
-          'अपने दिन और कुंडली के बारे में गाइड से पूछें। पहले साइन इन करना होगा।',
+          'अपने दिन और कुंडली के बारे में ध्रुव से पूछें। पहले साइन इन करना होगा।',
       'about':
           'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'englishWording': 'कुछ पंक्तियाँ अभी अंग्रेज़ी में दिखाई गई हैं।',
@@ -1424,9 +1487,18 @@ class Strings {
       'support': 'सहायता',
       'helpDesk': 'हेल्प डेस्क',
       'helpNoMail': 'कोई ईमेल ऐप नहीं मिला। support@astrodaily.co.in पर लिखें।',
+      'helpSubject': 'सहायता',
+      'helpWriteAbove': '(कृपया अपना सवाल इस लाइन के ऊपर लिखें)',
+      'helpName': 'नाम',
+      'helpEmail': 'ईमेल',
+      'helpDevice': 'डिवाइस',
+      'helpUserId': 'यूज़र आईडी',
+      'remindersChannel': 'रिमाइंडर',
+      'remindersChannelDescription':
+          'आपने जिन शुभ समय और आसमान की घटनाओं के लिए याद दिलाने को कहा है',
       'signInTitle': 'साइन इन',
       'signInBody':
-          'निजी कुंडली, दैनिक संदेश और गाइड पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
+          'निजी कुंडली, दैनिक संदेश और ध्रुव के जवाब पाने के लिए साइन इन करें। तब तक आपकी चंद्र राशि और शहर इसी फ़ोन में रहते हैं।',
       'continueGoogle': 'Google से जारी रखें',
       'continueLabel': 'आगे बढ़ें',
       'chartScheme': 'कुंडली चार्ट',
@@ -1624,7 +1696,7 @@ class Strings {
       'consentPoint1':
           'हम आपका Google साइन-इन विवरण, जन्म विवरण और चैट संदेश रखते हैं ताकि ऐप आपके लिए काम कर सके।',
       'consentPoint2':
-          'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार (नाम, ईमेल या जन्म तिथि नहीं) उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं।',
+          'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार, और मिलान पूछने पर आपके सेव किए लोगों की चंद्र राशि व मिलान स्कोर (नाम, ईमेल या जन्म तिथि नहीं), उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं। चैट में फ़ोटो जोड़ने पर वह उस संदेश का जवाब देने के लिए Google Gemini को भेजी जाती है और सेव नहीं की जाती।',
       'consentPoint3':
           'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
       'consentPoint4':
@@ -1651,7 +1723,7 @@ class Strings {
           'अपनी कुंडली देखने के लिए साइन इन करें और जन्म विवरण जोड़ें।',
       'chartNext': 'आपकी कुंडली का दृश्य अगला काम है, जो हम बना रहे हैं।',
       'askSignIn':
-          'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
+          'अपने दिन और कुंडली के बारे में ध्रुव से पूछने के लिए साइन इन करें।',
       'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
       'dhruv': 'ध्रुव',
       'dhruvSubtitle': 'AI ज्योतिषी',
@@ -1673,8 +1745,19 @@ class Strings {
           'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'askSend': 'भेजें',
       'askThinking': 'सोच रहा हूँ…',
-      'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
+      'askDown':
+          'ध्रुव अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
+      'photoAttach': 'फ़ोटो जोड़ें',
+      'photoRemove': 'फ़ोटो हटाएँ',
+      'photoNotice':
+          'आपकी फ़ोटो इस संदेश का जवाब देने के लिए हमारे AI प्रदाता को भेजी जाती है और सेव नहीं की जाती।',
+      'photoFailed': 'वह फ़ोटो नहीं जोड़ी जा सकी। कृपया दूसरी आज़माएँ।',
+      'photoSent': 'फ़ोटो',
+      'openCompatibility': 'कुंडली मिलान खोलें',
+      'pressBackAgain': 'बाहर निकलने के लिए दोबारा बैक दबाएँ',
+      'rateApp': 'AstroDaily को रेट करें',
+      'updateReadyRestart': 'अपडेट तैयार है — रीस्टार्ट करें',
       'askLeft': 'आज {n} संदेश बचे हैं',
       'askAbout': 'इस बारे में पूछें',
       'askAboutChip': 'विषय: {label}',
@@ -1768,6 +1851,8 @@ class Strings {
       'sceneFocusLine': 'सामने के काम के लिए स्थिर मन।',
       'sceneCalm': 'शांति',
       'sceneCalmLine': 'दिन को हल्का और शांत होने दें।',
+      'whiteNoise': 'सफ़ेद शोर',
+      'pinkNoise': 'गुलाबी शोर',
       'breatheIn': 'साँस भरें',
       'breatheOut': 'साँस छोड़ें',
       'timerOff': 'बंद',
@@ -1887,7 +1972,9 @@ class Strings {
     },
   };
 
-  /// For tests: every key present in English must be present in Hindi.
-  static List<String> missingHindiKeys() =>
-      _all['en']!.keys.where((k) => !_all['hi']!.containsKey(k)).toList();
+  /// For tests: every key present in English must have a non-empty Hindi value.
+  static List<String> missingHindiKeys() => _all['en']!
+      .keys
+      .where((k) => (_all['hi']![k] ?? '').trim().isEmpty)
+      .toList();
 }

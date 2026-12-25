@@ -60,7 +60,7 @@ void main() {
     expect(find.descendant(of: sheet, matching: find.text(reason)), findsOneWidget);
     expect(find.textContaining('Pushya'), findsNothing);
     expect(api.chatRequests, isEmpty);
-    await tester.tap(find.text('Ask the guide'));
+    await tester.tap(find.text('Ask Dhruv'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(DateCheckPage), findsNothing);

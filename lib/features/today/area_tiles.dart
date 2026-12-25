@@ -197,8 +197,8 @@ class _AreaSheet extends ConsumerWidget {
                   context,
                   AskTopic(
                     source: 'today',
-                    label: '${card.date} ${area.name.of('en')}',
-                    note: '${area.name.of('en')} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
+                    label: '${card.date} ${area.name.of(s.lang)}',
+                    note: '${area.name.of(s.lang)} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
                     starters: s.askStarters('today'),
                   ),
                 ),

@@ -20,8 +20,30 @@ class Place {
 
   String nameIn(String lang) => lang == 'hi' && (nameHi ?? '').isNotEmpty ? nameHi! : name;
 
+  static const _stateHi = {
+    'Andhra Pradesh': 'आंध्र प्रदेश', 'Arunachal Pradesh': 'अरुणाचल प्रदेश', 'Assam': 'असम', 'Bihar': 'बिहार',
+    'Chhattisgarh': 'छत्तीसगढ़', 'Goa': 'गोवा', 'Gujarat': 'गुजरात', 'Haryana': 'हरियाणा',
+    'Himachal Pradesh': 'हिमाचल प्रदेश', 'Jharkhand': 'झारखंड', 'Karnataka': 'कर्नाटक', 'Kerala': 'केरल',
+    'Madhya Pradesh': 'मध्य प्रदेश', 'Maharashtra': 'महाराष्ट्र', 'Manipur': 'मणिपुर', 'Meghalaya': 'मेघालय',
+    'Mizoram': 'मिज़ोरम', 'Nagaland': 'नागालैंड', 'Odisha': 'ओडिशा', 'Punjab': 'पंजाब', 'Rajasthan': 'राजस्थान',
+    'Sikkim': 'सिक्किम', 'Tamil Nadu': 'तमिलनाडु', 'Telangana': 'तेलंगाना', 'Tripura': 'त्रिपुरा',
+    'Uttar Pradesh': 'उत्तर प्रदेश', 'Uttarakhand': 'उत्तराखंड', 'West Bengal': 'पश्चिम बंगाल',
+    'Andaman and Nicobar Islands': 'अंडमान और निकोबार द्वीपसमूह', 'Chandigarh': 'चंडीगढ़',
+    'Dadra and Nagar Haveli and Daman and Diu': 'दादरा और नगर हवेली और दमन और दीव', 'Delhi': 'दिल्ली',
+    'Jammu and Kashmir': 'जम्मू और कश्मीर', 'Ladakh': 'लद्दाख', 'Lakshadweep': 'लक्षद्वीप', 'Puducherry': 'पुदुचेरी',
+  };
+
+  /// The state name in the reader's language when we know it.
+  String? stateName(String lang) {
+    if (state == null || state!.isEmpty) return null;
+    return lang == 'hi' ? (_stateHi[state!] ?? state) : state;
+  }
+
   /// "Pune, Maharashtra" (the state helps tell the many places that share a name apart).
-  String label(String lang) => state == null || state!.isEmpty ? nameIn(lang) : '${nameIn(lang)}, $state';
+  String label(String lang) {
+    final st = stateName(lang);
+    return st == null ? nameIn(lang) : '${nameIn(lang)}, $st';
+  }
 
   /// Second line in a list: the district, when it adds something.
   String? detail() => (district == null || district!.isEmpty || district == name) ? null : district;
@@ -283,7 +305,7 @@ class DayCard {
 
   /// The one avoid-time people know best, else the first listed.
   TimeWindow? get rahuKaal =>
-      avoid.where((w) => w.label == 'Rahu Kaal').firstOrNull ?? (avoid.isEmpty ? null : avoid.first);
+      avoid.where((w) => w.label == 'Rahu Kaal' || w.label == 'राहु काल').firstOrNull ?? (avoid.isEmpty ? null : avoid.first);
 }
 
 /// The 12 Moon signs, in order (rashi 1 = Aries / Mesha), with Hindi names.

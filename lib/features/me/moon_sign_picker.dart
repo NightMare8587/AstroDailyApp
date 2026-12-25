@@ -31,7 +31,7 @@ class MoonSignPicker extends StatelessWidget {
             Semantics(
               button: true,
               selected: selected == i + 1,
-              label: moonSigns[i].en,
+              label: moonSigns[i].of(lang),
               child: InkWell(
                 key: ValueKey('rashi-${i + 1}'),
                 borderRadius: BorderRadius.circular(16),

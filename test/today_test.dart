@@ -61,6 +61,10 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);
     expect(find.descendant(of: sheet, matching: find.text(card.best.first.reason!)), findsOneWidget);
+    // the Why sheet shows a friendly date in the app language, never the raw ISO date
+    expect(find.descendant(of: sheet, matching: find.textContaining('2025-11-05')), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.textContaining('5 Nov 2025')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('Ask Dhruv')), findsOneWidget);
     Navigator.of(tester.element(sheet)).pop();
     await tester.pumpAndSettle();
 
@@ -74,6 +78,19 @@ void main() {
       'feature_open {feature: all_times}',
       'why_tap {topic: today, premium: 1}',
     ]));
+  });
+
+  testWidgets('the Why sheet date is formatted in Hindi too', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4, 'lang': 'hi'});
+    final bestTime = find.byKey(const ValueKey('best-time-card'));
+    final nextWhy = find.descendant(of: bestTime, matching: find.text('क्यों?')).first;
+    await tester.ensureVisible(nextWhy);
+    await tester.pumpAndSettle();
+    await tester.tap(nextWhy);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.textContaining('2025-11-05')), findsNothing);
+    expect(find.descendant(of: sheet, matching: find.textContaining('2025')), findsOneWidget);
   });
 
   testWidgets('the day strip has five equal tiles; Tomorrow switches the screen', (tester) async {

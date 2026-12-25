@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/billing.dart';
+import '../../core/app_moments/app_moments.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/state/auth.dart';
@@ -47,7 +48,21 @@ class MeScreen extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
+          Row(children: [
+            Expanded(child: Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+            TextButton.icon(
+              key: const ValueKey('me-rate'),
+              onPressed: () => ref.read(appMomentsProvider.notifier).openStoreListing(),
+              icon: const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
+              label: Text(s.rateApp),
+              style: TextButton.styleFrom(
+                foregroundColor: Night.text,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                visualDensity: VisualDensity.compact,
+                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ]),
           const SizedBox(height: 18),
           const AccountSection(),
           const SizedBox(height: 14),
@@ -483,17 +498,18 @@ Future<void> _openHelpDesk(BuildContext context, WidgetRef ref) async {
   final desk = ref.read(helpDeskProvider);
   if (desk == null) return;
   final user = ref.read(authProvider).user;
+  final s = ref.read(settingsProvider).s;
   final device = await desk.deviceInfo();
   final body = [
     '',
     '',
-    '(Please write your question above this line)',
+    s.helpWriteAbove,
     '',
-    'Name: ${user?.displayName ?? '-'}',
-    'Email: ${user?.email ?? '-'}',
-    'Device: $device',
-    'User ID: ${user?.id ?? '-'}',
+    '${s.helpName}: ${user?.displayName ?? '-'}',
+    '${s.helpEmail}: ${user?.email ?? '-'}',
+    '${s.helpDevice}: $device',
+    '${s.helpUserId}: ${user?.id ?? '-'}',
   ].join('\n');
-  final ok = await desk.compose(subject: 'Help/Support', body: body);
+  final ok = await desk.compose(subject: s.helpSubject, body: body);
   if (!ok) ref.read(toasterProvider).info(ref.read(settingsProvider).s.helpNoMail, key: const ValueKey('help-no-mail'), duration: const Duration(seconds: 6));
 }

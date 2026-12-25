@@ -44,7 +44,9 @@ class ChartScreen extends ConsumerWidget {
     if (!auth.signedIn || !auth.user!.consented) {
       return page(card(Text(s.chartSignIn, key: const ValueKey('chart-sign-in'), style: const TextStyle(height: 1.55))));
     }
-    if (profiles.isLoading) return const SafeArea(child: Center(child: CircularProgressIndicator()));
+    if (profiles.isLoading) {
+      return const SafeArea(child: Center(child: CircularProgressIndicator()));
+    }
     final all = profiles.value ?? const <BirthProfile>[];
     final me = primaryProfile(all);
     final picked = ref.watch(chartProfileProvider);
@@ -153,6 +155,7 @@ class _ProfileChips extends ConsumerWidget {
 /// "14 Aug 1996 · 7:45 AM · Pune".
 String birthLine(BirthProfile p, String lang) {
   final parts = <String>[];
+  final s = Strings(lang);
   final d = DateTime.tryParse(p.birthDate);
   if (d != null) {
     try {
@@ -164,7 +167,7 @@ String birthLine(BirthProfile p, String lang) {
   final t = p.birthTime;
   if (t != null) {
     final h = int.parse(t.substring(0, 2)), m = t.substring(3, 5);
-    parts.add('${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? 'AM' : 'PM'}');
+    parts.add('${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? s.am : s.pm}');
   }
   final place = p.placeName?.split(',').first.trim();
   if (place != null && place.isNotEmpty) parts.add(place);
@@ -379,31 +382,100 @@ class _Core extends ConsumerWidget {
       if (isMe)
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Material(
-          color: Night.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Night.line)),
-          child: InkWell(
-            key: const ValueKey('core-love'),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => openFeature(context, 'love', (_) => const LovePage()),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                PlanetIcon('Venus', size: 52),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                      child: Text(s.loveTag, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFCDBFFF))),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(s.loveCardTitle, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                  ]),
+            boxShadow: [
+              BoxShadow(
+                color: Night.rose.withValues(alpha: .28),
+                blurRadius: 18,
+                spreadRadius: 1,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(Night.rose, Night.night950, .38)!,
+                    Color.lerp(Night.violet, Night.night950, .22)!,
+                  ],
                 ),
-                const Icon(Icons.chevron_right_rounded, color: Night.muted),
-              ]),
+                border: Border.all(
+                  color: Night.rose.withValues(alpha: .55),
+                ),
+              ),
+              child: InkWell(
+                key: const ValueKey('core-love'),
+                borderRadius: BorderRadius.circular(20),
+                onTap: () =>
+                    openFeature(context, 'love', (_) => const LovePage()),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      PlanetIcon('Venus', size: 52),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .18),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                s.loveTag,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.favorite_rounded,
+                                  color: Colors.white,
+                                  size: 17,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    s.loveCardTitle,
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white.withValues(alpha: .8),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),

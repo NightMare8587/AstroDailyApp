@@ -72,9 +72,10 @@ class _DhruvApi extends FakeApi {
     String text, {
     required String lang,
     AskTopic? topic,
+    ChatPhoto? photo,
   }) {
     destinations.add(conversationId);
-    return super.sendChat(conversationId, text, lang: lang, topic: topic);
+    return super.sendChat(conversationId, text, lang: lang, topic: topic, photo: photo);
   }
 }
 

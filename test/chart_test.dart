@@ -13,7 +13,10 @@ import 'helpers.dart';
 
 /// The sample chart: Asha, 14 Aug 1996, 07:45, Pune (a real answer from the server). Lagna Leo; Sun and Moon in Cancer
 /// in the 12th house; running periods Venus / Mercury / Moon.
-Kundli sample() => Kundli.fromJson(jsonDecode(File('test/fixtures/kundli.json').readAsStringSync()) as Map<String, dynamic>);
+Kundli sample() => Kundli.fromJson(
+      jsonDecode(File('test/fixtures/kundli.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
 
 const profile = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4, nakshatra: 9, pada: 3);
 
@@ -192,35 +195,57 @@ void main() {
       expect(find.descendant(of: k('planet-Saturn'), matching: find.text('Sudden change')), findsOneWidget);
     });
 
-    testWidgets('Dasha: the running period and any main period in the list both open their detail', (tester) async {
-      await openChart(tester);
-      await tester.tap(k('seg-dasha'));
-      await tester.pumpAndSettle();
-      final main = sample().dasha.mahadashas.firstWhere((m) => m.start == sample().dasha.mahadasha!.start);
-      await tester.tap(k('dasha-open-running'));
-      await tester.pumpAndSettle();
-      expect(k('dasha-title'), findsOneWidget);
-      expect(find.text('${main.lord.en} · Main period'), findsOneWidget);
-      expect(find.descendant(of: k('dasha-meaning'), matching: find.text(main.meaning!.en)), findsNothing); // the Text itself
-      expect(find.text(main.meaning!.en), findsOneWidget);
-      expect(main.subs, hasLength(9));
-      for (final sub in main.subs) {
-        await tester.scrollUntilVisible(k('dasha-sub-${sub.lord.en}'), 200);
-        expect(find.descendant(of: k('dasha-sub-${sub.lord.en}'), matching: find.text(sub.meaning!.en)), findsOneWidget, reason: sub.lord.en);
-      }
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      final other = sample().dasha.mahadashas.firstWhere((m) => m.start != sample().dasha.mahadasha!.start);
-      await tapKey(tester, ValueKey('dasha-${other.start.year}'));
-      expect(find.text('${other.lord.en} · Main period'), findsOneWidget);
-      expect(find.text(other.meaning!.en), findsOneWidget);
-    });
+    testWidgets(
+      'Dasha: the running period and any main period in the list both open their detail',
+      (tester) async {
+        await openChart(tester);
+        await tester.tap(k('seg-dasha'));
+        await tester.pumpAndSettle();
+        final main = sample().dasha.mahadashas.firstWhere(
+              (m) => m.start == sample().dasha.mahadasha!.start,
+            );
+        await tester.tap(k('dasha-open-running'));
+        await tester.pumpAndSettle();
+        expect(k('dasha-title'), findsOneWidget);
+        expect(find.text('${main.lord.en} · Main period'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: k('dasha-meaning'),
+            matching: find.text(main.meaning!.en),
+          ),
+          findsNothing,
+        ); // the Text itself
+        expect(find.text(main.meaning!.en), findsOneWidget);
+        expect(main.subs, hasLength(9));
+        for (final sub in main.subs) {
+          await tester.scrollUntilVisible(k('dasha-sub-${sub.lord.en}'), 200);
+          expect(
+            find.descendant(
+              of: k('dasha-sub-${sub.lord.en}'),
+              matching: find.text(sub.meaning!.en),
+            ),
+            findsOneWidget,
+            reason: sub.lord.en,
+          );
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        final other = sample().dasha.mahadashas.firstWhere(
+              (m) => m.start != sample().dasha.mahadasha!.start,
+            );
+        await tapKey(tester, ValueKey('dasha-${other.start.year}'));
+        expect(find.text('${other.lord.en} · Main period'), findsOneWidget);
+        expect(find.text(other.meaning!.en), findsOneWidget);
+      },
+    );
 
     testWidgets('Dasha: the detail in Hindi', (tester) async {
       await openChart(tester, prefs: {'lang': 'hi'});
       await tester.tap(k('seg-dasha'));
       await tester.pumpAndSettle();
-      final main = sample().dasha.mahadashas.firstWhere((m) => m.start == sample().dasha.mahadasha!.start);
+      final main = sample().dasha.mahadashas.firstWhere(
+            (m) => m.start == sample().dasha.mahadasha!.start,
+          );
       await tester.tap(k('dasha-open-running'));
       await tester.pumpAndSettle();
       expect(find.text('${main.lord.hi} · महादशा'), findsOneWidget);
@@ -317,31 +342,68 @@ void main() {
       expect(k('navamsa-note'), findsOneWidget);
     });
 
-    testWidgets('Chart scheme: every other chart has a reading for each planet, the birth chart uses what it already has', (tester) async {
-      final api = FakeApi();
-      await openChart(tester, api: api);
-      await tester.tap(k('chart-scheme'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(k('readings-title'), 300, scrollable: find.byType(Scrollable).last);
-      expect(api.chartKindCalls, isEmpty); // the birth chart needs no request
-      expect(k('reading-Sun'), findsOneWidget);
-      await tester.ensureVisible(k('chart-navamsa'));
-      await tapKey(tester, const ValueKey('chart-navamsa'));
-      await tester.pumpAndSettle();
-      expect(api.chartKindCalls.single, ('p1', 'navamsa'));
-      await tester.scrollUntilVisible(k('reading-lagna'), 300, scrollable: find.byType(Scrollable).last); // a divisional chart has its own Lagna reading
-      final nav = jsonDecode(File('test/fixtures/chart_kinds.json').readAsStringSync())['navamsa'] as Map<String, dynamic>;
-      final sun = (nav['planets'] as List).firstWhere((p) => p['key'] == 'Sun') as Map<String, dynamic>;
-      await tester.scrollUntilVisible(k('reading-Sun'), 300, scrollable: find.byType(Scrollable).last);
-      expect(find.descendant(of: k('reading-Sun'), matching: find.text(sun['meaning']['in_house']['en'] as String)), findsOneWidget);
-      expect(find.descendant(of: k('reading-Sun'), matching: find.textContaining('House ${sun['house']}')), findsOneWidget);
-      await tester.ensureVisible(k('chart-moon'));
-      await tapKey(tester, const ValueKey('chart-moon'));
-      await tester.pumpAndSettle();
-      expect(api.chartKindCalls.last, ('p1', 'moon'));
-      await tester.scrollUntilVisible(k('reading-Sun'), 300, scrollable: find.byType(Scrollable).last);
-      expect(k('reading-lagna'), findsNothing); // the Moon chart has no Lagna reading
-    });
+    testWidgets(
+      'Chart scheme: every other chart has a reading for each planet, the birth chart uses what it already has',
+      (tester) async {
+        final api = FakeApi();
+        await openChart(tester, api: api);
+        await tester.tap(k('chart-scheme'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          k('readings-title'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(api.chartKindCalls, isEmpty); // the birth chart needs no request
+        expect(k('reading-Sun'), findsOneWidget);
+        await tester.ensureVisible(k('chart-navamsa'));
+        await tapKey(tester, const ValueKey('chart-navamsa'));
+        await tester.pumpAndSettle();
+        expect(api.chartKindCalls.single, ('p1', 'navamsa'));
+        await tester.scrollUntilVisible(
+          k('reading-lagna'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        ); // a divisional chart has its own Lagna reading
+        final nav = jsonDecode(
+          File('test/fixtures/chart_kinds.json').readAsStringSync(),
+        )['navamsa'] as Map<String, dynamic>;
+        final sun = (nav['planets'] as List)
+            .firstWhere((p) => p['key'] == 'Sun') as Map<String, dynamic>;
+        await tester.scrollUntilVisible(
+          k('reading-Sun'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(
+          find.descendant(
+            of: k('reading-Sun'),
+            matching: find.text(sun['meaning']['in_house']['en'] as String),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: k('reading-Sun'),
+            matching: find.textContaining('House ${sun['house']}'),
+          ),
+          findsOneWidget,
+        );
+        await tester.ensureVisible(k('chart-moon'));
+        await tapKey(tester, const ValueKey('chart-moon'));
+        await tester.pumpAndSettle();
+        expect(api.chartKindCalls.last, ('p1', 'moon'));
+        await tester.scrollUntilVisible(
+          k('reading-Sun'),
+          300,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(
+          k('reading-lagna'),
+          findsNothing,
+        ); // the Moon chart has no Lagna reading
+      },
+    );
 
     testWidgets('Chart scheme offers the Moon chart, D7 and D10 with a note each', (tester) async {
       await openChart(tester);
@@ -418,20 +480,57 @@ void main() {
       expect(k('yogas-none'), findsOneWidget);
     });
 
-    testWidgets('the soulmate card opens the love reading; a failure can be retried', (tester) async {
-      final api = FakeApi()..loveFails = true;
-      await openChart(tester, api: api);
-      expect(find.text('Find your soulmate'), findsOneWidget);
-      expect(find.text('Based on your chart'), findsOneWidget);
-      await tester.tap(k('core-love'));
-      await tester.pumpAndSettle();
-      expect(k('love-failed'), findsOneWidget);
-      api.loveFails = false;
-      await tester.tap(k('love-retry'));
-      await tester.pumpAndSettle();
-      expect(find.text('You value loyalty and calm companionship.'), findsOneWidget);
-      expect(api.loveCalls, 2);
-    });
+    testWidgets(
+      'the soulmate card stands out with a rose-violet glow and a heart in both languages',
+      (tester) async {
+        for (final lang in ['en', 'hi']) {
+          await openChart(tester, prefs: {'lang': lang});
+          expect(k('core-love'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: k('core-love'),
+              matching: find.byIcon(Icons.favorite_rounded),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.text(
+              lang == 'hi' ? 'अपना जीवनसाथी खोजें' : 'Find your soulmate',
+            ),
+            findsOneWidget,
+          );
+          final ink = tester.widget<Ink>(
+            find.ancestor(of: k('core-love'), matching: find.byType(Ink)).first,
+          );
+          final deco = ink.decoration! as BoxDecoration;
+          final gradient = deco.gradient! as LinearGradient;
+          expect(gradient.colors, hasLength(2));
+          expect((deco.border! as Border).top.color.a, greaterThan(0));
+          await tester.pumpWidget(const SizedBox());
+        }
+      },
+    );
+
+    testWidgets(
+      'the soulmate card opens the love reading; a failure can be retried',
+      (tester) async {
+        final api = FakeApi()..loveFails = true;
+        await openChart(tester, api: api);
+        expect(find.text('Find your soulmate'), findsOneWidget);
+        expect(find.text('Based on your chart'), findsOneWidget);
+        await tester.tap(k('core-love'));
+        await tester.pumpAndSettle();
+        expect(k('love-failed'), findsOneWidget);
+        api.loveFails = false;
+        await tester.tap(k('love-retry'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('You value loyalty and calm companionship.'),
+          findsOneWidget,
+        );
+        expect(api.loveCalls, 2);
+      },
+    );
 
     testWidgets('the love page shows the chart facts as icons beside the paragraph', (tester) async {
       await openChart(tester);

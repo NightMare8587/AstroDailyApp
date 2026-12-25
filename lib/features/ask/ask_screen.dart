@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/app_moments/app_moments.dart';
+import '../../core/app_moments/moment_rules.dart';
 import '../../core/api/chat.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/media/photo_picker.dart';
 import '../../core/push/dhruv_push.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
@@ -10,6 +16,7 @@ import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
+import '../chart/match_page.dart';
 import 'dhruv_avatar.dart';
 import 'dhruv_chat_widgets.dart';
 import 'open_dhruv.dart';
@@ -107,6 +114,10 @@ class _ChatState extends ConsumerState<_Chat> {
   final _openedMessage = GlobalKey();
   DhruvPush? _focusedPush;
   DhruvWelcome? _attemptedWelcome;
+  ChatPhoto? _photo;
+  bool _photoNotice = false;
+  static const _photoNoticeKey = 'photo_notice_seen';
+  final _reviewTimers = <Timer>[]; // one per reply, so that every reply read is counted
 
   @override
   void initState() {
@@ -126,6 +137,9 @@ class _ChatState extends ConsumerState<_Chat> {
 
   @override
   void dispose() {
+    for (final t in _reviewTimers) {
+      t.cancel();
+    }
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -141,10 +155,42 @@ class _ChatState extends ConsumerState<_Chat> {
     });
   }
 
+  /// Waits for the answer to be read before the rating moment, and never asks while a limit is showing, while the
+  /// next question is being typed, or after the person has moved elsewhere.
+  void _askForReviewLater() {
+    _reviewTimers.removeWhere((t) => !t.isActive);
+    _reviewTimers.add(Timer(const Duration(seconds: 8), () {
+      if (!mounted) return;
+      final st = ref.read(askProvider);
+      final blocked = !widget.active ||
+          st.sending ||
+          st.remaining == 0 ||
+          _text.text.isNotEmpty ||
+          ModalRoute.of(context)?.isCurrent == false;
+      unawaited(ref.read(appMomentsProvider.notifier).triggerReview(ReviewTrigger.dhruvReplyRead, blocked: blocked));
+    }));
+  }
+
+  Future<void> _pickPhoto() async {
+    final s = ref.read(settingsProvider).s;
+    try {
+      final photo = await ref.read(photoPickerProvider).pick();
+      if (!mounted || photo == null) return;
+      final seen = ref.read(sharedPreferencesProvider).getBool(_photoNoticeKey) == true;
+      setState(() {
+        _photo = photo;
+        _photoNotice = _photoNotice || !seen;
+      });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.photoFailed)));
+    }
+  }
+
   Future<void> _send(String text) async {
     final t = text.trim();
+    final photo = _photo;
     final state = ref.read(askProvider);
-    if (t.isEmpty || state.sending || state.welcomePending) return;
+    if ((t.isEmpty && photo == null) || state.sending || state.welcomePending) return;
     if (_focusedPush != null || state.welcome != null) {
       setState(() {
         _focusedPush = null;
@@ -152,10 +198,33 @@ class _ChatState extends ConsumerState<_Chat> {
       });
     }
     _text.clear();
+    if (photo != null) {
+      setState(() {
+        _photo = null;
+        _photoNotice = false;
+      });
+    }
     final topic = widget.topic;
-    final ok = await ref.read(askProvider.notifier).send(t, topic: topic);
-    if (!ok && mounted && widget.topic == topic && _text.text.isEmpty) _text.text = text; // put it back so it can be sent again
+    final ok = await ref.read(askProvider.notifier).send(t, topic: topic, photo: photo);
+    if (ok) {
+      if (photo != null) {
+        await ref.read(sharedPreferencesProvider).setBool(_photoNoticeKey, true);
+      }
+      if (mounted) _askForReviewLater();
+    }
+    if (!ok && mounted && widget.topic == topic) {
+      if (_text.text.isEmpty) _text.text = text; // put it back so it can be sent again
+      if (photo != null && _photo == null) {
+        setState(() {
+          _photo = photo;
+          _photoNotice = ref.read(sharedPreferencesProvider).getBool(_photoNoticeKey) != true;
+        });
+      }
+    }
   }
+
+  String _displayText(String raw, Strings s) =>
+      raw.startsWith('[photo]') ? '${s.photoSent}${raw.substring(7)}' : raw;
 
   @override
   Widget build(BuildContext context) {
@@ -249,10 +318,79 @@ class _ChatState extends ConsumerState<_Chat> {
         ),
       if (dhruvFreeCap)
         DhruvLimitBar(retryTime: retryTime),
+      if (st.action == 'open_match')
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('ask-action-open-match'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MatchPage())),
+              icon: const Icon(Icons.favorite_rounded, size: 16, color: Night.rose),
+              label: Text(s.openCompatibility),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Night.text,
+                side: const BorderSide(color: Night.line),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              ),
+            ),
+          ),
+        ),
+      if (_photo != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Column(
+            key: const ValueKey('ask-photo-preview'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(
+                    _photo!.bytes,
+                    key: const ValueKey('ask-photo-thumb'),
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  key: const ValueKey('ask-photo-remove'),
+                  tooltip: s.photoRemove,
+                  icon: const Icon(Icons.close_rounded, size: 20, color: Night.muted),
+                  onPressed: () => setState(() {
+                    _photo = null;
+                    _photoNotice = false;
+                  }),
+                ),
+              ]),
+              if (_photoNotice)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    s.photoNotice,
+                    key: const ValueKey('ask-photo-notice'),
+                    style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.35),
+                  ),
+                ),
+            ],
+          ),
+        ),
       if (!capped)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
+            IconButton(
+              key: const ValueKey('ask-attach'),
+              tooltip: s.photoAttach,
+              iconSize: 21,
+              style: IconButton.styleFrom(minimumSize: const Size.square(40)),
+              onPressed: st.sending || st.welcomePending ? null : _pickPhoto,
+              icon: const Icon(Icons.add_photo_alternate_outlined, color: Night.muted),
+            ),
+            const SizedBox(width: 2),
             Expanded(
               child: TextField(
                 key: const ValueKey('ask-input'),
@@ -312,7 +450,7 @@ class _ChatState extends ConsumerState<_Chat> {
             key: i == openedIndex ? _openedMessage : null,
             highlighted: i == openedIndex,
             reportable: !st.sending || i < st.messages.length - 1,
-            text: st.messages[i].text,
+            text: _displayText(st.messages[i].text, s),
             mine: st.messages[i].mine,
           ),
       ],

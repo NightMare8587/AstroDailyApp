@@ -204,6 +204,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     _fPlace.unfocus();
   }
 
+  Future<void> _pickLang(String code) async {
+    if (ref.read(settingsProvider).lang == code) return;
+    await ref.read(settingsProvider.notifier).setLang(code);
+    if (!mounted) return;
+    final place = _place;
+    if (place != null) _placeText.text = place.label(ref.read(settingsProvider).lang);
+    setState(() {});
+  }
+
   Future<void> _pickDate() async {
     final s = ref.read(settingsProvider).s;
     final now = DateTime.now();
@@ -253,7 +262,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(settingsProvider).s;
+    final settings = ref.watch(settingsProvider);
+    final s = settings.s;
     final auth = ref.watch(authProvider);
     final busy = auth.busy;
     final failed = !busy && _tried && auth.problem == AuthProblem.failed;
@@ -269,6 +279,25 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             DobProblem.invalid => s.errDobOld,
           };
 
+    Widget langOption(String code, String label) {
+      final on = settings.lang == code;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: label,
+        child: GestureDetector(
+          key: ValueKey('setup-lang-$code'),
+          behavior: HitTestBehavior.opaque,
+          onTap: busy ? null : () => _pickLang(code),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99)),
+            child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: on ? Night.night950 : Night.muted)),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Night.night950,
       resizeToAvoidBottomInset: true,
@@ -280,10 +309,26 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 22),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // A quiet ? at the top right: what we keep and why. Opening it is optional.
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Semantics(
+                  Row(children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Semantics(
+                          label: s.language,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
+                              child: Row(mainAxisSize: MainAxisSize.min, children: [langOption('en', 'English'), langOption('hi', 'हिन्दी')]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // A quiet ? at the top right: what we keep and why. Opening it is optional.
+                    Semantics(
                       button: true,
                       label: s.dataUseInfo,
                       child: GestureDetector(
@@ -306,7 +351,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         ),
                       ),
                     ),
-                  ),
+                  ]),
                   const Spacer(), // the same space above and below the form puts it in the middle of the screen
                   Text(s.setupTitle, key: const ValueKey('setup-title'), style: const TextStyle(fontSize: 21, height: 1.2, fontWeight: FontWeight.w700, letterSpacing: -.1)),
                   const SizedBox(height: 6),
@@ -660,7 +705,7 @@ class _PlaceResults extends StatelessWidget {
                           child: Row(children: [
                             Expanded(child: Text(results[i].nameIn(lang), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
                             const SizedBox(width: 8),
-                            Flexible(flex: 0, child: Text(results[i].state ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _faint))),
+                            Flexible(flex: 0, child: Text(results[i].stateName(lang) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _faint))),
                           ]),
                         ),
                       ),

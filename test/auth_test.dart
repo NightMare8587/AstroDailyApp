@@ -160,6 +160,7 @@ void main() {
       expect(find.byKey(const ValueKey('data-use-title')), findsOneWidget);
       expect(find.text('Before we begin'), findsOneWidget);
       expect(find.textContaining('processed by Google Gemini'), findsOneWidget);
+      expect(find.textContaining('not saved'), findsOneWidget);
       expect(find.textContaining('delete your account'), findsOneWidget);
       expect(find.text('I understood'), findsOneWidget);
       // one button only: no "agree" and no "sign out"
@@ -178,6 +179,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('setup-info')));
       await tester.pumpAndSettle();
       expect(find.text('शुरू करने से पहले'), findsOneWidget);
+      expect(find.textContaining('फ़ोटो'), findsOneWidget);
       expect(find.text('समझ गए'), findsOneWidget);
     });
   });
@@ -261,7 +263,7 @@ void main() {
       expect(find.text('आज'), findsWidgets); // the account says Hindi, though the phone had English
       expect(h.api.lastPersonalCall!.lang, 'hi');
       expect(h.api.lastPersonalCall!.placeId, pune.id);
-      expect(find.text('पुणे, Maharashtra'), findsOneWidget);
+      expect(find.text('पुणे, महाराष्ट्र'), findsOneWidget);
       expect(find.byKey(const ValueKey('personal-tag')), findsOneWidget);
       expect(h.api.log.where((l) => l.startsWith('update')), isEmpty); // adopting does not write it straight back
     });

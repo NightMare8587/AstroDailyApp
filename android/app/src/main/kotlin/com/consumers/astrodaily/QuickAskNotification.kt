@@ -125,6 +125,7 @@ internal class QuickAskNotification(private val context: Context) {
         save(state)
 
         if (!allowed()) return null
+        ensureChannel(lang)
         restore(state)
         if (!hasToken(state)) return emptyMap()
         mapOf("issuedAt" to state.optLong("issuedAt"), "expiresAt" to state.getLong("expiresAt"))
@@ -310,6 +311,15 @@ internal class QuickAskNotification(private val context: Context) {
         }
     }
 
+    private fun ensureChannel(lang: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val locale = Locale.forLanguageTag(lang)
+        val resources = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
+            setLocale(locale)
+        }).resources
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, resources.getString(R.string.quick_ask_title), NotificationManager.IMPORTANCE_LOW))
+    }
+
     private fun render(state: JSONObject) {
         if (!allowed() || !state.has("owner") || state.optBoolean("dismissed")) return
         val tokenValid = hasToken(state)
@@ -320,9 +330,7 @@ internal class QuickAskNotification(private val context: Context) {
             setLocale(locale)
         }).resources
         val title = resources.getString(R.string.quick_ask_title)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW))
-        }
+        ensureChannel(state.optString("lang", "en"))
         val openApp = !tokenValid || status == "open"
         val destination = when {
             openApp -> "app"
