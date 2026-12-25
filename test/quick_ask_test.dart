@@ -10,7 +10,9 @@ import 'package:astrodaily/core/notifications/quick_ask.dart';
 import 'package:astrodaily/core/state/ask.dart';
 import 'package:astrodaily/core/state/auth.dart';
 import 'package:astrodaily/core/state/billing.dart';
+import 'package:astrodaily/core/state/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +77,75 @@ void main() {
     calls.clear();
     messenger.setMockMethodCallHandler(quickAskChannel, null);
   });
+
+  const copy = {
+    'en': (
+      'Quick reply notification',
+      'Keep a box in your notification bar to ask Dhruv anytime.',
+    ),
+    'hi': (
+      'तुरंत जवाब वाली सूचना',
+      'ध्रुव से कभी भी पूछने के लिए सूचना पट्टी में एक बॉक्स रखें।',
+    ),
+  };
+  for (final MapEntry(:key, :value) in copy.entries) {
+    testWidgets('Me shows the whole Quick Ask row at 393 px in $key', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(393, 873);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      mockChannel((_) => null);
+      await pumpApp(
+        tester,
+        prefs: {'rashi': 4, 'lang': key},
+        overrides: [
+          quickAskChannelProvider.overrideWithValue(quickAskChannel),
+          pushServiceProvider.overrideWithValue(FakePush()),
+        ],
+      );
+
+      await tapKey(tester, const ValueKey('tab-4'));
+      final toggle = find.byKey(const ValueKey('me-quick-ask'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      expect(toggle.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      for (final text in [value.$1, value.$2]) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        expect(paragraph.didExceedMaxLines, isFalse);
+        // Wrapped lines can include trailing whitespace outside the text column.
+        final boxes = [
+          for (final word in RegExp(r'\S+').allMatches(text))
+            ...paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end),
+            ),
+        ];
+        expect(boxes, isNotEmpty);
+        expect(
+          boxes.every(
+            (box) => box.left >= 0 && box.right <= paragraph.size.width + 0.01,
+          ),
+          isTrue,
+          reason: '$text rendered within ${paragraph.size}: $boxes',
+        );
+      }
+      for (final key in [
+        'me-daily-reminder',
+        'me-transit-alerts',
+        'me-extra-tips',
+        'me-worship',
+        'me-offers',
+      ]) {
+        final earlier = find.byKey(ValueKey(key));
+        expect(
+          tester.getCenter(earlier).dy,
+          lessThan(tester.getCenter(toggle).dy),
+        );
+      }
+    });
+  }
 
   test(
     'mints a dedicated token with the signed-in session and parses expiry',

@@ -72,21 +72,6 @@ class MeScreen extends ConsumerWidget {
                 chevron: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
               ),
-              if (ref.watch(quickAskChannelProvider) != null)
-                _SettingRow(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  title: s.askFromNotifications,
-                  trailing: Switch(
-                    key: const ValueKey('me-quick-ask'),
-                    value: ref.watch(quickAskEnabledProvider),
-                    onChanged: (on) async {
-                      await ref.read(quickAskEnabledProvider.notifier).set(on);
-                      if (!on || !context.mounted) return;
-                      await askForPushOnce(ref, quickAsk: true);
-                      if (context.mounted) ref.read(quickAskSyncProvider)?.call();
-                    },
-                  ),
-                ),
               if (ref.watch(pushServiceProvider) != null) ...[
                 _DailyReminderRow(s: s),
                 if (ref.watch(dailyReminderProvider).value?.on ?? false) _ReminderTimeRow(s: s),
@@ -100,6 +85,22 @@ class MeScreen extends ConsumerWidget {
               if (signedIn)
                 _PushSwitchRow(s: s, title: s.offers, note: s.offersNote, provider: offersProvider,
                     switchKey: 'me-offers', errorKey: 'offers', icon: Icons.local_offer_outlined),
+              if (ref.watch(quickAskChannelProvider) != null)
+                _NotificationSwitchRow(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  title: s.quickReplyNotification,
+                  note: s.quickReplyNotificationNote,
+                  toggle: Switch(
+                    key: const ValueKey('me-quick-ask'),
+                    value: ref.watch(quickAskEnabledProvider),
+                    onChanged: (on) async {
+                      await ref.read(quickAskEnabledProvider.notifier).set(on);
+                      if (!on || !context.mounted) return;
+                      await askForPushOnce(ref, quickAsk: true);
+                      if (context.mounted) ref.read(quickAskSyncProvider)?.call();
+                    },
+                  ),
+                ),
               if (ref.watch(widgetPinnerProvider) != null)
                 _SettingRow(
                   key: const ValueKey('me-add-widget'),
@@ -373,6 +374,29 @@ class _PushSwitchRow extends ConsumerWidget {
       }
     }
 
+    return _NotificationSwitchRow(
+      icon: icon,
+      title: title,
+      note: note,
+      toggle: Switch(key: ValueKey(switchKey), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
+    );
+  }
+}
+
+class _NotificationSwitchRow extends StatelessWidget {
+  const _NotificationSwitchRow({
+    required this.icon,
+    required this.title,
+    required this.note,
+    required this.toggle,
+  });
+
+  final IconData icon;
+  final String title, note;
+  final Switch toggle;
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
       child: Row(
@@ -389,7 +413,7 @@ class _PushSwitchRow extends ConsumerWidget {
               ],
             ),
           ),
-          Switch(key: ValueKey(switchKey), value: alerts.value ?? false, onChanged: alerts.isLoading ? null : change),
+          toggle,
         ],
       ),
     );
