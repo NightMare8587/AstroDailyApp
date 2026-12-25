@@ -39,6 +39,8 @@ class AnalyticsEvent {
   static const languageChanged = 'language_changed'; // lang
   static const skyOpen = 'sky_open';
   static const skyEventOpen = 'sky_event_open'; // kind
+  static const solarOpen = 'solar_open';
+  static const solarLockedTap = 'solar_locked_tap'; // control: date | slider | play
   static const pushOpen =
       'push_open'; // action: the screen the notification asked for
 }

@@ -10,6 +10,7 @@ import '../../core/state/sky.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import 'sky_art.dart';
+import 'solar_entry.dart';
 
 /// The few events worth a big card: the next full moon and new moon, the next retrograde or direct turn, and the next
 /// sign change of a slow planet (or, failing that, any sign change). Soonest first.
@@ -151,6 +152,7 @@ class _SkyPageState extends ConsumerState<SkyPage> {
       final heroes = heroEvents(all);
       return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
         header(),
+        const SolarEntry(),
         if (data.moonSign == null)
           Container(
             key: const ValueKey('sky-need-profile'),
