@@ -507,6 +507,11 @@ class FakeApi extends ApiClient {
   final chatSent = <String>[];
 
   @override
+  Future<DhruvWelcome> dhruvWelcome({required String lang}) async {
+    throw ApiException('status', status: 404); // default fixture represents the previous API
+  }
+
+  @override
   Future<ChatHistory> chatHistory() async {
     if (chatLoadFails) throw ApiException('status', status: 500);
     return ChatHistory(id: 'c1', messages: List.of(chatSaved));

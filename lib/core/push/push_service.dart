@@ -1,16 +1,19 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import 'dhruv_push.dart';
+
 typedef PushTap = ({String action, String? campaign});
 
 /// Push messages through Firebase. Firebase is only started when the person turns an alert on, so the rest of the
 /// app never depends on it.
 /// A message that arrives while the app is open (Android shows nothing for those by itself).
 class ForegroundPush {
-  const ForegroundPush({required this.title, required this.body, this.action, this.campaign});
+  const ForegroundPush({required this.title, required this.body, this.action, this.campaign, this.dhruv});
   final String title, body;
   final String? action; // the click_action, if any
   final String? campaign;
+  final DhruvPush? dhruv;
 }
 
 abstract class PushService {
@@ -73,6 +76,11 @@ class FirebasePushService implements PushService {
   Stream<ForegroundPush> foreground() async* {
     await _messaging();
     await for (final m in FirebaseMessaging.onMessage) {
+      final dhruv = parseDhruvPush(m.data);
+      if (dhruv != null) {
+        yield ForegroundPush(title: 'Dhruv', body: dhruv.body, dhruv: dhruv);
+        continue;
+      }
       final n = m.notification;
       if (n == null || (n.title ?? '').isEmpty) continue;
       yield ForegroundPush(title: n.title!, body: n.body ?? '', action: m.data['click_action'] as String?, campaign: _campaign(m));

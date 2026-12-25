@@ -12,6 +12,7 @@ import android.os.Build
 import android.util.AtomicFile
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingWorkPolicy
@@ -324,7 +325,8 @@ internal class QuickAskNotification(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
 
-        val guide = Person.Builder().setName(title).setKey("guide").build()
+        val guide = Person.Builder().setName(title).setKey("dhruv")
+            .setIcon(IconCompat.createWithResource(context, R.drawable.dhruv_avatar)).build()
         val style = NotificationCompat.MessagingStyle(Person.Builder().setName(resources.getString(R.string.quick_ask_you)).build())
             .setGroupConversation(false)
         val turns = state.optJSONArray("turns") ?: JSONArray()

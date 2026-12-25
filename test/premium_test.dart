@@ -328,7 +328,8 @@ void main() {
       await tester.enterText(k('ask-input'), 'Hello guide');
       await tapKey(tester, const ValueKey('ask-send'));
       await tester.pumpAndSettle();
-      expect(k('ask-problem'), findsOneWidget);
+      expect(find.text("Let's continue tomorrow"), findsOneWidget);
+      expect(k('dhruv-premium-card'), findsOneWidget);
       await tapKey(tester, const ValueKey('ask-premium'));
       expect(k('paywall-title'), findsOneWidget);
       expect(analyticsLog.events, containsAllInOrder([

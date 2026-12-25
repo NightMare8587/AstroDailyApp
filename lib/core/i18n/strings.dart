@@ -414,6 +414,13 @@ class Strings {
   String get askSend => _t('askSend');
   String get askThinking => _t('askThinking');
   String get askLimit => _t('askLimit');
+  String get dhruv => _t('dhruv');
+  String get dhruvHeader => _t('dhruvHeader');
+  String get dhruvTomorrow => _t('dhruvTomorrow');
+  String get dhruvPremium => _t('dhruvPremium');
+  String get dhruvBirth => _t('dhruvBirth');
+  String get dhruvReport => _t('dhruvReport');
+  String get dhruvReportSubject => _t('dhruvReportSubject');
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
@@ -639,7 +646,7 @@ class Strings {
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
       'festivals': 'Festivals',
-      'askFromNotifications': 'Ask from notifications',
+      'askFromNotifications': 'Ask Dhruv from notifications',
       'dailyReminder': 'Daily reminder',
       'dailyReminderNote': 'Every morning, see how a planet affects your day.',
       'reminderTime': 'Reminder time',
@@ -711,7 +718,7 @@ class Strings {
       'windowNow': 'Now',
       'remindMe': 'Remind me',
       'reminderSet': 'Reminder set ✓',
-      'askAnything': 'Ask Astro anything…',
+      'askAnything': 'Ask Dhruv…',
       'dcPickAnother': 'Pick another date',
       'chLockHouse': 'Read what it means for your life',
       'chLockAspects': 'See what it influences',
@@ -999,6 +1006,13 @@ class Strings {
       'chartNext': 'Your birth chart view is the next thing we are building.',
       'askSignIn': 'Sign in to ask the guide about your day and chart.',
       'askHint': 'Ask about your day or chart',
+      'dhruv': 'Dhruv',
+      'dhruvHeader': 'Dhruv · AI astrologer',
+      'dhruvTomorrow': "Let's continue tomorrow",
+      'dhruvPremium': 'Premium includes more daily replies.',
+      'dhruvBirth': 'Add your birth details to start chatting with Dhruv.',
+      'dhruvReport': 'Report',
+      'dhruvReportSubject': 'Report a Dhruv reply',
       'askClear': 'Clear chat',
       'askClearTitle': 'Clear this chat?',
       'askClearBody':
@@ -1250,7 +1264,7 @@ class Strings {
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',
-      'askFromNotifications': 'नोटिफ़िकेशन से पूछें',
+      'askFromNotifications': 'नोटिफ़िकेशन से ध्रुव से पूछें',
       'dailyReminder': 'रोज़ की याद',
       'dailyReminderNote':
           'हर सुबह देखिए कि कोई ग्रह आपके दिन पर कैसे असर डालता है।',
@@ -1322,7 +1336,7 @@ class Strings {
       'windowNow': 'अभी',
       'remindMe': 'याद दिलाएँ',
       'reminderSet': 'याद दिलाएँगे ✓',
-      'askAnything': 'ज्योतिष से कुछ भी पूछें…',
+      'askAnything': 'ध्रुव से पूछें…',
       'dcPickAnother': 'दूसरी तारीख चुनें',
       'chLockHouse': 'आपके जीवन में इसका क्या मतलब है, पढ़ें',
       'chLockAspects': 'देखें यह किसे प्रभावित करता है',
@@ -1612,6 +1626,13 @@ class Strings {
       'askSignIn':
           'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
       'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
+      'dhruv': 'ध्रुव',
+      'dhruvHeader': 'ध्रुव · AI ज्योतिषी',
+      'dhruvTomorrow': 'कल फिर बात करते हैं',
+      'dhruvPremium': 'प्रीमियम में रोज़ ज़्यादा जवाब मिलते हैं।',
+      'dhruvBirth': 'ध्रुव से बात शुरू करने के लिए अपना जन्म विवरण जोड़ें।',
+      'dhruvReport': 'रिपोर्ट करें',
+      'dhruvReportSubject': 'ध्रुव के जवाब की रिपोर्ट',
       'askClear': 'चैट साफ़ करें',
       'askClearTitle': 'यह चैट साफ़ करें?',
       'askClearBody': 'संदेश हटा दिए जाएँगे और अगली चैट नई शुरू होगी।',

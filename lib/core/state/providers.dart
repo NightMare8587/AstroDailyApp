@@ -530,17 +530,24 @@ final dailyReminderProvider =
     AsyncNotifierProvider<DailyReminder, DailySetting>(DailyReminder.new);
 
 /// Notifications are on by default for a new account, but a phone only gets them once its owner says yes to the phone's
-/// own question. So, once, right after the person lands on Today, ask it and register the phone. Never again after that
-/// (a "no" is remembered), and only if a notification feature is on. Returns quietly on any failure.
+/// own question. Ask once, when a notification feature is on. On later launches, refresh the registration if
+/// Android already allows notifications so existing tokens also get the current capabilities.
 Future<void> askForPushOnce(WidgetRef ref, {bool quickAsk = false}) async {
   const flag = 'push_prompted';
   final push = ref.read(pushServiceProvider);
   final prefs = ref.read(sharedPreferencesProvider);
-  if (push == null || prefs.getBool(flag) == true) return;
+  if (push == null) return;
   final user = ref.read(authProvider).user;
   if (user == null || !user.consented) return;
   try {
     final api = ref.read(apiClientProvider);
+    if (prefs.getBool(flag) == true) {
+      final token = await push.currentToken();
+      if (token != null && ref.context.mounted && ref.read(authProvider).user?.id == user.id) {
+        await api.registerDevice(token);
+      }
+      return;
+    }
     if (!quickAsk) {
       final daily = await ref.read(dailyReminderProvider.future);
       if (!daily.on && !await api.transitAlertsOn()) return;
@@ -549,6 +556,8 @@ Future<void> askForPushOnce(WidgetRef ref, {bool quickAsk = false}) async {
     final reportPermission = ref.read(reportNotificationPermissionProvider);
     await prefs.setBool(flag, true);
     final token = await push.enable(onPermission: reportPermission); // the phone's permission question
-    if (token != null) await api.registerDevice(token);
+    if (token != null && ref.context.mounted && ref.read(authProvider).user?.id == user.id) {
+      await api.registerDevice(token);
+    }
   } catch (_) {}
 }

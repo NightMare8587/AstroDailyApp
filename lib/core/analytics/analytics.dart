@@ -31,6 +31,9 @@ class AnalyticsEvent {
   static const soundTimer = 'sound_timer'; // minutes
   static const askMessage = 'ask_message_sent'; // nothing about the text
   static const askLimit = 'ask_limit_reached';
+  static const dhruvWelcomeSeen = 'dhruv_welcome_seen';
+  static const dhruvChipTap = 'dhruv_chip_tap';
+  static const dhruvMessageOpen = 'dhruv_message_open';
   static const remindersToggled = 'reminders_toggled'; // on
   static const widgetAddRequested = 'widget_add_requested';
   static const languageChanged = 'language_changed'; // lang

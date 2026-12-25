@@ -302,7 +302,7 @@ class ApiClient {
 
   /// Tells the server where to send this phone's messages. Safe to repeat: the same token is just refreshed.
   Future<void> registerDevice(String token) async {
-    await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android'}), ok: 201); // 201 Created
+    await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android', 'dhruv': true}), ok: 201); // 201 Created
   }
 
   Future<AppUser> me() async {
@@ -502,26 +502,58 @@ class ApiClient {
     }
   }
 
-  /// The signed-in person's ongoing chat with the guide: the latest one, or a new one if there is none yet.
-  Future<ChatHistory> chatHistory() async {
-    final r = await _session.send('GET', '/v1/chat/conversations');
-    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
-    final List list;
+  Future<DhruvWelcome> dhruvWelcome({required String lang}) async {
+    final j = await _json(await _session.send('POST', '/v1/chat/welcome', body: {'lang': lang}));
     try {
-      list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
+      return DhruvWelcome.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }
+  }
+
+  /// The ongoing chat, preferring Dhruv when the server marks the conversation.
+  Future<ChatHistory> chatHistory() async {
+    final conversations = await _chatConversations();
     final String id;
-    if (list.isEmpty) {
+    if (conversations.isEmpty) {
       final c = await _json(await _session.send('POST', '/v1/chat/conversations', body: <String, dynamic>{}), ok: 201);
       id = c['id'] as String;
     } else {
-      id = (list.first as Map<String, dynamic>)['id'] as String;
+      id = conversations.firstWhere(
+        (c) => c['kind'] == 'dhruv',
+        orElse: () => conversations.first,
+      )['id'] as String;
     }
+    return chatConversation(id);
+  }
+
+  /// The thread the Ask tab showed before Dhruv. It stays readable alongside the new conversation.
+  Future<ChatHistory?> previousChatHistory() async {
+    final conversations = await _chatConversations();
+    for (final c in conversations) {
+      if (c['kind'] != 'dhruv' && c['topic'] == null) return chatConversation(c['id'] as String);
+    }
+    return null;
+  }
+
+  Future<List<Map<String, dynamic>>> _chatConversations() async {
+    final r = await _session.send('GET', '/v1/chat/conversations');
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    try {
+      return List<Map<String, dynamic>>.from(jsonDecode(utf8.decode(r.bodyBytes)) as List);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  Future<ChatHistory> chatConversation(String id) async {
     final j = await _json(await _session.send('GET', '/v1/chat/conversations/$id'));
     try {
-      return ChatHistory(id: id, messages: [for (final m in j['messages'] as List) ChatMessage.fromJson(m as Map<String, dynamic>)]);
+      return ChatHistory(
+        id: id,
+        kind: j['kind'] as String?,
+        messages: [for (final m in j['messages'] as List) ChatMessage.fromJson(m as Map<String, dynamic>)],
+      );
     } catch (_) {
       throw ApiException('bad response');
     }
@@ -540,7 +572,7 @@ class ApiClient {
   /// Sends one message and returns the guide's answer as it is written. Fails with status 429 at the daily limit and 503
   /// if the model is down; if it breaks off midway the stream ends with an error and nothing is saved.
   Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {
-    final r = await _session.sendStream('POST', '/v1/chat/conversations/$conversationId/messages/stream', body: {'text': text, 'lang': lang});
+    final r = await _session.sendStream('POST', '/v1/chat/conversations/$conversationId/messages/stream', body: {'text': text, 'lang': lang, 'dhruv': true});
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
     var name = '';
     var data = '';

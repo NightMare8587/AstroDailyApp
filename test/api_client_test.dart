@@ -137,7 +137,7 @@ void main() {
       });
       await api.registerDevice('tok-aaaaaaaaaaaaaaaaaaaaaaaa');
       expect(reqs.last.method, 'POST');
-      expect(jsonDecode(reqs.last.body), {'token': 'tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'platform': 'android'});
+      expect(jsonDecode(reqs.last.body), {'token': 'tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'platform': 'android', 'dhruv': true});
       expect(await api.transitAlertsOn(), isTrue);
       await api.setTransitAlerts(false);
       expect(reqs.last.method, 'PUT');
@@ -203,6 +203,31 @@ void main() {
       expect(reqs.single.url.queryParameters, {'lang': 'hi', 'date': '2026-03-04', 'place_id': '1259229'});
     });
 
+    test('Dhruv welcome posts only the language and reads the marked conversation', () async {
+      final (api, requests, _) = await signedIn((req) {
+        switch (req.url.path) {
+          case '/v1/chat/welcome':
+            return http.Response(jsonEncode({
+              'conversation_id': 'dhruv', 'message': 'Welcome', 'created': false, 'chips': ['a', 'b', 'c'],
+            }), 200);
+          case '/v1/chat/conversations':
+            return http.Response('[{"id":"legacy"},{"id":"dhruv","kind":"dhruv"}]', 200);
+          default:
+            return http.Response('{"kind":"dhruv","messages":[{"role":"assistant","text":"Welcome"}]}', 200);
+        }
+      });
+      final welcome = await api.dhruvWelcome(lang: 'hi');
+      expect(requests.single.method, 'POST');
+      expect(jsonDecode(requests.single.body), {'lang': 'hi'});
+      expect(welcome.created, isFalse);
+      expect(welcome.chips, ['a', 'b', 'c']);
+      final history = await api.chatHistory();
+      expect(requests.last.url.path, '/v1/chat/conversations/dhruv');
+      expect(history.id, welcome.conversationId);
+      expect(history.kind, 'dhruv');
+      expect(history.messages.single.text, welcome.message);
+    });
+
     test('sendChat reads the answer as it arrives: pieces, a swap, then done with the messages left', () async {
       const body = 'event: delta\ndata: {"text": "Hel"}\n\nevent: delta\ndata: {"text": "lo"}\n\n'
           'event: replace\ndata: {"text": "Hello there"}\n\nevent: done\ndata: {"reply": {}, "remaining_today": 27}\n\n';
@@ -213,7 +238,7 @@ void main() {
       expect((events[2] as ChatReplace).text, 'Hello there');
       expect((events[3] as ChatDone).remaining, 27);
       expect((reqs.single.method, reqs.single.url.path), ('POST', '/v1/chat/conversations/c1/messages/stream'));
-      expect(jsonDecode(reqs.single.body), {'text': 'Hi', 'lang': 'en'});
+      expect(jsonDecode(reqs.single.body), {'text': 'Hi', 'lang': 'en', 'dhruv': true});
     });
 
     test('sendChat: a status before the first word, a break-off and a missing end are all errors', () async {

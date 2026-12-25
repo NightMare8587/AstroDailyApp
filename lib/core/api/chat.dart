@@ -11,9 +11,30 @@ class ChatMessage {
 
 /// The ongoing chat: its id on the server and what has been said so far.
 class ChatHistory {
-  const ChatHistory({required this.id, required this.messages});
+  const ChatHistory({required this.id, required this.messages, this.kind});
+  final String? kind;
   final String id;
   final List<ChatMessage> messages;
+}
+
+class DhruvWelcome {
+  const DhruvWelcome({required this.conversationId, required this.message, required this.chips, required this.created});
+
+  final String conversationId;
+  final String message;
+  final List<String> chips;
+  final bool created;
+
+  factory DhruvWelcome.fromJson(Map<String, dynamic> json) {
+    final chips = List<String>.from(json['chips'] as List);
+    if (chips.length != 3) throw const FormatException('Expected three welcome chips');
+    return DhruvWelcome(
+      conversationId: json['conversation_id'] as String,
+      message: json['message'] as String,
+      chips: chips,
+      created: json['created'] as bool,
+    );
+  }
 }
 
 /// One step of the guide's answer as it arrives.

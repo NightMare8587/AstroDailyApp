@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/chat.dart';
+import '../../core/push/dhruv_push.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../auth/birth_details_page.dart';
 import '../premium/paywall_page.dart';
+import 'dhruv_avatar.dart';
+import 'dhruv_chat_widgets.dart';
 
 class AskScreen extends ConsumerWidget {
-  const AskScreen({super.key});
+  const AskScreen({super.key, this.active = true, this.openedPush});
+
+  final bool active;
+  final DhruvPush? openedPush;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,8 +30,10 @@ class AskScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(s.ask, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
-            if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending)))
+            const DhruvAvatar(size: 40),
+            const SizedBox(width: 10),
+            Expanded(child: Text(s.dhruvHeader, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+            if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending && !a.welcomePending)))
               IconButton(
                 key: const ValueKey('ask-clear'),
                 tooltip: s.askClear,
@@ -34,7 +44,7 @@ class AskScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Expanded(
             child: signedIn
-                ? const _Chat()
+                ? _Chat(active: active, openedPush: openedPush)
                 : Align(
                     alignment: Alignment.topCenter,
                     child: Container(
@@ -65,12 +75,14 @@ Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (yes == true) await ref.read(askProvider.notifier).clear();
+  if (yes == true && context.mounted) await ref.read(askProvider.notifier).clear();
 }
 
 class _Chat extends ConsumerStatefulWidget {
-  const _Chat({this.topic});
+  const _Chat({this.topic, this.active = true, this.openedPush});
   final AskTopic? topic;
+  final bool active;
+  final DhruvPush? openedPush;
 
   @override
   ConsumerState<_Chat> createState() => _ChatState();
@@ -79,6 +91,24 @@ class _Chat extends ConsumerStatefulWidget {
 class _ChatState extends ConsumerState<_Chat> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
+  final _openedMessage = GlobalKey();
+  DhruvPush? _focusedPush;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusedPush = widget.openedPush;
+    _positionChat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Chat oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openedPush != oldWidget.openedPush) {
+      _focusedPush = widget.openedPush;
+      _positionChat();
+    }
+  }
 
   @override
   void dispose() {
@@ -87,15 +117,21 @@ class _ChatState extends ConsumerState<_Chat> {
     super.dispose();
   }
 
-  void _toEnd() {
+  void _positionChat() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      if (_openedMessage.currentContext case final target?) {
+        Scrollable.ensureVisible(target, alignment: .2);
+      } else if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
     });
   }
 
   Future<void> _send(String text) async {
     final t = text.trim();
-    if (t.isEmpty) return;
+    final state = ref.read(askFor(widget.topic));
+    if (t.isEmpty || state.sending || state.welcomePending) return;
+    if (_focusedPush != null) setState(() => _focusedPush = null);
     _text.clear();
     final ok = await ref.read(askFor(widget.topic).notifier).send(t);
     if (!ok && mounted && _text.text.isEmpty) _text.text = t; // put it back so it can be sent again
@@ -105,9 +141,26 @@ class _ChatState extends ConsumerState<_Chat> {
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
     final st = ref.watch(askFor(widget.topic));
-    ref.listen(askFor(widget.topic).select((a) => (a.messages.length, a.sending, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _toEnd());
+    ref.listen(askFor(widget.topic).select((a) => (a.messages, a.sending, a.welcomePending, a.remaining, a.problem, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _positionChat());
     if (st.loading) {
       return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
+    }
+    if (st.needsBirth) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(s.dhruvBirth, textAlign: TextAlign.center),
+          TextButton(
+            key: const ValueKey('dhruv-add-birth'),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage()));
+              if (mounted && ref.read(askProvider).needsBirth) {
+                await ref.read(askProvider.notifier).load();
+              }
+            },
+            child: Text(s.addBirth),
+          ),
+        ]),
+      );
     }
     if (st.loadFailed) {
       return Center(
@@ -118,6 +171,8 @@ class _ChatState extends ConsumerState<_Chat> {
         ]),
       );
     }
+    final capped = st.problem == AskProblem.limit || st.remaining == 0;
+    final dhruvFreeCap = widget.topic == null && capped && ref.watch(isPremiumProvider) == false;
     final problem = switch (st.problem) {
       AskProblem.limit => s.askLimit,
       AskProblem.down => s.askDown,
@@ -126,27 +181,24 @@ class _ChatState extends ConsumerState<_Chat> {
     };
     return Column(children: [
       Expanded(
-        child: st.messages.isEmpty && !st.sending
+        child: st.messages.isEmpty && !st.sending && !dhruvFreeCap
             ? _Suggestions(onPick: _send, topic: widget.topic)
-            : ListView(controller: _scroll, padding: const EdgeInsets.only(bottom: 8), children: [
-                for (final m in st.messages) _Bubble(text: m.text, mine: m.mine),
-                if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
-              ]),
+            : _messages(st, showFreeCap: dhruvFreeCap),
       ),
-      if (problem != null)
+      if (problem != null && !(dhruvFreeCap && st.problem == AskProblem.limit))
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(children: [
             Expanded(child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13))),
-            // The free messages are used up: the way on is Premium.
-            if (st.problem == AskProblem.limit && ref.watch(isPremiumProvider) != true)
+            if (widget.topic != null && st.problem == AskProblem.limit && ref.watch(isPremiumProvider) != true)
               TextButton(key: const ValueKey('ask-premium'), onPressed: () => PaywallPage.open(context, 'ask_limit'), child: Text(s.seePremium)),
           ]),
         ),
-      if (st.remaining != null)
+      if (dhruvFreeCap) const DhruvLimitCard(),
+      if (st.remaining case final remaining? when !dhruvFreeCap)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text(s.askLeft(st.remaining!), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
+          child: Text(s.askLeft(remaining), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
         ),
       Padding(
         padding: const EdgeInsets.only(bottom: 6),
@@ -155,6 +207,7 @@ class _ChatState extends ConsumerState<_Chat> {
             child: TextField(
               key: const ValueKey('ask-input'),
               controller: _text,
+              enabled: !st.welcomePending,
               minLines: 1,
               maxLines: 4,
               maxLength: 1000,
@@ -176,7 +229,7 @@ class _ChatState extends ConsumerState<_Chat> {
           IconButton.filled(
             key: const ValueKey('ask-send'),
             tooltip: s.askSend,
-            onPressed: st.sending ? null : () => _send(_text.text),
+            onPressed: st.sending || st.welcomePending ? null : () => _send(_text.text),
             icon: const Icon(Icons.arrow_upward_rounded),
           ),
         ]),
@@ -186,6 +239,51 @@ class _ChatState extends ConsumerState<_Chat> {
         child: Text(s.askDisclaimer, key: const ValueKey('ask-disclaimer'), textAlign: TextAlign.center, style: TextStyle(color: Night.muted.withValues(alpha: .7), fontSize: 11)),
       ),
     ]);
+  }
+  Widget _messages(AskState st, {required bool showFreeCap}) {
+    final s = ref.watch(settingsProvider).s;
+    final welcome = st.welcome;
+    final welcomeIndex = st.messages.indexWhere((m) => !m.mine && m.text == welcome?.message);
+    final push = _focusedPush;
+    final openedIndex = push != null && push.conversationId == st.conversationId
+        ? st.messages.lastIndexWhere((m) => !m.mine && m.text == push.body)
+        : -1;
+    final rows = <Widget>[
+      for (var i = 0; i < st.messages.length; i++)
+        if (!st.welcomePending || i != welcomeIndex)
+          _Bubble(
+            key: i == openedIndex ? _openedMessage : null,
+            highlighted: i == openedIndex,
+            reportable: !st.sending || i < st.messages.length - 1,
+            text: st.messages[i].text,
+            mine: st.messages[i].mine,
+          ),
+      if (st.welcomePending && widget.active)
+        DhruvTyping(label: s.askThinking, onEnd: () => ref.read(askProvider.notifier).revealWelcome()),
+      if (welcome != null && !st.welcomePending && !st.sending)
+        Wrap(
+          spacing: 8,
+          children: [
+            for (var i = 0; i < welcome.chips.length; i++)
+              ActionChip(
+                key: ValueKey('dhruv-chip-$i'),
+                label: Text(welcome.chips[i]),
+                onPressed: () {
+                  ref.read(analyticsProvider).event(AnalyticsEvent.dhruvChipTap, {'index': i});
+                  _send(welcome.chips[i]);
+                },
+              ),
+          ],
+        ),
+      if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
+      if (showFreeCap) _Bubble(text: s.dhruvTomorrow, mine: false),
+    ];
+    return ListView(
+      controller: _scroll,
+      padding: const EdgeInsets.only(bottom: 8),
+      // Build all rows for an opened push so an older message can be scrolled into view.
+      children: openedIndex < 0 ? rows : [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows)],
+    );
   }
 }
 
@@ -224,9 +322,9 @@ class _Suggestions extends ConsumerWidget {
 
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.mine});
+  const _Bubble({super.key, required this.text, required this.mine, this.highlighted = false, this.reportable = false});
   final String text;
-  final bool mine;
+  final bool mine, highlighted, reportable;
 
   @override
   Widget build(BuildContext context) {
@@ -241,9 +339,11 @@ class _Bubble extends StatelessWidget {
           gradient: mine ? Night.glowDeep : null,
           color: mine ? null : Night.surface,
           borderRadius: BorderRadius.circular(20),
-          border: mine ? null : Border.all(color: Night.line),
+          border: mine ? null : Border.all(color: highlighted ? Night.violet : Night.line),
         ),
-        child: SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null)),
+        child: !mine && reportable
+            ? ReportableDhruvText(text)
+            : SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null)),
       ),
     );
   }

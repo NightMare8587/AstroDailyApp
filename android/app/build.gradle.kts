@@ -87,6 +87,10 @@ flutter {
 }
 
 dependencies {
+    // The native Dhruv service uses FCM types directly. Match FlutterFire's firebase_core BoM.
+    val firebaseBom = rootProject.findProperty("FirebaseSDKVersion") ?: "35.2.0"
+    implementation(platform("com.google.firebase:firebase-bom:$firebaseBom"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.work:work-runtime:2.11.2")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

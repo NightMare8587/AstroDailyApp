@@ -1,97 +1,299 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../api/chat.dart';
-import '../analytics/analytics.dart';
+import 'auth.dart';
 import 'providers.dart';
 
-/// Why the last send failed, so the screen can say it in words.
 enum AskProblem { limit, down, other }
 
 class AskState {
-  const AskState({this.loading = true, this.loadFailed = false, this.messages = const [], this.sending = false, this.problem, this.remaining});
-  final bool loading;
-  final bool loadFailed;
-  final List<ChatMessage> messages;
-  final bool sending;
-  final AskProblem? problem;
-  final int? remaining; // messages left today, known after the first reply
+  const AskState({
+    this.loading = true,
+    this.loadFailed = false,
+    this.needsBirth = false,
+    this.messages = const [],
+    this.sending = false,
+    this.problem,
+    this.remaining,
+    this.welcome,
+    this.conversationId,
+    this.welcomePending = false,
+  });
 
-  AskState copyWith({bool? loading, bool? loadFailed, List<ChatMessage>? messages, bool? sending, AskProblem? problem, bool clearProblem = false, int? remaining, bool clearRemaining = false}) => AskState(
-        loading: loading ?? this.loading,
-        loadFailed: loadFailed ?? this.loadFailed,
-        messages: messages ?? this.messages,
-        sending: sending ?? this.sending,
-        problem: clearProblem ? null : (problem ?? this.problem),
-        remaining: clearRemaining ? null : (remaining ?? this.remaining),
-      );
+  final bool loading, loadFailed, needsBirth, sending, welcomePending;
+  final List<ChatMessage> messages;
+  final AskProblem? problem;
+  final int? remaining;
+  final DhruvWelcome? welcome;
+  final String? conversationId;
+
+  AskState copyWith({
+    bool? loading,
+    bool? loadFailed,
+    bool? needsBirth,
+    List<ChatMessage>? messages,
+    bool? sending,
+    AskProblem? problem,
+    bool clearProblem = false,
+    int? remaining,
+    bool clearRemaining = false,
+    DhruvWelcome? welcome,
+    bool? welcomePending,
+    bool clearWelcome = false,
+    String? conversationId,
+  }) => AskState(
+    loading: loading ?? this.loading,
+    loadFailed: loadFailed ?? this.loadFailed,
+    needsBirth: needsBirth ?? this.needsBirth,
+    messages: messages ?? this.messages,
+    sending: sending ?? this.sending,
+    problem: clearProblem ? null : (problem ?? this.problem),
+    remaining: clearRemaining ? null : (remaining ?? this.remaining),
+    welcome: clearWelcome ? null : (welcome ?? this.welcome),
+    welcomePending: welcomePending ?? this.welcomePending,
+    conversationId: conversationId ?? this.conversationId,
+  );
 }
 
-/// The ongoing chat with the guide. Loads the latest conversation (or starts one) the first time it is read.
+/// Topic chats keep their own conversation and limits. The main tab warms up after consent.
 class AskController extends Notifier<AskState> {
   AskController([this.topic]);
 
-  /// Set for a chat opened from a screen: a new chat about that, with its own allowance, closed with the screen.
   final AskTopic? topic;
   String? _id;
+  ChatHistory? _previous;
+  int _refresh = 0;
+  String? _seenKey;
+  String? _reloadTarget;
+  bool _active = false;
+  bool _legacy = false;
+  bool _mutating = false;
+  int _generation = 0;
 
   @override
   AskState build() {
-    if (topic == null) ref.keepAlive();
-    Future.microtask(load);
-    return const AskState();
+    final generation = ++_generation;
+    _id = null;
+    _previous = null;
+    _seenKey = null;
+    _reloadTarget = null;
+    _active = false;
+    _legacy = false;
+    _mutating = false;
+    final user = ref.watch(
+      authProvider.select((a) => a.user?.consented == true ? a.user?.id : null),
+    );
+    if (user != null) {
+      _seenKey = 'dhruv_welcome_seen:$user';
+      Future.microtask(() {
+        if (_current(generation)) unawaited(load());
+      });
+    }
+    return AskState(loading: user != null);
   }
 
   ApiClient get _api => ref.read(apiClientProvider);
+  bool _current(int generation) => ref.mounted && _generation == generation;
 
-  Future<void> reload() async {
-    if (topic != null || state.loading || state.sending) return;
-    final before = state;
+  void activate() {
+    _active = true;
+    if (_legacy && _id == null && !state.loading && !state.loadFailed) {
+      unawaited(load());
+    }
+  }
+
+  /// Fetch directly by the ID in the notification. The server checks account ownership.
+  Future<void> reload({String? conversationId}) async {
+    if (topic != null) return;
+    if (conversationId != null) _reloadTarget = conversationId;
+    if (_mutating || state.loading || _id == null) return;
+    final generation = _generation;
+    final refresh = ++_refresh;
+    final messages = state.messages;
+    final currentId = _id;
+    final requestedId = _reloadTarget;
+    _reloadTarget = null;
     try {
-      final history = await _api.chatHistory();
-      // A send or another history update may have changed the chat while we waited.
-      if (!ref.mounted || !identical(state, before)) return;
-      final changed = _id != history.id || before.messages.length != history.messages.length;
+      final target = requestedId ?? currentId;
+      if (target == null) return;
+      final history = _legacy && requestedId == null
+          ? await _api.chatHistory()
+          : await _api.chatConversation(target);
+      if (!_current(generation) || _refresh != refresh) return;
+      if (_mutating || !identical(state.messages, messages)) {
+        if (requestedId != null) {
+          if (_mutating) {
+            _reloadTarget ??= requestedId;
+          } else {
+            unawaited(reload(conversationId: requestedId));
+          }
+        }
+        return;
+      }
+      // An old notification can point to a deleted thread or another account.
+      if (requestedId != null && history.kind != 'dhruv') return;
+      final changed = _id != history.id;
+      final transcript = _transcript(history);
+      final newQuestion =
+          transcript.where((message) => message.mine).length !=
+          messages.where((message) => message.mine).length;
       _id = history.id;
-      state = before.copyWith(
-        messages: history.messages,
+      state = state.copyWith(
+        messages: transcript,
+        conversationId: history.id,
         loadFailed: false,
-        clearRemaining: changed,
+        clearRemaining: changed || newQuestion,
+        clearProblem:
+            changed || (newQuestion && state.problem == AskProblem.limit),
+        clearWelcome: changed,
+        welcomePending: !changed && state.welcomePending,
       );
     } catch (_) {
       // Keep the current chat when the background refresh fails.
     }
   }
 
-  Future<void> load() async {
-    state = state.copyWith(loading: true, loadFailed: false);
+  List<ChatMessage> _transcript(ChatHistory history) => [
+    if (_previous case final previous? when previous.id != history.id)
+      ...previous.messages,
+    ...history.messages,
+  ];
+
+  Future<ChatHistory?> _readPrevious() async {
     try {
-      final t = topic;
-      if (t != null) {
-        _id = await _api.openTopicChat(t);
-        state = state.copyWith(loading: false);
-        return;
-      }
-      final h = await _api.chatHistory();
-      _id = h.id;
-      state = state.copyWith(loading: false, messages: h.messages);
+      return await _api.previousChatHistory();
     } catch (_) {
-      state = state.copyWith(loading: false, loadFailed: true);
+      // The active chat is usable even when the previous thread could not be fetched.
+      return null;
     }
   }
 
-  /// Sends [text] and shows the answer as it is written. Returns false when it failed, so the screen can put the text
-  /// back in the box.
+  Future<void> load() async {
+    if (_mutating || _seenKey == null) return;
+    final generation = _generation;
+    _mutating = true;
+    state = state.copyWith(loading: true, loadFailed: false, needsBirth: false);
+    try {
+      final t = topic;
+      if (t != null) {
+        final id = await _api.openTopicChat(t);
+        if (!_current(generation)) return;
+        _id = id;
+        state = state.copyWith(loading: false);
+        return;
+      }
+      DhruvWelcome? welcome;
+      if (!_legacy) {
+        try {
+          welcome = await _api.dhruvWelcome(
+            lang: ref.read(settingsProvider).lang,
+          );
+        } on ApiException catch (e) {
+          if (e.status != 404 && e.status != 405) rethrow;
+          if (!_current(generation)) return;
+          _legacy = true;
+        }
+        if (!_current(generation)) return;
+      }
+      if (_legacy && !_active) {
+        state = state.copyWith(loading: false);
+        return;
+      }
+      final previous = welcome == null
+          ? Future<ChatHistory?>.value()
+          : _readPrevious();
+      final h = welcome == null
+          ? await _api.chatHistory()
+          : await _api.chatConversation(welcome.conversationId);
+      final previousHistory = await previous;
+      if (!_current(generation)) return;
+      _previous = previousHistory;
+      _id = h.id;
+      final seenKey = _seenKey;
+      final unread =
+          welcome != null &&
+          seenKey != null &&
+          ref.read(sharedPreferencesProvider).getBool(seenKey) != true;
+      final transcript = _transcript(h);
+      final welcomeMessage = welcome?.message;
+      if (unread &&
+          welcomeMessage != null &&
+          !h.messages.any((m) => !m.mine && m.text == welcomeMessage)) {
+        transcript.add(ChatMessage(role: 'assistant', text: welcomeMessage));
+      }
+      state = state.copyWith(
+        loading: false,
+        messages: transcript,
+        conversationId: h.id,
+        welcome: unread ? welcome : null,
+        welcomePending: unread,
+      );
+    } on ApiException catch (e) {
+      if (!_current(generation)) return;
+      final needsBirth = topic == null && e.status == 409;
+      state = state.copyWith(
+        loading: false,
+        needsBirth: needsBirth,
+        loadFailed: !needsBirth,
+      );
+    } catch (_) {
+      if (_current(generation)) {
+        state = state.copyWith(loading: false, loadFailed: true);
+      }
+    } finally {
+      if (_current(generation)) {
+        _mutating = false;
+        if (_reloadTarget != null && _id != null) unawaited(reload());
+      }
+    }
+  }
+
+  Future<void> revealWelcome() async {
+    final key = _seenKey;
+    if (!state.welcomePending || key == null) return;
+    state = state.copyWith(welcomePending: false);
+    ref.read(analyticsProvider).event(AnalyticsEvent.dhruvWelcomeSeen);
+    await ref.read(sharedPreferencesProvider).setBool(key, true);
+  }
+
   Future<bool> send(String text) async {
     final id = _id;
     final t = text.trim();
-    if (id == null || t.isEmpty || state.sending) return false;
+    if (id == null ||
+        t.isEmpty ||
+        _mutating ||
+        state.sending ||
+        state.welcomePending) {
+      return false;
+    }
+    final generation = _generation;
+    _mutating = true;
     final before = state.messages;
-    state = state.copyWith(messages: [...before, ChatMessage(role: 'user', text: t)], sending: true, clearProblem: true);
+    final user = ChatMessage(role: 'user', text: t);
+    state = state.copyWith(
+      messages: [...before, user],
+      sending: true,
+      clearProblem: true,
+    );
     var answer = '';
-    void show() => state = state.copyWith(messages: [...before, ChatMessage(role: 'user', text: t), ChatMessage(role: 'assistant', text: answer)]);
+    void show() => state = state.copyWith(
+      messages: [
+        ...before,
+        user,
+        ChatMessage(role: 'assistant', text: answer),
+      ],
+    );
     try {
-      await for (final e in _api.sendChat(id, t, lang: ref.read(settingsProvider).lang)) {
+      await for (final e in _api.sendChat(
+        id,
+        t,
+        lang: ref.read(settingsProvider).lang,
+      )) {
+        if (!_current(generation)) return false;
         switch (e) {
           case ChatDelta():
             answer += e.text;
@@ -100,39 +302,84 @@ class AskController extends Notifier<AskState> {
             answer = e.text;
             show();
           case ChatDone():
-            state = state.copyWith(sending: false, remaining: e.remaining);
+            state = state.copyWith(
+              sending: false,
+              remaining: e.remaining,
+              clearWelcome: true,
+            );
         }
       }
-      ref.read(analyticsProvider).event(AnalyticsEvent.askMessage, {'source': 'app'});
+      if (!_current(generation)) return false;
+      ref.read(analyticsProvider).event(AnalyticsEvent.askMessage, {
+        'source': 'app',
+      });
       return true;
     } on ApiException catch (e) {
-      if (e.status == 429) ref.read(analyticsProvider).event(AnalyticsEvent.askLimit, {'source': 'app'});
-      // Nothing is saved on a failure, so the message leaves the list and the person can send it again.
-      state = state.copyWith(messages: before, sending: false, problem: e.status == 429 ? AskProblem.limit : (e.status == 503 ? AskProblem.down : AskProblem.other));
+      if (!_current(generation)) return false;
+      final problem = switch (e.status) {
+        429 => AskProblem.limit,
+        503 => AskProblem.down,
+        _ => AskProblem.other,
+      };
+      if (problem == AskProblem.limit) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.askLimit, {
+          'source': 'app',
+        });
+      }
+      state = state.copyWith(
+        messages: before,
+        sending: false,
+        problem: problem,
+      );
       return false;
     } catch (_) {
-      state = state.copyWith(messages: before, sending: false, problem: AskProblem.other);
+      if (_current(generation)) {
+        state = state.copyWith(
+          messages: before,
+          sending: false,
+          problem: AskProblem.other,
+        );
+      }
       return false;
+    } finally {
+      if (_current(generation)) {
+        _mutating = false;
+        if (_reloadTarget != null) unawaited(reload());
+      }
     }
   }
 
-  /// Deletes this chat and starts an empty one.
   Future<void> clear() async {
     final id = _id;
-    if (id == null || state.sending) return;
+    if (id == null || _mutating || state.sending) return;
+    final generation = _generation;
+    _mutating = true;
     try {
+      final previous = _previous;
+      if (previous != null && previous.id != id) {
+        await _api.deleteChat(previous.id);
+        if (!_current(generation)) return;
+        _previous = null;
+        state = state.copyWith(
+          messages: state.messages.skip(previous.messages.length).toList(),
+        );
+      }
       await _api.deleteChat(id);
     } catch (_) {
-      state = state.copyWith(problem: AskProblem.other);
+      if (_current(generation)) {
+        state = state.copyWith(problem: AskProblem.other);
+      }
       return;
+    } finally {
+      if (_current(generation)) _mutating = false;
     }
-    state = const AskState(remaining: null);
+    if (!_current(generation)) return;
+    _id = null;
+    state = const AskState();
     await load();
   }
 }
 
-/// The chat for [AskTopic] (a fresh one each time its screen opens), or the ongoing chat for null.
-final askFor = NotifierProvider.autoDispose.family<AskController, AskState, AskTopic?>(AskController.new);
-
-/// The ongoing chat on the Ask tab.
+final askFor = NotifierProvider.autoDispose
+    .family<AskController, AskState, AskTopic?>(AskController.new);
 final askProvider = askFor(null);
