@@ -64,6 +64,19 @@ class SolarWhereTap extends SolarMessage {
   const SolarWhereTap();
 }
 
+class SolarPickCity extends SolarMessage {
+  const SolarPickCity();
+}
+
+class SolarNeedSensor extends SolarMessage {
+  const SolarNeedSensor(this.active);
+  final bool active;
+}
+
+class SolarHaptic extends SolarMessage {
+  const SolarHaptic();
+}
+
 class SolarLayerChange extends SolarMessage {
   const SolarLayerChange(this.layer, this.on);
   final String layer;
@@ -104,6 +117,9 @@ SolarMessage parseSolarMessage(String raw) {
       ),
     'where' => const SolarWhere(),
     'where_tap' => const SolarWhereTap(),
+    'pick_city' => const SolarPickCity(),
+    'need_sensor' => SolarNeedSensor(decoded['active'] == true),
+    'haptic' => const SolarHaptic(),
     'layer' => SolarLayerChange(
         decoded['layer'] is String ? decoded['layer'] as String : '',
         decoded['on'] == true,

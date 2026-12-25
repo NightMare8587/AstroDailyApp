@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/api/sky.dart';
@@ -6,6 +8,7 @@ import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/ask/ask_screen.dart';
 import 'package:astrodaily/features/premium/paywall_page.dart';
 import 'package:astrodaily/features/sky/sky_locator.dart';
+import 'package:astrodaily/features/sky/sky_sensor.dart';
 import 'package:astrodaily/features/sky/solar_model.dart';
 import 'package:astrodaily/features/sky/solar_page.dart';
 import 'package:astrodaily/features/sky/solar_web.dart';
@@ -29,12 +32,16 @@ class FakeSolarWeb implements SolarWebController {
   bool disposed = false;
   bool backResult = false;
   final locations = <SolarLocation?>[];
+  final sensors = <SkyOrientation>[];
 
   @override
   Widget build(BuildContext context) => const SizedBox(key: ValueKey('solar-fake-web'));
 
   @override
   Future<void> setLocation(SolarLocation? location) async => locations.add(location);
+
+  @override
+  Future<void> setSensor(SkyOrientation orientation) async => sensors.add(orientation);
 
   @override
   Future<bool> handleBack() async => backResult;
@@ -67,6 +74,21 @@ class FakeSkyLocator implements SkyLocator {
   Future<SolarLocation?> coarse() async {
     calls++;
     return result;
+  }
+}
+
+class FakeSkySensor implements SkySensor {
+  StreamController<SkyOrientation>? controller;
+  int listens = 0;
+  int cancels = 0;
+
+  @override
+  Stream<SkyOrientation> watch() {
+    controller = StreamController<SkyOrientation>(
+      onListen: () => listens++,
+      onCancel: () => cancels++,
+    );
+    return controller!.stream;
   }
 }
 
@@ -120,6 +142,10 @@ void main() {
     expect((starAsk.label, starAsk.note), ('Abhijit (Vega)', 'fact'));
     expect(parseSolarMessage('{"type":"where"}'), isA<SolarWhere>());
     expect(parseSolarMessage('{"type":"where_tap"}'), isA<SolarWhereTap>());
+    expect(parseSolarMessage('{"type":"pick_city"}'), isA<SolarPickCity>());
+    expect((parseSolarMessage('{"type":"need_sensor","active":true}') as SolarNeedSensor).active, isTrue);
+    expect((parseSolarMessage('{"type":"need_sensor","active":false}') as SolarNeedSensor).active, isFalse);
+    expect(parseSolarMessage('{"type":"haptic"}'), isA<SolarHaptic>());
     final layer = parseSolarMessage('{"type":"layer","layer":"stars","on":false}') as SolarLayerChange;
     expect((layer.layer, layer.on), ('stars', false));
     expect(parseSolarMessage('not json'), isA<SolarUnknown>());
@@ -334,5 +360,99 @@ void main() {
     expect(topic.source, 'planet');
     expect(topic.label, 'Abhijit (Vega), 25 Dec');
     expect(topic.note, 'A bright blue-white star in Lyra.');
+  });
+
+  test('computeSkyOrientation calculates azimuth, altitude, and magnetic accuracy flag', () {
+    // Upright portrait phone facing North: +Y is Up, -Z is North (magnetic field has -Z horizontal and -Y downward dip).
+    final north = computeSkyOrientation(ax: 0, ay: 9.81, az: 0, mx: 0, my: -30, mz: -30)!;
+    expect(north.available, isTrue);
+    expect(north.azimuth, closeTo(0, 0.5));
+    expect(north.altitude, closeTo(0, 0.5));
+    expect(north.lowAccuracy, isFalse);
+
+    // Facing East: -Z points East, +X points South, so North is -X.
+    final east = computeSkyOrientation(ax: 0, ay: 9.81, az: 0, mx: -30, my: -30, mz: 0)!;
+    expect(east.azimuth, closeTo(90, 0.5));
+    expect(east.altitude, closeTo(0, 0.5));
+
+    // Tilted up 45 deg facing North: world Up is (0, cos 45, -sin 45) in device frame.
+    final up45 = computeSkyOrientation(ax: 0, ay: 6.94, az: -6.94, mx: 0, my: 0, mz: -40)!;
+    expect(up45.azimuth, closeTo(0, 1));
+    expect(up45.altitude, closeTo(45, 0.5));
+
+    // Magnetic interference outside 18..75 uT flags lowAccuracy.
+    final noisy = computeSkyOrientation(ax: 0, ay: 9.81, az: 0, mx: 0, my: -30, mz: -95)!;
+    expect(noisy.lowAccuracy, isTrue);
+
+    // Degenerate free-fall / zero magnetic field returns null safely.
+    expect(computeSkyOrientation(ax: 0, ay: 0, az: 0, mx: 0, my: 0, mz: -30), isNull);
+    expect(computeSkyOrientation(ax: 0, ay: 9.81, az: 0, mx: 0, my: 0, mz: 0), isNull);
+  });
+
+  testWidgets('sky sensor starts only when needed, stops on background/exit, and forwards readings', (tester) async {
+    final sensor = FakeSkySensor();
+    final web = await openSolar(tester, overrides: [skySensorProvider.overrideWithValue(sensor)]);
+    web.send('{"type":"ready"}');
+    await tester.pump();
+    expect(sensor.listens, 0);
+
+    // WebView requests fallback native sensor when deviceorientationabsolute is absent.
+    web.send('{"type":"need_sensor","active":true}');
+    await tester.pump();
+    expect(sensor.listens, 1);
+
+    sensor.controller!.add(const SkyOrientation(available: true, azimuth: 120, altitude: 35, lowAccuracy: false));
+    await tester.pump();
+    expect(web.sensors, hasLength(1));
+    expect(web.sensors.single.azimuth, 120);
+    expect(web.sensors.single.altitude, 35);
+
+    // App background stops the sensor; resuming restarts it while live sky is active.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(sensor.cancels, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(sensor.listens, 2);
+
+    // Leaving live sky stops the sensor, and haptic feedback messages are handled.
+    web.send('{"type":"haptic"}');
+    web.send('{"type":"need_sensor","active":false}');
+    await tester.pump();
+    expect(sensor.cancels, 2);
+
+    // Background/resume outside live sky does NOT restart sensors.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(sensor.listens, 2);
+  });
+
+  testWidgets('pick_city updates city without clearing existing location on cancel', (tester) async {
+    final locator = FakeSkyLocator(const SolarLocation(name: '', latitude: 28.61, longitude: 77.21));
+    final web = await openSolar(tester, overrides: [skyLocatorProvider.overrideWithValue(locator)]);
+    web.send('{"type":"ready"}');
+    await tester.pump();
+    web.send('{"type":"where"}');
+    await tester.pumpAndSettle();
+    expect(web.locations, hasLength(1));
+
+    // Dismissing city picker keeps existing location intact.
+    web.send('{"type":"pick_city"}');
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a city for your sky'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(web.locations, hasLength(1));
+
+    // Picking a city sends the new location.
+    web.send('{"type":"pick_city"}');
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('city-search')), 'pun');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('city-1259229')));
+    await tester.pumpAndSettle();
+    expect(web.locations.last?.name, 'Pune, Maharashtra');
   });
 }

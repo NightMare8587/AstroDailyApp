@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:astrodaily/core/app_moments/app_moments.dart';
 import 'package:astrodaily/core/app_moments/moment_rules.dart';
+import 'package:astrodaily/features/sky/sky_sensor.dart';
 import 'package:astrodaily/features/sky/solar_model.dart';
 import 'package:astrodaily/features/sky/solar_page.dart';
 import 'package:astrodaily/features/sky/solar_web.dart';
@@ -72,6 +73,8 @@ class _FakeSolarWeb implements SolarWebController {
   Widget build(BuildContext context) => const SizedBox(key: ValueKey('h-fake-web'));
   @override
   Future<void> setLocation(SolarLocation? location) async {}
+  @override
+  Future<void> setSensor(SkyOrientation orientation) async {}
   @override
   Future<bool> handleBack() async => false;
   @override

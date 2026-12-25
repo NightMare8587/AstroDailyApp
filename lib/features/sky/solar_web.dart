@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../core/theme/tokens.dart';
+import 'sky_sensor.dart';
 import 'solar_model.dart';
 
 const _solarAsset = 'assets/solar/index.html';
@@ -20,6 +21,7 @@ abstract class SolarWebController {
   Widget build(BuildContext context);
   Future<void> configure(SolarConfig config);
   Future<void> setLocation(SolarLocation? location);
+  Future<void> setSensor(SkyOrientation orientation);
   Future<bool> handleBack();
   Future<void> pause();
   Future<void> resume();
@@ -111,6 +113,10 @@ class WebViewSolarController implements SolarWebController {
       // A lost location message is harmless: the page simply asks again on the next Where tap.
     }
   }
+
+  @override
+  Future<void> setSensor(SkyOrientation orientation) =>
+      _run('window.solarApp && window.solarApp.setSensor && window.solarApp.setSensor(${jsonEncode(orientation.toJson())});');
 
   @override
   Future<void> pause() => _run('window.solarApp && window.solarApp.pause();');

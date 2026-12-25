@@ -104,8 +104,100 @@
   .planets-in { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .planets-in span { padding: 3px 8px; border: 1px solid var(--line); border-radius: 99px; font-size: 12px; background: #15192d; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
-  @media (max-width: 350px) {
+  #finding-pill {
+    position: fixed; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 4px); transform: translateX(-50%);
+    z-index: 15; padding: 7px 14px; border-radius: 99px; border: 1px solid var(--line);
+    background: #111529eb; color: #f0f2ff; font-size: 12.5px; box-shadow: 0 6px 20px #0009;
   }
+  #sky-hud { position: fixed; inset: 0; z-index: 8; pointer-events: none; }
+  #sky-top-wrap {
+    position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  #sky-top {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-left: 54px;
+  }
+  body:not(.app-mode) #sky-top { padding-left: 0; }
+  .sky-pill {
+    pointer-events: auto; min-height: 36px; padding: 0 12px; border-radius: 99px;
+    border: 1px solid var(--line); background: #101428e6; color: #f4f5ff; font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 3px 14px #0007; max-width: 100%;
+  }
+  #sky-place { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
+  #sky-place .pin { color: var(--accent); font-size: 12px; flex: none; }
+  #sky-place .edit { color: var(--muted); font-size: 11px; flex: none; }
+  #sky-calibrate { margin-left: auto; font-size: 11.5px; color: #dcd6ff; }
+  #sky-calibrate[aria-pressed="true"] { border-color: var(--accent); background: #2c2345eb; color: #fff; }
+  #sky-banners {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  }
+  .sky-banner {
+    pointer-events: auto; max-width: 420px; padding: 6px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: #11152be8; color: #e8ebff; font-size: 12px; line-height: 1.35;
+    display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; text-align: center;
+    box-shadow: 0 4px 16px #0008;
+  }
+  .sky-banner.warn { border-color: #6b5832; background: #231c10e8; color: #ffe7b0; }
+  .sky-banner button { min-height: 26px; padding: 0 10px; font-size: 11.5px; }
+  .sky-banner .primary { border-color: #6e5aa3; color: var(--accent); }
+  #sky-reticle {
+    position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%);
+    border-radius: 50%; border: 1.5px solid #c5b1ff8c; box-shadow: 0 0 0 1px #090b1680 inset;
+    transition: border-color .18s, box-shadow .18s, transform .18s; pointer-events: none;
+  }
+  #sky-reticle::before, #sky-reticle::after {
+    content: ""; position: absolute; left: 50%; top: 50%; background: #c5b1ff99; transform: translate(-50%, -50%);
+  }
+  #sky-reticle::before { width: 10px; height: 1.5px; }
+  #sky-reticle::after { width: 1.5px; height: 10px; }
+  #sky-reticle.lit {
+    border-color: #ffe08a; border-width: 2px; transform: translate(-50%, -50%) scale(1.12);
+    box-shadow: 0 0 22px #ffd87599, 0 0 8px #ffd87566 inset;
+  }
+  #sky-reticle.lit::before, #sky-reticle.lit::after { background: #ffe08a; }
+  #sky-center-pill {
+    position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%);
+    pointer-events: auto; display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 13px; border-radius: 14px; border: 1px solid #594b86; background: #10142aee;
+    color: #fff; font-size: 12.5px; line-height: 1.25; box-shadow: 0 6px 20px #000a; max-width: 78vw; text-align: center;
+  }
+  #sky-center-pill .vis { font-size: 11px; color: var(--accent); }
+  #sky-guide {
+    position: absolute; left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 88px);
+    margin: 0 auto; max-width: 440px; pointer-events: auto;
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px;
+    border: 1px solid #584887; background: #12172ef2; box-shadow: 0 10px 28px #000b;
+  }
+  #sky-guide.found { border-color: #c8a24b; background: #1a1829f5; }
+  #sky-guide-arrow-wrap {
+    width: 44px; height: 44px; flex: none; border-radius: 50%; background: #261f42; border: 1px solid #5b4b8a;
+    display: grid; place-items: center;
+  }
+  #sky-guide.found #sky-guide-arrow-wrap { background: #3b2f16; border-color: #ffd875; }
+  #sky-guide-arrow { width: 26px; height: 26px; color: #e2d4ff; transition: transform .08s linear; }
+  #sky-guide.found #sky-guide-arrow { color: #ffe08a; }
+  #sky-guide-body { flex: 1; min-width: 0; }
+  #sky-guide-text { font-size: 13.5px; font-weight: 700; color: #fff; line-height: 1.3; }
+  #sky-guide-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  #sky-guide-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+  #sky-guide-actions button { min-height: 30px; padding: 0 10px; font-size: 12px; }
+  #sky-guide-actions .primary { border-color: #6e5aa3; color: var(--accent); }
+  #sky-guide-close { min-width: 30px; min-height: 30px; padding: 0; border-radius: 50%; flex: none; font-size: 15px; line-height: 1; }
+  #sky-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, #070914f2 55%, #070914a8 85%, transparent);
+    pointer-events: auto;
+  }
+  #sky-up-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 2px 6px; font-weight: 700; }
+  #sky-up-list { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  #sky-up-list::-webkit-scrollbar { display: none; }
+  .up-chip {
+    flex: none; min-height: 34px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line);
+    background: #131830eb; color: #eef0ff; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .up-chip[aria-pressed="true"] { border-color: var(--accent); background: #362b50; color: #fff; }
+  .up-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   @media (max-width: 350px) {
     .floating { right: max(6px, env(safe-area-inset-right)); max-width: 52vw; }
     .floating button { padding: 0 8px; font-size: 11px; }
@@ -119,16 +211,63 @@
     <div id="labels"></div>
     <p id="notice" hidden>The 3D view could not start. The date and Lahiri position are still available.</p>
   </section>
-  <div class="floating">
+  <div class="floating" id="floating-controls">
     <button id="layers-button" type="button">Layers</button>
     <div class="toggle" id="view-toggle" role="group" aria-label="View">
       <button id="solar" type="button" aria-pressed="true">Sun-centred</button>
       <button id="vedic" type="button" aria-pressed="false">Astrology</button>
     </div>
-    <button id="stars-view" type="button" aria-pressed="false">Stars</button>
     <button id="time-button" type="button">Time</button>
     <button id="where-button" type="button">Where to look</button>
     <button id="reset" type="button">Reset view</button>
+  </div>
+  <div id="finding-pill" hidden></div>
+  <div id="sky-hud" hidden>
+    <div id="sky-top-wrap">
+      <div id="sky-top">
+        <button id="sky-back" class="sky-pill" type="button" hidden>←</button>
+        <button id="sky-place" class="sky-pill" type="button"><span class="pin" aria-hidden="true">◎</span><span id="sky-place-name"></span><span class="edit" aria-hidden="true">▾</span></button>
+        <button id="sky-calibrate" class="sky-pill" type="button" aria-pressed="false" hidden></button>
+      </div>
+      <div id="sky-banners">
+        <div id="sky-calibrate-bar" class="sky-banner" hidden>
+          <span id="sky-calibrate-help"></span>
+          <button id="sky-calibrate-reset" type="button" hidden></button>
+          <button id="sky-calibrate-done" class="primary" type="button"></button>
+        </div>
+        <div id="sky-accuracy-hint" class="sky-banner warn" hidden>
+          <svg width="20" height="12" viewBox="0 0 28 16" fill="none" aria-hidden="true"><path d="M7 13C3.7 13 1.5 10.8 1.5 8C1.5 5.2 3.7 3 7 3C11 3 13.5 8 14 8C14.5 8 17 13 21 13C24.3 13 26.5 10.8 26.5 8C26.5 5.2 24.3 3 21 3C17 3 14.5 8 14 8C13.5 8 11 13 7 13Z" stroke="currentColor" stroke-width="2.1"/></svg>
+          <span id="sky-accuracy-text"></span>
+        </div>
+        <div id="sky-sensor-note" class="sky-banner" hidden></div>
+        <div id="sky-daylight-note" class="sky-banner warn" hidden></div>
+      </div>
+    </div>
+    <div id="sky-reticle" aria-hidden="true"></div>
+    <button id="sky-center-pill" type="button" hidden>
+      <strong id="sky-center-name"></strong>
+      <span id="sky-center-vis" class="vis"></span>
+    </button>
+    <div id="sky-guide" hidden>
+      <div id="sky-guide-arrow-wrap" aria-hidden="true">
+        <svg id="sky-guide-arrow" viewBox="0 0 24 24" fill="none">
+          <path id="sky-guide-arrow-path" d="M12 3L19 11H14.5V21H9.5V11H5L12 3Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div id="sky-guide-body">
+        <div id="sky-guide-text"></div>
+        <div id="sky-guide-sub"></div>
+        <div id="sky-guide-actions" hidden>
+          <button id="sky-guide-how" type="button"></button>
+          <button id="sky-guide-ask" class="primary" type="button"></button>
+        </div>
+      </div>
+      <button id="sky-guide-close" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="sky-bottom">
+      <div id="sky-up-label"></div>
+      <div id="sky-up-list"></div>
+    </div>
   </div>
   <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
   <section id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -202,8 +341,8 @@ let language = "en";
 const copy = {
   en: {
     layers: "Layers", planets: "Planets", stars: "Stars", signs: "Signs", sunCentered: "Sun-centred", astrology: "Astrology",
-    starsView: "Stars", time: "Time", where: "Where to look", reset: "Reset view", view: "View", notice: "The 3D view could not start. The date and Lahiri position are still available.",
-    mySky: "My sky", close: "Close", how: "How it affects me", askDhruv: "Ask Dhruv", position: "Position",
+    time: "Time", where: "Where to look", reset: "Reset view", view: "View", notice: "The 3D view could not start. The date and Lahiri position are still available.",
+    close: "Close", how: "How it affects me", askDhruv: "Ask Dhruv", position: "Position",
     play: "Play", pause: "Pause", now: "Now", dateLabel: "Date", sliderLabel: "Day from 1950 to 2050",
     premiumLine: "Pick any date, like your birthday, with Premium", geocentric: "Geocentric reference", lahiri: "Lahiri", retrograde: "Retrograde",
     house: n => `House ${n}`, meaning: role => `For a while, ${role} turn toward this part of your life.`,
@@ -211,9 +350,25 @@ const copy = {
     constellation: "Constellation", fact: "Fact", tradition: "In tradition", planetsIn: "Planets in this sign today", noPlanets: "No planets in this sign today.",
     signNote: "The Vedic sign is a 30° sector of the ecliptic; the visible constellation does not line up exactly with it.",
     look: (dir, deg, alt) => `Look ${dir} (${deg}° from North), ${alt}° up`, below: time => `Below the horizon now, rises about ${time}`,
-    daylight: "Daylight now, so it is not visible in the daytime.", noLocation: "Location is needed to see where to look and your sky.",
-    chooseLocation: "Use my location or choose a city", changeLocation: "Change location", finding: "Finding your location…",
-    locationState: "Location", mySkyHint: "The horizon dome shows everything currently above the horizon.", above: "Above the horizon",
+    daylight: "Daylight now, so it is not visible in the daytime.", noLocation: "Location is needed to see where to look.",
+    finding: "Finding your location…", yourLocation: "Your location",
+    calibrateBtn: "Direction off? Drag to correct", calibrateHelp: "Drag left or right to line up the sky",
+    done: "Done", resetOffset: "Reset",
+    figureEight: "Compass accuracy low — move phone in a figure-8",
+    noSensor: "No compass sensor — drag to look around",
+    daylightSky: "Daytime now — stars aren’t visible in daylight. Never look at the Sun.",
+    sunWarning: "Never look directly at the Sun.",
+    upNow: "Up now", nothingUp: "No planets or bright stars above the horizon right now.",
+    visEasy: "easy to see", visDark: "needs a dark sky", visScope: "telescope only",
+    turnLeft: "Turn left", turnRight: "Turn right",
+    tiltUpLittle: "tilt up a little", tiltUp: "tilt up", tiltDownLittle: "tilt down a little", tiltDown: "tilt down",
+    guideBoth: (turn, name, tilt) => `${turn} for ${name}, then ${tilt}`,
+    guideTurn: (turn, name) => `${turn} for ${name}`,
+    guideTilt: (tilt, name) => `${tilt.charAt(0).toUpperCase() + tilt.slice(1)} for ${name}`,
+    guideAlmost: name => `Almost on ${name} — move slowly`,
+    foundTarget: name => `Found ${name}!`,
+    altUp: alt => `${alt}° up`,
+    backToPlanets: "Back",
     signLinkSame: (s) => `Your Moon is in ${s}, the same sign as this constellation’s Vedic sector.`, signLinkOther: (moon, s) => `Your Moon is in ${moon}; this constellation’s Vedic sector is ${s}.`,
     starLinkSame: (s) => `This star belongs to the ${s} constellation, the same sign as your Moon.`, starLinkOther: (m, s) => `This star belongs to the ${s} constellation; your Moon is in ${m}.`,
     starTraditionDefault: group => `It is one of the stars that outline ${group}.`,
@@ -224,8 +379,8 @@ const copy = {
   },
   hi: {
     layers: "परतें", planets: "ग्रह", stars: "तारे", signs: "राशियाँ", sunCentered: "सूर्य केंद्रित", astrology: "ज्योतिष",
-    starsView: "तारे", time: "समय", where: "कहाँ देखें", reset: "दृश्य रीसेट करें", view: "दृश्य", notice: "3D दृश्य शुरू नहीं हो सका। तारीख़ और लहिड़ी स्थिति अब भी उपलब्ध हैं।",
-    mySky: "मेरा आकाश", close: "बंद करें", how: "मुझ पर कैसे असर करता है", askDhruv: "ध्रुव से पूछें", position: "स्थिति",
+    time: "समय", where: "कहाँ देखें", reset: "दृश्य रीसेट करें", view: "दृश्य", notice: "3D दृश्य शुरू नहीं हो सका। तारीख़ और लहिड़ी स्थिति अब भी उपलब्ध हैं।",
+    close: "बंद करें", how: "मुझ पर कैसे असर करता है", askDhruv: "ध्रुव से पूछें", position: "स्थिति",
     play: "चलाएँ", pause: "रोकें", now: "अभी", dateLabel: "तारीख़", sliderLabel: "1950 से 2050 तक का दिन",
     premiumLine: "अपना जन्मदिन जैसी कोई भी तारीख़ प्रीमियम के साथ चुनें", geocentric: "भूकेंद्रीय संदर्भ", lahiri: "लहिड़ी", retrograde: "वक्री",
     house: n => `भाव ${n}`, meaning: role => `कुछ समय के लिए ${role} इस हिस्से की ओर मुड़ते हैं।`,
@@ -233,9 +388,25 @@ const copy = {
     constellation: "तारामंडल", fact: "तथ्य", tradition: "परंपरा में", planetsIn: "आज इस राशि में ग्रह", noPlanets: "आज इस राशि में कोई ग्रह नहीं है।",
     signNote: "वैदिक राशि क्रांतिवृत्त का 30° का हिस्सा है; दिखने वाला तारामंडल उससे बिल्कुल मेल नहीं खाता।",
     look: (dir, deg, alt) => `${dir} देखें (उत्तर से ${deg}°), ${alt}° ऊपर`, below: time => `अभी क्षितिज के नीचे है, लगभग ${time} पर उगेगा`,
-    daylight: "अभी दिन है, इसलिए यह दिन के समय दिखाई नहीं देता।", noLocation: "कहाँ देखें और अपना आकाश देखने के लिए जगह चाहिए।",
-    chooseLocation: "मेरी जगह इस्तेमाल करें या शहर चुनें", changeLocation: "जगह बदलें", finding: "आपकी जगह ढूँढी जा रही है…",
-    locationState: "जगह", mySkyHint: "क्षितिज गुंबद अभी क्षितिज के ऊपर दिखने वाली हर चीज़ दिखाता है।", above: "क्षितिज के ऊपर",
+    daylight: "अभी दिन है, इसलिए यह दिन के समय दिखाई नहीं देता।", noLocation: "कहाँ देखें देखने के लिए जगह चाहिए।",
+    finding: "आपकी जगह ढूँढी जा रही है…", yourLocation: "आपकी जगह",
+    calibrateBtn: "दिशा गलत है? सही करने के लिए खींचें", calibrateHelp: "आसमान मिलाने के लिए बाएँ या दाएँ खींचें",
+    done: "हो गया", resetOffset: "रीसेट",
+    figureEight: "कंपास सटीकता कम है — फ़ोन को 8 के आकार में घुमाएँ",
+    noSensor: "कंपास सेंसर नहीं है — चारों ओर देखने के लिए खींचें",
+    daylightSky: "अभी दिन है — दिन की रोशनी में तारे नहीं दिखते। कभी भी सीधे सूर्य की ओर न देखें।",
+    sunWarning: "कभी भी सीधे सूर्य की ओर न देखें।",
+    upNow: "अभी ऊपर है", nothingUp: "अभी क्षितिज के ऊपर कोई ग्रह या चमकीला तारा नहीं है।",
+    visEasy: "आसानी से दिखेगा", visDark: "अँधेरे आकाश में दिखेगा", visScope: "केवल दूरबीन से दिखेगा",
+    turnLeft: "बाईं ओर मुड़ें", turnRight: "दाईं ओर मुड़ें",
+    tiltUpLittle: "थोड़ा ऊपर झुकाएँ", tiltUp: "ऊपर झुकाएँ", tiltDownLittle: "थोड़ा नीचे झुकाएँ", tiltDown: "नीचे झुकाएँ",
+    guideBoth: (turn, name, tilt) => `${name} के लिए ${turn}, फिर ${tilt}`,
+    guideTurn: (turn, name) => `${name} के लिए ${turn}`,
+    guideTilt: (tilt, name) => `${name} के लिए ${tilt}`,
+    guideAlmost: name => `लगभग ${name} पर हैं — धीरे-धीरे मिलाएँ`,
+    foundTarget: name => `${name} मिल गया!`,
+    altUp: alt => `${alt}° ऊपर`,
+    backToPlanets: "वापस",
     signLinkSame: (s) => `आपका चंद्रमा ${s} में है, इस तारामंडल की वैदिक राशि के समान।`, signLinkOther: (moon, s) => `आपका चंद्रमा ${moon} में है; इस तारामंडल की वैदिक राशि ${s} है।`,
     starLinkSame: (s) => `यह तारा ${s} तारामंडल का है, आपके चंद्रमा की राशि के समान।`, starLinkOther: (m, s) => `यह तारा ${s} तारामंडल का है; आपका चंद्रमा ${m} में है।`,
     starTraditionDefault: group => `यह रात के आकाश में ${group} की आकृति बनाने वाले तारों में से एक है।`,
@@ -378,10 +549,23 @@ let lastPremiumAt = 0;
 let failedReported = false;
 let skyLocation = null;
 let whereAsked = false;
+let pendingGuideTarget = null;
 let sheetType = null;
 let layers = { planets: true, stars: true, signs: true };
 let tapTimer = null;
 let lastTap = null;
+let sensorState = "idle"; // idle | probing | waiting_bridge | web | bridge | unavailable
+let sensorAccuracy = "ok"; // ok | low
+let sensorAz = 0;
+let sensorAlt = 0;
+let compassOffset = 0;
+let calibratingOffset = false;
+let guideTarget = null;
+let guideLocked = false;
+let pointedTarget = null;
+let skySensorTimer = null;
+let skyLiveTimer = null;
+let skyOrientationBound = false;
 if (appMode) document.body.classList.add("app-mode");
 
 const lockedApp = () => appMode && !premium;
@@ -446,14 +630,27 @@ function applyLanguage() {
   $("view-toggle").setAttribute("aria-label", c.view);
   $("solar").textContent = c.sunCentered;
   $("vedic").textContent = c.astrology;
-  $("stars-view").textContent = c.starsView;
   $("time-button").textContent = c.time;
   $("where-button").textContent = c.where;
   $("reset").textContent = c.reset;
   $("notice").textContent = c.notice;
+  $("finding-pill").textContent = c.finding;
+  $("sky-back").textContent = `← ${c.backToPlanets}`;
+  $("sky-calibrate").textContent = c.calibrateBtn;
+  $("sky-calibrate-help").textContent = c.calibrateHelp;
+  $("sky-calibrate-reset").textContent = c.resetOffset;
+  $("sky-calibrate-done").textContent = c.done;
+  $("sky-accuracy-text").textContent = c.figureEight;
+  $("sky-sensor-note").textContent = c.noSensor;
+  $("sky-daylight-note").textContent = c.daylightSky;
+  $("sky-up-label").textContent = c.upNow;
+  $("sky-guide-how").textContent = c.how;
+  $("sky-guide-ask").textContent = c.askDhruv;
+  $("sky-guide-close").setAttribute("aria-label", c.close);
   $("solar").setAttribute("aria-pressed", String(mode === "solar"));
   $("vedic").setAttribute("aria-pressed", String(mode === "vedic"));
-  $("stars-view").setAttribute("aria-pressed", String(mode === "stars" || mode === "sky"));
+  updateSkyHud();
+  if (mode === "sky") { renderUpNow(true); updateCenterAndGuide(); }
   refreshSheets();
   view?.applyLabels();
 }
@@ -472,8 +669,25 @@ function configure(config) {
   refreshSheets();
   view?.updatePositions();
 }
-function pauseApp() { if (appSuspended) return; appSuspended = true; setPlaying(false); view?.pause(); }
-function resumeApp() { if (!appSuspended) return; appSuspended = false; view?.resume(); }
+function pauseApp() {
+  if (appSuspended) return;
+  appSuspended = true;
+  setPlaying(false);
+  stopSkySensors();
+  stopSkyTimer();
+  view?.pause();
+}
+function resumeApp() {
+  if (!appSuspended) return;
+  appSuspended = false;
+  view?.resume();
+  if (mode === "sky") {
+    startSkySensors();
+    startSkyTimer();
+    view?.updatePositions();
+    updateSkyHud();
+  }
+}
 function reportFailure(reason) {
   if (failedReported) return;
   failedReported = true;
@@ -482,31 +696,58 @@ function reportFailure(reason) {
   postMessage({ type: "failed", reason });
 }
 function setLocation(next) {
+  $("finding-pill").hidden = true;
   if (next && Number.isFinite(Number(next.lat)) && Number.isFinite(Number(next.lon))) {
     skyLocation = { name: next.name || "", lat: Number(next.lat), lon: Number(next.lon) };
     whereAsked = false;
-    if (mode !== "sky") setMode("sky"); else { view?.updatePositions(); refreshSheets(); }
-    if (sheetType === "where") openSheet("where");
+    if (mode !== "sky") {
+      setMode("sky");
+    } else {
+      view?.updatePositions();
+      updateSkyHud();
+      renderUpNow(true);
+      refreshSheets();
+    }
+    applyPendingGuide();
   } else {
-    skyLocation = null;
-    whereAsked = false;
-    if (mode === "sky") setMode(previousMode === "sky" ? "solar" : previousMode);
-    if (sheetType === "where") openSheet("where");
-    else refreshSheets();
+    pendingGuideTarget = null;
+    if (!skyLocation) {
+      whereAsked = false;
+      if (mode === "sky") setMode(previousMode === "sky" ? "solar" : previousMode);
+    }
+    refreshSheets();
   }
-  refreshSheets();
 }
-function handleBack() { if (sheetType) { closeSheet(); return true; } return false; }
-window.solarApp = { configure, pause: pauseApp, resume: resumeApp, setLocation, handleBack };
+function setSensor(reading) {
+  if (mode !== "sky" || appSuspended) return;
+  if (!reading || reading.available === false) {
+    if (sensorState !== "web") {
+      sensorState = "unavailable";
+      updateSkyHud();
+    }
+    return;
+  }
+  const az = Number(reading.az), alt = Number(reading.alt);
+  if (!Number.isFinite(az) || !Number.isFinite(alt)) return;
+  sensorState = "bridge";
+  sensorAz = wrap(az);
+  sensorAlt = clamp(alt, -84, 84);
+  sensorAccuracy = reading.lowAccuracy ? "low" : "ok";
+  view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
+  updateSkyHud();
+}
+function handleBack() {
+  if (sheetType) { closeSheet(); return true; }
+  if (mode === "sky") { setMode(previousMode === "sky" ? "solar" : previousMode); return true; }
+  return false;
+}
+window.solarApp = { configure, pause: pauseApp, resume: resumeApp, setLocation, setSensor, handleBack };
 
-function skyFraction() {
-  const n = nowDay();
-  return n - Math.floor(n);
-}
 function skyTimeDay() {
-  if (isInsideMode()) return Math.floor(day) + skyFraction();
+  if (mode === "sky") return typeof window.__testSkyDay === "number" ? window.__testSkyDay : nowDay();
   return day;
 }
+function effectiveDay() { return mode === "sky" ? skyTimeDay() : day; }
 function dayToJd(skyDay) { return data.epochJulian + skyDay; }
 function starRaDec(star, jd) {
   if (Math.abs(jd - 2451545.0) < 1e-9) return [star.ra, star.dec];
@@ -571,7 +812,8 @@ function formatClock(dayValue) {
 function formatLocalTime(dayValue) {
   const date = new Date(epoch + dayValue * dayMs);
   try {
-    return date.toLocaleTimeString(language === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
+    const text = date.toLocaleTimeString(language === "hi" ? "hi-IN" : "en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+    return language === "en" ? text.toLowerCase() : text;
   } catch { return date.toISOString().slice(11, 16); }
 }
 function nextRiseTime(kind, id, start = skyTimeDay(), loc = skyLocation) {
@@ -617,15 +859,17 @@ function whereText(kind = selectedKind, id = selectedId) {
 }
 
 function signPlanets(signIndex) {
-  return grahas.filter(name => Math.floor(sidereal(name, day) / 30) === signIndex);
+  const d = effectiveDay();
+  return grahas.filter(name => Math.floor(sidereal(name, d) / 30) === signIndex);
 }
 function howItAffects(kind, id) {
   const c = L();
+  const d = effectiveDay();
   if (kind === "body") {
     if (moonSign === null) return c.noBirth;
     if (id === "Earth") return language === "hi" ? "पृथ्वी आपके दृष्टिकोण का केंद्र है।" : "Earth is the centre of your view from here.";
     if (!data.roles[id]) return c.notVedic(bodyName(id));
-    const sign = Math.floor(sidereal(id, day) / 30);
+    const sign = Math.floor(sidereal(id, d) / 30);
     const house = (sign - moonSign + 12) % 12 + 1;
     const areas = language === "hi" ? (data.areasHi || data.areas) : data.areas;
     const roles = language === "hi" ? (data.rolesHi || data.roles) : data.roles;
@@ -656,7 +900,6 @@ function openCustomSheet(type) {
   if (type === "profile") renderProfileSheet();
   else if (type === "time") renderTimeSheet();
   else if (type === "layers") renderLayersSheet();
-  else if (type === "where") renderWhereSheet();
   else if (type === "body") renderSelectionSheet();
   bindSheetContent();
 }
@@ -675,7 +918,6 @@ function refreshSheets() {
   if (sheetType === "body") renderSelectionSheet();
   else if (sheetType === "time") renderTimeSheet();
   else if (sheetType === "layers") renderLayersSheet();
-  else if (sheetType === "where") renderWhereSheet();
   else if (sheetType === "profile") renderProfileSheet();
   bindSheetContent();
 }
@@ -730,32 +972,62 @@ function bindSheetContent() {
     if (birthTime) birthTime.value = "";
   }
 }
+function canAsk(kind, id) {
+  if (kind === "body") return appMode && id !== "Earth" && Boolean(data.roles[id]);
+  return kind === "star" || kind === "sign";
+}
+function postAsk(kind, id) {
+  const c = L();
+  const isoDate = new Date(epoch + effectiveDay() * dayMs).toISOString().slice(0, 10);
+  if (kind === "body") {
+    if (id === "Earth" || !data.roles[id]) return;
+    postMessage({ type: "ask", body: id, date: isoDate });
+  } else if (kind === "star") {
+    const star = starById[id];
+    if (!star) return;
+    postMessage({ type: "ask", body: id, date: isoDate, label: star.name[language] || star.name.en, note: starNote(star) });
+  } else if (kind === "sign") {
+    postMessage({ type: "ask", body: `sign:${id}`, date: isoDate, label: signName(id), note: c.signNote });
+  }
+}
+function requestWhere(guideChoice = null) {
+  postMessage({ type: "where_tap" });
+  pendingGuideTarget = guideChoice;
+  closeSheet();
+  if (skyLocation) {
+    if (mode !== "sky") setMode("sky");
+    applyPendingGuide();
+    return;
+  }
+  if (appMode) {
+    $("finding-pill").hidden = false;
+    whereAsked = true;
+    postMessage({ type: "where" });
+  } else {
+    requestStandaloneLocation();
+  }
+}
+function requestStandaloneLocation() {
+  if (navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === "function") {
+    $("finding-pill").hidden = false;
+    navigator.geolocation.getCurrentPosition(
+      pos => setLocation({ name: "", lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => setLocation({ name: "New Delhi", lat: 28.6139, lon: 77.209 }),
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+    );
+  } else {
+    setLocation({ name: "New Delhi", lat: 28.6139, lon: 77.209 });
+  }
+}
 function handleSheetAction(event, action) {
   event.preventDefault();
   if (action === "close") closeSheet();
-  else if (action === "ask") {
-    const c = L();
-    const kind = selectedKind, id = selectedId;
-    if (kind === "body") {
-      if (id === "Earth" || !data.roles[id]) return;
-      postMessage({ type: "ask", body: id, date: new Date(epoch + day * dayMs).toISOString().slice(0, 10) });
-    } else if (kind === "star") {
-      const star = starById[id];
-      postMessage({ type: "ask", body: id, date: new Date(epoch + day * dayMs).toISOString().slice(0, 10), label: star.name[language] || star.name.en, note: starNote(star) });
-    } else if (kind === "sign") {
-      postMessage({ type: "ask", body: `sign:${id}`, date: new Date(epoch + day * dayMs).toISOString().slice(0, 10), label: signName(id), note: c.signNote });
-    }
-  } else if (action === "where") {
-    postMessage({ type: "where_tap" });
-    if (skyLocation) { if (mode !== "sky") setMode("sky"); openSheet("where"); }
-    else { whereAsked = true; openSheet("where"); postMessage({ type: "where" }); }
-  } else if (action === "change-location") {
-    postMessage({ type: "where_tap" });
-    whereAsked = true;
-    openSheet("where");
-    postMessage({ type: "where" });
-  } else if (action === "mysky") {
-    if (skyLocation) { if (mode !== "sky") setMode("sky"); closeSheet(); } else handleSheetAction(event, "where");
+  else if (action === "ask") postAsk(selectedKind, selectedId);
+  else if (action === "where") {
+    const target = selectedKind === "body" && selectedBody !== "Earth" && selectedBody !== "Sun"
+      ? { kind: "body", id: selectedBody }
+      : (selectedKind === "star" ? { kind: "star", id: selectedId } : null);
+    requestWhere(target);
   } else if (action === "view-solar") setMode("solar");
   else if (action === "view-vedic") setMode("vedic");
   else if (action === "profile") openCustomSheet("profile");
@@ -788,10 +1060,11 @@ function renderSelectionSheet() {
     const planets = signPlanets(selectedId);
     tradition = planets.length ? planets.map(p => `<span data-planet="${escapeHtml(p)}">${escapeHtml(bodyName(p))}</span>`).join("") : `<span>${escapeHtml(c.noPlanets)}</span>`;
   }
-  const ask = selectedKind === "body" ? (appMode && selectedBody !== "Earth" && data.roles[selectedBody]) :
-    (selectedKind === "star" || selectedKind === "sign");
+  const ask = canAsk(selectedKind, selectedId);
   let html = `<h2 id="sheet-title">${escapeHtml(title)}</h2><p class="position">${escapeHtml(sub)}</p>`;
-  if (selectedKind === "body" && (selectedBody === "Sun" || selectedBody === "Moon" || data.roles[selectedBody])) {
+  if (selectedKind === "body" && selectedBody === "Sun" && mode === "sky") {
+    html += `<p class="muted">${escapeHtml(c.sunWarning)}</p>`;
+  } else if (selectedKind === "body" && (selectedBody === "Sun" || selectedBody === "Moon" || data.roles[selectedBody])) {
     html += `<p class="muted">${escapeHtml(where || (skyLocation ? "" : c.noLocation))}</p>`;
   } else if (where) html += `<p class="where-now">${escapeHtml(where)}</p>`;
   if (selectedKind === "star") {
@@ -803,7 +1076,7 @@ function renderSelectionSheet() {
   html += `<h3>${escapeHtml(c.how)}</h3><p>${escapeHtml(howItAffects(selectedKind, selectedId))}</p>`;
   html += `<div class="actions">`;
   if (ask) html += `<button class="primary" data-action="ask">${escapeHtml(c.askDhruv)}</button>`;
-  if (selectedKind === "body" && selectedBody !== "Earth") html += `<button data-action="where">${escapeHtml(c.where)}</button>`;
+  if (mode !== "sky" && selectedKind === "body" && selectedBody !== "Earth") html += `<button data-action="where">${escapeHtml(c.where)}</button>`;
   html += `<button data-action="close">${escapeHtml(c.close)}</button></div>`;
   content.innerHTML = html;
 }
@@ -811,9 +1084,10 @@ function bodyPosition(name) {
   const c = L();
   if (name === "Earth") return c.geocentric;
   if (name === "Rahu" || name === "Ketu") return c.notVedic(bodyName(name));
-  const sign = Math.floor(sidereal(name, day) / 30);
-  const within = sidereal(name, day) - sign * 30;
-  const motion = isRetrograde(trackFor(name), day) ? ` · ${c.retrograde}` : "";
+  const d = effectiveDay();
+  const sign = Math.floor(sidereal(name, d) / 30);
+  const within = sidereal(name, d) - sign * 30;
+  const motion = isRetrograde(trackFor(name), d) ? ` · ${c.retrograde}` : "";
   return `${signName(sign)} ${Math.floor(within)}° ${String(Math.floor((within % 1) * 60)).padStart(2, "0")}′ · ${c.lahiri}${motion}`;
 }
 function starFact(star) { return (language === "hi" ? `${star.name.hi} ${star.kind.hi} है।` : `${star.name.en} is ${star.kind.en}.`); }
@@ -847,24 +1121,10 @@ function renderLayersSheet() {
   const credits = language === "hi"
     ? `टेक्सचर: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (JPEGs छोटे किए गए)। तारों की स्थिति और नाम: सार्वजनिक J2000 कैटलॉग डेटा (Bright Star Catalogue / IAU Working Group on Star Names); तारामंडल आकृतियाँ सरल चित्र हैं।`
     : `Textures: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (JPEGs resized). Star positions and names: public J2000 catalogue data (Bright Star Catalogue / IAU Working Group on Star Names); constellation figures are simplified illustrations.`;
-  const profile = appMode ? "" : `<button data-action="profile" type="button">${escapeHtml(moonSign === null ? c.title : (language === "hi" ? "चंद्र राशि बदलें" : "Change Moon sign"))}</button>`;
+  const profile = appMode ? "" : `<button data-action="profile" type="button">${escapeHtml(moonSign === null ? (language === "hi" ? "आपकी चंद्र राशि" : "Your Moon sign") : (language === "hi" ? "चंद्र राशि बदलें" : "Change Moon sign"))}</button>`;
   content.innerHTML = `<h2 id="sheet-title">${escapeHtml(c.layers)}</h2><p class="muted">${escapeHtml(c.layersNote)}</p><div class="row">${chips}</div>
     <div class="actions">${profile}<button data-action="close">${escapeHtml(c.close)}</button></div>
     <footer class="credits">${credits}</footer>`;
-}
-function renderWhereSheet() {
-  const c = L();
-  const content = $("sheet-content");
-  const where = whereText();
-  let html = `<h2 id="sheet-title">${escapeHtml(c.where)}</h2>`;
-  if (!skyLocation) {
-    html += `<p>${escapeHtml(whereAsked ? c.finding : c.noLocation)}</p><div class="actions"><button class="primary" data-action="change-location">${escapeHtml(c.chooseLocation)}</button><button data-action="close">${escapeHtml(c.close)}</button></div>`;
-  } else {
-    html += `<p class="muted">${escapeHtml(c.locationState)}: ${escapeHtml(skyLocation.name || (language === "hi" ? "आपकी जगह" : "Your location"))}</p>`;
-    html += `<p class="where-now">${escapeHtml(where || c.noLocation)}</p><p class="muted">${escapeHtml(c.mySkyHint)}</p>`;
-    html += `<div class="actions"><button class="primary" data-action="mysky">${escapeHtml(c.mySky)}</button><button data-action="change-location">${escapeHtml(c.changeLocation)}</button><button data-action="close">${escapeHtml(c.close)}</button></div>`;
-  }
-  content.innerHTML = html;
 }
 function renderProfileSheet() {
   const c = L();
@@ -926,27 +1186,331 @@ function selectBody(name) {
   view?.invalidate();
   refreshSheets();
 }
+const FAMOUS_SKY_STARS = [
+  "sirius", "canopus", "arcturus", "vega", "capella", "rigel", "betelgeuse",
+  "aldebaran", "spica", "antares", "procyon", "altair", "deneb", "regulus", "dubhe", "alcyone"
+];
+const SKY_PLANET_ORDER = ["Moon", "Venus", "Jupiter", "Mars", "Saturn", "Mercury", "Uranus", "Neptune"];
+const measureCanvas = document.createElement("canvas");
+const measureCtx = measureCanvas.getContext("2d");
+const widthCache = new Map();
+function labelHalfWidth(text, font) {
+  const key = `${font}|${text}`;
+  let hit = widthCache.get(key);
+  if (hit !== undefined) return hit;
+  measureCtx.font = font;
+  hit = Math.ceil(measureCtx.measureText(text).width / 2) + 7;
+  widthCache.set(key, hit);
+  return hit;
+}
+function visibilityTag(kind, id) {
+  const c = L();
+  if (kind === "body") {
+    if (id === "Neptune") return c.visScope;
+    if (id === "Mercury" || id === "Uranus") return c.visDark;
+    return c.visEasy;
+  }
+  if (kind === "star") {
+    const s = starById[id];
+    return (s && (s.mag ?? 3) <= 2.3) ? c.visEasy : c.visDark;
+  }
+  return c.visDark;
+}
+function targetDisplayName(kind, id) {
+  if (kind === "body") return bodyName(id);
+  if (kind === "star") {
+    const s = starById[id];
+    return s ? (s.name[language] || s.name.en) : id;
+  }
+  if (kind === "sign") return signName(id);
+  return "";
+}
+function applyPendingGuide() {
+  if (!pendingGuideTarget || mode !== "sky") return;
+  const t = pendingGuideTarget;
+  pendingGuideTarget = null;
+  if (t.kind === "body" && (t.id === "Sun" || t.id === "Earth")) return;
+  const aa = targetAltAz(t.kind, t.id);
+  if (aa && aa.alt > 0) {
+    guideTarget = t;
+    guideLocked = false;
+    renderUpNow(true);
+    updateCenterAndGuide();
+  }
+}
+function onWebOrientation(e) {
+  if (mode !== "sky" || appSuspended || sensorState === "bridge") return;
+  const hasCompass = typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading);
+  const isAbs = e.type === "deviceorientationabsolute" || e.absolute === true || hasCompass;
+  if (!isAbs) return;
+  if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+  if (!hasCompass && !Number.isFinite(e.alpha)) return;
+
+  const b = rad(e.beta), g = rad(e.gamma);
+  let az, alt;
+  if (hasCompass && !Number.isFinite(e.alpha)) {
+    az = e.webkitCompassHeading;
+    alt = clamp(e.beta - 90, -84, 84);
+  } else {
+    const a = rad(e.alpha);
+    const lEast = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g);
+    const lNorth = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+    const lUp = clamp(-Math.cos(b) * Math.cos(g), -1, 1);
+    az = wrap(deg(Math.atan2(lEast, lNorth)));
+    alt = clamp(deg(Math.asin(lUp)), -84, 84);
+    if (hasCompass) az = wrap(e.webkitCompassHeading);
+  }
+  sensorState = "web";
+  if (skySensorTimer) { clearTimeout(skySensorTimer); skySensorTimer = null; }
+  sensorAz = az;
+  sensorAlt = alt;
+  if (typeof e.webkitCompassAccuracy === "number") {
+    sensorAccuracy = (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > 25) ? "low" : "ok";
+  } else {
+    sensorAccuracy = "ok";
+  }
+  view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
+  updateSkyHud();
+}
+function startSkySensors() {
+  if (mode !== "sky" || appSuspended) return;
+  sensorState = "probing";
+  sensorAccuracy = "ok";
+  if (!skyOrientationBound) {
+    skyOrientationBound = true;
+    window.addEventListener("deviceorientationabsolute", onWebOrientation, true);
+    window.addEventListener("deviceorientation", onWebOrientation, true);
+  }
+  if (skySensorTimer) clearTimeout(skySensorTimer);
+  skySensorTimer = setTimeout(() => {
+    skySensorTimer = null;
+    if (mode !== "sky" || sensorState === "web" || sensorState === "bridge") return;
+    if (appMode) {
+      sensorState = "waiting_bridge";
+      postMessage({ type: "need_sensor", active: true });
+      skySensorTimer = setTimeout(() => {
+        skySensorTimer = null;
+        if (mode === "sky" && sensorState === "waiting_bridge") {
+          sensorState = "unavailable";
+          updateSkyHud();
+        }
+      }, 1500);
+    } else {
+      sensorState = "unavailable";
+      updateSkyHud();
+    }
+  }, 800);
+  updateSkyHud();
+}
+function stopSkySensors() {
+  if (skySensorTimer) { clearTimeout(skySensorTimer); skySensorTimer = null; }
+  if (skyOrientationBound) {
+    skyOrientationBound = false;
+    window.removeEventListener("deviceorientationabsolute", onWebOrientation, true);
+    window.removeEventListener("deviceorientation", onWebOrientation, true);
+  }
+  if (appMode) postMessage({ type: "need_sensor", active: false });
+  if (sensorState !== "idle") sensorState = "idle";
+}
+function startSkyTimer() {
+  stopSkyTimer();
+  skyLiveTimer = setInterval(() => {
+    if (mode !== "sky" || appSuspended) return;
+    view?.updatePositions();
+    renderUpNow(false);
+    updateSkyHud();
+  }, 15000);
+}
+function stopSkyTimer() {
+  if (skyLiveTimer) { clearInterval(skyLiveTimer); skyLiveTimer = null; }
+}
+function updateSkyHud() {
+  const isSky = mode === "sky";
+  $("sky-hud").hidden = !isSky;
+  $("floating-controls").hidden = isSky;
+  if (!isSky) return;
+  const c = L();
+  $("sky-back").hidden = appMode;
+  $("sky-place-name").textContent = (skyLocation && skyLocation.name) ? skyLocation.name : c.yourLocation;
+  $("sky-place").setAttribute("aria-label", `${(skyLocation && skyLocation.name) ? skyLocation.name : c.yourLocation}. ${c.changeCity || c.yourLocation}`);
+  const hasSensor = sensorState === "web" || sensorState === "bridge";
+  $("sky-calibrate").hidden = !hasSensor;
+  $("sky-calibrate").setAttribute("aria-pressed", String(calibratingOffset));
+  $("sky-calibrate-bar").hidden = !(hasSensor && calibratingOffset);
+  $("sky-calibrate-reset").hidden = Math.abs(compassOffset) < 1;
+  $("sky-accuracy-hint").hidden = !(hasSensor && sensorAccuracy === "low");
+  $("sky-sensor-note").hidden = sensorState !== "unavailable";
+  const sun = sunAlt();
+  $("sky-daylight-note").hidden = !(sun !== null && sun > -0.833);
+  view?.invalidate();
+}
+let lastUpKey = "";
+function renderUpNow(force = false) {
+  if (mode !== "sky" || !skyLocation) return;
+  const c = L();
+  const list = [];
+  for (const name of SKY_PLANET_ORDER) {
+    const aa = targetAltAz("body", name);
+    if (aa && aa.alt > 0.5) list.push({ kind: "body", id: name, color: bodies[name].color });
+  }
+  const famousUp = [];
+  for (const id of FAMOUS_SKY_STARS) {
+    const aa = targetAltAz("star", id);
+    if (aa && aa.alt > 0.5) famousUp.push({ kind: "star", id, color: "#dce6ff" });
+  }
+  for (const item of famousUp.slice(0, 5)) list.push(item);
+  const polarisAa = targetAltAz("star", "polaris");
+  if (polarisAa && polarisAa.alt > 0.5) list.push({ kind: "star", id: "polaris", color: "#ffe7a8" });
+
+  if (guideTarget) {
+    const stillUp = list.some(item => item.kind === guideTarget.kind && item.id === guideTarget.id);
+    if (!stillUp) { guideTarget = null; guideLocked = false; }
+  }
+
+  const key = list.map(i => `${i.kind}:${i.id}`).join(",") + "|" + language;
+  const container = $("sky-up-list");
+  if (force || key !== lastUpKey) {
+    lastUpKey = key;
+    if (!list.length) {
+      container.innerHTML = `<span style="color:var(--muted);font-size:12px;padding:6px 2px">${escapeHtml(c.nothingUp)}</span>`;
+    } else {
+      container.innerHTML = list.map(item => {
+        const pressed = guideTarget && guideTarget.kind === item.kind && guideTarget.id === item.id;
+        return `<button class="up-chip" type="button" data-up-kind="${item.kind}" data-up-id="${escapeHtml(item.id)}" aria-pressed="${Boolean(pressed)}"><span class="up-dot" style="background:${item.color}"></span>${escapeHtml(targetDisplayName(item.kind, item.id))}</button>`;
+      }).join("");
+      container.querySelectorAll(".up-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const kind = btn.dataset.upKind, id = btn.dataset.upId;
+          if (id === "Sun") return;
+          if (guideTarget && guideTarget.kind === kind && guideTarget.id === id) {
+            guideTarget = null; guideLocked = false;
+          } else {
+            guideTarget = { kind, id }; guideLocked = false;
+            closeSheet();
+          }
+          renderUpNow(false);
+          updateCenterAndGuide();
+        });
+      });
+    }
+  } else {
+    container.querySelectorAll(".up-chip").forEach(btn => {
+      const pressed = guideTarget && guideTarget.kind === btn.dataset.upKind && guideTarget.id === btn.dataset.upId;
+      btn.setAttribute("aria-pressed", String(Boolean(pressed)));
+    });
+  }
+}
+function updateCenterAndGuide() {
+  if (mode !== "sky" || !view) return;
+  const c = L();
+  const pointed = view.findCenterTarget();
+  pointedTarget = pointed;
+  const centerPill = $("sky-center-pill");
+  if (pointed) {
+    centerPill.hidden = false;
+    $("sky-center-name").textContent = targetDisplayName(pointed.kind, pointed.id);
+    $("sky-center-vis").textContent = visibilityTag(pointed.kind, pointed.id);
+  } else {
+    centerPill.hidden = true;
+  }
+
+  const guideEl = $("sky-guide");
+  const reticle = $("sky-reticle");
+  if (!guideTarget || (guideTarget.kind === "body" && guideTarget.id === "Sun")) {
+    guideEl.hidden = true;
+    reticle.classList.remove("lit");
+    return;
+  }
+  const t = targetAltAz(guideTarget.kind, guideTarget.id);
+  if (!t || t.alt < -0.5) {
+    guideTarget = null;
+    guideLocked = false;
+    guideEl.hidden = true;
+    reticle.classList.remove("lit");
+    renderUpNow(false);
+    return;
+  }
+  const look = view.getLook();
+  const dAz = wrap(t.az - look.az + 180) - 180;
+  const dAlt = t.alt - look.alt;
+  const cosC = Math.sin(rad(look.alt)) * Math.sin(rad(t.alt)) +
+    Math.cos(rad(look.alt)) * Math.cos(rad(t.alt)) * Math.cos(rad(dAz));
+  const angDist = deg(Math.acos(clamp(cosC, -1, 1)));
+  const name = targetDisplayName(guideTarget.kind, guideTarget.id);
+  const found = angDist <= 5.0;
+
+  guideEl.hidden = false;
+  guideEl.classList.toggle("found", found);
+  reticle.classList.toggle("lit", found);
+
+  if (found) {
+    if (!guideLocked) {
+      guideLocked = true;
+      try { navigator.vibrate?.(45); } catch { /* ignore */ }
+      postMessage({ type: "haptic" });
+    }
+    $("sky-guide-arrow").style.transform = "rotate(0deg)";
+    $("sky-guide-arrow-path").setAttribute("d", "M9.5 16.2L5.3 12L3.9 13.4L9.5 19L20.5 8L19.1 6.6L9.5 16.2Z");
+    $("sky-guide-text").textContent = c.foundTarget(name);
+    $("sky-guide-sub").textContent = `${visibilityTag(guideTarget.kind, guideTarget.id)} · ${compassName(t.az)} · ${c.altUp(Math.round(t.alt))}`;
+    $("sky-guide-actions").hidden = false;
+    $("sky-guide-ask").hidden = !canAsk(guideTarget.kind, guideTarget.id);
+  } else {
+    if (angDist > 8.5) guideLocked = false;
+    $("sky-guide-arrow-path").setAttribute("d", "M12 3L19 11H14.5V21H9.5V11H5L12 3Z");
+    const sx = Math.sin(rad(dAz)) * Math.cos(rad(t.alt));
+    const sy = Math.sin(rad(t.alt)) * Math.cos(rad(look.alt)) - Math.cos(rad(t.alt)) * Math.sin(rad(look.alt)) * Math.cos(rad(dAz));
+    const angle = deg(Math.atan2(sx, sy));
+    $("sky-guide-arrow").style.transform = `rotate(${angle.toFixed(1)}deg)`;
+    $("sky-guide-actions").hidden = true;
+
+    const needTurn = Math.abs(dAz) > 8;
+    const needTilt = Math.abs(dAlt) > 6;
+    const turnWord = dAz < 0 ? c.turnLeft : c.turnRight;
+    const tiltWord = dAlt > 0
+      ? (Math.abs(dAlt) < 20 ? c.tiltUpLittle : c.tiltUp)
+      : (Math.abs(dAlt) < 20 ? c.tiltDownLittle : c.tiltDown);
+    if (needTurn && needTilt) $("sky-guide-text").textContent = c.guideBoth(turnWord, name, tiltWord);
+    else if (needTurn) $("sky-guide-text").textContent = c.guideTurn(turnWord, name);
+    else if (needTilt) $("sky-guide-text").textContent = c.guideTilt(tiltWord, name);
+    else $("sky-guide-text").textContent = c.guideAlmost(name);
+    $("sky-guide-sub").textContent = `${compassName(t.az)} · ${c.altUp(Math.round(t.alt))}`;
+  }
+}
+
 function setMode(next) {
-  if (next === "sky" && !skyLocation) { openSheet("where"); return; }
+  if (next === "sky" && !skyLocation) { requestWhere(null); return; }
   if (next === mode && next !== "sky") return;
   if (mode !== "sky") previousMode = mode;
+  if (mode === "sky" && next !== "sky") {
+    stopSkySensors();
+    stopSkyTimer();
+    guideTarget = null;
+    guideLocked = false;
+    pointedTarget = null;
+    calibratingOffset = false;
+  }
   mode = next;
   $("solar").setAttribute("aria-pressed", String(mode === "solar"));
   $("vedic").setAttribute("aria-pressed", String(mode === "vedic"));
-  $("stars-view").setAttribute("aria-pressed", String(mode === "stars" || mode === "sky"));
-  if (next !== "sky" && next !== "stars") {
+  if (next !== "sky") {
     selectedKind = "body"; selectedId = next === "solar" ? "Sun" : "Earth"; selectedBody = selectedId; selectedSign = null;
   }
   view?.setMode();
+  updateSkyHud();
+  if (mode === "sky") {
+    renderUpNow(true);
+    startSkySensors();
+    startSkyTimer();
+    updateCenterAndGuide();
+  }
   refreshSheets();
 }
 function observerLocation() {
   if (skyLocation) return skyLocation;
-  if (mode === "stars") return { name: "", lat: 28.61, lon: 77.21 };
   return null;
 }
-function isStarsMode() { return mode === "stars"; }
-function isInsideMode() { return mode === "stars" || mode === "sky"; }
+function isInsideMode() { return mode === "sky"; }
 function toggleLayer(name) {
   if (!layers[name]) { layers[name] = true; } else { layers[name] = false; }
   postMessage({ type: "layer", layer: name, on: layers[name] });
@@ -990,14 +1554,14 @@ function makeView(textures) {
   const vedic = new THREE.Group();
   const starGroup = new THREE.Group();
   const constellationGroup = new THREE.Group();
-  const domeGroup = new THREE.Group();
+  const skyBackdropGroup = new THREE.Group();
   const skyPlanetGroup = new THREE.Group();
-  scene.add(solar, vedic, starGroup, constellationGroup, domeGroup, skyPlanetGroup, new THREE.AmbientLight(0xb6c7ff, 1.25));
+  scene.add(skyBackdropGroup, solar, vedic, starGroup, constellationGroup, skyPlanetGroup, new THREE.AmbientLight(0xb6c7ff, 1.25));
   solar.add(new THREE.PointLight(0xffdfb9, 55, 0, 1));
   const chartLight = new THREE.DirectionalLight(0xffead5, 2);
   chartLight.position.set(4, 8, 5);
   vedic.add(chartLight);
-  domeGroup.visible = false; skyPlanetGroup.visible = false;
+  skyBackdropGroup.visible = false; skyPlanetGroup.visible = false;
 
   const sphere = new THREE.SphereGeometry(1, 24, 16);
   const materials = {};
@@ -1093,14 +1657,15 @@ function makeView(textures) {
   });
   const starPoints = new THREE.Points(starGeometry, starMaterial);
   starPoints.frustumCulled = false;
+  starPoints.renderOrder = 1;
   starGroup.add(starPoints);
   const starVectors = {};
   const starScreenVisible = {};
-  const starAbove = {};
+  const starAlt = {};
   const starMarkerButtons = {};
   data.stars.forEach((star, index) => {
     starVectors[star.id] = new THREE.Vector3();
-    starAbove[star.id] = true;
+    starAlt[star.id] = 90;
     starSizes[index] = clamp(6.6 - (star.mag ?? 3.0) * 1.15, 2.0, 7.6);
     const button = document.createElement("button");
     button.className = "star-label"; button.type = "button";
@@ -1119,7 +1684,7 @@ function makeView(textures) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     const line = new THREE.LineSegments(geometry, material);
-    line.frustumCulled = false; line.renderOrder = 2;
+    line.frustumCulled = false; line.renderOrder = 1;
     constellationGroup.add(line);
     constellationLines[constellation.sign] = { line, positions, constellation };
     const label = document.createElement("button");
@@ -1129,36 +1694,51 @@ function makeView(textures) {
     labels.append(label);
     signLabels.push({ label, sign: constellation.sign });
   }
-  // My sky horizon dome (restored from the committed version; the separate Stars view is an inside planetarium).
-  const domeRadius = 26;
+  // Live inside-sky backdrop: dark gradient sky above horizon, dark ground below horizon, and N/NE/E... on horizon.
   const skyRadius = 80;
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(domeRadius, 64), new THREE.MeshBasicMaterial({ color: 0x0b1022, transparent: true, opacity: .72, side: THREE.DoubleSide, depthWrite: false }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -.2; domeGroup.add(ground);
-  domeGroup.add(ring(domeRadius, new THREE.LineBasicMaterial({ color: 0x7180b0, transparent: true, opacity: .55 })));
-  const domeGrid = new THREE.Group();
-  for (const altitude of [30, 60]) {
-    const radius = domeRadius * Math.cos(rad(altitude));
-    const points = Array.from({ length: 64 }, (_, i) => new THREE.Vector3(Math.sin(rad(i * 360 / 64)) * radius, Math.sin(rad(altitude)) * domeRadius, -Math.cos(rad(i * 360 / 64)) * radius));
-    domeGrid.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0x52618c, transparent: true, opacity: .35 })));
-  }
-  for (let a = 0; a < 360; a += 45) {
-    const p = altAzVector(a, 0, domeRadius);
-    domeGrid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), p]), new THREE.LineBasicMaterial({ color: 0x52618c, transparent: true, opacity: .22 })));
-  }
-  domeGroup.add(domeGrid);
+  const backdropRadius = 200;
+  const skyUniforms = { uDaylight: { value: 0.0 } };
+  const skyDomeMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(backdropRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.ShaderMaterial({
+      uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform float uDaylight; varying vec3 vPos; void main(){ float h = clamp(normalize(vPos).y, 0.0, 1.0); vec3 nightBot = vec3(0.095, 0.135, 0.275); vec3 nightMid = vec3(0.045, 0.070, 0.155); vec3 nightTop = vec3(0.020, 0.027, 0.071); vec3 dayBot = vec3(0.135, 0.215, 0.375); vec3 dayMid = vec3(0.070, 0.120, 0.250); vec3 dayTop = vec3(0.035, 0.063, 0.145); vec3 bot = mix(nightBot, dayBot, uDaylight); vec3 mid = mix(nightMid, dayMid, uDaylight); vec3 top = mix(nightTop, dayTop, uDaylight); vec3 col = mix(bot, mid, smoothstep(0.0, 0.38, h)); col = mix(col, top, smoothstep(0.32, 0.95, h)); gl_FragColor = vec4(col, 1.0); }"
+    })
+  );
+  skyDomeMesh.renderOrder = 0;
+  const groundDomeMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(backdropRadius, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, depthTest: false,
+      vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "varying vec3 vPos; void main(){ float d = clamp(-normalize(vPos).y, 0.0, 1.0); vec3 nearH = vec3(0.086, 0.102, 0.150); vec3 deepG = vec3(0.035, 0.043, 0.070); gl_FragColor = vec4(mix(nearH, deepG, smoothstep(0.0, 0.75, d)), 1.0); }"
+    })
+  );
+  groundDomeMesh.renderOrder = 2;
+  const horizonLine = ring(backdropRadius - 2, new THREE.LineBasicMaterial({ color: 0x8295d4, transparent: true, opacity: .68, depthTest: false }));
+  horizonLine.renderOrder = 3;
+  skyBackdropGroup.add(skyDomeMesh, groundDomeMesh, horizonLine);
   const cardinalLabels = [];
   L().directions.forEach((name, i) => {
-    if (i % 2 !== 0) return;
     const el = document.createElement("span");
     el.className = "cardinal"; el.textContent = name;
     labels.append(el);
-    cardinalLabels.push({ el, position: altAzVector(i * 45, 0, domeRadius * 1.02), index: i });
+    cardinalLabels.push({ el, position: altAzVector(i * 45, 0, skyRadius), index: i });
   });
   for (const name of PHYSICAL_PLANETS) {
     const baseColor = new THREE.Color(bodies[name].color);
-    const object = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true }));
-    const radius = name === "Sun" ? 2.4 : name === "Moon" ? 1.35 : Math.max(1.1, bodies[name].size * .78 + .3);
+    const object = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: baseColor.clone(), depthTest: false }));
+    object.renderOrder = 1;
+    const radius = name === "Sun" ? 2.5 : name === "Moon" ? 1.85 : Math.max(1.15, bodies[name].size * .82 + .35);
     object.scale.setScalar(radius);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: haloTexture, color: baseColor.clone(), transparent: true, opacity: name === "Sun" ? .85 : .55,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    }));
+    glow.scale.setScalar(3.2);
+    glow.renderOrder = 1;
+    object.add(glow);
     skyPlanetGroup.add(object);
     const label = document.createElement("button");
     label.className = "sky-label"; label.type = "button";
@@ -1166,7 +1746,7 @@ function makeView(textures) {
     label.append(caption);
     label.addEventListener("click", () => handleTap("body", name));
     labels.append(label);
-    skyPlanets[name] = { object, label, radius, position: new THREE.Vector3(), baseColor };
+    skyPlanets[name] = { object, label, radius, position: new THREE.Vector3(), baseColor, skyAlt: -90, visible: false };
   }
 
   let width = 1, height = 1, distance = 0, desiredDistance = 0, azimuth = .26, elevation = 1.2;
@@ -1179,10 +1759,6 @@ function makeView(textures) {
 
   function objects() { return mode === "vedic" ? vedicObjects : solarObjects; }
   function currentFocusPosition() {
-    if (mode === "sky") {
-      if (focus && focus.kind === "dome") return focus.position;
-      return origin;
-    }
     if (focus && focus.object) return focus.object.position;
     if (focus && focus.position) return focus.position;
     return origin;
@@ -1193,7 +1769,6 @@ function makeView(textures) {
   }
   function solarElevation() { return clamp(camera.aspect * 1.48, .94, 1.49); }
   function overviewDistance() {
-    if (mode === "sky") return fitDistance(32) * .9;
     if (mode !== "solar") return fitDistance(31);
     const vertical = Math.tan(rad(camera.fov / 2));
     const angle = solarElevation();
@@ -1202,15 +1777,70 @@ function makeView(textures) {
   }
   function resetView() {
     focus = null; overview = true; pan.set(0, 0, 0);
-    if (isStarsMode()) {
-      lookYaw = desiredYaw = Math.PI; lookPitch = desiredPitch = rad(30);
-      fov = desiredFov = 80; camera.fov = 80; camera.updateProjectionMatrix();
-      azimuth = .2; elevation = 1.2; distance = desiredDistance = 10;
+    if (isInsideMode()) {
+      let initAz = 90, initAlt = 22;
+      if (skyLocation) {
+        for (const name of SKY_PLANET_ORDER) {
+          const aa = targetAltAz("body", name);
+          if (aa && aa.alt > 8) { initAz = aa.az; initAlt = clamp(aa.alt, 10, 55); break; }
+        }
+      }
+      lookYaw = desiredYaw = rad(initAz); lookPitch = desiredPitch = rad(initAlt);
+      fov = desiredFov = 74; camera.fov = 74; camera.updateProjectionMatrix();
     } else {
-      azimuth = .26; elevation = mode === "sky" ? .55 : mode === "solar" ? solarElevation() : 1.45;
+      azimuth = .26; elevation = mode === "solar" ? solarElevation() : 1.45;
       desiredDistance = overviewDistance(); distance = desiredDistance;
     }
     invalidate();
+  }
+  function setLook(azDeg, altDeg) {
+    desiredYaw = rad(wrap(azDeg));
+    desiredPitch = clamp(rad(altDeg), -rad(84), rad(84));
+    invalidate();
+  }
+  function getLook() {
+    return { az: wrap(deg(lookYaw)), alt: clamp(deg(lookPitch), -90, 90) };
+  }
+  function findCenterTarget() {
+    if (!isInsideMode()) return null;
+    const cx = width / 2, cy = height / 2, maxPx = 40;
+    let best = null;
+    const rank = (kind, id) => {
+      if (guideTarget && guideTarget.kind === kind && guideTarget.id === id) return 0;
+      if (kind === "body") return id === "Moon" ? 1 : 2;
+      if (kind === "star") return MAJOR_STARS.has(id) ? 3 : 4;
+      return 5;
+    };
+    const consider = (kind, id, position) => {
+      const { x, y, visible } = screenPoint(position);
+      if (!visible) return;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d > maxPx) return;
+      const r = rank(kind, id);
+      if (!best || r < best.rank || (r === best.rank && d < best.dist)) {
+        best = { kind, id, rank: r, dist: d };
+      }
+    };
+    for (const name of PHYSICAL_PLANETS) {
+      const entry = skyPlanets[name];
+      if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position);
+    }
+    for (const star of data.stars) {
+      if (starAlt[star.id] >= 0) consider("star", star.id, starVectors[star.id]);
+    }
+    for (const { sign } of signLabels) {
+      const c = constellationBySign[sign];
+      if (!c) continue;
+      let sx = 0, sy = 0, sz = 0, anyUp = false;
+      for (const id of c.stars) {
+        if (starAlt[id] >= 0) anyUp = true;
+        const v = starVectors[id]; sx += v.x; sy += v.y; sz += v.z;
+      }
+      if (!anyUp || sy < 0) continue;
+      const len = Math.hypot(sx, sy, sz) || 1;
+      consider("sign", sign, new THREE.Vector3(sx / len * skyRadius, sy / len * skyRadius, sz / len * skyRadius));
+    }
+    return best ? { kind: best.kind, id: best.id } : null;
   }
   function applyLabels() {
     for (const [id, button] of Object.entries(starMarkerButtons)) {
@@ -1228,30 +1858,24 @@ function makeView(textures) {
     invalidate();
   }
   function updateSkyPositions() {
-    const isSky = mode === "sky", starsView = isStarsMode();
-    const loc = observerLocation();
-    const hasLocation = starsView ? Boolean(loc) : isSky && Boolean(skyLocation);
+    const inside = isInsideMode();
+    const hasLocation = inside && Boolean(skyLocation);
     const skyDay = skyTimeDay(), jd = dayToJd(skyDay);
+    if (inside) {
+      const sun = sunAlt();
+      skyUniforms.uDaylight.value = sun !== null && sun > -0.833 ? 1.0 : 0.0;
+    }
     data.stars.forEach((star, i) => {
       const vec = starVectors[star.id];
-      let visible = true;
-      if (isSky) {
-        if (!hasLocation) { visible = false; vec.set(0, -1000, 0); starScreenVisible[star.id] = false; }
-        else {
-          const rd = starRaDec(star, jd);
-          const p = altAz(rd[0], rd[1], null, jd, skyLocation.lat, skyLocation.lon);
-          visible = p.alt >= -0.5;
-          vec.copy(altAzVector(p.az, Math.max(p.alt, 0), domeRadius));
-          if (!visible) vec.set(0, -1000, 0);
-          starScreenVisible[star.id] = visible;
-        }
-      } else if (starsView && loc) {
+      if (inside && hasLocation) {
         const rd = starRaDec(star, jd);
-        const p = altAz(rd[0], rd[1], null, jd, loc.lat, loc.lon);
+        const p = altAz(rd[0], rd[1], null, jd, skyLocation.lat, skyLocation.lon);
         vec.copy(altAzVector(p.az, p.alt, skyRadius));
-        starScreenVisible[star.id] = true;
+        starAlt[star.id] = p.alt;
+        starScreenVisible[star.id] = p.alt >= 0;
       } else {
         vec.copy(raDecVector(star.ra, star.dec, starR));
+        starAlt[star.id] = 90;
         starScreenVisible[star.id] = layers.stars;
       }
       const warm = (star.mag ?? 3) < 1.4 ? [1.0, .97, .90] : [0.96, 0.98, 1.0];
@@ -1260,19 +1884,17 @@ function makeView(textures) {
     });
     starGeometry.attributes.position.needsUpdate = true;
     starGeometry.attributes.color.needsUpdate = true;
-    starGroup.visible = layers.stars;
-    constellationGroup.visible = layers.signs;
+    starGroup.visible = inside || layers.stars;
+    constellationGroup.visible = inside || layers.signs;
     for (const constellation of data.constellations) {
       const line = constellationLines[constellation.sign];
       const pos = line.positions;
       let visibleCount = 0;
       constellation.lines.forEach(([a, b], i) => {
         const va = starVectors[a], vb = starVectors[b];
-        const ok = isSky
-          ? starScreenVisible[a] !== false && starScreenVisible[b] !== false && va.y > -100 && vb.y > -100
-          : starsView
-            ? Boolean(loc) && starScreenVisible[a] !== false && starScreenVisible[b] !== false && va.y > -100 && vb.y > -100
-            : layers.signs;
+        const ok = inside
+          ? hasLocation && (starAlt[a] >= -1 || starAlt[b] >= -1) && starAlt[a] > -30 && starAlt[b] > -30
+          : layers.signs;
         if (ok) {
           pos[i * 6] = va.x; pos[i * 6 + 1] = va.y; pos[i * 6 + 2] = va.z;
           pos[i * 6 + 3] = vb.x; pos[i * 6 + 4] = vb.y; pos[i * 6 + 5] = vb.z;
@@ -1283,35 +1905,29 @@ function makeView(textures) {
       line.line.visible = visibleCount > 0;
       const material = lineMaterials[constellation.sign];
       const on = selectedKind === "sign" && selectedSign === constellation.sign;
-      material.color.setHex(on ? 0xffe7a3 : (starsView ? 0xc8d6ff : 0x8fa0d8));
-      material.opacity = on ? .95 : (starsView ? .92 : .44);
+      material.color.setHex(on ? 0xffe7a3 : (inside ? 0xc8d6ff : 0x8fa0d8));
+      material.opacity = on ? .95 : (inside ? .86 : .44);
     }
-    skyPlanetGroup.visible = (isSky || starsView) && layers.planets;
+    skyPlanetGroup.visible = inside;
     for (const name of PHYSICAL_PLANETS) {
       const entry = skyPlanets[name];
       let visible = false;
-      if ((isSky || starsView) && hasLocation && layers.planets) {
+      let alt = -90;
+      if (inside && hasLocation) {
         const p = skyBodyRaDec(name, skyDay);
         if (p) {
-          const aa = altAz(p[0], p[1], p[2], jd, loc.lat, loc.lon);
-          if (isSky) {
-            visible = aa.alt >= -0.5;
-            entry.position.copy(altAzVector(aa.az, Math.max(aa.alt, 0), domeRadius));
-          } else {
-            entry.position.copy(altAzVector(aa.az, aa.alt, skyRadius));
-            visible = true;
-          }
+          const aa = altAz(p[0], p[1], p[2], jd, skyLocation.lat, skyLocation.lon);
+          alt = aa.alt;
+          entry.position.copy(altAzVector(aa.az, aa.alt, skyRadius));
           entry.object.position.copy(entry.position);
-          entry.object.scale.setScalar(isSky ? (name === "Sun" ? 1.1 : name === "Moon" ? .65 : .85) : entry.radius);
-          entry.object.material.color.copy(entry.baseColor);
-          entry.object.material.opacity = 1;
-          entry.object.material.transparent = false;
+          entry.object.scale.setScalar(entry.radius);
+          visible = aa.alt >= -2;
         }
       }
       entry.object.visible = visible;
-      entry.label.hidden = !visible;
+      entry.label.hidden = !visible || alt < 0;
       entry.visible = visible;
-      entry.alt = visible ? entry.position.y : -1;
+      entry.skyAlt = alt;
     }
     for (const entry of Object.values(solarObjects)) { if (entry.object) entry.object.visible = layers.planets; }
     for (const entry of Object.values(vedicObjects)) { if (entry.object) entry.object.visible = layers.planets; }
@@ -1329,9 +1945,10 @@ function makeView(textures) {
     invalidate();
   }
   function updateLayers() {
-    starGroup.visible = layers.stars;
-    constellationGroup.visible = layers.signs;
-    skyPlanetGroup.visible = (mode === "sky" || isStarsMode()) && layers.planets;
+    const inside = isInsideMode();
+    starGroup.visible = inside || layers.stars;
+    constellationGroup.visible = inside || layers.signs;
+    skyPlanetGroup.visible = inside;
     for (const entry of Object.values(solarObjects)) entry.object.visible = layers.planets;
     for (const entry of Object.values(vedicObjects)) entry.object.visible = layers.planets;
     updateSkyPositions();
@@ -1339,21 +1956,20 @@ function makeView(textures) {
   }
   function select(name) {
     selectedKind = "body"; selectedId = name; selectedBody = name; selectedSign = null;
-    if (isStarsMode()) { focus = null; invalidate(); return; }
-    if (mode === "sky") {
-      focus = skyPlanets[name] ? { ...skyPlanets[name], kind: "dome", name } : null;
-      desiredDistance = focus ? Math.max(6, fitDistance(5)) : overviewDistance();
-    } else {
-      const entry = objects()[name];
-      focus = entry || null; overview = !entry;
-      desiredDistance = entry ? (name === "Earth" && mode === "solar" ? 11 : Math.max(7, entry.radius * 8)) : overviewDistance();
-      if (name === "Saturn" && mode === "solar") desiredDistance = Math.max(desiredDistance, fitDistance(outer + .4));
-    }
+    if (isInsideMode()) { focus = null; invalidate(); return; }
+    const entry = objects()[name];
+    focus = entry || null; overview = !entry;
+    desiredDistance = entry ? (name === "Earth" && mode === "solar" ? 11 : Math.max(7, entry.radius * 8)) : overviewDistance();
+    if (name === "Saturn" && mode === "solar") desiredDistance = Math.max(desiredDistance, fitDistance(outer + .4));
     if (focus) overview = false;
     invalidate();
   }
   function focusOn(kind, id) {
-    if (isStarsMode()) {
+    if (isInsideMode()) {
+      if (sensorState === "web" || sensorState === "bridge") {
+        openSheet("body", kind, id);
+        return;
+      }
       selectedKind = kind; selectedId = id;
       if (kind === "body") selectedBody = id; else if (kind === "sign") selectedSign = id;
       const targetPos = targetAltAz(kind, id);
@@ -1368,38 +1984,27 @@ function makeView(textures) {
     if (kind === "body") { select(id); return; }
     if (kind === "star") {
       selectedKind = "star"; selectedId = id; selectedSign = null;
-      if (mode === "sky" && skyPlanets[id]) { focus = { ...skyPlanets[id], kind: "dome" }; }
-      else if (mode === "sky") {
-        const v = starVectors[id];
-        focus = { position: v.clone(), kind: "dome" };
-        desiredDistance = Math.max(5, fitDistance(3));
-      } else {
-        const v = raDecVector(starById[id].ra, starById[id].dec, starR);
-        focus = { object: { position: v }, kind: "star" };
-        desiredDistance = 12;
-      }
+      const v = raDecVector(starById[id].ra, starById[id].dec, starR);
+      focus = { object: { position: v }, kind: "star" };
+      desiredDistance = 12;
       overview = false;
     } else if (kind === "sign") {
       selectedKind = "sign"; selectedSign = id; selectedId = id;
-      if (mode === "sky") {
-        const aa = targetAltAz("sign", id);
-        focus = aa ? { position: altAzVector(aa.az, Math.max(aa.alt, 0), domeRadius), kind: "dome" } : null;
-      } else {
-        const rd = signRaDec(id);
-        focus = { object: { position: raDecVector(rd[0], rd[1], starR) }, kind: "star" };
-      }
+      const rd = signRaDec(id);
+      focus = { object: { position: raDecVector(rd[0], rd[1], starR) }, kind: "star" };
       overview = !focus;
       desiredDistance = focus ? 16 : overviewDistance();
     }
-    pan.set(0, 0, 0); azimuth = .2; elevation = mode === "sky" ? .5 : 1.2;
+    pan.set(0, 0, 0); azimuth = .2; elevation = 1.2;
     invalidate();
   }
   function setMode() {
-    const isSky = mode === "sky", inside = isStarsMode();
+    const inside = isInsideMode();
+    scene.background = inside ? null : textures.sky;
     solar.visible = mode === "solar";
     vedic.visible = mode === "vedic";
-    domeGroup.visible = isSky;
-    skyPlanetGroup.visible = (isSky || inside) && layers.planets;
+    skyBackdropGroup.visible = inside;
+    skyPlanetGroup.visible = inside;
     for (const { label } of Object.values(solarObjects)) label.hidden = mode !== "solar";
     for (const { label } of Object.values(vedicObjects)) label.hidden = mode !== "vedic";
     for (const { label } of ringSignLabels) label.hidden = mode !== "vedic";
@@ -1413,7 +2018,7 @@ function makeView(textures) {
     camera.aspect = width / Math.max(height, 1); camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
-    if (isStarsMode()) { invalidate(); return; }
+    if (isInsideMode()) { invalidate(); return; }
     const previousOverview = overviewDistance();
     if (overview && mode === "solar") elevation = solarElevation();
     if (!focus) { desiredDistance *= overviewDistance() / Math.max(previousOverview, 1); distance = desiredDistance; }
@@ -1429,7 +2034,7 @@ function makeView(textures) {
     return -entry.radius * height * camera.projectionMatrix.elements[5] / (2 * cameraPosition.z);
   }
   function sizeOverviewBodies() {
-    if (isStarsMode() || mode === "sky") return;
+    if (isInsideMode()) return;
     const entries = Object.entries(objects()).map(([name, entry]) => {
       const { x, y, visible } = screenPoint(entry.object.position);
       const isRing = name === "Saturn" && mode === "solar";
@@ -1464,25 +2069,31 @@ function makeView(textures) {
     leader.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
   }
   function placeMarkers() {
-    const inside = isStarsMode(), isSky = mode === "sky";
+    const inside = isInsideMode();
     const occupied = [];
-    const free = (x, y, half) => !occupied.some(([cx, cy, hw, hh]) => Math.abs(x - cx) < half + hw && Math.abs(y - cy) < 8 + hh);
-    const placeSimple = (label, x, y, half, offsets, force = false) => {
+    let topLimit = 18;
+    if (inside) {
+      const topRect = $("sky-top-wrap")?.getBoundingClientRect();
+      topLimit = Math.max(64, (topRect ? topRect.bottom : 56) + 18);
+      const pill = $("sky-center-pill");
+      if (pill && !pill.hidden) {
+        const pr = pill.getBoundingClientRect();
+        if (pr.width > 0) occupied.push([pr.left + pr.width / 2, pr.top + pr.height / 2, pr.width / 2 + 6, pr.height / 2 + 6]);
+      }
+    }
+    const bottomLimit = inside ? Math.max(120, height - 96) : height - 12;
+    const free = (x, y, half, hh = 16) => !occupied.some(([cx, cy, hw, ch]) => Math.abs(x - cx) < half + hw && Math.abs(y - cy) < hh + ch);
+    const placeSimple = (label, x, y, half, offsets, hh = 16) => {
       label.hidden = true;
       for (const [dx, dy] of offsets) {
         const lx = x + dx, ly = y + dy;
-        if (lx < half + 2 || lx > width - half - 2 || ly < 18 || ly > height - 12) continue;
-        if (!free(lx, ly, half)) continue;
-        putLabel(label, lx, ly); occupied.push([lx, ly, half, 8]); return true;
-      }
-      if (force) {
-        const lx = clamp(x, half + 2, Math.max(half + 2, width - half - 2));
-        const ly = clamp(y, 18, Math.max(18, height - 12));
-        putLabel(label, lx, ly); occupied.push([lx, ly, half, 8]); return true;
+        if (lx < half + 4 || lx > width - half - 4 || ly < topLimit || ly > bottomLimit) continue;
+        if (!free(lx, ly, half, hh)) continue;
+        putLabel(label, lx, ly); occupied.push([lx, ly, half, hh]); return true;
       }
       return false;
     };
-    if (inside || isSky) {
+    if (inside) {
       for (const { label, leader } of Object.values(solarObjects)) { label.hidden = true; leader.hidden = true; }
       for (const { label, leader } of Object.values(vedicObjects)) { label.hidden = true; leader.hidden = true; }
     } else {
@@ -1501,7 +2112,7 @@ function makeView(textures) {
       const overflow = [];
       for (const body of visible) {
         const { name, label, x, y, radius } = body;
-        const half = Math.ceil(name.length * 3.2 + 5);
+        const half = labelHalfWidth(bodyName(name), "11px system-ui, sans-serif");
         const vertical = radius + 10, horizontal = radius + half + 2;
         label.setAttribute("aria-pressed", name === selectedBody);
         let placed = false;
@@ -1510,16 +2121,16 @@ function makeView(textures) {
           if (left < half + 2 || left > width - half - 2 || top < 30 || top > height - 27) continue;
           const length = Math.hypot(dx, dy);
           if (visible.some(other => other.name !== name && Math.hypot(left - other.x, top - other.y) <= length)) continue;
-          if (!free(left, top, half)) continue;
+          if (!free(left, top, half, 9)) continue;
           attachMarker(body, left, top, dx !== 0 || dy !== vertical);
-          occupied.push([left, top, half, 8]); placed = true; break;
+          occupied.push([left, top, half, 9]); placed = true; break;
         }
         if (!placed) { label.hidden = true; if (overview) overflow.push({ body, half }); }
       }
       for (const { body, half } of overflow) {
         let spot;
         for (let y = 34; y <= height - 28; y += 9) for (let x = half + 3; x <= width - half - 3; x += 7) {
-          if (!free(x, y, half)) continue;
+          if (!free(x, y, half, 9)) continue;
           const d = Math.hypot(x - body.x, y - body.y);
           const near = visible.every(other => other === body || Math.hypot(x - other.x, y - other.y) > d);
           const score = d + (near ? 0 : width + height);
@@ -1527,34 +2138,8 @@ function makeView(textures) {
         }
         if (!spot) continue;
         attachMarker(body, spot.x, spot.y, true);
-        occupied.push([spot.x, spot.y, half, 8]);
+        occupied.push([spot.x, spot.y, half, 9]);
       }
-    }
-    // Zodiac sign names (constellation centers).
-    const labelR = (isSky ? domeRadius : (inside ? skyRadius : starR)) * .93;
-    const signsSorted = [...signLabels].sort((a, b) => Number(selectedKind === "sign" && selectedSign === b.sign) - Number(selectedKind === "sign" && selectedSign === a.sign));
-    for (const { label, sign } of signsSorted) {
-      label.hidden = true;
-      if (!layers.signs || mode === "vedic") continue;
-      const constellation = constellationBySign[sign];
-      if (!constellation) continue;
-      let x = 0, y = 0, z = 0;
-      for (const id of constellation.stars) { const v = starVectors[id]; x += v.x; y += v.y; z += v.z; }
-      const len = Math.hypot(x, y, z) || 1;
-      const peak = new THREE.Vector3(x / len * labelR, y / len * labelR, z / len * labelR);
-      if (isSky && peak.y < 0) continue;
-      const { x: sx, y: sy, visible } = screenPoint(peak);
-      if (!visible) continue;
-      const half = Math.max(18, signName(sign).length * 3.3);
-      placeSimple(label, sx, sy, half, [[0, 0], [0, -18], [0, 18], [24, 0], [-24, 0]]);
-      label.setAttribute("aria-pressed", String(selectedKind === "sign" && selectedSign === sign));
-    }
-    // My sky horizon cardinal letters.
-    for (const { el, position, index } of cardinalLabels) {
-      if (!isSky) { el.hidden = true; continue; }
-      const { x, y, visible } = screenPoint(position);
-      if (!visible || x < 8 || x > width - 8 || y < 20 || y > height - 12) { el.hidden = true; continue; }
-      el.hidden = false; el.style.left = x + "px"; el.style.top = y + "px";
     }
     // Vedic ring labels only in Astrology view.
     for (const { label, sign } of ringSignLabels) {
@@ -1563,40 +2148,94 @@ function makeView(textures) {
       const { x, y, visible } = screenPoint(ringSignLabels.find(r => r.sign === sign).position);
       if (visible && x > 0 && x < width && y > 0 && y < height) putLabel(label, x, y); else label.hidden = true;
     }
-    // Sky planets / Moon in My sky and the Stars planetarium; labels use collision-avoiding placement.
-    const planetNames = PHYSICAL_PLANETS.slice().sort((a, b) => Number((selectedKind === "body" && selectedId === b)) - Number((selectedKind === "body" && selectedId === a)));
-    for (const name of planetNames) {
+    // Live sky planets / Moon first so higher-priority bodies are never dropped.
+    const planetOrder = PHYSICAL_PLANETS.slice().sort((a, b) => {
+      const ga = Number(guideTarget && guideTarget.kind === "body" && guideTarget.id === a);
+      const gb = Number(guideTarget && guideTarget.kind === "body" && guideTarget.id === b);
+      if (ga !== gb) return gb - ga;
+      const sa = Number(selectedKind === "body" && selectedId === a);
+      const sb = Number(selectedKind === "body" && selectedId === b);
+      if (sa !== sb) return sb - sa;
+      return (a === "Moon" ? -1 : 0) - (b === "Moon" ? -1 : 0);
+    });
+    for (const name of planetOrder) {
       const entry = skyPlanets[name];
       entry.label.hidden = true;
-      if (!(inside || isSky) || !layers.planets || !entry.visible) continue;
+      if (!inside || !entry.visible || entry.skyAlt < 0) continue;
+      if (pointedTarget && pointedTarget.kind === "body" && pointedTarget.id === name) continue;
       const { x, y, visible } = screenPoint(entry.position);
       if (!visible) continue;
-      const half = Math.max(22, bodyName(name).length * 3.2 + 5);
-      const offsets = [[0, -18], [0, 18], [half + 10, 0], [-half - 10, 0], [half + 16, -20], [half + 16, 20], [-half - 16, -20], [-half - 16, 20], [0, -32], [0, 32], [half + 30, 0], [-half - 30, 0]];
-      placeSimple(entry.label, x, y, half, offsets, selectedKind === "body" && selectedId === name);
-      entry.label.setAttribute("aria-pressed", String(selectedKind === "body" && selectedId === name));
+      const half = labelHalfWidth(bodyName(name), "10.5px system-ui, sans-serif");
+      const offsets = [[0, -18], [0, 18], [half + 10, 0], [-half - 10, 0], [half + 16, -20], [half + 16, 20], [-half - 16, -20], [-half - 16, 20], [0, -32], [0, 32]];
+      placeSimple(entry.label, x, y, half, offsets, 16);
+      const active = (selectedKind === "body" && selectedId === name) || (guideTarget && guideTarget.kind === "body" && guideTarget.id === name);
+      entry.label.setAttribute("aria-pressed", String(Boolean(active)));
     }
-    // Star names: all fitting labels in inside views; on the outside views only major stars (and selected).
+    // Famous / bright stars before horizon markers and constellations.
     const starsSorted = [...data.stars].sort((a, b) => {
-      const sa = Number(selectedKind === "star" && selectedId === a.id), sb = Number(selectedKind === "star" && selectedId === b.id);
+      const ga = Number(guideTarget && guideTarget.kind === "star" && guideTarget.id === a.id);
+      const gb = Number(guideTarget && guideTarget.kind === "star" && guideTarget.id === b.id);
+      if (ga !== gb) return gb - ga;
+      const sa = Number(selectedKind === "star" && selectedId === a.id);
+      const sb = Number(selectedKind === "star" && selectedId === b.id);
       if (sa !== sb) return sb - sa;
       const ma = Number(MAJOR_STARS.has(a.id)), mb = Number(MAJOR_STARS.has(b.id));
       if (ma !== mb) return mb - ma;
       return (a.mag ?? 3) - (b.mag ?? 3);
     });
-    for (const star of starsSorted) {
+    const placeStar = (star, onlyMajor) => {
       const button = starMarkerButtons[star.id];
-      button.hidden = true;
       const selected = selectedKind === "star" && selectedId === star.id;
-      if (!layers.stars || starScreenVisible[star.id] === false) continue;
-      if (!inside && !isSky && !selected && !MAJOR_STARS.has(star.id)) continue;
+      const guided = guideTarget && guideTarget.kind === "star" && guideTarget.id === star.id;
+      if (inside) {
+        if (starAlt[star.id] < 0) return;
+        if (pointedTarget && pointedTarget.kind === "star" && pointedTarget.id === star.id) return;
+      } else {
+        if (!layers.stars || starScreenVisible[star.id] === false) return;
+        if (!selected && !MAJOR_STARS.has(star.id)) return;
+      }
+      if (onlyMajor && !MAJOR_STARS.has(star.id) && !selected && !guided) return;
+      if (!onlyMajor && (MAJOR_STARS.has(star.id) || selected || guided)) return;
       const { x, y, visible } = screenPoint(starVectors[star.id]);
-      if (!visible) continue;
-      const half = Math.ceil((star.name[language] || star.name.en).length * 2.7 + 3);
-      const offsets = [[0, -11], [0, 11], [half + 8, -8], [-half - 8, -8], [half + 8, 8], [-half - 8, 8], [0, -22], [0, 22]];
-      placeSimple(button, x, y, half, offsets, selected);
-      button.setAttribute("aria-pressed", String(selected));
+      if (!visible) return;
+      const half = labelHalfWidth(star.name[language] || star.name.en, "9.5px system-ui, sans-serif");
+      const offsets = [[0, -12], [0, 12], [half + 8, -8], [-half - 8, -8], [half + 8, 8], [-half - 8, 8], [0, -24], [0, 24]];
+      placeSimple(button, x, y, half, offsets, 16);
+      button.setAttribute("aria-pressed", String(Boolean(selected || guided)));
+    };
+    for (const star of starsSorted) starMarkerButtons[star.id].hidden = true;
+    for (const star of starsSorted) placeStar(star, true);
+    // Horizon N/NE/E... labels on the horizon line (live sky only).
+    for (const { el, position, index } of cardinalLabels) {
+      if (!inside) { el.hidden = true; continue; }
+      const { x, y, visible } = screenPoint(position);
+      if (!visible) { el.hidden = true; continue; }
+      const half = labelHalfWidth(L().directions[index], "700 12px system-ui, sans-serif");
+      placeSimple(el, x, y, half, [[0, 0], [0, 14], [0, -14]], 14);
     }
+    // Zodiac sign names (constellation centers; in live sky only if above horizon).
+    const labelR = (inside ? skyRadius : starR) * .93;
+    const signsSorted = [...signLabels].sort((a, b) => Number(selectedKind === "sign" && selectedSign === b.sign) - Number(selectedKind === "sign" && selectedSign === a.sign));
+    for (const { label, sign } of signsSorted) {
+      label.hidden = true;
+      if ((!inside && !layers.signs) || mode === "vedic") continue;
+      const constellation = constellationBySign[sign];
+      if (!constellation) continue;
+      let x = 0, y = 0, z = 0, anyUp = false;
+      for (const id of constellation.stars) {
+        if (starAlt[id] >= 0) anyUp = true;
+        const v = starVectors[id]; x += v.x; y += v.y; z += v.z;
+      }
+      if (inside && (!anyUp || y < 0)) continue;
+      const len = Math.hypot(x, y, z) || 1;
+      const peak = new THREE.Vector3(x / len * labelR, y / len * labelR, z / len * labelR);
+      const { x: sx, y: sy, visible } = screenPoint(peak);
+      if (!visible) continue;
+      const half = labelHalfWidth(signGlyphs[sign] + "\uFE0E " + signName(sign), "10px system-ui, sans-serif");
+      placeSimple(label, sx, sy, half, [[0, 0], [0, -18], [0, 18], [24, 0], [-24, 0]], 15);
+      label.setAttribute("aria-pressed", String(selectedKind === "sign" && selectedSign === sign));
+    }
+    if (inside) for (const star of starsSorted) placeStar(star, false);
   }
   function draw(time) {
     frame = 0;
@@ -1611,7 +2250,7 @@ function makeView(textures) {
     }
     const easing = 1 - Math.exp(-Math.max(elapsed, 16) / 125);
     let moving = false;
-    if (isStarsMode()) {
+    if (isInsideMode()) {
       const yawDelta = wrap(deg(desiredYaw - lookYaw) + 180) - 180;
       lookYaw = rad(wrap(deg(lookYaw) + yawDelta * easing));
       lookPitch += (desiredPitch - lookPitch) * easing;
@@ -1634,6 +2273,7 @@ function makeView(textures) {
     }
     sizeOverviewBodies();
     renderer.render(scene, camera);
+    if (isInsideMode()) updateCenterAndGuide();
     placeMarkers();
     if (playing || moving) invalidate();
     if (!frame) previous = null;
@@ -1659,7 +2299,7 @@ function makeView(textures) {
       const c = centroid(), s = span();
       overview = false;
       if (!gesture.lastSpan) { gesture.lastSpan = gesture.span || s; gesture.lastCentroid = gesture.centroid || c; }
-      if (isStarsMode()) {
+      if (isInsideMode()) {
         desiredFov = clamp(desiredFov * gesture.lastSpan / Math.max(s, 1), 24, 100);
       } else {
         desiredDistance = clamp(desiredDistance * gesture.lastSpan / Math.max(s, 1), 3, overviewDistance() * 1.9);
@@ -1674,9 +2314,16 @@ function makeView(textures) {
       if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 5) gesture.moved = true;
       if (!gesture.moved) return;
       overview = false;
-      if (isStarsMode()) {
-        desiredYaw = rad(wrap(deg(desiredYaw) + (event.clientX - old.x) * .22));
-        desiredPitch = clamp(desiredPitch + (event.clientY - old.y) * .004, -rad(84), rad(84));
+      if (isInsideMode()) {
+        const dx = event.clientX - old.x, dy = event.clientY - old.y;
+        if (sensorState === "web" || sensorState === "bridge") {
+          compassOffset = wrap(compassOffset + dx * .22 + 180) - 180;
+          desiredYaw = rad(wrap(sensorAz + compassOffset));
+          $("sky-calibrate-reset").hidden = Math.abs(compassOffset) < 1;
+        } else {
+          desiredYaw = rad(wrap(deg(desiredYaw) + dx * .22));
+          desiredPitch = clamp(desiredPitch + dy * .004, -rad(84), rad(84));
+        }
       } else {
         azimuth -= (event.clientX - old.x) * .009;
         elevation = clamp(elevation + (event.clientY - old.y) * .008, -1.45, 1.45);
@@ -1694,26 +2341,21 @@ function makeView(textures) {
       const d = Math.hypot(x - px, y - py);
       if (d <= threshold && d < nearest) { nearest = d; best = { kind, id }; }
     };
-    if (isStarsMode()) {
-      if (layers.planets) for (const [name, entry] of Object.entries(skyPlanets)) {
-        if (entry.visible) consider("body", name, entry.position, 24);
+    if (isInsideMode()) {
+      for (const [name, entry] of Object.entries(skyPlanets)) {
+        if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position, 26);
       }
-      if (layers.stars) for (const star of data.stars) {
-        if (starScreenVisible[star.id] === false) continue;
-        consider("star", star.id, starVectors[star.id], 22);
+      for (const star of data.stars) {
+        if (starAlt[star.id] >= 0) consider("star", star.id, starVectors[star.id], 22);
       }
-      if (layers.signs) for (const { sign } of signLabels) {
-        const c = constellationBySign[sign]; let x = 0, y = 0, z = 0;
-        for (const id of c.stars) { const v = starVectors[id]; x += v.x; y += v.y; z += v.z; }
+      for (const { sign } of signLabels) {
+        const c = constellationBySign[sign]; let x = 0, y = 0, z = 0, anyUp = false;
+        for (const id of c.stars) { if (starAlt[id] >= 0) anyUp = true; const v = starVectors[id]; x += v.x; y += v.y; z += v.z; }
+        if (!anyUp || y < 0) continue;
         const len = Math.hypot(x, y, z) || 1;
         const p = new THREE.Vector3(x / len * skyRadius * .93, y / len * skyRadius * .93, z / len * skyRadius * .93);
         consider("sign", sign, p, 30);
       }
-      return best;
-    }
-    if (mode === "sky") {
-      if (layers.planets) for (const [name, entry] of Object.entries(skyPlanets)) if (entry.visible) consider("body", name, entry.position, 24);
-      if (layers.stars) for (const star of data.stars) if (starScreenVisible[star.id] !== false) consider("star", star.id, starVectors[star.id], 22);
       return best;
     }
     if (layers.planets) for (const [name, entry] of Object.entries(objects())) consider("body", name, entry.object.position, Math.max(22, pixelRadius(entry)));
@@ -1731,8 +2373,14 @@ function makeView(textures) {
     const wasTap = gesture && !gesture.moved && pointers.size === 1 && event.type === "pointerup";
     pointers.delete(event.pointerId);
     if (wasTap) {
-      const hit = pickTarget(event);
-      if (hit) handleTap(hit.kind, hit.id);
+      const rect = canvas.getBoundingClientRect();
+      const px = event.clientX - rect.left, py = event.clientY - rect.top;
+      if (isInsideMode() && pointedTarget && Math.hypot(px - width / 2, py - height / 2) <= 34) {
+        openSheet("body", pointedTarget.kind, pointedTarget.id);
+      } else {
+        const hit = pickTarget(event);
+        if (hit) handleTap(hit.kind, hit.id);
+      }
     }
     if (pointers.size === 0) gesture = null;
   }
@@ -1740,7 +2388,7 @@ function makeView(textures) {
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     overview = false;
-    if (isStarsMode()) desiredFov = clamp(desiredFov * Math.exp(event.deltaY * .001), 24, 100);
+    if (isInsideMode()) desiredFov = clamp(desiredFov * Math.exp(event.deltaY * .001), 24, 100);
     else desiredDistance = clamp(desiredDistance * Math.exp(event.deltaY * .001), 3, overviewDistance() * 1.9);
     invalidate();
   }, { passive: false });
@@ -1750,7 +2398,7 @@ function makeView(textures) {
   cancelAnimationFrame(frame);
   draw(performance.now());
   new ResizeObserver(resize).observe(stage);
-  return { invalidate, resetView, select, focusOn, setMode, updatePositions, updateLayers, applyLabels, pause, resume };
+  return { invalidate, resetView, select, focusOn, setMode, updatePositions, updateLayers, applyLabels, setLook, getLook, findCenterTarget, pause, resume };
 }
 
 function handleTap(kind, id) {
@@ -1770,14 +2418,42 @@ function handleTap(kind, id) {
 /* ---------------------------------------------------------------- UI wiring */
 $("solar").addEventListener("click", () => setMode("solar"));
 $("vedic").addEventListener("click", () => setMode("vedic"));
-$("stars-view").addEventListener("click", () => setMode("stars"));
 $("reset").addEventListener("click", () => view?.resetView());
 $("time-button").addEventListener("click", () => openSheet("time"));
 $("layers-button").addEventListener("click", () => openSheet("layers"));
-$("where-button").addEventListener("click", () => {
-  postMessage({ type: "where_tap" });
-  if (skyLocation) { if (mode !== "sky") setMode("sky"); openSheet("where"); }
-  else { whereAsked = true; openSheet("where"); postMessage({ type: "where" }); }
+$("where-button").addEventListener("click", () => requestWhere(null));
+$("sky-back").addEventListener("click", () => handleBack());
+$("sky-place").addEventListener("click", () => {
+  if (appMode) postMessage({ type: "pick_city" });
+  else requestStandaloneLocation();
+});
+$("sky-calibrate").addEventListener("click", () => {
+  calibratingOffset = !calibratingOffset;
+  updateSkyHud();
+});
+$("sky-calibrate-done").addEventListener("click", () => {
+  calibratingOffset = false;
+  updateSkyHud();
+});
+$("sky-calibrate-reset").addEventListener("click", () => {
+  compassOffset = 0;
+  if (sensorState === "web" || sensorState === "bridge") view?.setLook(sensorAz, sensorAlt);
+  updateSkyHud();
+});
+$("sky-center-pill").addEventListener("click", () => {
+  if (pointedTarget) openSheet("body", pointedTarget.kind, pointedTarget.id);
+});
+$("sky-guide-close").addEventListener("click", () => {
+  guideTarget = null;
+  guideLocked = false;
+  renderUpNow(false);
+  updateCenterAndGuide();
+});
+$("sky-guide-how").addEventListener("click", () => {
+  if (guideTarget) openSheet("body", guideTarget.kind, guideTarget.id);
+});
+$("sky-guide-ask").addEventListener("click", () => {
+  if (guideTarget) postAsk(guideTarget.kind, guideTarget.id);
 });
 $("sheet-backdrop").addEventListener("click", closeSheet);
 let drag = null;

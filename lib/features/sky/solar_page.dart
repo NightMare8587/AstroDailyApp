@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
@@ -16,6 +18,7 @@ import '../ask/open_dhruv.dart';
 import '../me/city_picker.dart';
 import '../premium/paywall_page.dart';
 import 'sky_locator.dart';
+import 'sky_sensor.dart';
 import 'solar_model.dart';
 import 'solar_web.dart';
 
@@ -34,6 +37,10 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   bool _failed = false;
   bool _paused = false;
   bool _askingLocation = false;
+  bool _sensorWanted = false;
+  StreamSubscription<SkyOrientation>? _sensorSub;
+  DateTime? _lastSensorSent;
+  SkyOrientation? _lastOrientation;
   SolarLocation? _location;
   DateTime? _enteredAt;
   bool _returned = false;
@@ -49,6 +56,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
 
   @override
   void dispose() {
+    _stopSensor();
     WidgetsBinding.instance.removeObserver(this);
     _web.dispose();
     super.dispose();
@@ -59,10 +67,12 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       if (_paused) return;
       _paused = true;
+      _stopSensor();
       unawaited(_web.pause());
     } else if (state == AppLifecycleState.resumed && _paused) {
       _paused = false;
       unawaited(_web.resume());
+      if (_sensorWanted) _startSensor();
     }
   }
 
@@ -85,6 +95,17 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
         ref.read(analyticsProvider).event(AnalyticsEvent.solarWhereTap);
       case SolarWhere():
         unawaited(_requestLocation());
+      case SolarPickCity():
+        unawaited(_changeCity());
+      case SolarNeedSensor(:final active):
+        _sensorWanted = active;
+        if (active && !_paused) {
+          _startSensor();
+        } else {
+          _stopSensor();
+        }
+      case SolarHaptic():
+        unawaited(HapticFeedback.mediumImpact());
       case SolarLayerChange(:final layer, :final on):
         ref.read(analyticsProvider).event(AnalyticsEvent.solarLayerChange, {'layer': layer, 'on': on ? 1 : 0});
       case SolarUnknown():
@@ -108,6 +129,8 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   }
 
   void _retry() {
+    _sensorWanted = false;
+    _stopSensor();
     setState(() {
       _failed = false;
       _ready = false;
@@ -115,6 +138,50 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     unawaited(_web.reload());
     final config = _config;
     if (config != null) unawaited(_web.configure(config));
+  }
+
+  void _startSensor() {
+    if (_sensorSub != null || _paused || !mounted) return;
+    _lastSensorSent = null;
+    _lastOrientation = null;
+    _sensorSub = ref.read(skySensorProvider).watch().listen((reading) {
+      if (!mounted || _paused || !_sensorWanted) return;
+      final now = DateTime.now();
+      final prev = _lastOrientation;
+      final changedState = prev == null || prev.available != reading.available || prev.lowAccuracy != reading.lowAccuracy;
+      if (!changedState && _lastSensorSent != null && now.difference(_lastSensorSent!).inMilliseconds < 33) return;
+      if (!changedState) {
+        final dAz = ((reading.azimuth - prev.azimuth + 540) % 360 - 180).abs();
+        final dAlt = (reading.altitude - prev.altitude).abs();
+        if (math.max(dAz, dAlt) < 0.15) return;
+      }
+      _lastSensorSent = now;
+      _lastOrientation = reading;
+      unawaited(_web.setSensor(reading));
+      if (!reading.available) _stopSensor();
+    });
+  }
+
+  void _stopSensor() {
+    unawaited(_sensorSub?.cancel());
+    _sensorSub = null;
+  }
+
+  Future<void> _changeCity() async {
+    if (_askingLocation) return;
+    _askingLocation = true;
+    try {
+      final picked = await _pickCityLocation();
+      if (!mounted) return;
+      if (picked != null) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.solarLocationAllowed);
+        await _applyLocation(picked);
+      } else if (_location == null) {
+        await _web.setLocation(null);
+      }
+    } finally {
+      _askingLocation = false;
+    }
   }
 
   /// Coarse location is requested only after the page's "Where to look" action. Nothing is stored, logged, or sent
@@ -137,11 +204,11 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
       if (picked != null) {
         ref.read(analyticsProvider).event(AnalyticsEvent.solarLocationAllowed);
         await _applyLocation(picked);
-      } else {
+      } else if (_location == null) {
         await _web.setLocation(null);
       }
     } catch (_) {
-      if (mounted) await _web.setLocation(null);
+      if (mounted && _location == null) await _web.setLocation(null);
     } finally {
       _askingLocation = false;
     }
