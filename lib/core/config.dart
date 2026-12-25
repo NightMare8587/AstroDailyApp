@@ -2,7 +2,7 @@
 /// (10.0.2.2 is the host machine as seen from the Android emulator).
 class AppConfig {
   /// Keep in sync with the version/build number in pubspec.yaml (used for once-per-version in-app review rules).
-  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+12');
+  static const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0+13');
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://astrodailyagpl-production.up.railway.app',
