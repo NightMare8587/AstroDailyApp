@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../sky/solar_entry.dart';
 import '../worship/worship_page.dart';
 import 'area_tiles.dart';
 import 'best_time_card.dart';
@@ -39,6 +40,10 @@ class TodayBody extends StatelessWidget {
         const SizedBox(height: Gap.l),
         AreaTiles(card: card),
         const SizedBox(height: Gap.l),
+        if (offset == 0) ...[
+          const SolarHomeCard(),
+          const SizedBox(height: Gap.l),
+        ],
         SuggestionPair(card: card, lang: lang),
         const SizedBox(height: Gap.l),
         BestTimeCard(card: card, offset: offset),

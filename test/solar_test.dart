@@ -115,12 +115,25 @@ void main() {
     expect(find.byKey(const ValueKey('solar-page')), findsOneWidget);
     expect(find.byKey(const ValueKey('solar-loading')), findsOneWidget);
     expect(web.configs.last, const SolarConfig(language: 'en', moonSign: 1, premium: false));
-    expect(analyticsLog.events, contains('solar_open'));
+    expect(analyticsLog.events, contains('solar_open {source: sky}'));
 
     web.send('{"type":"ready"}');
     await tester.pump();
     expect(find.byKey(const ValueKey('solar-loading')), findsNothing);
     expect(find.byKey(const ValueKey('solar-fake-web')), findsOneWidget);
+  });
+
+  testWidgets('the card on Today opens the solar view directly', (tester) async {
+    await pumpApp(tester, api: FakeApi()..profiles.add(me), prefs: {'rashi': 4}, overrides: [
+      solarWebFactoryProvider.overrideWithValue((callbacks) => FakeSolarWeb(callbacks)),
+    ]);
+    final card = find.byKey(const ValueKey('solar-home'));
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('solar-page')), findsOneWidget);
+    expect(analyticsLog.events, contains('solar_open {source: today}'));
   });
 
   testWidgets('Hindi and a missing moon sign reach the page, and premium unlocks it', (tester) async {

@@ -525,6 +525,8 @@ class Strings {
   String get solarTitle => _t('solarTitle');
   String get solarSubtitle => _t('solarSubtitle');
   String get solarLoadFailed => _t('solarLoadFailed');
+  String get solarHomeTitle => _t('solarHomeTitle');
+  String get solarHomeSubtitle => _t('solarHomeSubtitle');
   String get accountDeleted => _t('accountDeleted');
   String get freePlan => _t('freePlan');
   String get seeWhatPremiumAdds => _t('seeWhatPremiumAdds');
@@ -1240,6 +1242,8 @@ class Strings {
           'Could not load the sky. Check your connection and try again.',
       'skyFromMoon': 'Counted from your Moon sign',
       'solarTitle': 'Solar system',
+      'solarHomeTitle': 'The planets, live in 3D',
+      'solarHomeSubtitle': 'Spin the solar system and see where each one is today',
       'solarSubtitle': 'See the planets in 3D',
       'solarLoadFailed':
           'The solar system view could not start. Please try again.',
@@ -1867,6 +1871,8 @@ class Strings {
       'skyLoadError': 'आसमान लोड नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
       'skyFromMoon': 'आपकी चंद्र राशि से गिना गया',
       'solarTitle': 'सौर मंडल',
+      'solarHomeTitle': 'ग्रह, 3D में',
+      'solarHomeSubtitle': 'सौर मंडल घुमाएँ और देखें आज कौन सा ग्रह कहाँ है',
       'solarSubtitle': 'ग्रहों को 3D में देखें',
       'solarLoadFailed': 'सौर मंडल शुरू नहीं हो सका। कृपया फिर कोशिश करें।',
       'accountDeleted': 'आपका खाता हटा दिया गया है।',

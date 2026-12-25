@@ -16,7 +16,8 @@ import 'solar_web.dart';
 
 /// The 3D solar system page shown inside the app.
 class SolarPage extends ConsumerStatefulWidget {
-  const SolarPage({super.key});
+  const SolarPage({super.key, required this.source});
+  final String source; // where it was opened from: today, sky
   @override
   ConsumerState<SolarPage> createState() => _SolarPageState();
 }
@@ -32,7 +33,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ref.read(analyticsProvider).event(AnalyticsEvent.solarOpen);
+    ref.read(analyticsProvider).event(AnalyticsEvent.solarOpen, {'source': widget.source});
     _web = ref.read(solarWebFactoryProvider)(SolarWebCallbacks(onMessage: _onMessage, onFailed: _onFailed));
   }
 
