@@ -174,9 +174,22 @@
     position: absolute; left: 50%; top: calc(50% + 40px); transform: translateX(-50%);
     pointer-events: auto; display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
     padding: 6px 13px; border-radius: 14px; border: 1px solid #594b86; background: #10142aee;
-    color: #fff; font-size: 12.5px; line-height: 1.25; box-shadow: 0 6px 20px #000a; max-width: 78vw; text-align: center;
+    color: #fff; font-size: 12.5px; line-height: 1.25; box-shadow: 0 6px 20px #000a; max-width: 72vw; text-align: center;
+    transition: top .18s ease;
   }
+  #sky-hud.zoomed-pill #sky-center-pill { top: calc(50% + 98px); }
   #sky-center-pill .vis { font-size: 11px; color: var(--accent); }
+  #sky-center-pill .zoom-info { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  #sky-zoom {
+    position: absolute; right: max(10px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: auto; z-index: 9;
+  }
+  #sky-zoom button {
+    min-width: 38px; min-height: 38px; padding: 0 8px; border-radius: 99px;
+    border: 1px solid var(--line); background: #101428eb; color: #f4f5ff;
+    font-size: 16px; font-weight: 700; line-height: 1; box-shadow: 0 3px 14px #0008;
+  }
+  #sky-zoom #sky-zoom-reset { font-size: 11px; font-weight: 600; min-height: 32px; color: var(--accent); border-color: #594b86; }
   #sky-guide {
     position: absolute; left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 88px);
     margin: 0 auto; max-width: 440px; pointer-events: auto;
@@ -257,12 +270,19 @@
         </div>
         <div id="sky-sensor-note" class="sky-banner" hidden></div>
         <div id="sky-daylight-note" class="sky-banner warn" hidden></div>
+        <button id="sky-follow" class="sky-pill" type="button" hidden></button>
       </div>
+    </div>
+    <div id="sky-zoom">
+      <button id="sky-zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button id="sky-zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="sky-zoom-reset" type="button" hidden>Reset</button>
     </div>
     <div id="sky-reticle" aria-hidden="true"></div>
     <button id="sky-center-pill" type="button" hidden>
       <strong id="sky-center-name"></strong>
       <span id="sky-center-vis" class="vis"></span>
+      <span id="sky-center-info" class="zoom-info" hidden></span>
     </button>
     <div id="sky-guide" hidden>
       <div id="sky-guide-arrow-wrap" aria-hidden="true">
@@ -387,6 +407,18 @@ const copy = {
     facingDir: (dir, degVal) => `Facing ${dir} · ${degVal}°`,
     horizonLabel: "Horizon",
     belowGroundLabel: "Below the ground",
+    zoomIn: "Zoom in", zoomOut: "Zoom out", zoomReset: "Reset", followPhone: "Follow phone",
+    bodyZoomInfo: {
+      Sun: "Glowing star at the centre · enlarged (not to scale)",
+      Moon: "Lit side faces the Sun · enlarged (not to scale)",
+      Mercury: "Cratered rocky planet · enlarged (not to scale)",
+      Venus: "Bright cloud-wrapped planet · enlarged (not to scale)",
+      Mars: "Rust-red rocky planet · enlarged (not to scale)",
+      Jupiter: "Giant banded planet · enlarged (not to scale)",
+      Saturn: "Ringed gas giant · enlarged (not to scale)",
+      Uranus: "Tilted ice giant · enlarged (not to scale)",
+      Neptune: "Deep blue ice giant · enlarged (not to scale)"
+    },
     backToPlanets: "Back",
     signLinkSame: (s) => `Your Moon is in ${s}, the same sign as this constellation’s Vedic sector.`, signLinkOther: (moon, s) => `Your Moon is in ${moon}; this constellation’s Vedic sector is ${s}.`,
     starLinkSame: (s) => `This star belongs to the ${s} constellation, the same sign as your Moon.`, starLinkOther: (m, s) => `This star belongs to the ${s} constellation; your Moon is in ${m}.`,
@@ -428,6 +460,18 @@ const copy = {
     facingDir: (dir, degVal) => `${dir} की ओर · ${degVal}°`,
     horizonLabel: "क्षितिज",
     belowGroundLabel: "ज़मीन के नीचे",
+    zoomIn: "ज़ूम इन", zoomOut: "ज़ूम आउट", zoomReset: "रीसेट", followPhone: "फ़ोन के साथ चलें",
+    bodyZoomInfo: {
+      Sun: "केंद्र का चमकता तारा · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Moon: "सूर्य की ओर वाला भाग प्रकाशित · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Mercury: "गड्ढों वाला चट्टानी ग्रह · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Venus: "घने बादलों से ढका चमकीला ग्रह · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Mars: "लाल-जंग जैसा चट्टानी ग्रह · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Jupiter: "धारियों वाला सबसे बड़ा ग्रह · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Saturn: "छल्लों वाला गैस दानव · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Uranus: "झुका हुआ बर्फीला दानव · बड़ा दिखाया गया (पैमाने पर नहीं)",
+      Neptune: "गहरा नीला बर्फीला दानव · बड़ा दिखाया गया (पैमाने पर नहीं)"
+    },
     backToPlanets: "वापस",
     signLinkSame: (s) => `आपका चंद्रमा ${s} में है, इस तारामंडल की वैदिक राशि के समान।`, signLinkOther: (moon, s) => `आपका चंद्रमा ${moon} में है; इस तारामंडल की वैदिक राशि ${s} है।`,
     starLinkSame: (s) => `यह तारा ${s} तारामंडल का है, आपके चंद्रमा की राशि के समान।`, starLinkOther: (m, s) => `यह तारा ${s} तारामंडल का है; आपका चंद्रमा ${m} में है।`,
@@ -582,6 +626,11 @@ let sensorAz = 0;
 let sensorAlt = 0;
 let compassOffset = 0;
 let calibratingOffset = false;
+let followPaused = false;
+const DEFAULT_SKY_FOV = 74;
+const MIN_SKY_FOV = 1.5;
+const MAX_SKY_FOV = 100;
+const ZOOM_PAUSE_FOV = 48;
 let guideTarget = null;
 let guideLocked = false;
 let pointedTarget = null;
@@ -665,6 +714,10 @@ function applyLanguage() {
   $("sky-accuracy-text").textContent = c.figureEight;
   $("sky-sensor-note").textContent = c.noSensor;
   $("sky-daylight-note").textContent = c.daylightSky;
+  $("sky-follow").textContent = c.followPhone;
+  $("sky-zoom-in").setAttribute("aria-label", c.zoomIn);
+  $("sky-zoom-out").setAttribute("aria-label", c.zoomOut);
+  $("sky-zoom-reset").textContent = c.zoomReset;
   $("sky-up-label").textContent = c.upNow;
   $("sky-guide-how").textContent = c.how;
   $("sky-guide-ask").textContent = c.askDhruv;
@@ -755,11 +808,12 @@ function setSensor(reading) {
   sensorAz = wrap(az);
   sensorAlt = clamp(alt, -84, 84);
   sensorAccuracy = reading.lowAccuracy ? "low" : "ok";
-  view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
+  if (!followPaused) view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
   updateSkyHud();
 }
 function handleBack() {
   if (sheetType) { closeSheet(); return true; }
+  if (mode === "sky" && view && view.isZoomed()) { view.resetZoom(); return true; }
   if (mode === "sky") { setMode(previousMode === "sky" ? "solar" : previousMode); return true; }
   return false;
 }
@@ -1291,7 +1345,7 @@ function onWebOrientation(e) {
   } else {
     sensorAccuracy = "ok";
   }
-  view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
+  if (!followPaused) view?.setLook(wrap(sensorAz + compassOffset), sensorAlt);
   updateSkyHud();
 }
 function startSkySensors() {
@@ -1356,14 +1410,17 @@ function updateSkyHud() {
   $("sky-place-name").textContent = (skyLocation && skyLocation.name) ? skyLocation.name : c.yourLocation;
   $("sky-place").setAttribute("aria-label", `${(skyLocation && skyLocation.name) ? skyLocation.name : c.yourLocation}. ${c.changeCity || c.yourLocation}`);
   const hasSensor = sensorState === "web" || sensorState === "bridge";
-  $("sky-calibrate").hidden = !hasSensor;
+  const zoomed = Boolean(view && view.isZoomed());
+  $("sky-calibrate").hidden = !hasSensor || followPaused;
   $("sky-calibrate").setAttribute("aria-pressed", String(calibratingOffset));
-  $("sky-calibrate-bar").hidden = !(hasSensor && calibratingOffset);
+  $("sky-calibrate-bar").hidden = !(hasSensor && calibratingOffset && !followPaused);
   $("sky-calibrate-reset").hidden = Math.abs(compassOffset) < 1;
-  $("sky-accuracy-hint").hidden = !(hasSensor && sensorAccuracy === "low");
+  $("sky-accuracy-hint").hidden = !(hasSensor && sensorAccuracy === "low" && !followPaused);
   $("sky-sensor-note").hidden = sensorState !== "unavailable";
   const sun = sunAlt();
   $("sky-daylight-note").hidden = !(sun !== null && sun > -0.833);
+  $("sky-follow").hidden = !(hasSensor && followPaused);
+  $("sky-zoom-reset").hidden = !zoomed;
   view?.invalidate();
 }
 let lastUpKey = "";
@@ -1436,16 +1493,28 @@ function updateCenterAndGuide() {
   const pointed = view.findCenterTarget();
   pointedTarget = pointed;
   const centerPill = $("sky-center-pill");
+  const infoEl = $("sky-center-info");
+  const zoomed = view.isZoomed();
   if (pointed) {
     centerPill.hidden = false;
     $("sky-center-name").textContent = targetDisplayName(pointed.kind, pointed.id);
     $("sky-center-vis").textContent = visibilityTag(pointed.kind, pointed.id);
+    if (zoomed && pointed.kind === "body" && c.bodyZoomInfo[pointed.id]) {
+      infoEl.hidden = false;
+      infoEl.textContent = c.bodyZoomInfo[pointed.id];
+    } else {
+      infoEl.hidden = true;
+      infoEl.textContent = "";
+    }
   } else {
     centerPill.hidden = true;
+    infoEl.hidden = true;
+    infoEl.textContent = "";
   }
 
   const guideEl = $("sky-guide");
   const reticle = $("sky-reticle");
+  reticle.hidden = zoomed;
   if (!guideTarget || (guideTarget.kind === "body" && guideTarget.id === "Sun")) {
     guideEl.hidden = true;
     reticle.classList.remove("lit");
@@ -1518,6 +1587,7 @@ function setMode(next) {
     guideLocked = false;
     pointedTarget = null;
     calibratingOffset = false;
+    followPaused = false;
   }
   mode = next;
   $("solar").setAttribute("aria-pressed", String(mode === "solar"));
@@ -1585,7 +1655,10 @@ function makeView(textures) {
   const constellationGroup = new THREE.Group();
   const skyBackdropGroup = new THREE.Group();
   const skyPlanetGroup = new THREE.Group();
-  scene.add(skyBackdropGroup, solar, vedic, starGroup, constellationGroup, skyPlanetGroup, new THREE.AmbientLight(0xb6c7ff, 1.25));
+  const skyAmbient = new THREE.AmbientLight(0xb6c7ff, 1.25);
+  const skySunLight = new THREE.DirectionalLight(0xfff4e0, 2.35);
+  skySunLight.visible = false;
+  scene.add(skyBackdropGroup, solar, vedic, starGroup, constellationGroup, skyPlanetGroup, skyAmbient, skySunLight);
   solar.add(new THREE.PointLight(0xffdfb9, 55, 0, 1));
   const chartLight = new THREE.DirectionalLight(0xffead5, 2);
   chartLight.position.set(4, 8, 5);
@@ -1593,6 +1666,7 @@ function makeView(textures) {
   skyBackdropGroup.visible = false; skyPlanetGroup.visible = false;
 
   const sphere = new THREE.SphereGeometry(1, 24, 16);
+  const skySphere = new THREE.SphereGeometry(1, 32, 24);
   const materials = {};
   for (const [name, body] of Object.entries(bodies)) {
     const map = textures[name];
@@ -1682,7 +1756,7 @@ function makeView(textures) {
   starGeometry.setAttribute("size", new THREE.BufferAttribute(starSizes, 1));
   const starClipUniform = { uClipGround: { value: 0.0 } };
   const starMaterial = new THREE.ShaderMaterial({
-    uniforms: starClipUniform, transparent: true, depthWrite: false, depthTest: false,
+    uniforms: starClipUniform, transparent: true, depthWrite: false, depthTest: true,
     vertexShader: "attribute float size; attribute vec3 color; varying vec3 vColor; varying float vAltY; void main(){ vColor = color; vAltY = position.y; gl_PointSize = size; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: "uniform float uClipGround; varying vec3 vColor; varying float vAltY; void main(){ if (uClipGround > 0.5 && vAltY < 0.0) discard; vec2 p = gl_PointCoord - vec2(0.5); float d = length(p); if (d > 0.5) discard; gl_FragColor = vec4(vColor, 1.0 - smoothstep(0.25, 0.5, d)); }"
   });
@@ -1711,7 +1785,7 @@ function makeView(textures) {
   // Zodiac constellation line figures.
   const constellationLines = {};
   for (const constellation of data.constellations) {
-    const material = new THREE.LineBasicMaterial({ color: 0xc8d6ff, transparent: true, opacity: .9, depthTest: false });
+    const material = new THREE.LineBasicMaterial({ color: 0xc8d6ff, transparent: true, opacity: .9, depthTest: true, depthWrite: false });
     lineMaterials[constellation.sign] = material;
     const positions = new Float32Array(constellation.lines.length * 6);
     const geometry = new THREE.BufferGeometry();
@@ -1727,31 +1801,31 @@ function makeView(textures) {
     labels.append(label);
     signLabels.push({ label, sign: constellation.sign });
   }
-  // Live inside-sky backdrop: dark gradient sky above horizon, dark ground below horizon, and N/NE/E... on horizon.
+  // Live inside-sky backdrop: dark gradient sky above horizon, solid landscape ground below horizon, crisp shader horizon line.
   const skyRadius = 80;
+  const skyStarRadius = 120;
   const backdropRadius = 200;
-  const skyUniforms = { uDaylight: { value: 0.0 } };
+  const skyUniforms = { uDaylight: { value: 0.0 }, uFov: { value: DEFAULT_SKY_FOV } };
+  const groundUniforms = { uFov: { value: DEFAULT_SKY_FOV } };
   const skyDomeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(backdropRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.SphereGeometry(backdropRadius, 48, 24),
     new THREE.ShaderMaterial({
       uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: "uniform float uDaylight; varying vec3 vPos; void main(){ vec3 n = normalize(vPos); float h = clamp(n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float ridge = 0.016 + 0.008 * sin(az * 5.0 + 0.4) + 0.005 * cos(az * 11.0 - 1.1) + 0.003 * sin(az * 19.0); vec3 nightBot = vec3(0.110, 0.160, 0.330); vec3 nightMid = vec3(0.048, 0.075, 0.170); vec3 nightTop = vec3(0.018, 0.025, 0.068); vec3 dayBot = vec3(0.145, 0.230, 0.400); vec3 dayMid = vec3(0.072, 0.125, 0.260); vec3 dayTop = vec3(0.035, 0.063, 0.145); vec3 bot = mix(nightBot, dayBot, uDaylight); vec3 mid = mix(nightMid, dayMid, uDaylight); vec3 top = mix(nightTop, dayTop, uDaylight); vec3 col = mix(bot, mid, smoothstep(0.0, 0.38, h)); col = mix(col, top, smoothstep(0.32, 0.95, h)); float sil = step(h, ridge); vec3 ridgeCol = mix(vec3(0.065, 0.074, 0.092), vec3(0.085, 0.100, 0.120), uDaylight); col = mix(col, ridgeCol, sil * 0.85); gl_FragColor = vec4(col, 1.0); }"
+      fragmentShader: "uniform float uDaylight; uniform float uFov; varying vec3 vPos; void main(){ vec3 n = normalize(vPos); if (n.y < -0.002) discard; float h = clamp(n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float ridge = 0.006 + 0.003 * sin(az * 5.0 + 0.4) + 0.002 * cos(az * 11.0 - 1.1); vec3 nightBot = vec3(0.110, 0.160, 0.330); vec3 nightMid = vec3(0.048, 0.075, 0.170); vec3 nightTop = vec3(0.018, 0.025, 0.068); vec3 dayBot = vec3(0.145, 0.230, 0.400); vec3 dayMid = vec3(0.072, 0.125, 0.260); vec3 dayTop = vec3(0.035, 0.063, 0.145); vec3 bot = mix(nightBot, dayBot, uDaylight); vec3 mid = mix(nightMid, dayMid, uDaylight); vec3 top = mix(nightTop, dayTop, uDaylight); vec3 col = mix(bot, mid, smoothstep(0.0, 0.38, h)); col = mix(col, top, smoothstep(0.32, 0.95, h)); float sil = step(h, ridge) * smoothstep(10.0, 32.0, uFov); vec3 ridgeCol = mix(vec3(0.062, 0.070, 0.088), vec3(0.085, 0.100, 0.120), uDaylight); col = mix(col, ridgeCol, sil * 0.80); gl_FragColor = vec4(col, 1.0); }"
     })
   );
   skyDomeMesh.renderOrder = 0;
   const groundDomeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(backdropRadius, 64, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new THREE.SphereGeometry(backdropRadius, 48, 24),
     new THREE.ShaderMaterial({
-      transparent: true, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: groundUniforms, transparent: true, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: "varying vec3 vPos; void main(){ vec3 n = normalize(vPos); float d = clamp(-n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float band = 0.025 + 0.008 * sin(az * 7.0); vec3 edgeCol = vec3(0.070, 0.076, 0.090); vec3 soilCol = vec3(0.035, 0.038, 0.046); vec3 deepCol = vec3(0.018, 0.020, 0.025); vec3 col = mix(edgeCol, soilCol, smoothstep(0.0, band + 0.08, d)); col = mix(col, deepCol, smoothstep(0.10, 0.72, d)); gl_FragColor = vec4(col, 1.0); }"
+      fragmentShader: "uniform float uFov; varying vec3 vPos; void main(){ vec3 n = normalize(vPos); float lineW = 0.0018 * clamp(uFov / 74.0, 0.02, 1.2); if (n.y > lineW) discard; float d = clamp(-n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float band = 0.025 + 0.008 * sin(az * 7.0); vec3 edgeCol = vec3(0.072, 0.078, 0.092); vec3 soilCol = vec3(0.035, 0.038, 0.046); vec3 deepCol = vec3(0.018, 0.020, 0.025); vec3 col = mix(edgeCol, soilCol, smoothstep(0.0, band + 0.08, d)); col = mix(col, deepCol, smoothstep(0.10, 0.72, d)); float lineMix = 1.0 - smoothstep(0.0, lineW, abs(n.y)); col = mix(col, vec3(0.60, 0.69, 0.95), lineMix * 0.85); gl_FragColor = vec4(col, 1.0); }"
     })
   );
   groundDomeMesh.renderOrder = 4;
-  const horizonLine = ring(backdropRadius - 2, new THREE.LineBasicMaterial({ color: 0x9ab0f2, transparent: true, opacity: .82, depthTest: false }));
-  horizonLine.renderOrder = 5;
-  skyBackdropGroup.add(skyDomeMesh, groundDomeMesh, horizonLine);
+  skyBackdropGroup.add(skyDomeMesh, groundDomeMesh);
   const horizonTextLabel = document.createElement("span");
   horizonTextLabel.className = "horizon-pill";
   horizonTextLabel.textContent = L().horizonLabel;
@@ -1768,18 +1842,50 @@ function makeView(textures) {
     labels.append(el);
     cardinalLabels.push({ el, position: altAzVector(i * 45, 0, skyRadius), index: i });
   });
+  const skyRingInner = 1.32, skyRingOuter = 2.32;
+  const skyRingGeo = new THREE.RingGeometry(skyRingInner, skyRingOuter, 64);
+  const skyRingPos = skyRingGeo.attributes.position, skyRingUv = skyRingGeo.attributes.uv;
+  for (let i = 0; i < skyRingUv.count; i++) {
+    const rr = Math.hypot(skyRingPos.getX(i), skyRingPos.getY(i));
+    skyRingUv.setXY(i, clamp((rr - skyRingInner) / (skyRingOuter - skyRingInner), 0, 1), .5);
+  }
+  const skyRingMat = new THREE.MeshBasicMaterial({ map: textures.rings, transparent: true, opacity: .94, depthWrite: false, depthTest: true, side: THREE.DoubleSide });
   for (const name of PHYSICAL_PLANETS) {
     const baseColor = new THREE.Color(bodies[name].color);
-    const object = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({ color: baseColor.clone(), depthTest: false }));
-    object.renderOrder = 1;
-    const radius = name === "Sun" ? 2.5 : name === "Moon" ? 1.85 : Math.max(1.15, bodies[name].size * .82 + .35);
-    object.scale.setScalar(radius);
+    const map = textures[name];
+    const isPhaseBody = name === "Moon" || name === "Mercury" || name === "Venus";
+    const mat = name === "Sun" || !map
+      ? new THREE.MeshBasicMaterial({ map: map ?? null, color: map ? "#ffffff" : bodies[name].color, depthTest: true, depthWrite: true })
+      : new THREE.MeshLambertMaterial({
+          map,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: map,
+          emissiveIntensity: name === "Moon" ? 0.06 : (isPhaseBody ? 0.14 : 0.44),
+          depthTest: true, depthWrite: true
+        });
+    const object = new THREE.Group();
+    const globe = new THREE.Group();
+    const mesh = new THREE.Mesh(skySphere, mat);
+    mesh.renderOrder = 1;
+    if (name === "Moon") mesh.rotation.y = Math.PI * 0.5;
+    else if (name === "Saturn") mesh.rotation.x = rad(20);
+    else mesh.rotation.z = .16;
+    globe.add(mesh);
+    if (name === "Saturn") {
+      const skyRings = new THREE.Mesh(skyRingGeo, skyRingMat);
+      skyRings.rotation.set(-Math.PI / 2 + rad(20), 0, 0);
+      skyRings.renderOrder = 2;
+      globe.add(skyRings);
+    }
+    const baseRadius = name === "Sun" ? 1.15 : name === "Moon" ? 1.05 : name === "Saturn" ? .62 : name === "Jupiter" ? .82 : (name === "Venus" || name === "Mars" ? .72 : .55);
+    globe.scale.setScalar(baseRadius);
+    object.add(globe);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: haloTexture, color: baseColor.clone(), transparent: true, opacity: name === "Sun" ? .85 : .55,
+      map: haloTexture, color: baseColor.clone(), transparent: true, opacity: name === "Sun" ? .48 : .24,
       depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
     }));
-    glow.scale.setScalar(3.2);
-    glow.renderOrder = 1;
+    glow.scale.setScalar(baseRadius * 3.4);
+    glow.renderOrder = 2;
     object.add(glow);
     skyPlanetGroup.add(object);
     const label = document.createElement("button");
@@ -1788,7 +1894,7 @@ function makeView(textures) {
     label.append(caption);
     label.addEventListener("click", () => handleTap("body", name));
     labels.append(label);
-    skyPlanets[name] = { object, label, radius, position: new THREE.Vector3(), baseColor, skyAlt: -90, visible: false };
+    skyPlanets[name] = { object, globe, mesh, glow, label, baseRadius, currentRadius: baseRadius, position: new THREE.Vector3(), baseColor, skyAlt: -90, visible: false };
   }
 
   let width = 1, height = 1, lastW = 0, lastH = 0, lastDpr = 0, distance = 0, desiredDistance = 0, azimuth = .26, elevation = 1.2;
@@ -1828,7 +1934,8 @@ function makeView(textures) {
         }
       }
       lookYaw = desiredYaw = rad(initAz); lookPitch = desiredPitch = rad(initAlt);
-      fov = desiredFov = 74; camera.fov = 74; camera.updateProjectionMatrix();
+      fov = desiredFov = DEFAULT_SKY_FOV; camera.fov = DEFAULT_SKY_FOV; camera.updateProjectionMatrix();
+      followPaused = false;
     } else {
       azimuth = .26; elevation = mode === "solar" ? solarElevation() : 1.45;
       desiredDistance = overviewDistance(); distance = desiredDistance;
@@ -1840,6 +1947,34 @@ function makeView(textures) {
     desiredPitch = clamp(rad(altDeg), -rad(84), rad(84));
     invalidate();
   }
+  function setSkyZoom(nextFov) {
+    desiredFov = clamp(nextFov, MIN_SKY_FOV, MAX_SKY_FOV);
+    if (desiredFov >= 68 && fov < 68 && desiredFov > fov) desiredFov = DEFAULT_SKY_FOV;
+    if (desiredFov < ZOOM_PAUSE_FOV) {
+      if (sensorState === "web" || sensorState === "bridge") followPaused = true;
+    } else if (desiredFov >= DEFAULT_SKY_FOV - 2) {
+      followPaused = false;
+      if (sensorState === "web" || sensorState === "bridge") setLook(wrap(sensorAz + compassOffset), sensorAlt);
+    }
+    updateSkyHud();
+    invalidate();
+  }
+  function resetZoom() {
+    desiredFov = DEFAULT_SKY_FOV;
+    followPaused = false;
+    if (sensorState === "web" || sensorState === "bridge") setLook(wrap(sensorAz + compassOffset), sensorAlt);
+    updateSkyHud();
+    invalidate();
+  }
+  function flyTo(azDeg, altDeg, nextFov) {
+    desiredYaw = rad(wrap(azDeg));
+    desiredPitch = clamp(rad(altDeg), -rad(84), rad(84));
+    desiredFov = clamp(nextFov, MIN_SKY_FOV, MAX_SKY_FOV);
+    if (desiredFov < ZOOM_PAUSE_FOV && (sensorState === "web" || sensorState === "bridge")) followPaused = true;
+    updateSkyHud();
+    invalidate();
+  }
+  function isZoomed() { return mode === "sky" && (desiredFov < ZOOM_PAUSE_FOV || fov < ZOOM_PAUSE_FOV); }
   function getLook() {
     return { az: wrap(deg(lookYaw)), alt: clamp(deg(lookPitch), -90, 90) };
   }
@@ -1853,11 +1988,12 @@ function makeView(textures) {
       if (kind === "star") return MAJOR_STARS.has(id) ? 3 : 4;
       return 5;
     };
-    const consider = (kind, id, position) => {
+    const pxPerUnit = height / (2 * skyRadius * Math.tan(rad(fov / 2)));
+    const consider = (kind, id, position, extra = 0) => {
       const { x, y, visible } = screenPoint(position);
       if (!visible) return;
       const d = Math.hypot(x - cx, y - cy);
-      if (d > maxPx) return;
+      if (d > Math.max(maxPx, extra)) return;
       const r = rank(kind, id);
       if (!best || r < best.rank || (r === best.rank && d < best.dist)) {
         best = { kind, id, rank: r, dist: d };
@@ -1865,7 +2001,7 @@ function makeView(textures) {
     };
     for (const name of PHYSICAL_PLANETS) {
       const entry = skyPlanets[name];
-      if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position);
+      if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position, entry.currentRadius * pxPerUnit + 8);
     }
     for (const star of data.stars) {
       if (starAlt[star.id] >= 0) consider("star", star.id, starVectors[star.id]);
@@ -1917,7 +2053,7 @@ function makeView(textures) {
       if (inside && hasLocation) {
         const rd = starRaDec(star, jd);
         const p = altAz(rd[0], rd[1], null, jd, skyLocation.lat, skyLocation.lon);
-        rawVec.copy(altAzVector(p.az, p.alt, skyRadius));
+        rawVec.copy(altAzVector(p.az, p.alt, skyStarRadius));
         starAlt[star.id] = p.alt;
         starScreenVisible[star.id] = p.alt >= 0;
         if (p.alt >= 0) {
@@ -1982,6 +2118,13 @@ function makeView(textures) {
       material.color.setHex(on ? 0xffe7a3 : (inside ? 0xc8d6ff : 0x8fa0d8));
       material.opacity = on ? .95 : (inside ? .86 : .44);
     }
+    if (inside && hasLocation) {
+      const sunPos = skyBodyRaDec("Sun", skyDay);
+      if (sunPos) {
+        const sunAa = altAz(sunPos[0], sunPos[1], sunPos[2], jd, skyLocation.lat, skyLocation.lon);
+        skySunLight.position.copy(altAzVector(sunAa.az, sunAa.alt, 100));
+      }
+    }
     skyPlanetGroup.visible = inside;
     for (const name of PHYSICAL_PLANETS) {
       const entry = skyPlanets[name];
@@ -1994,8 +2137,12 @@ function makeView(textures) {
           alt = aa.alt;
           entry.position.copy(altAzVector(aa.az, aa.alt, skyRadius));
           entry.object.position.copy(entry.position);
-          entry.object.scale.setScalar(entry.radius);
           visible = aa.alt >= 0;
+          if (name === "Saturn" && visible) {
+            entry.object.updateMatrixWorld(true);
+            entry.globe.lookAt(0, 0, 0);
+            entry.globe.rotateZ(rad(16));
+          }
         }
       }
       entry.object.visible = visible;
@@ -2040,19 +2187,14 @@ function makeView(textures) {
   }
   function focusOn(kind, id) {
     if (isInsideMode()) {
-      if (sensorState === "web" || sensorState === "bridge") {
-        openSheet("body", kind, id);
-        return;
-      }
       selectedKind = kind; selectedId = id;
       if (kind === "body") selectedBody = id; else if (kind === "sign") selectedSign = id;
       const targetPos = targetAltAz(kind, id);
-      if (targetPos) {
-        desiredYaw = rad(targetPos.az);
-        desiredPitch = clamp(rad(targetPos.alt), -rad(80), rad(80));
-        desiredFov = 38;
+      if (targetPos && targetPos.alt >= 0) {
+        const zoomFov = kind === "body" ? (id === "Saturn" ? 3.2 : 2.2) : (kind === "star" ? 6.0 : 28);
+        flyTo(targetPos.az, targetPos.alt, zoomFov);
       }
-      overview = false; focus = null; invalidate();
+      overview = false; focus = null;
       return;
     }
     if (kind === "body") { select(id); return; }
@@ -2075,6 +2217,8 @@ function makeView(textures) {
   function setMode() {
     const inside = isInsideMode();
     scene.background = inside ? null : textures.sky;
+    skyAmbient.intensity = inside ? 0.16 : 1.25;
+    skySunLight.visible = inside;
     solar.visible = mode === "solar";
     vedic.visible = mode === "vedic";
     skyBackdropGroup.visible = inside;
@@ -2165,6 +2309,11 @@ function makeView(textures) {
         const pr = pill.getBoundingClientRect();
         if (pr.width > 0) occupied.push([pr.left + pr.width / 2, pr.top + pr.height / 2, pr.width / 2 + 6, pr.height / 2 + 6]);
       }
+      const zoomBox = $("sky-zoom");
+      if (zoomBox && !zoomBox.hidden) {
+        const zr = zoomBox.getBoundingClientRect();
+        if (zr.width > 0) occupied.push([zr.left + zr.width / 2, zr.top + zr.height / 2, zr.width / 2 + 8, zr.height / 2 + 8]);
+      }
     }
     const free = (x, y, half, hh = 16) => !occupied.some(([cx, cy, hw, ch]) => Math.abs(x - cx) < half + hw && Math.abs(y - cy) < hh + ch);
     const placeSimple = (label, x, y, half, offsets, hh = 16, maxBottom = bottomLimit) => {
@@ -2250,7 +2399,9 @@ function makeView(textures) {
       const { x, y, visible } = screenPoint(entry.position);
       if (!visible) continue;
       const half = labelHalfWidth(bodyName(name), "10.5px system-ui, sans-serif");
-      const offsets = [[0, -18], [0, 18], [half + 10, 0], [-half - 10, 0], [half + 16, -20], [half + 16, 20], [-half - 16, -20], [-half - 16, 20], [0, -32], [0, 32]];
+      const pxR = entry.currentRadius * height / (2 * skyRadius * Math.tan(rad(camera.fov / 2)));
+      const dy = Math.round(Math.max(18, pxR + 12));
+      const offsets = [[0, -dy], [0, dy], [half + Math.round(pxR) + 10, 0], [-half - Math.round(pxR) - 10, 0], [half + 16, -dy], [half + 16, dy], [-half - 16, -dy], [-half - 16, dy], [0, -dy - 16], [0, dy + 16]];
       placeSimple(entry.label, x, y, half, offsets, 16);
       const active = (selectedKind === "body" && selectedId === name) || (guideTarget && guideTarget.kind === "body" && guideTarget.id === name);
       entry.label.setAttribute("aria-pressed", String(Boolean(active)));
@@ -2355,9 +2506,25 @@ function makeView(textures) {
       lookPitch += (desiredPitch - lookPitch) * easing;
       fov += (desiredFov - fov) * easing;
       camera.fov = fov; camera.updateProjectionMatrix();
+      skyUniforms.uFov.value = fov;
+      groundUniforms.uFov.value = fov;
       camera.position.set(0, 0, 0);
       camera.lookAt(altAzVector(deg(lookYaw), deg(lookPitch), 10));
       camera.updateMatrixWorld();
+      const halfW = skyRadius * Math.tan(rad(fov / 2)) * camera.aspect;
+      const zoomFactor = clamp((DEFAULT_SKY_FOV - fov) / (DEFAULT_SKY_FOV - 2.5), 0, 1);
+      const glowFade = clamp((fov - 12) / 36, 0, 1);
+      for (const name of PHYSICAL_PLANETS) {
+        const entry = skyPlanets[name];
+        if (!entry.visible) continue;
+        const maxFrac = name === "Saturn" ? 0.24 : 0.44;
+        const desiredR = Math.min(entry.baseRadius * (1 + zoomFactor * 2.4), halfW * maxFrac);
+        entry.currentRadius = Math.max(0.06, desiredR);
+        entry.globe.scale.setScalar(entry.currentRadius);
+        entry.glow.material.opacity = (name === "Sun" ? .48 : .24) * glowFade;
+        entry.glow.visible = entry.glow.material.opacity > 0.01;
+      }
+      $("sky-hud").classList.toggle("zoomed-pill", fov < 28);
       moving = Math.abs(yawDelta) > .04 || Math.abs(desiredPitch - lookPitch) > .001 || Math.abs(desiredFov - fov) > .05;
     } else {
       const destination = currentFocusPosition().clone().add(pan);
@@ -2399,7 +2566,7 @@ function makeView(textures) {
       overview = false;
       if (!gesture.lastSpan) { gesture.lastSpan = gesture.span || s; gesture.lastCentroid = gesture.centroid || c; }
       if (isInsideMode()) {
-        desiredFov = clamp(desiredFov * gesture.lastSpan / Math.max(s, 1), 24, 100);
+        setSkyZoom(desiredFov * gesture.lastSpan / Math.max(s, 1));
       } else {
         desiredDistance = clamp(desiredDistance * gesture.lastSpan / Math.max(s, 1), 3, overviewDistance() * 1.9);
         const dx = c.x - gesture.lastCentroid.x, dy = c.y - gesture.lastCentroid.y;
@@ -2415,13 +2582,14 @@ function makeView(textures) {
       overview = false;
       if (isInsideMode()) {
         const dx = event.clientX - old.x, dy = event.clientY - old.y;
-        if (sensorState === "web" || sensorState === "bridge") {
-          compassOffset = wrap(compassOffset + dx * .22 + 180) - 180;
+        const zoomScale = fov / DEFAULT_SKY_FOV;
+        if ((sensorState === "web" || sensorState === "bridge") && !followPaused) {
+          compassOffset = wrap(compassOffset + dx * .22 * zoomScale + 180) - 180;
           desiredYaw = rad(wrap(sensorAz + compassOffset));
           $("sky-calibrate-reset").hidden = Math.abs(compassOffset) < 1;
         } else {
-          desiredYaw = rad(wrap(deg(desiredYaw) + dx * .22));
-          desiredPitch = clamp(desiredPitch + dy * .004, -rad(84), rad(84));
+          desiredYaw = rad(wrap(deg(desiredYaw) + dx * .22 * zoomScale));
+          desiredPitch = clamp(desiredPitch + dy * .004 * zoomScale, -rad(84), rad(84));
         }
       } else {
         azimuth -= (event.clientX - old.x) * .009;
@@ -2441,8 +2609,9 @@ function makeView(textures) {
       if (d <= threshold && d < nearest) { nearest = d; best = { kind, id }; }
     };
     if (isInsideMode()) {
+      const pxPerUnit = height / (2 * skyRadius * Math.tan(rad(fov / 2)));
       for (const [name, entry] of Object.entries(skyPlanets)) {
-        if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position, 26);
+        if (entry.visible && entry.skyAlt >= 0) consider("body", name, entry.position, Math.max(26, entry.currentRadius * pxPerUnit + 8));
       }
       for (const star of data.stars) {
         if (starAlt[star.id] >= 0) consider("star", star.id, starVectors[star.id], 22);
@@ -2472,13 +2641,14 @@ function makeView(textures) {
     const wasTap = gesture && !gesture.moved && pointers.size === 1 && event.type === "pointerup";
     pointers.delete(event.pointerId);
     if (wasTap) {
-      const rect = canvas.getBoundingClientRect();
-      const px = event.clientX - rect.left, py = event.clientY - rect.top;
-      if (isInsideMode() && pointedTarget && Math.hypot(px - width / 2, py - height / 2) <= 34) {
-        openSheet("body", pointedTarget.kind, pointedTarget.id);
-      } else {
-        const hit = pickTarget(event);
-        if (hit) handleTap(hit.kind, hit.id);
+      const hit = pickTarget(event);
+      if (hit) handleTap(hit.kind, hit.id);
+      else {
+        const rect = canvas.getBoundingClientRect();
+        const px = event.clientX - rect.left, py = event.clientY - rect.top;
+        if (isInsideMode() && pointedTarget && Math.hypot(px - width / 2, py - height / 2) <= 34) {
+          handleTap(pointedTarget.kind, pointedTarget.id);
+        }
       }
     }
     if (pointers.size === 0) gesture = null;
@@ -2487,7 +2657,7 @@ function makeView(textures) {
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     overview = false;
-    if (isInsideMode()) desiredFov = clamp(desiredFov * Math.exp(event.deltaY * .001), 24, 100);
+    if (isInsideMode()) setSkyZoom(desiredFov * Math.exp(event.deltaY * .001));
     else desiredDistance = clamp(desiredDistance * Math.exp(event.deltaY * .001), 3, overviewDistance() * 1.9);
     invalidate();
   }, { passive: false });
@@ -2497,7 +2667,7 @@ function makeView(textures) {
   cancelAnimationFrame(frame);
   draw(performance.now());
   new ResizeObserver(resize).observe(stage);
-  return { invalidate, resetView, select, focusOn, setMode, updatePositions, updateLayers, applyLabels, setLook, getLook, findCenterTarget, pause, resume };
+  return { invalidate, resetView, select, focusOn, setMode, updatePositions, updateLayers, applyLabels, setLook, setSkyZoom, resetZoom, flyTo, isZoomed, getZoom: () => desiredFov, getLook, findCenterTarget, pause, resume };
 }
 
 function handleTap(kind, id) {
@@ -2554,6 +2724,10 @@ $("sky-guide-how").addEventListener("click", () => {
 $("sky-guide-ask").addEventListener("click", () => {
   if (guideTarget) postAsk(guideTarget.kind, guideTarget.id);
 });
+$("sky-zoom-in").addEventListener("click", () => view && view.setSkyZoom(view.getZoom() * 0.55));
+$("sky-zoom-out").addEventListener("click", () => view && view.setSkyZoom(view.getZoom() / 0.55));
+$("sky-zoom-reset").addEventListener("click", () => view?.resetZoom());
+$("sky-follow").addEventListener("click", () => view?.resetZoom());
 $("sheet-backdrop").addEventListener("click", closeSheet);
 let drag = null;
 $("sheet").addEventListener("pointerdown", event => {
