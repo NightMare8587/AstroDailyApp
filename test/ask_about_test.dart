@@ -73,6 +73,8 @@ void main() {
     expect(find.byType(AskScreen), findsOneWidget);
     final area = await sendTopicStarter(tester, api);
     expect(area.source, 'today');
+    expect(area.label, '5 Nov Career');
+    expect(area.label, isNot(contains('2025-11-05')));
     expect(area.note, contains('Career scores'));
 
     await tapKey(tester, const ValueKey('tab-0'));

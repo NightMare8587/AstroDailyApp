@@ -11,6 +11,7 @@ import 'package:astrodaily/features/sky/solar_web.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'helpers.dart';
 
@@ -73,6 +74,8 @@ Future<FakeSolarWeb> openSolar(
 }
 
 void main() {
+  setUpAll(() async => initializeDateFormatting());
+
   test('moon sign conversion, config, messages, ask topic and navigation rules', () {
     expect(solarMoonSign(null), isNull);
     expect(solarMoonSign(1), 0);
@@ -95,11 +98,11 @@ void main() {
 
     final topic = solarAskTopic(body: 'Venus', date: '2026-12-25', s: const Strings('en'))!;
     expect(topic.source, 'planet');
-    expect(topic.label, 'Venus, 2026-12-25');
+    expect(topic.label, 'Venus, 25 Dec');
     expect(topic.note, contains('Venus'));
     expect(topic.note, contains('2026-12-25'));
     expect(topic.starters, isNotEmpty);
-    expect(solarAskTopic(body: 'Venus', date: '2026-12-25', s: const Strings('hi'))!.label, 'शुक्र, 2026-12-25');
+    expect(solarAskTopic(body: 'Venus', date: '2026-12-25', s: const Strings('hi'))!.label, 'शुक्र, 25 दिस॰');
     expect(solarAskTopic(body: 'Earth', date: '2026-12-25', s: const Strings('en')), isNull);
     expect(solarAskTopic(body: 'Uranus', date: '2026-12-25', s: const Strings('en')), isNull);
 
@@ -184,10 +187,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SolarPage), findsNothing);
     expect(find.byType(AskScreen), findsOneWidget);
-    expect(find.text('About: Venus, 2026-12-25'), findsOneWidget);
+    expect(find.text('About: Venus, 25 Dec'), findsOneWidget);
     final topic = await sendTopicStarter(tester, api);
     expect(topic.source, 'planet');
-    expect(topic.label, 'Venus, 2026-12-25');
+    expect(topic.label, 'Venus, 25 Dec');
     expect(topic.note, contains('Venus'));
   });
 

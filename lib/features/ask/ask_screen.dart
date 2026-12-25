@@ -60,7 +60,7 @@ class AskScreen extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Expanded(
             child: signedIn
                 ? _Chat(active: active, openedPush: openedPush, topic: topic, onDismissTopic: onDismissTopic)
@@ -108,7 +108,7 @@ class _Chat extends ConsumerStatefulWidget {
   ConsumerState<_Chat> createState() => _ChatState();
 }
 
-class _ChatState extends ConsumerState<_Chat> {
+class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   final _openedMessage = GlobalKey();
@@ -116,19 +116,27 @@ class _ChatState extends ConsumerState<_Chat> {
   DhruvWelcome? _attemptedWelcome;
   ChatPhoto? _photo;
   bool _photoNotice = false;
+  bool _topicSent = false;
   static const _photoNoticeKey = 'photo_notice_seen';
   final _reviewTimers = <Timer>[]; // one per reply, so that every reply read is counted
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _focusedPush = widget.openedPush;
     _positionChat();
   }
 
   @override
+  void didChangeMetrics() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void didUpdateWidget(covariant _Chat oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.topic != oldWidget.topic) _topicSent = false;
     if (widget.openedPush != oldWidget.openedPush) {
       _focusedPush = widget.openedPush;
       _positionChat();
@@ -137,6 +145,7 @@ class _ChatState extends ConsumerState<_Chat> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final t in _reviewTimers) {
       t.cancel();
     }
@@ -173,8 +182,33 @@ class _ChatState extends ConsumerState<_Chat> {
 
   Future<void> _pickPhoto() async {
     final s = ref.read(settingsProvider).s;
+    final source = await showModalBottomSheet<PhotoSource>(
+      context: context,
+      backgroundColor: Night.dusk,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              key: const ValueKey('ask-photo-camera'),
+              leading: const Icon(Icons.photo_camera_outlined, color: Night.text),
+              title: Text(s.photoCamera, style: const TextStyle(fontWeight: FontWeight.w600)),
+              onTap: () => Navigator.pop(sheetContext, PhotoSource.camera),
+            ),
+            ListTile(
+              key: const ValueKey('ask-photo-gallery'),
+              leading: const Icon(Icons.photo_library_outlined, color: Night.text),
+              title: Text(s.photoGallery, style: const TextStyle(fontWeight: FontWeight.w600)),
+              onTap: () => Navigator.pop(sheetContext, PhotoSource.gallery),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
     try {
-      final photo = await ref.read(photoPickerProvider).pick();
+      final photo = await ref.read(photoPickerProvider).pick(source);
       if (!mounted || photo == null) return;
       final seen = ref.read(sharedPreferencesProvider).getBool(_photoNoticeKey) == true;
       setState(() {
@@ -207,6 +241,7 @@ class _ChatState extends ConsumerState<_Chat> {
     final topic = widget.topic;
     final ok = await ref.read(askProvider.notifier).send(t, topic: topic, photo: photo);
     if (ok) {
+      if (mounted && topic != null && widget.topic == topic) setState(() => _topicSent = true);
       if (photo != null) {
         await ref.read(sharedPreferencesProvider).setBool(_photoNoticeKey, true);
       }
@@ -282,6 +317,7 @@ class _ChatState extends ConsumerState<_Chat> {
       AskProblem.other => s.askFailed,
       null => null,
     };
+    final keyboardOpen = View.of(context).viewInsets.bottom > 0;
     return Column(children: [
       Expanded(
         child: topic == null && st.messages.isEmpty && !st.sending && !capped
@@ -290,37 +326,47 @@ class _ChatState extends ConsumerState<_Chat> {
       ),
       if (problem != null && !capped)
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13)),
         ),
       if (remaining != null && !capped)
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Text(s.askLeft(remaining), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
         ),
       if (topic != null) ...[
-        DhruvTopicTag(label: s.askAboutChip(topic.label), onDismiss: widget.onDismissTopic),
-        if (!capped && !st.sending && !st.welcomePending && topic.starters.isNotEmpty)
-          DhruvSuggestions(
-            key: ObjectKey(topic),
-            chips: topic.starters,
-            chipKeyPrefix: 'ask-suggestion',
-            onPick: (index) => _send(topic.starters[index]),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: DhruvTopicTag(label: s.askAboutChip(topic.label), onDismiss: widget.onDismissTopic),
+        ),
+        if (!capped && !st.sending && !st.welcomePending && !_topicSent && !keyboardOpen && topic.starters.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: DhruvSuggestions(
+              key: ObjectKey(topic),
+              chips: topic.starters,
+              chipKeyPrefix: 'ask-suggestion',
+              compact: true,
+              onPick: (index) => _send(topic.starters[index]),
+            ),
           ),
       ],
       if (showChips)
-        DhruvSuggestions(
-          chips: welcome.chips,
-          onPick: (index) {
-            ref.read(analyticsProvider).event(AnalyticsEvent.dhruvChipTap, {'index': index});
-            _send(welcome.chips[index]);
-          },
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: DhruvSuggestions(
+            chips: welcome.chips,
+            onPick: (index) {
+              ref.read(analyticsProvider).event(AnalyticsEvent.dhruvChipTap, {'index': index});
+              _send(welcome.chips[index]);
+            },
+          ),
         ),
       if (dhruvFreeCap)
         DhruvLimitBar(retryTime: retryTime),
       if (st.action == 'open_match')
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 4),
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -338,7 +384,7 @@ class _ChatState extends ConsumerState<_Chat> {
         ),
       if (_photo != null)
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Column(
             key: const ValueKey('ask-photo-preview'),
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,17 +426,8 @@ class _ChatState extends ConsumerState<_Chat> {
         ),
       if (!capped)
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Row(children: [
-            IconButton(
-              key: const ValueKey('ask-attach'),
-              tooltip: s.photoAttach,
-              iconSize: 21,
-              style: IconButton.styleFrom(minimumSize: const Size.square(40)),
-              onPressed: st.sending || st.welcomePending ? null : _pickPhoto,
-              icon: const Icon(Icons.add_photo_alternate_outlined, color: Night.muted),
-            ),
-            const SizedBox(width: 2),
             Expanded(
               child: TextField(
                 key: const ValueKey('ask-input'),
@@ -409,14 +446,23 @@ class _ChatState extends ConsumerState<_Chat> {
                   filled: true,
                   fillColor: Night.surface,
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  contentPadding: const EdgeInsets.fromLTRB(0, 9, 14, 9),
+                  prefixIcon: IconButton(
+                    key: const ValueKey('ask-attach'),
+                    tooltip: s.photoAttach,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    onPressed: st.sending || st.welcomePending ? null : _pickPhoto,
+                    icon: const Icon(Icons.add_photo_alternate_outlined, color: Night.muted, size: 21),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 40),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
                 ),
                 onSubmitted: _send,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             IconButton.filled(
               key: const ValueKey('ask-send'),
               tooltip: s.askSend,
@@ -427,10 +473,6 @@ class _ChatState extends ConsumerState<_Chat> {
             ),
           ]),
         ),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Text(s.askDisclaimer, key: const ValueKey('ask-disclaimer'), textAlign: TextAlign.center, style: TextStyle(color: Night.muted.withValues(alpha: .7), fontSize: 11)),
-      ),
     ]);
   }
   Widget _messages(AskState st, {required String? limitLine}) {
@@ -442,6 +484,7 @@ class _ChatState extends ConsumerState<_Chat> {
         ? st.messages.lastIndexWhere((m) => !m.mine && m.text == push.body)
         : -1;
     final rows = <Widget>[
+      _Disclaimer(s: s),
       for (var i = 0; i < st.messages.length; i++) ...[
         if (i > 0 && i == st.earlierMessageCount)
           DhruvEarlierChatDivider(label: s.dhruvEarlierChat),
@@ -461,7 +504,7 @@ class _ChatState extends ConsumerState<_Chat> {
     ];
     return ListView(
       controller: _scroll,
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 4),
       // Build all rows for an opened push so an older message can be scrolled into view.
       children: openedIndex < 0 ? rows : [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows)],
     );
@@ -477,6 +520,7 @@ class _Suggestions extends ConsumerWidget {
     final s = ref.watch(settingsProvider).s;
     final starters = s.askSuggestions;
     return ListView(children: [
+      _Disclaimer(s: s),
       for (var i = 0; i < starters.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -498,6 +542,22 @@ class _Suggestions extends ConsumerWidget {
   }
 }
 
+
+class _Disclaimer extends StatelessWidget {
+  const _Disclaimer({required this.s});
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          s.askDisclaimer,
+          key: const ValueKey('ask-disclaimer'),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Night.muted.withValues(alpha: .7), fontSize: 11, height: 1.35),
+        ),
+      );
+}
 
 class _Bubble extends StatelessWidget {
   const _Bubble({super.key, required this.text, required this.mine, this.highlighted = false, this.reportable = false});

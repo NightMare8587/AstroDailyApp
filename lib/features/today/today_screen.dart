@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
+import '../../core/i18n/friendly_date.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart' show isPremiumProvider;
@@ -182,7 +183,7 @@ class DayCardBody extends StatelessWidget {
   /// What the guide is told about this day: its date, score and the area scores. The day's own good-time facts are in the guide's own context.
   AskTopic _askTopic(Strings s) => AskTopic(
     source: showHoroscopeText ? 'today' : 'calendar',
-    label: card.date,
+    label: friendlyDate(card.date, s.lang),
     note:
         'Day score ${card.score} out of 5. Areas: ${card.areas.map((a) => '${a.name.of('en')} ${a.score}').join(', ')}.',
     starters: s.askStarters(showHoroscopeText ? 'today' : 'calendar'),

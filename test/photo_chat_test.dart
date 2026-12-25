@@ -13,11 +13,13 @@ import 'helpers.dart';
 class _FakePhotoPicker implements PhotoPicker {
   _FakePhotoPicker(this.photos);
   final List<ChatPhoto?> photos;
+  final List<PhotoSource> sources = [];
   int calls = 0;
 
   @override
-  Future<ChatPhoto?> pick() async {
+  Future<ChatPhoto?> pick(PhotoSource source) async {
     calls++;
+    sources.add(source);
     return photos.isEmpty ? null : photos.removeAt(0);
   }
 }
@@ -46,6 +48,30 @@ Uint8List _jpeg({bool exif = false, bool trailing = false}) {
   return Uint8List.fromList(out);
 }
 
+Uint8List _exifJpeg({int orientation = 6}) {
+  List<int> u16(int v) => [v & 0xFF, (v >> 8) & 0xFF];
+  List<int> u32(int v) => [v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF];
+  final tiff = <int>[
+    ...'II'.codeUnits, ...u16(42), ...u32(8),
+    ...u16(2),
+    ...u16(0x0112), ...u16(3), ...u32(1), ...u16(orientation), ...u16(0), // Orientation
+    ...u16(0x8825), ...u16(4), ...u32(1), ...u32(38), // GPS IFD pointer
+    ...u32(0),
+    // GPS IFD at TIFF offset 38: one ASCII tag with a location string at offset 56.
+    ...u16(1),
+    ...u16(0x0002), ...u16(2), ...u32(16), ...u32(56),
+    ...u32(0),
+    ...'GPS 28.65 77.23'.codeUnits, 0,
+  ];
+  final payload = [...'Exif'.codeUnits, 0, 0, ...tiff];
+  return Uint8List.fromList([
+    0xFF, 0xD8,
+    0xFF, 0xE1, ((payload.length + 2) >> 8) & 0xFF, (payload.length + 2) & 0xFF, ...payload,
+    0xFF, 0xE0, 0x00, 0x06, 0x4A, 0x46, 0x49, 0x46,
+    0xFF, 0xDA, 0x00, 0x04, 0x01, 0x02, 0x11, 0x22, 0xFF, 0xD9,
+  ]);
+}
+
 void main() {
   test('stripJpegMetadata removes EXIF/location, comments and trailing bytes but keeps the image', () {
     final clean = stripJpegMetadata(_jpeg(exif: true, trailing: true));
@@ -61,6 +87,31 @@ void main() {
     expect(() => stripJpegMetadata(Uint8List.fromList('not a jpeg'.codeUnits)), throwsFormatException);
   });
 
+  test('stripJpegMetadata keeps only EXIF orientation 6 and still drops GPS and everything else', () {
+    final clean = stripJpegMetadata(_exifJpeg(orientation: 6));
+    final text = latin1.decode(clean);
+    expect(text, isNot(contains('GPS 28.65')));
+    expect(text, contains('JFIF'));
+    // The minimal APP1 segment: Exif header + TIFF header + one IFD entry with Orientation = 6.
+    expect(clean, containsAllInOrder([
+      0xFF, 0xE1, 0x00, 0x22,
+      0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+      0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
+      0x01, 0x00,
+      0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00,
+    ]));
+    expect(clean.sublist(clean.length - 2), [0xFF, 0xD9]);
+  });
+
+  test('stripJpegMetadata drops EXIF altogether when orientation is 1 (normal)', () {
+    final clean = stripJpegMetadata(_exifJpeg(orientation: 1));
+    final text = latin1.decode(clean);
+    expect(text, isNot(contains('Exif')));
+    expect(text, isNot(contains('GPS 28.65')));
+    expect(text, contains('JFIF'));
+  });
+
   testWidgets('attach previews a photo and its first-use notice, sends it with no question, and hides the preview', (tester) async {
     final picker = _FakePhotoPicker([ChatPhoto(bytes: _preview), ChatPhoto(bytes: _preview)]);
     final api = await pumpApp(
@@ -72,7 +123,14 @@ void main() {
     expect(k('ask-attach'), findsOneWidget);
     await tester.tap(k('ask-attach'));
     await tester.pumpAndSettle();
+    expect(k('ask-photo-camera'), findsOneWidget);
+    expect(k('ask-photo-gallery'), findsOneWidget);
+    expect(picker.calls, 0); // the sheet asks Camera or Gallery first
+    expect(k('ask-photo-preview'), findsNothing);
+    await tester.tap(k('ask-photo-gallery'));
+    await tester.pumpAndSettle();
     expect(picker.calls, 1);
+    expect(picker.sources, [PhotoSource.gallery]);
     expect(k('ask-photo-preview'), findsOneWidget);
     expect(find.text('Your photo is sent to our AI provider to answer this message and is not saved.'), findsOneWidget);
 
@@ -88,9 +146,45 @@ void main() {
     // The notice is a first-use notice: a later photo in the same install does not repeat it.
     await tester.tap(k('ask-attach'));
     await tester.pumpAndSettle();
+    await tester.tap(k('ask-photo-gallery'));
+    await tester.pumpAndSettle();
     expect(k('ask-photo-preview'), findsOneWidget);
     expect(k('ask-photo-notice'), findsNothing);
     expect(find.text('Your photo is sent to our AI provider to answer this message and is not saved.'), findsNothing);
+  });
+
+  testWidgets('Camera uses the system camera source; cancelling the sheet does nothing', (tester) async {
+    final picker = _FakePhotoPicker([ChatPhoto(bytes: _preview)]);
+    await pumpApp(
+      tester,
+      prefs: {'rashi': 4},
+      overrides: [photoPickerProvider.overrideWithValue(picker)],
+    );
+    await tapKey(tester, const ValueKey('tab-2'));
+    await tester.tap(k('ask-attach'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('ask-photo-camera'));
+    await tester.pumpAndSettle();
+    expect(picker.sources, [PhotoSource.camera]);
+    expect(k('ask-photo-preview'), findsOneWidget);
+    await tester.tap(k('ask-photo-remove'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(k('ask-attach'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute(); // cancel the sheet
+    await tester.pumpAndSettle();
+    expect(picker.sources, [PhotoSource.camera]);
+    expect(k('ask-photo-preview'), findsNothing);
+  });
+
+  testWidgets('the photo source sheet is in Hindi', (tester) async {
+    await pumpApp(tester, prefs: {'rashi': 4, 'lang': 'hi'});
+    await tapKey(tester, const ValueKey('tab-2'));
+    await tester.tap(k('ask-attach'));
+    await tester.pumpAndSettle();
+    expect(find.text('कैमरा'), findsOneWidget);
+    expect(find.text('गैलरी'), findsOneWidget);
   });
 
   testWidgets('remove discards a picked photo without sending anything', (tester) async {
@@ -102,6 +196,8 @@ void main() {
     );
     await tapKey(tester, const ValueKey('tab-2'));
     await tester.tap(k('ask-attach'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('ask-photo-gallery'));
     await tester.pumpAndSettle();
     expect(k('ask-photo-preview'), findsOneWidget);
     await tester.tap(k('ask-photo-remove'));

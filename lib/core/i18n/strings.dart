@@ -451,6 +451,8 @@ class Strings {
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
   String get photoAttach => _t('photoAttach');
+  String get photoCamera => _t('photoCamera');
+  String get photoGallery => _t('photoGallery');
   String get photoRemove => _t('photoRemove');
   String get photoNotice => _t('photoNotice');
   String get photoFailed => _t('photoFailed');
@@ -1092,6 +1094,8 @@ class Strings {
       'askDown': 'Dhruv is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
       'photoAttach': 'Attach photo',
+      'photoCamera': 'Camera',
+      'photoGallery': 'Gallery',
       'photoRemove': 'Remove photo',
       'photoNotice':
           'Your photo is sent to our AI provider to answer this message and is not saved.',
@@ -1749,6 +1753,8 @@ class Strings {
           'ध्रुव अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
       'photoAttach': 'फ़ोटो जोड़ें',
+      'photoCamera': 'कैमरा',
+      'photoGallery': 'गैलरी',
       'photoRemove': 'फ़ोटो हटाएँ',
       'photoNotice':
           'आपकी फ़ोटो इस संदेश का जवाब देने के लिए हमारे AI प्रदाता को भेजी जाती है और सेव नहीं की जाती।',

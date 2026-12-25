@@ -123,23 +123,28 @@ class DhruvTopicTag extends ConsumerWidget {
       child: Material(
         key: const ValueKey('ask-topic-chip'),
         color: Night.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 12),
+        borderRadius: BorderRadius.circular(99),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 30),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const SizedBox(width: 10),
               Flexible(
                 child: Text(
                   label,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, height: 1.2),
                 ),
               ),
               IconButton(
                 key: const ValueKey('ask-topic-dismiss'),
                 tooltip: ref.watch(settingsProvider).s.close,
-                icon: const Icon(Icons.close_rounded, size: 18),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 30),
+                style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                icon: const Icon(Icons.close_rounded, size: 16, color: Night.muted),
                 onPressed: onDismiss,
               ),
             ],
@@ -156,11 +161,13 @@ class DhruvSuggestions extends StatelessWidget {
     required this.chips,
     required this.onPick,
     this.chipKeyPrefix = 'dhruv-chip',
+    this.compact = false,
   });
 
   final List<String> chips;
   final ValueChanged<int> onPick;
   final String chipKeyPrefix;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -175,8 +182,11 @@ class DhruvSuggestions extends StatelessWidget {
               child: ActionChip(
                 key: ValueKey('$chipKeyPrefix-$i'),
                 label: Text(chips[i], maxLines: 1),
-                labelStyle: Theme.of(context).textTheme.labelMedium,
-                visualDensity: VisualDensity.compact,
+                labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: compact ? 12 : null),
+                labelPadding: compact ? const EdgeInsets.symmetric(horizontal: 4) : null,
+                padding: compact ? EdgeInsets.zero : null,
+                materialTapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+                visualDensity: compact ? const VisualDensity(horizontal: -4, vertical: -4) : VisualDensity.compact,
                 shape: const StadiumBorder(),
                 side: const BorderSide(color: Night.line),
                 backgroundColor: Night.surface,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../core/api/chat.dart';
+import '../../core/i18n/friendly_date.dart';
 import '../../core/i18n/strings.dart';
 
 /// Bodies that have a Vedic role in the solar card; Earth and the outer planets do not.
@@ -86,7 +87,7 @@ AskTopic? solarAskTopic({required String body, required String date, required St
   final name = s.lang == 'hi' ? (_solarPlanetHi[body] ?? body) : body;
   return AskTopic(
     source: 'planet',
-    label: day.isEmpty ? name : '$name, $day',
+    label: day.isEmpty ? name : '$name, ${friendlyDate(day, s.lang)}',
     note: day.isEmpty ? '$body was selected in the solar system view.' : '$body was selected in the solar system view for $day.',
     starters: s.askStarters('planet'),
   );

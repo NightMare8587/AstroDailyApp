@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
+import '../../core/i18n/friendly_date.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
@@ -197,7 +198,7 @@ class _AreaSheet extends ConsumerWidget {
                   context,
                   AskTopic(
                     source: 'today',
-                    label: '${card.date} ${area.name.of(s.lang)}',
+                    label: '${friendlyDate(card.date, s.lang)} ${area.name.of(s.lang)}',
                     note: '${area.name.of(s.lang)} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
                     starters: s.askStarters('today'),
                   ),
