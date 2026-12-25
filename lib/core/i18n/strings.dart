@@ -1098,7 +1098,7 @@ class Strings {
       'photoGallery': 'Gallery',
       'photoRemove': 'Remove photo',
       'photoNotice':
-          'Your photo is sent to our AI provider to answer this message and is not saved.',
+          'Dhruv, your astrologer, will look at your photo to answer. It is not saved.',
       'photoFailed': 'Could not add that photo. Please try another.',
       'photoSent': 'Photo',
       'openCompatibility': 'Open Compatibility',
@@ -1757,7 +1757,7 @@ class Strings {
       'photoGallery': 'गैलरी',
       'photoRemove': 'फ़ोटो हटाएँ',
       'photoNotice':
-          'आपकी फ़ोटो इस संदेश का जवाब देने के लिए हमारे AI प्रदाता को भेजी जाती है और सेव नहीं की जाती।',
+          'जवाब देने के लिए आपके ज्योतिषी ध्रुव आपकी फ़ोटो देखेंगे। यह सेव नहीं की जाती।',
       'photoFailed': 'वह फ़ोटो नहीं जोड़ी जा सकी। कृपया दूसरी आज़माएँ।',
       'photoSent': 'फ़ोटो',
       'openCompatibility': 'कुंडली मिलान खोलें',

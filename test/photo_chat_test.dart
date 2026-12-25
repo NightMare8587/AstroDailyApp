@@ -132,7 +132,7 @@ void main() {
     expect(picker.calls, 1);
     expect(picker.sources, [PhotoSource.gallery]);
     expect(k('ask-photo-preview'), findsOneWidget);
-    expect(find.text('Your photo is sent to our AI provider to answer this message and is not saved.'), findsOneWidget);
+    expect(find.text('Dhruv, your astrologer, will look at your photo to answer. It is not saved.'), findsOneWidget);
 
     await tapKey(tester, const ValueKey('ask-send'));
     expect(api.chatPhotoCalls.single, isNotNull);
@@ -150,7 +150,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(k('ask-photo-preview'), findsOneWidget);
     expect(k('ask-photo-notice'), findsNothing);
-    expect(find.text('Your photo is sent to our AI provider to answer this message and is not saved.'), findsNothing);
+    expect(find.text('Dhruv, your astrologer, will look at your photo to answer. It is not saved.'), findsNothing);
   });
 
   testWidgets('Camera uses the system camera source; cancelling the sheet does nothing', (tester) async {
