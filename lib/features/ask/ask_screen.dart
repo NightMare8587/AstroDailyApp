@@ -27,21 +27,32 @@ class AskScreen extends ConsumerWidget {
     final signedIn = ref.watch(authProvider.select((a) => a.signedIn));
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const DhruvAvatar(size: 40),
-            const SizedBox(width: 10),
-            Expanded(child: Text(s.dhruvHeader, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
-            if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending && !a.welcomePending)))
-              IconButton(
-                key: const ValueKey('ask-clear'),
-                tooltip: s.askClear,
-                icon: const Icon(Icons.delete_outline_rounded, color: Night.muted),
-                onPressed: () => _confirmClear(context, ref),
+          Row(
+            key: const ValueKey('dhruv-header'),
+            children: [
+              const DhruvAvatar(size: 36),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.dhruv, style: Theme.of(context).textTheme.titleMedium),
+                    Text(s.dhruvSubtitle, style: const TextStyle(color: Night.muted, fontSize: 11)),
+                  ],
+                ),
               ),
-          ]),
-          const SizedBox(height: 16),
+              if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending && !a.welcomePending)))
+                IconButton(
+                  key: const ValueKey('ask-clear'),
+                  tooltip: s.askClear,
+                  icon: const Icon(Icons.delete_outline_rounded, color: Night.muted, size: 20),
+                  onPressed: () => _confirmClear(context, ref),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: signedIn
                 ? _Chat(active: active, openedPush: openedPush)
@@ -93,6 +104,7 @@ class _ChatState extends ConsumerState<_Chat> {
   final _scroll = ScrollController();
   final _openedMessage = GlobalKey();
   DhruvPush? _focusedPush;
+  DhruvWelcome? _attemptedWelcome;
 
   @override
   void initState() {
@@ -131,7 +143,12 @@ class _ChatState extends ConsumerState<_Chat> {
     final t = text.trim();
     final state = ref.read(askFor(widget.topic));
     if (t.isEmpty || state.sending || state.welcomePending) return;
-    if (_focusedPush != null) setState(() => _focusedPush = null);
+    if (_focusedPush != null || state.welcome != null) {
+      setState(() {
+        _focusedPush = null;
+        _attemptedWelcome = state.welcome;
+      });
+    }
     _text.clear();
     final ok = await ref.read(askFor(widget.topic).notifier).send(t);
     if (!ok && mounted && _text.text.isEmpty) _text.text = t; // put it back so it can be sent again
@@ -172,7 +189,15 @@ class _ChatState extends ConsumerState<_Chat> {
       );
     }
     final capped = st.problem == AskProblem.limit || st.remaining == 0;
-    final dhruvFreeCap = widget.topic == null && capped && ref.watch(isPremiumProvider) == false;
+    final isDhruv = widget.topic == null;
+    final dhruvFreeCap = isDhruv && capped && ref.watch(isPremiumProvider) == false;
+    final welcome = st.welcome;
+    final showChips = welcome != null &&
+        welcome != _attemptedWelcome &&
+        !st.welcomePending &&
+        !st.sending &&
+        !capped &&
+        !st.messages.skip(st.earlierMessageCount).any((message) => message.mine);
     final problem = switch (st.problem) {
       AskProblem.limit => s.askLimit,
       AskProblem.down => s.askDown,
@@ -194,46 +219,63 @@ class _ChatState extends ConsumerState<_Chat> {
               TextButton(key: const ValueKey('ask-premium'), onPressed: () => PaywallPage.open(context, 'ask_limit'), child: Text(s.seePremium)),
           ]),
         ),
-      if (dhruvFreeCap) const DhruvLimitCard(),
       if (st.remaining case final remaining? when !dhruvFreeCap)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text(s.askLeft(remaining), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
         ),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              key: const ValueKey('ask-input'),
-              controller: _text,
-              enabled: !st.welcomePending,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 1000,
-              buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: s.askHint,
-                hintStyle: TextStyle(color: Night.muted.withValues(alpha: .55)),
-                filled: true,
-                fillColor: Night.surface,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
+      if (showChips)
+        DhruvSuggestions(
+          chips: welcome.chips,
+          onPick: (index) {
+            ref.read(analyticsProvider).event(AnalyticsEvent.dhruvChipTap, {'index': index});
+            _send(welcome.chips[index]);
+          },
+        ),
+      if (dhruvFreeCap)
+        const DhruvLimitBar()
+      else
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                key: const ValueKey('ask-input'),
+                controller: _text,
+                style: isDhruv ? Theme.of(context).textTheme.bodyMedium : null,
+                enabled: !st.welcomePending,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 1000,
+                buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: s.askHint,
+                  hintMaxLines: isDhruv ? 1 : null,
+                  hintStyle: TextStyle(color: Night.muted.withValues(alpha: .55)),
+                  filled: true,
+                  fillColor: Night.surface,
+                  isDense: isDhruv,
+                  contentPadding: isDhruv
+                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9)
+                      : const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
+                ),
+                onSubmitted: _send,
               ),
-              onSubmitted: _send,
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filled(
-            key: const ValueKey('ask-send'),
-            tooltip: s.askSend,
-            onPressed: st.sending || st.welcomePending ? null : () => _send(_text.text),
-            icon: const Icon(Icons.arrow_upward_rounded),
-          ),
-        ]),
-      ),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              key: const ValueKey('ask-send'),
+              tooltip: s.askSend,
+              iconSize: isDhruv ? 20 : null,
+              style: isDhruv ? IconButton.styleFrom(minimumSize: const Size.square(40)) : null,
+              onPressed: st.sending || st.welcomePending ? null : () => _send(_text.text),
+              icon: const Icon(Icons.arrow_upward_rounded),
+            ),
+          ]),
+        ),
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(s.askDisclaimer, key: const ValueKey('ask-disclaimer'), textAlign: TextAlign.center, style: TextStyle(color: Night.muted.withValues(alpha: .7), fontSize: 11)),
@@ -249,34 +291,23 @@ class _ChatState extends ConsumerState<_Chat> {
         ? st.messages.lastIndexWhere((m) => !m.mine && m.text == push.body)
         : -1;
     final rows = <Widget>[
-      for (var i = 0; i < st.messages.length; i++)
+      for (var i = 0; i < st.messages.length; i++) ...[
+        if (i > 0 && i == st.earlierMessageCount)
+          DhruvEarlierChatDivider(label: s.dhruvEarlierChat),
         if (!st.welcomePending || i != welcomeIndex)
           _Bubble(
+            compact: widget.topic == null,
             key: i == openedIndex ? _openedMessage : null,
             highlighted: i == openedIndex,
             reportable: !st.sending || i < st.messages.length - 1,
             text: st.messages[i].text,
             mine: st.messages[i].mine,
           ),
+      ],
       if (st.welcomePending && widget.active)
         DhruvTyping(label: s.askThinking, onEnd: () => ref.read(askProvider.notifier).revealWelcome()),
-      if (welcome != null && !st.welcomePending && !st.sending)
-        Wrap(
-          spacing: 8,
-          children: [
-            for (var i = 0; i < welcome.chips.length; i++)
-              ActionChip(
-                key: ValueKey('dhruv-chip-$i'),
-                label: Text(welcome.chips[i]),
-                onPressed: () {
-                  ref.read(analyticsProvider).event(AnalyticsEvent.dhruvChipTap, {'index': i});
-                  _send(welcome.chips[i]);
-                },
-              ),
-          ],
-        ),
       if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
-      if (showFreeCap) _Bubble(text: s.dhruvTomorrow, mine: false),
+      if (showFreeCap) _Bubble(text: s.dhruvTomorrow, mine: false, compact: true),
     ];
     return ListView(
       controller: _scroll,
@@ -322,9 +353,9 @@ class _Suggestions extends ConsumerWidget {
 
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({super.key, required this.text, required this.mine, this.highlighted = false, this.reportable = false});
+  const _Bubble({super.key, required this.text, required this.mine, this.highlighted = false, this.reportable = false, this.compact = false});
   final String text;
-  final bool mine, highlighted, reportable;
+  final bool mine, highlighted, reportable, compact;
 
   @override
   Widget build(BuildContext context) {
@@ -333,12 +364,14 @@ class _Bubble extends StatelessWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(maxWidth: width),
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: EdgeInsets.only(bottom: compact ? 6 : 10),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           gradient: mine ? Night.glowDeep : null,
           color: mine ? null : Night.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(compact ? 16 : 20),
           border: mine ? null : Border.all(color: highlighted ? Night.violet : Night.line),
         ),
         child: !mine && reportable

@@ -48,8 +48,8 @@ class DhruvTyping extends StatelessWidget {
   );
 }
 
-class DhruvLimitCard extends ConsumerWidget {
-  const DhruvLimitCard({super.key});
+class DhruvLimitBar extends ConsumerWidget {
+  const DhruvLimitBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -57,13 +57,24 @@ class DhruvLimitCard extends ConsumerWidget {
     return Card(
       key: const ValueKey('dhruv-premium-card'),
       color: Night.surfaceRaised,
+      margin: const EdgeInsets.only(bottom: 6),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        padding: const EdgeInsets.only(left: 12, right: 4),
         child: Row(
           children: [
-            Expanded(child: Text(s.dhruvPremium)),
+            Expanded(
+              child: Text(
+                s.dhruvPremium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             TextButton(
               key: const ValueKey('ask-premium'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: () => PaywallPage.open(context, 'ask_limit'),
               child: Text(s.seePremium),
             ),
@@ -72,6 +83,67 @@ class DhruvLimitCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+class DhruvSuggestions extends StatelessWidget {
+  const DhruvSuggestions({
+    super.key,
+    required this.chips,
+    required this.onPick,
+  });
+
+  final List<String> chips;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey('dhruv-suggestions'),
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < chips.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: ActionChip(
+                key: ValueKey('dhruv-chip-$i'),
+                label: Text(chips[i], maxLines: 1),
+                labelStyle: Theme.of(context).textTheme.labelMedium,
+                visualDensity: VisualDensity.compact,
+                shape: const StadiumBorder(),
+                side: const BorderSide(color: Night.line),
+                backgroundColor: Night.surface,
+                onPressed: () => onPick(i),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class DhruvEarlierChatDivider extends StatelessWidget {
+  const DhruvEarlierChatDivider({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        const Expanded(child: Divider(color: Night.line)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            label,
+            style: const TextStyle(color: Night.muted, fontSize: 11),
+          ),
+        ),
+        const Expanded(child: Divider(color: Night.line)),
+      ],
+    ),
+  );
 }
 
 class ReportableDhruvText extends ConsumerWidget {

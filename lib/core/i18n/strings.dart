@@ -415,7 +415,8 @@ class Strings {
   String get askThinking => _t('askThinking');
   String get askLimit => _t('askLimit');
   String get dhruv => _t('dhruv');
-  String get dhruvHeader => _t('dhruvHeader');
+  String get dhruvSubtitle => _t('dhruvSubtitle');
+  String get dhruvEarlierChat => _t('dhruvEarlierChat');
   String get dhruvTomorrow => _t('dhruvTomorrow');
   String get dhruvPremium => _t('dhruvPremium');
   String get dhruvBirth => _t('dhruvBirth');
@@ -467,7 +468,8 @@ class Strings {
   String get peekTimesBody => _t('peekTimesBody');
   String get peekSky => _t('peekSky');
   String get peekSkyBody => _t('peekSkyBody');
-  String planApprox(int n) => _t('planApprox').replaceAll('{n}', '$n');
+  String planApprox(String price) => _t('planApprox').replaceAll('{price}', price);
+  String get pricesUnavailable => _t('pricesUnavailable');
   String continueWith(String plan, String price) => _t('continueWith').replaceAll('{plan}', plan).replaceAll('{price}', price);
   String get startFreeTrial => _t('startFreeTrial');
   String trialPrice(int days, String price) => _t(days == 1 ? 'trialPriceOne' : 'trialPrice').replaceAll('{days}', '$days').replaceAll('{price}', price);
@@ -1007,9 +1009,10 @@ class Strings {
       'askSignIn': 'Sign in to ask the guide about your day and chart.',
       'askHint': 'Ask about your day or chart',
       'dhruv': 'Dhruv',
-      'dhruvHeader': 'Dhruv · AI astrologer',
+      'dhruvSubtitle': 'AI astrologer',
+      'dhruvEarlierChat': 'Earlier chat',
       'dhruvTomorrow': "Let's continue tomorrow",
-      'dhruvPremium': 'Premium includes more daily replies.',
+      'dhruvPremium': 'More daily replies',
       'dhruvBirth': 'Add your birth details to start chatting with Dhruv.',
       'dhruvReport': 'Report',
       'dhruvReportSubject': 'Report a Dhruv reply',
@@ -1151,7 +1154,8 @@ class Strings {
       'planPerMonth': 'per month',
       'planPerYear': 'per year',
       'planBest': 'BEST VALUE',
-      'planApprox': '₹{n} a month',
+      'planApprox': '{price} a month',
+      'pricesUnavailable': 'Could not load prices',
       'colFree': 'FREE',
       'colPremium': 'PREMIUM',
       'rowAreas': 'Career & Money',
@@ -1187,7 +1191,7 @@ class Strings {
       'premiumTrialEnds': 'Free trial, ends on {d}',
       'testStoreTitle': 'Test store',
       'testStoreBody':
-          'Buy {plan} for ₹{p}? This is a test: no money is charged.',
+          'Buy {plan} for {p}? This is a test: no money is charged.',
       'testCancel': 'Cancel subscription (test)',
       'testEnd': 'End now (test)',
       'buy': 'Buy',
@@ -1627,9 +1631,10 @@ class Strings {
           'अपने दिन और कुंडली के बारे में गाइड से पूछने के लिए साइन इन करें।',
       'askHint': 'अपने दिन या कुंडली के बारे में पूछें',
       'dhruv': 'ध्रुव',
-      'dhruvHeader': 'ध्रुव · AI ज्योतिषी',
+      'dhruvSubtitle': 'AI ज्योतिषी',
+      'dhruvEarlierChat': 'पिछली बातचीत',
       'dhruvTomorrow': 'कल फिर बात करते हैं',
-      'dhruvPremium': 'प्रीमियम में रोज़ ज़्यादा जवाब मिलते हैं।',
+      'dhruvPremium': 'रोज़ ज़्यादा जवाब',
       'dhruvBirth': 'ध्रुव से बात शुरू करने के लिए अपना जन्म विवरण जोड़ें।',
       'dhruvReport': 'रिपोर्ट करें',
       'dhruvReportSubject': 'ध्रुव के जवाब की रिपोर्ट',
@@ -1768,7 +1773,8 @@ class Strings {
       'planPerMonth': 'प्रति माह',
       'planPerYear': 'प्रति वर्ष',
       'planBest': 'सबसे किफ़ायती',
-      'planApprox': '₹{n} प्रति माह',
+      'planApprox': '{price} प्रति माह',
+      'pricesUnavailable': 'कीमतें लोड नहीं हो सकीं',
       'colFree': 'मुफ़्त',
       'colPremium': 'प्रीमियम',
       'rowAreas': 'करियर और धन',
@@ -1805,7 +1811,7 @@ class Strings {
       'premiumTrialEnds': 'मुफ़्त ट्रायल, समाप्त: {d}',
       'testStoreTitle': 'टेस्ट स्टोर',
       'testStoreBody':
-          '{plan} ₹{p} में खरीदें? यह एक टेस्ट है: कोई पैसा नहीं कटेगा।',
+          '{plan} {p} में खरीदें? यह एक टेस्ट है: कोई पैसा नहीं कटेगा।',
       'testCancel': 'सदस्यता रद्द करें (टेस्ट)',
       'testEnd': 'अभी समाप्त करें (टेस्ट)',
       'buy': 'खरीदें',

@@ -330,6 +330,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("Let's continue tomorrow"), findsOneWidget);
       expect(k('dhruv-premium-card'), findsOneWidget);
+      expect(k('ask-input'), findsNothing);
+      expect(k('ask-send'), findsNothing);
       await tapKey(tester, const ValueKey('ask-premium'));
       expect(k('paywall-title'), findsOneWidget);
       expect(analyticsLog.events, containsAllInOrder([

@@ -16,6 +16,7 @@ class AskState {
     this.loadFailed = false,
     this.needsBirth = false,
     this.messages = const [],
+    this.earlierMessageCount = 0,
     this.sending = false,
     this.problem,
     this.remaining,
@@ -26,6 +27,7 @@ class AskState {
 
   final bool loading, loadFailed, needsBirth, sending, welcomePending;
   final List<ChatMessage> messages;
+  final int earlierMessageCount;
   final AskProblem? problem;
   final int? remaining;
   final DhruvWelcome? welcome;
@@ -36,6 +38,7 @@ class AskState {
     bool? loadFailed,
     bool? needsBirth,
     List<ChatMessage>? messages,
+    int? earlierMessageCount,
     bool? sending,
     AskProblem? problem,
     bool clearProblem = false,
@@ -50,6 +53,7 @@ class AskState {
     loadFailed: loadFailed ?? this.loadFailed,
     needsBirth: needsBirth ?? this.needsBirth,
     messages: messages ?? this.messages,
+    earlierMessageCount: earlierMessageCount ?? this.earlierMessageCount,
     sending: sending ?? this.sending,
     problem: clearProblem ? null : (problem ?? this.problem),
     remaining: clearRemaining ? null : (remaining ?? this.remaining),
@@ -144,6 +148,7 @@ class AskController extends Notifier<AskState> {
       _id = history.id;
       state = state.copyWith(
         messages: transcript,
+        earlierMessageCount: transcript.length - history.messages.length,
         conversationId: history.id,
         loadFailed: false,
         clearRemaining: changed || newQuestion,
@@ -219,6 +224,7 @@ class AskController extends Notifier<AskState> {
           seenKey != null &&
           ref.read(sharedPreferencesProvider).getBool(seenKey) != true;
       final transcript = _transcript(h);
+      final earlierMessageCount = transcript.length - h.messages.length;
       final welcomeMessage = welcome?.message;
       if (unread &&
           welcomeMessage != null &&
@@ -228,6 +234,7 @@ class AskController extends Notifier<AskState> {
       state = state.copyWith(
         loading: false,
         messages: transcript,
+        earlierMessageCount: earlierMessageCount,
         conversationId: h.id,
         welcome: unread ? welcome : null,
         welcomePending: unread,
@@ -362,6 +369,7 @@ class AskController extends Notifier<AskState> {
         _previous = null;
         state = state.copyWith(
           messages: state.messages.skip(previous.messages.length).toList(),
+          earlierMessageCount: 0,
         );
       }
       await _api.deleteChat(id);

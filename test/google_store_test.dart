@@ -26,7 +26,7 @@ class FakeIap implements InAppPurchase {
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) async {
     PricingPhaseWrapper phase(String price) =>
-        PricingPhaseWrapper(billingCycleCount: 0, billingPeriod: 'P1M', formattedPrice: price, priceAmountMicros: 1, priceCurrencyCode: 'INR', recurrenceMode: RecurrenceMode.infiniteRecurring);
+        PricingPhaseWrapper(billingCycleCount: 0, billingPeriod: 'P1M', formattedPrice: price, priceAmountMicros: (double.parse(price.substring(1)) * 1000000).round(), priceCurrencyCode: 'INR', recurrenceMode: RecurrenceMode.infiniteRecurring);
     SubscriptionOfferDetailsWrapper offer(String plan, String price, {String? offerId, String? freePeriod}) =>
         SubscriptionOfferDetailsWrapper(basePlanId: plan, offerId: offerId, offerTags: const [], offerIdToken: 'token-$plan${offerId ?? ''}', pricingPhases: [
           if (freePeriod != null)
@@ -78,11 +78,14 @@ PurchaseDetails purchase(PurchaseStatus status, {String token = 'play-token-1234
 void main() {
   const monthly = Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 7);
   Future<bool> yes() async => true;
+  Map<String, (String, double?, String?, int?)> details(Map<String, StoreOffer> offers) =>
+      offers.map((id, o) => MapEntry(id, (o.price, o.amount, o.currencyCode, o.trialDays)));
+
 
   test('the prices are the store\'s own, for the plain plans (not a special offer)', () async {
-    expect(await GooglePlayStore(FakeIap()).offers(), {
-      'monthly': (price: '₹49.00', trialDays: null),
-      'yearly': (price: '₹399.00', trialDays: null),
+    expect(details(await GooglePlayStore(FakeIap()).offers()), {
+      'monthly': ('₹49.00', 49.0, 'INR', null),
+      'yearly': ('₹399.00', 399.0, 'INR', null),
     });
   });
 
@@ -97,9 +100,9 @@ void main() {
       ..trialAvailable = true
       ..onBuy = [purchase(PurchaseStatus.purchased)];
     final store = GooglePlayStore(iap);
-    expect(await store.offers(), {
-      'monthly': (price: '₹59.00', trialDays: 14),
-      'yearly': (price: '₹399.00', trialDays: null),
+    expect(details(await store.offers()), {
+      'monthly': ('₹59.00', 59.0, 'INR', 14),
+      'yearly': ('₹399.00', 399.0, 'INR', null),
     });
     expect(await store.purchase(monthly, trial: true, confirm: yes), 'play-token-123456');
     expect(iap.boughtWithOfferToken, 'token-monthlytrial');

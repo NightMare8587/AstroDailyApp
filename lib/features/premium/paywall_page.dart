@@ -15,6 +15,8 @@ import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 import 'paywall_parts.dart';
+import 'paywall_price.dart';
+import 'price_shimmer.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
 /// renews or ends.
@@ -23,15 +25,21 @@ class PaywallPage extends ConsumerStatefulWidget {
 
   final String source;
 
-  static void open(BuildContext context, String source) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+  static void open(BuildContext context, String source) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
 
-  static void openLocked(BuildContext context, String feature, {String? source}) {
+  static void openLocked(
+    BuildContext context,
+    String feature, {
+    String? source,
+  }) {
     ProviderScope.containerOf(context, listen: false)
         .read(analyticsProvider)
         .event(AnalyticsEvent.lockTap, {'feature': feature});
     open(context, source ?? feature);
   }
+
   @override
   ConsumerState<PaywallPage> createState() => _PaywallPageState();
 }
@@ -90,7 +98,13 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
   static String planName(Strings s, String id) =>
       id == 'monthly' ? s.planMonthly : s.planYearly;
 
-  Future<void> _buy(Plans plans, Plan plan, Strings s, {required bool trial}) async {
+  Future<void> _buy(
+    Plans plans,
+    Plan plan,
+    PaywallPrice price,
+    Strings s, {
+    required bool trial,
+  }) async {
     final store = ref.read(storeProvider(plans.provider));
     if (store == null || _busy) return;
     final toaster = ref.read(toasterProvider);
@@ -104,30 +118,32 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             plan,
             store,
             trial: trial,
-            confirm: () async =>
-                await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    key: const ValueKey('test-store'),
-                    title: Text(s.testStoreTitle),
-                    content: Text(
-                      s.testStoreBody('${plan.priceInr}', planName(s, plan.id)),
+            confirm: () async {
+              if (plans.provider != 'fake') return false;
+              return await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      key: const ValueKey('test-store'),
+                      title: Text(s.testStoreTitle),
+                      content: Text(
+                        s.testStoreBody(price.text, planName(s, plan.id)),
+                      ),
+                      actions: [
+                        TextButton(
+                          key: const ValueKey('test-store-no'),
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: Text(s.notNow),
+                        ),
+                        TextButton(
+                          key: const ValueKey('test-store-yes'),
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: Text(s.buy),
+                        ),
+                      ],
                     ),
-                    actions: [
-                      TextButton(
-                        key: const ValueKey('test-store-no'),
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: Text(s.notNow),
-                      ),
-                      TextButton(
-                        key: const ValueKey('test-store-yes'),
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: Text(s.buy),
-                      ),
-                    ],
-                  ),
-                ) ??
-                false,
+                  ) ??
+                  false;
+            },
           );
       if (bought) {
         _bought = true;
@@ -137,8 +153,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         } else {
           _analytics.event(AnalyticsEvent.purchase, {
             ...params,
-            'value': plan.priceInr.toDouble(),
-            'currency': 'INR',
+            ...price.analytics,
           });
         }
       } else {
@@ -246,14 +261,30 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           all.plans.isNotEmpty;
       final monthly = all.byId('monthly'), yearly = all.byId('yearly');
       final plan = all.byId(_selected) ?? all.plans.firstOrNull;
-      final offers = ref.watch(storeOffersProvider(all.provider));
-      final offer = offers.value?[plan?.id];
-      final trialDays = all.provider == 'google' ? offer?.trialDays : null;
-      final enabled =
-          available && !_busy && plan != null && (all.provider != 'google' || !offers.isLoading);
-      final priceText = plan == null
-          ? ''
-          : (offer?.price ?? '\u20B9${plan.priceInr}');
+      final google = all.provider == 'google';
+      final offersProvider = storeOffersProvider(all.provider);
+      final offers = google ? ref.watch(offersProvider) : null;
+      final pricesLoading = offers?.isLoading == true;
+      final playOffers = pricesLoading ? null : offers?.asData?.value;
+      PaywallPrice? priceOf(Plan? plan) {
+        if (plan == null) return null;
+        return switch (all.provider) {
+          'google' => PaywallPrice.fromPlay(playOffers?[plan.id]),
+          'fake' => PaywallPrice.fake(plan.priceInr),
+          _ => null,
+        };
+      }
+
+      final monthlyPrice = priceOf(monthly);
+      final yearlyPrice = priceOf(yearly);
+      final price = priceOf(plan);
+      final missingPrices =
+          google &&
+          !pricesLoading &&
+          ((monthly != null && monthlyPrice == null) ||
+              (yearly != null && yearlyPrice == null));
+      final trialDays = price == null ? null : playOffers?[plan?.id]?.trialDays;
+      final enabled = available && !_busy && plan != null && price != null;
       pinned = Container(
         padding: const EdgeInsets.fromLTRB(20, Gap.s, 20, Gap.m),
         decoration: const BoxDecoration(
@@ -264,18 +295,27 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Opacity(
-              opacity: enabled ? 1 : .45,
+              opacity: enabled || pricesLoading ? 1 : .45,
               child: Material(
                 color: Colors.transparent,
                 child: Ink(
                   decoration: BoxDecoration(
-                    gradient: Night.glowDeep,
+                    color: pricesLoading ? Night.surface : null,
+                    gradient: pricesLoading ? null : Night.glowDeep,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: InkWell(
                     key: const ValueKey('buy'),
                     borderRadius: BorderRadius.circular(99),
-                    onTap: enabled ? () => _buy(all, plan, s, trial: trialDays != null) : null,
+                    onTap: enabled
+                        ? () => _buy(
+                            all,
+                            plan,
+                            price,
+                            s,
+                            trial: trialDays != null,
+                          )
+                        : null,
                     child: Container(
                       height: 54,
                       alignment: Alignment.center,
@@ -289,14 +329,20 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                                 color: Colors.white,
                               ),
                             )
+                          : pricesLoading
+                          ? const PriceShimmer(
+                              key: ValueKey('buy-price-shimmer'),
+                              width: 150,
+                              height: 18,
+                            )
                           : Text(
                               trialDays != null
                                   ? s.startFreeTrial
-                                  : plan == null
+                                  : plan == null || price == null
                                   ? s.continueLabel
                                   : s.continueWith(
                                       planName(s, plan.id),
-                                      priceText,
+                                      price.text,
                                     ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -312,9 +358,9 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               ),
             ),
             const SizedBox(height: Gap.s),
-            if (trialDays != null)
+            if (trialDays != null && price != null)
               Text(
-                s.trialPrice(trialDays, priceText),
+                s.trialPrice(trialDays, price.text),
                 textAlign: TextAlign.center,
                 style: TodayType.caption,
               ),
@@ -338,9 +384,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           PlanCards(
             s: s,
             selected: plan?.id ?? _selected,
-            price: (id) => offers.value?[id]?.price,
-            monthlyInr: monthly?.priceInr,
-            yearlyInr: yearly?.priceInr,
+            hasMonthly: monthly != null,
+            hasYearly: yearly != null,
+            monthly: monthlyPrice,
+            yearly: yearlyPrice,
+            loading: pricesLoading,
+            showPriceError: google,
             onSelect: (id) {
               setState(() => _selected = id);
               _analytics.event(AnalyticsEvent.planSelected, {
@@ -349,6 +398,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
               });
             },
           ),
+          if (missingPrices)
+            Center(
+              child: TextButton(
+                key: const ValueKey('prices-retry'),
+                onPressed: () => ref.invalidate(offersProvider),
+                child: Text(s.retry),
+              ),
+            ),
           const SizedBox(height: Gap.l),
           Text(s.payWhat, style: TodayType.label.copyWith(color: Night.muted)),
           const SizedBox(height: Gap.s),

@@ -4,47 +4,45 @@ import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 
-/// The three plan cards: Free (only for comparison), Monthly and Yearly (tap to choose).
-/// The number in a store price text such as "₹99.00" or "₹1,299.00" (null if there is none).
-double? priceNumber(String? text) {
-  final m = RegExp(r'\d[\d.,]*').firstMatch(text ?? '');
-  if (m == null) return null;
-  var n = m.group(0)!;
-  final lastSep = n.lastIndexOf(RegExp(r'[.,]'));
-  if (lastSep >= 0 && n.length - lastSep - 1 <= 2) {
-    n = '${n.substring(0, lastSep).replaceAll(RegExp(r'[.,]'), '')}.${n.substring(lastSep + 1)}'; // a decimal part
-  } else {
-    n = n.replaceAll(RegExp(r'[.,]'), ''); // thousands separators only
-  }
-  final v = double.tryParse(n);
-  return v != null && v > 0 ? v : null;
-}
+import 'paywall_price.dart';
+import 'price_shimmer.dart';
 
+/// Free is for comparison. The paid cards can be selected independently of price availability.
 class PlanCards extends StatelessWidget {
   const PlanCards({
     super.key,
     required this.s,
     required this.selected,
     required this.onSelect,
-    required this.price,
-    required this.monthlyInr,
-    required this.yearlyInr,
+    required this.hasMonthly,
+    required this.hasYearly,
+    required this.monthly,
+    required this.yearly,
+    required this.loading,
+    required this.showPriceError,
   });
+
   final Strings s;
-  final String selected; // monthly | yearly
+  final String selected;
   final ValueChanged<String> onSelect;
-  final String? Function(String id)
-  price; // the store's price text, if it has one
-  final int? monthlyInr, yearlyInr;
+  final bool hasMonthly, hasYearly, loading, showPriceError;
+  final PaywallPrice? monthly, yearly;
 
   @override
   Widget build(BuildContext context) {
-    // The store's own prices decide the saving and the per-month figure; the server's record is only a fallback.
-    final monthly = priceNumber(price('monthly')) ?? monthlyInr?.toDouble();
-    final yearly = priceNumber(price('yearly')) ?? yearlyInr?.toDouble();
-    final save = (monthly != null && yearly != null && monthly > 0)
-        ? (100 - (yearly * 100 / (monthly * 12))).round()
+    final monthlyAmount = monthly?.amount;
+    final yearlyAmount = yearly?.amount;
+    final save =
+        monthlyAmount != null &&
+            yearlyAmount != null &&
+            monthly?.currency != null &&
+            monthly?.currency == yearly?.currency
+        ? (100 - (yearlyAmount * 100 / (monthlyAmount * 12))).round()
         : 0;
+    final perMonth = yearly?.perMonth(s.lang);
+    final missingPrice = !loading && showPriceError
+        ? s.pricesUnavailable
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: IntrinsicHeight(
@@ -60,35 +58,44 @@ class PlanCards extends StatelessWidget {
                 unit: s.planForever,
               ),
             ),
-            const SizedBox(width: Gap.s),
-            if (monthlyInr != null)
+            if (hasMonthly) ...[
+              const SizedBox(width: Gap.s),
               Expanded(
                 flex: 100,
                 child: _Card(
                   key: const ValueKey('plan-monthly'),
                   name: s.planMonthly,
-                  price: price('monthly') ?? '₹$monthlyInr',
-                  unit: s.planPerMonth,
+                  price: monthly?.text,
+                  unit: monthly == null ? null : s.planPerMonth,
+                  loading: loading,
+                  priceError: missingPrice,
                   selected: selected == 'monthly',
-                  onTap: () => onSelect('monthly'),
+                  onTap: loading ? null : () => onSelect('monthly'),
                 ),
               ),
-            if (monthlyInr != null && yearlyInr != null)
+            ],
+            if (hasYearly) ...[
               const SizedBox(width: Gap.s),
-            if (yearlyInr != null)
               Expanded(
                 flex: 115,
                 child: _Card(
                   key: const ValueKey('plan-yearly'),
                   name: s.planYearly,
-                  price: price('yearly') ?? '₹$yearlyInr',
-                  unit: s.planApprox(((yearly ?? yearlyInr!) / 12).round()),
+                  price: yearly?.text,
+                  unit: yearly == null
+                      ? null
+                      : (perMonth == null
+                            ? s.planPerYear
+                            : s.planApprox(perMonth)),
+                  loading: loading,
+                  priceError: missingPrice,
                   note: save > 0 ? s.saveYearly(save) : null,
-                  badge: s.planBest,
+                  badge: yearly == null ? null : s.planBest,
                   selected: selected == 'yearly',
-                  onTap: () => onSelect('yearly'),
+                  onTap: loading ? null : () => onSelect('yearly'),
                 ),
               ),
+            ],
           ],
         ),
       ),
@@ -102,14 +109,16 @@ class _Card extends StatelessWidget {
     required this.name,
     required this.price,
     required this.unit,
+    this.loading = false,
+    this.priceError,
     this.note,
     this.badge,
     this.selected = false,
     this.onTap,
   });
-  final String name, price, unit;
-  final String? note, badge;
-  final bool selected;
+  final String name;
+  final String? price, unit, priceError, note, badge;
+  final bool selected, loading;
   final VoidCallback? onTap;
 
   @override
@@ -143,21 +152,33 @@ class _Card extends StatelessWidget {
             style: TodayType.bodyStrong,
           ),
           const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              price,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          if (loading) ...[
+            const PriceShimmer(width: 66, height: 20),
+            const SizedBox(height: 6),
+            const PriceShimmer(width: 44, height: 8),
+          ] else if (price case final text?) ...[
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            unit,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TodayType.caption,
-          ),
+            if (unit case final unit?) ...[
+              const SizedBox(height: 2),
+              Text(
+                unit,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TodayType.caption,
+              ),
+            ],
+          ] else if (priceError case final error?)
+            Text(error, textAlign: TextAlign.center, style: TodayType.caption),
           if (note != null) ...[
             const SizedBox(height: 4),
             Text(
@@ -183,7 +204,8 @@ class _Card extends StatelessWidget {
           );
     if (badge == null) return tappable;
     return Stack(
-      fit: StackFit.passthrough, // keep the row's stretched height, or the badge card is only as tall as its text
+      fit: StackFit
+          .passthrough, // keep the row's stretched height, or the badge card is only as tall as its text
       clipBehavior: Clip.none,
       children: [
         tappable,

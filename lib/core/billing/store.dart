@@ -5,7 +5,19 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../api/billing.dart';
 
-typedef StoreOffer = ({String price, int? trialDays});
+class StoreOffer {
+  const StoreOffer({
+    required this.price,
+    this.trialDays,
+    this.amount,
+    this.currencyCode,
+  });
+
+  final String price;
+  final int? trialDays;
+  final double? amount;
+  final String? currencyCode;
+}
 
 /// Where a purchase is made. Google Play is the real one; the fake store stands in for testing. It hands back the
 /// purchase token that the server then checks with the store.
@@ -61,7 +73,13 @@ class GooglePlayStore implements Store {
       if (details == null) continue;
       final id = details.basePlanId;
       if (details.offerId == null) {
-        out.putIfAbsent(id, () => (details: d, offer: (price: d.price, trialDays: null)));
+        out.putIfAbsent(
+          id,
+          () => (
+            details: d,
+            offer: StoreOffer(price: d.price, amount: d.rawPrice, currencyCode: d.currencyCode),
+          ),
+        );
       } else if (includeTrials && out[id]?.offer.trialDays == null) {
         final phases = details.pricingPhases;
         if (phases.length < 2 || phases.first.priceAmountMicros != 0) continue;
@@ -70,7 +88,15 @@ class GooglePlayStore implements Store {
         final units = int.tryParse(period?.group(1) ?? '') ?? 0;
         if (units <= 0 || paid == null) continue;
         final days = units * (period?.group(2) == 'W' ? 7 : 1);
-        out[id] = (details: d, offer: (price: paid.formattedPrice, trialDays: days));
+        out[id] = (
+          details: d,
+          offer: StoreOffer(
+            price: paid.formattedPrice,
+            trialDays: days,
+            amount: paid.priceAmountMicros / 1000000,
+            currencyCode: paid.priceCurrencyCode,
+          ),
+        );
       }
     }
     return out;
