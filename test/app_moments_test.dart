@@ -71,6 +71,10 @@ class _FakeSolarWeb implements SolarWebController {
   @override
   Widget build(BuildContext context) => const SizedBox(key: ValueKey('h-fake-web'));
   @override
+  Future<void> setLocation(SolarLocation? location) async {}
+  @override
+  Future<bool> handleBack() async => false;
+  @override
   Future<void> configure(SolarConfig config) async {}
   @override
   Future<void> pause() async {}

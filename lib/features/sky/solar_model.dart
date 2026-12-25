@@ -49,13 +49,39 @@ class SolarPremium extends SolarMessage {
 }
 
 class SolarAsk extends SolarMessage {
-  const SolarAsk(this.body, this.date);
+  const SolarAsk(this.body, this.date, {this.label, this.note});
   final String body;
   final String date;
+  final String? label;
+  final String? note;
+}
+
+class SolarWhere extends SolarMessage {
+  const SolarWhere();
+}
+
+class SolarWhereTap extends SolarMessage {
+  const SolarWhereTap();
+}
+
+class SolarLayerChange extends SolarMessage {
+  const SolarLayerChange(this.layer, this.on);
+  final String layer;
+  final bool on;
 }
 
 class SolarUnknown extends SolarMessage {
   const SolarUnknown();
+}
+
+/// Where the person is looking from: coarse coordinates used only on the phone for the sky view.
+class SolarLocation {
+  const SolarLocation({required this.name, required this.latitude, required this.longitude});
+  final String name;
+  final double latitude;
+  final double longitude;
+
+  Map<String, Object?> toJson() => {'name': name, 'lat': latitude, 'lon': longitude};
 }
 
 SolarMessage parseSolarMessage(String raw) {
@@ -70,7 +96,18 @@ SolarMessage parseSolarMessage(String raw) {
     'ready' => const SolarReady(),
     'failed' => SolarFailed(decoded['reason'] is String ? decoded['reason'] as String : 'unknown'),
     'premium' => SolarPremium(decoded['control'] is String ? decoded['control'] as String : 'date'),
-    'ask' => SolarAsk(decoded['body'] is String ? decoded['body'] as String : '', decoded['date'] is String ? decoded['date'] as String : ''),
+    'ask' => SolarAsk(
+        decoded['body'] is String ? decoded['body'] as String : '',
+        decoded['date'] is String ? decoded['date'] as String : '',
+        label: decoded['label'] is String ? decoded['label'] as String : null,
+        note: decoded['note'] is String ? decoded['note'] as String : null,
+      ),
+    'where' => const SolarWhere(),
+    'where_tap' => const SolarWhereTap(),
+    'layer' => SolarLayerChange(
+        decoded['layer'] is String ? decoded['layer'] as String : '',
+        decoded['on'] == true,
+      ),
     _ => const SolarUnknown(),
   };
 }
@@ -80,15 +117,24 @@ const _solarPlanetHi = {
   'Venus': 'शुक्र', 'Saturn': 'शनि', 'Rahu': 'राहु', 'Ketu': 'केतु',
 };
 
-/// What Dhruv is told when the person asks about the selected body on [date]. Null for Earth or a body with no role.
-AskTopic? solarAskTopic({required String body, required String date, required Strings s}) {
-  if (body == 'Earth' || !solarRoles.contains(body)) return null;
+/// What Dhruv is told when the person asks about the selected body, star or sign on [date]. Null for Earth or an
+/// unknown body without a label. Stars and signs keep the existing planet topic shape.
+AskTopic? solarAskTopic({required String body, required String date, required Strings s, String? label, String? note}) {
+  final id = body.trim();
+  final customLabel = label?.trim();
+  if (id.isEmpty || id == 'Earth') return null;
+  if (!solarRoles.contains(id) && (customLabel == null || customLabel.isEmpty)) return null;
   final day = date.trim();
-  final name = s.lang == 'hi' ? (_solarPlanetHi[body] ?? body) : body;
+  final name = customLabel != null && customLabel.isNotEmpty
+      ? customLabel
+      : (s.lang == 'hi' ? (_solarPlanetHi[id] ?? id) : id);
+  final customNote = note?.trim();
   return AskTopic(
     source: 'planet',
     label: day.isEmpty ? name : '$name, ${friendlyDate(day, s.lang)}',
-    note: day.isEmpty ? '$body was selected in the solar system view.' : '$body was selected in the solar system view for $day.',
+    note: customNote != null && customNote.isNotEmpty
+        ? customNote
+        : (day.isEmpty ? '$id was selected in the solar system view.' : '$id was selected in the solar system view for $day.'),
     starters: s.askStarters('planet'),
   );
 }

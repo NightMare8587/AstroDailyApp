@@ -11,12 +11,15 @@ import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/state/sky.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/toast.dart';
 import '../ask/open_dhruv.dart';
+import '../me/city_picker.dart';
 import '../premium/paywall_page.dart';
+import 'sky_locator.dart';
 import 'solar_model.dart';
 import 'solar_web.dart';
 
-/// The 3D solar system page shown inside the app.
+/// The full-screen 3D Sky Explorer shown inside the app.
 class SolarPage extends ConsumerStatefulWidget {
   const SolarPage({super.key, required this.source});
   final String source; // where it was opened from: today, sky
@@ -30,6 +33,8 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   bool _ready = false;
   bool _failed = false;
   bool _paused = false;
+  bool _askingLocation = false;
+  SolarLocation? _location;
   DateTime? _enteredAt;
   bool _returned = false;
 
@@ -66,15 +71,22 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     switch (parseSolarMessage(raw)) {
       case SolarReady():
         if (!_ready) setState(() => _ready = true);
+        if (_location != null) unawaited(_web.setLocation(_location));
       case SolarFailed():
         _failed = true;
         _ready = false;
         setState(() {});
       case SolarPremium(:final control):
         _onPremium(control);
-      case SolarAsk(:final body, :final date):
-        final topic = solarAskTopic(body: body, date: date, s: ref.read(settingsProvider).s);
+      case SolarAsk(:final body, :final date, :final label, :final note):
+        final topic = solarAskTopic(body: body, date: date, s: ref.read(settingsProvider).s, label: label, note: note);
         if (topic != null) openDhruvTopic(context, topic);
+      case SolarWhereTap():
+        ref.read(analyticsProvider).event(AnalyticsEvent.solarWhereTap);
+      case SolarWhere():
+        unawaited(_requestLocation());
+      case SolarLayerChange(:final layer, :final on):
+        ref.read(analyticsProvider).event(AnalyticsEvent.solarLayerChange, {'layer': layer, 'on': on ? 1 : 0});
       case SolarUnknown():
         break;
     }
@@ -105,6 +117,95 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     if (config != null) unawaited(_web.configure(config));
   }
 
+  /// Coarse location is requested only after the page's "Where to look" action. Nothing is stored, logged, or sent
+  /// anywhere except the page running on this phone. Refusal falls back to the app's place search.
+  Future<void> _requestLocation() async {
+    if (_askingLocation) return;
+    _askingLocation = true;
+    try {
+      final located = await ref.read(skyLocatorProvider).coarse();
+      if (!mounted) return;
+      if (located != null) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.solarLocationAllowed);
+        await _applyLocation(located);
+        return;
+      }
+      ref.read(analyticsProvider).event(AnalyticsEvent.solarLocationDenied);
+      if (!mounted) return;
+      final picked = await _pickCityLocation();
+      if (!mounted) return;
+      if (picked != null) {
+        ref.read(analyticsProvider).event(AnalyticsEvent.solarLocationAllowed);
+        await _applyLocation(picked);
+      } else {
+        await _web.setLocation(null);
+      }
+    } catch (_) {
+      if (mounted) await _web.setLocation(null);
+    } finally {
+      _askingLocation = false;
+    }
+  }
+
+  Future<void> _applyLocation(SolarLocation location) async {
+    _location = location;
+    await _web.setLocation(location);
+  }
+
+  Future<SolarLocation?> _pickCityLocation() async {
+    final s = ref.read(settingsProvider).s;
+    return showModalBottomSheet<SolarLocation>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Night.surface,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.solarCityTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .55),
+                  child: SingleChildScrollView(
+                    child: CityPicker(
+                      showTitle: false,
+                      onPicked: (p) {
+                        final lat = p.latitude, lon = p.longitude;
+                        if (lat == null || lon == null) {
+                          ref.read(toasterProvider).error(s.solarCityFailed, key: const ValueKey('solar-city-failed'));
+                          return;
+                        }
+                        final lang = ref.read(settingsProvider).lang;
+                        Navigator.of(sheetContext).pop(SolarLocation(name: p.label(lang), latitude: lat, longitude: lon));
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _goBack() async {
+    var closed = false;
+    try {
+      closed = await _web.handleBack();
+    } catch (_) {}
+    if (!mounted || closed) return;
+    _onReturned();
+    Navigator.of(context).pop();
+  }
+
   void _onReturned() {
     if (_returned) return;
     _returned = true;
@@ -130,31 +231,50 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
       unawaited(_web.configure(config));
     }
     return PopScope(
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _onReturned();
+        if (didPop) {
+          _onReturned();
+          return;
+        }
+        unawaited(_goBack());
       },
       child: Scaffold(
         key: const ValueKey('solar-page'),
         backgroundColor: Night.night950,
-        appBar: AppBar(
-          backgroundColor: Night.night950,
-          elevation: 0,
-          title: Text(s.solarTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-        ),
-        body: _failed
-            ? _SolarError(s: s, onRetry: _retry)
-            : Stack(
-                children: [
-                  Positioned.fill(child: _web.build(context)),
-                  if (!_ready)
-                    const Positioned.fill(
-                      child: ColoredBox(
-                        color: Night.night950,
-                        child: Center(child: CircularProgressIndicator(key: ValueKey('solar-loading'))),
-                      ),
-                    ),
-                ],
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: _failed
+                  ? _SolarError(s: s, onRetry: _retry)
+                  : _web.build(context),
+            ),
+            if (!_failed && !_ready)
+              const Positioned.fill(
+                child: ColoredBox(
+                  color: Night.night950,
+                  child: Center(child: CircularProgressIndicator(key: ValueKey('solar-loading'))),
+                ),
               ),
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                minimum: const EdgeInsets.all(8),
+                child: Material(
+                  color: const Color(0xCC111529),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    key: const ValueKey('solar-back'),
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: _goBack,
+                    icon: const Icon(Icons.arrow_back_rounded, color: Night.text),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

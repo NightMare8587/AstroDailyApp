@@ -561,6 +561,8 @@ class Strings {
   String get solarTitle => _t('solarTitle');
   String get solarSubtitle => _t('solarSubtitle');
   String get solarLoadFailed => _t('solarLoadFailed');
+  String get solarCityTitle => _t('solarCityTitle');
+  String get solarCityFailed => _t('solarCityFailed');
   String get solarHomeTitle => _t('solarHomeTitle');
   String get solarHomeSubtitle => _t('solarHomeSubtitle');
   String get accountDeleted => _t('accountDeleted');
@@ -1310,6 +1312,8 @@ class Strings {
       'solarSubtitle': 'See the planets in 3D',
       'solarLoadFailed':
           'The solar system view could not start. Please try again.',
+      'solarCityTitle': 'Choose a city for your sky',
+      'solarCityFailed': 'That city has no coordinates for the sky view. Pick another city.',
       'accountDeleted': 'Your account was deleted.',
       'freePlan': 'Free plan',
       'seeWhatPremiumAdds': 'See what Premium adds',
@@ -1966,6 +1970,8 @@ class Strings {
       'solarHomeSubtitle': 'सौर मंडल घुमाएँ और देखें आज कौन सा ग्रह कहाँ है',
       'solarSubtitle': 'ग्रहों को 3D में देखें',
       'solarLoadFailed': 'सौर मंडल शुरू नहीं हो सका। कृपया फिर कोशिश करें।',
+      'solarCityTitle': 'अपने आकाश के लिए शहर चुनें',
+      'solarCityFailed': 'उस शहर के निर्देशांक नहीं मिले। दूसरा शहर चुनें।',
       'accountDeleted': 'आपका खाता हटा दिया गया है।',
       'freePlan': 'मुफ़्त प्लान',
       'seeWhatPremiumAdds': 'देखें प्रीमियम में क्या मिलता है',

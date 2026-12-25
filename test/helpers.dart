@@ -48,9 +48,9 @@ class Call {
   final int? placeId;
 }
 
-const pune = Place(id: 1259229, name: 'Pune', nameHi: 'पुणे', state: 'Maharashtra', district: 'Pune Division');
+const pune = Place(id: 1259229, name: 'Pune', nameHi: 'पुणे', state: 'Maharashtra', district: 'Pune Division', latitude: 18.51957, longitude: 73.85535);
 const punaura = Place(id: 2, name: 'Punaura', state: 'Bihar', district: 'Gaya');
-const delhi = Place(id: 1273294, name: 'Delhi', nameHi: 'दिल्ली', state: 'Delhi', district: 'Central Delhi');
+const delhi = Place(id: 1273294, name: 'Delhi', nameHi: 'दिल्ली', state: 'Delhi', district: 'Central Delhi', latitude: 28.65195, longitude: 77.23149);
 const allPlaces = [pune, punaura, delhi];
 
 /// Google without Google: returns a token, null (the person closed the picker), or throws.

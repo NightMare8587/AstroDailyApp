@@ -11,12 +11,14 @@ class Named {
 
 /// A place from the server's search (GeoNames). Only what the app needs is kept.
 class Place {
-  const Place({required this.id, required this.name, this.nameHi, this.state, this.district});
+  const Place({required this.id, required this.name, this.nameHi, this.state, this.district, this.latitude, this.longitude});
   final int id;
   final String name;
   final String? nameHi;
   final String? state;
   final String? district;
+  final double? latitude;
+  final double? longitude;
 
   String nameIn(String lang) => lang == 'hi' && (nameHi ?? '').isNotEmpty ? nameHi! : name;
 
@@ -54,9 +56,15 @@ class Place {
         nameHi: j['name_hi'] as String?,
         state: j['state'] as String?,
         district: j['district'] as String?,
+        latitude: (j['latitude'] as num?)?.toDouble(),
+        longitude: (j['longitude'] as num?)?.toDouble(),
       );
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'name_hi': nameHi, 'state': state, 'district': district};
+  Map<String, dynamic> toJson() => {
+        'id': id, 'name': name, 'name_hi': nameHi, 'state': state, 'district': district,
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
+      };
 }
 
 class AppUser {

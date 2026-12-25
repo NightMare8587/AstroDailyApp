@@ -19,6 +19,8 @@ class SolarWebCallbacks {
 abstract class SolarWebController {
   Widget build(BuildContext context);
   Future<void> configure(SolarConfig config);
+  Future<void> setLocation(SolarLocation? location);
+  Future<bool> handleBack();
   Future<void> pause();
   Future<void> resume();
   Future<void> reload();
@@ -55,6 +57,8 @@ class WebViewSolarController implements SolarWebController {
   bool _disposed = false;
   SolarConfig? _pending;
   SolarConfig? _last;
+  SolarLocation? _location;
+  bool _hasLocation = false;
 
   @override
   Widget build(BuildContext context) => WebViewWidget(key: const ValueKey('solar-webview'), controller: _web);
@@ -74,6 +78,37 @@ class WebViewSolarController implements SolarWebController {
       await _web.runJavaScript('window.solarApp && window.solarApp.configure(${jsonEncode(config.toJson())});');
     } on Object {
       if (!_disposed) _callbacks.onFailed();
+    }
+    await _flushLocation();
+  }
+
+  @override
+  Future<bool> handleBack() async {
+    if (_disposed || !_loaded) return false;
+    try {
+      final result = await _web.runJavaScriptReturningResult(
+        'window.solarApp && window.solarApp.handleBack ? window.solarApp.handleBack() : false',
+      );
+      return result == true || result == 'true';
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> setLocation(SolarLocation? location) {
+    _location = location;
+    _hasLocation = true;
+    return _flushLocation();
+  }
+
+  Future<void> _flushLocation() async {
+    if (_disposed || !_loaded || !_hasLocation) return;
+    _hasLocation = false;
+    try {
+      await _web.runJavaScript('window.solarApp && window.solarApp.setLocation && window.solarApp.setLocation(${jsonEncode(_location?.toJson())});');
+    } on Object {
+      // A lost location message is harmless: the page simply asks again on the next Where tap.
     }
   }
 

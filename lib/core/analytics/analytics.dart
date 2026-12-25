@@ -41,6 +41,10 @@ class AnalyticsEvent {
   static const skyEventOpen = 'sky_event_open'; // kind
   static const solarOpen = 'solar_open'; // source: today | sky
   static const solarLockedTap = 'solar_locked_tap'; // control: date | slider | play
+  static const solarLayerChange = 'solar_layer_change'; // layer: planets | stars | signs, on: 1 | 0
+  static const solarWhereTap = 'solar_where_tap';
+  static const solarLocationAllowed = 'solar_location_allowed';
+  static const solarLocationDenied = 'solar_location_denied';
   static const pushOpen =
       'push_open'; // action: the screen the notification asked for
   static const reviewRequested = 'review_requested'; // trigger: day_liked | dhruv_reply_read | japa_done | solar_return
