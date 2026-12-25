@@ -55,6 +55,16 @@
   .star-label[aria-pressed="true"] span, .marker[aria-pressed="true"] span { border-color: var(--accent); color: white; }
   .sky-label { color: #f4f2ff; font-size: 10.5px; }
   .cardinal { color: #dfe4ff; font-size: 12px; font-weight: 700; pointer-events: none; text-shadow: 0 1px 4px #000; }
+  .horizon-pill {
+    position: absolute; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: none;
+    padding: 2px 8px; border-radius: 99px; background: #10152ae0; border: 1px solid #8295d4a8;
+    color: #e6ecff; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-shadow: 0 1px 3px #000;
+  }
+  .ground-pill {
+    position: absolute; white-space: nowrap; transform: translate(-50%, -50%); pointer-events: none;
+    padding: 2px 8px; border-radius: 99px; background: #090b0fd9;
+    color: #9ba3bc; font-size: 10.5px; font-weight: 600;
+  }
   .sign-label {
     color: #cabcf3; font-size: 10px; pointer-events: auto; cursor: pointer; padding: 2px 4px;
     background: #0c1023b3; border-radius: 6px; border: 1px solid transparent;
@@ -128,6 +138,11 @@
   #sky-place .edit { color: var(--muted); font-size: 11px; flex: none; }
   #sky-calibrate { margin-left: auto; font-size: 11.5px; color: #dcd6ff; }
   #sky-calibrate[aria-pressed="true"] { border-color: var(--accent); background: #2c2345eb; color: #fff; }
+  #sky-facing-row { display: flex; justify-content: center; pointer-events: none; }
+  #sky-facing {
+    min-height: 28px; padding: 3px 11px; font-size: 11.5px; font-weight: 600;
+    color: #e7ebff; background: #0e1328e6; border-color: #363e63;
+  }
   #sky-banners {
     display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
   }
@@ -229,6 +244,7 @@
         <button id="sky-place" class="sky-pill" type="button"><span class="pin" aria-hidden="true">◎</span><span id="sky-place-name"></span><span class="edit" aria-hidden="true">▾</span></button>
         <button id="sky-calibrate" class="sky-pill" type="button" aria-pressed="false" hidden></button>
       </div>
+      <div id="sky-facing-row"><div id="sky-facing" class="sky-pill"></div></div>
       <div id="sky-banners">
         <div id="sky-calibrate-bar" class="sky-banner" hidden>
           <span id="sky-calibrate-help"></span>
@@ -368,6 +384,9 @@ const copy = {
     guideAlmost: name => `Almost on ${name} — move slowly`,
     foundTarget: name => `Found ${name}!`,
     altUp: alt => `${alt}° up`,
+    facingDir: (dir, degVal) => `Facing ${dir} · ${degVal}°`,
+    horizonLabel: "Horizon",
+    belowGroundLabel: "Below the ground",
     backToPlanets: "Back",
     signLinkSame: (s) => `Your Moon is in ${s}, the same sign as this constellation’s Vedic sector.`, signLinkOther: (moon, s) => `Your Moon is in ${moon}; this constellation’s Vedic sector is ${s}.`,
     starLinkSame: (s) => `This star belongs to the ${s} constellation, the same sign as your Moon.`, starLinkOther: (m, s) => `This star belongs to the ${s} constellation; your Moon is in ${m}.`,
@@ -406,6 +425,9 @@ const copy = {
     guideAlmost: name => `लगभग ${name} पर हैं — धीरे-धीरे मिलाएँ`,
     foundTarget: name => `${name} मिल गया!`,
     altUp: alt => `${alt}° ऊपर`,
+    facingDir: (dir, degVal) => `${dir} की ओर · ${degVal}°`,
+    horizonLabel: "क्षितिज",
+    belowGroundLabel: "ज़मीन के नीचे",
     backToPlanets: "वापस",
     signLinkSame: (s) => `आपका चंद्रमा ${s} में है, इस तारामंडल की वैदिक राशि के समान।`, signLinkOther: (moon, s) => `आपका चंद्रमा ${moon} में है; इस तारामंडल की वैदिक राशि ${s} है।`,
     starLinkSame: (s) => `यह तारा ${s} तारामंडल का है, आपके चंद्रमा की राशि के समान।`, starLinkOther: (m, s) => `यह तारा ${s} तारामंडल का है; आपका चंद्रमा ${m} में है।`,
@@ -1400,9 +1422,17 @@ function renderUpNow(force = false) {
     });
   }
 }
+let lastFacingText = "";
 function updateCenterAndGuide() {
   if (mode !== "sky" || !view) return;
   const c = L();
+  const look = view.getLook();
+  const degRounded = Math.round(wrap(look.az)) % 360;
+  const facing = c.facingDir(compassName(degRounded), degRounded);
+  if (facing !== lastFacingText) {
+    lastFacingText = facing;
+    $("sky-facing").textContent = facing;
+  }
   const pointed = view.findCenterTarget();
   pointedTarget = pointed;
   const centerPill = $("sky-center-pill");
@@ -1430,7 +1460,6 @@ function updateCenterAndGuide() {
     renderUpNow(false);
     return;
   }
-  const look = view.getLook();
   const dAz = wrap(t.az - look.az + 180) - 180;
   const dAlt = t.alt - look.alt;
   const cosC = Math.sin(rad(look.alt)) * Math.sin(rad(t.alt)) +
@@ -1646,27 +1675,31 @@ function makeView(textures) {
   const starPositions = new Float32Array(data.stars.length * 3);
   const starColors = new Float32Array(data.stars.length * 3);
   const starSizes = new Float32Array(data.stars.length);
+  const baseStarSizes = new Float32Array(data.stars.length);
   const starGeometry = new THREE.BufferGeometry();
   starGeometry.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
   starGeometry.setAttribute("color", new THREE.BufferAttribute(starColors, 3));
   starGeometry.setAttribute("size", new THREE.BufferAttribute(starSizes, 1));
+  const starClipUniform = { uClipGround: { value: 0.0 } };
   const starMaterial = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, depthTest: false,
-    vertexShader: "attribute float size; attribute vec3 color; varying vec3 vColor; void main(){ vColor = color; gl_PointSize = size; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: "varying vec3 vColor; void main(){ vec2 p = gl_PointCoord - vec2(0.5); float d = length(p); if (d > 0.5) discard; gl_FragColor = vec4(vColor, 1.0 - smoothstep(0.25, 0.5, d)); }"
+    uniforms: starClipUniform, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: "attribute float size; attribute vec3 color; varying vec3 vColor; varying float vAltY; void main(){ vColor = color; vAltY = position.y; gl_PointSize = size; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform float uClipGround; varying vec3 vColor; varying float vAltY; void main(){ if (uClipGround > 0.5 && vAltY < 0.0) discard; vec2 p = gl_PointCoord - vec2(0.5); float d = length(p); if (d > 0.5) discard; gl_FragColor = vec4(vColor, 1.0 - smoothstep(0.25, 0.5, d)); }"
   });
   const starPoints = new THREE.Points(starGeometry, starMaterial);
   starPoints.frustumCulled = false;
   starPoints.renderOrder = 1;
   starGroup.add(starPoints);
   const starVectors = {};
+  const rawStarVectors = {};
   const starScreenVisible = {};
   const starAlt = {};
   const starMarkerButtons = {};
   data.stars.forEach((star, index) => {
     starVectors[star.id] = new THREE.Vector3();
+    rawStarVectors[star.id] = new THREE.Vector3();
     starAlt[star.id] = 90;
-    starSizes[index] = clamp(6.6 - (star.mag ?? 3.0) * 1.15, 2.0, 7.6);
+    baseStarSizes[index] = starSizes[index] = clamp(6.6 - (star.mag ?? 3.0) * 1.15, 2.0, 7.6);
     const button = document.createElement("button");
     button.className = "star-label"; button.type = "button";
     const caption = document.createElement("span"); caption.textContent = star.name[language] || star.name.en;
@@ -1703,22 +1736,31 @@ function makeView(textures) {
     new THREE.ShaderMaterial({
       uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: "uniform float uDaylight; varying vec3 vPos; void main(){ float h = clamp(normalize(vPos).y, 0.0, 1.0); vec3 nightBot = vec3(0.095, 0.135, 0.275); vec3 nightMid = vec3(0.045, 0.070, 0.155); vec3 nightTop = vec3(0.020, 0.027, 0.071); vec3 dayBot = vec3(0.135, 0.215, 0.375); vec3 dayMid = vec3(0.070, 0.120, 0.250); vec3 dayTop = vec3(0.035, 0.063, 0.145); vec3 bot = mix(nightBot, dayBot, uDaylight); vec3 mid = mix(nightMid, dayMid, uDaylight); vec3 top = mix(nightTop, dayTop, uDaylight); vec3 col = mix(bot, mid, smoothstep(0.0, 0.38, h)); col = mix(col, top, smoothstep(0.32, 0.95, h)); gl_FragColor = vec4(col, 1.0); }"
+      fragmentShader: "uniform float uDaylight; varying vec3 vPos; void main(){ vec3 n = normalize(vPos); float h = clamp(n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float ridge = 0.016 + 0.008 * sin(az * 5.0 + 0.4) + 0.005 * cos(az * 11.0 - 1.1) + 0.003 * sin(az * 19.0); vec3 nightBot = vec3(0.110, 0.160, 0.330); vec3 nightMid = vec3(0.048, 0.075, 0.170); vec3 nightTop = vec3(0.018, 0.025, 0.068); vec3 dayBot = vec3(0.145, 0.230, 0.400); vec3 dayMid = vec3(0.072, 0.125, 0.260); vec3 dayTop = vec3(0.035, 0.063, 0.145); vec3 bot = mix(nightBot, dayBot, uDaylight); vec3 mid = mix(nightMid, dayMid, uDaylight); vec3 top = mix(nightTop, dayTop, uDaylight); vec3 col = mix(bot, mid, smoothstep(0.0, 0.38, h)); col = mix(col, top, smoothstep(0.32, 0.95, h)); float sil = step(h, ridge); vec3 ridgeCol = mix(vec3(0.065, 0.074, 0.092), vec3(0.085, 0.100, 0.120), uDaylight); col = mix(col, ridgeCol, sil * 0.85); gl_FragColor = vec4(col, 1.0); }"
     })
   );
   skyDomeMesh.renderOrder = 0;
   const groundDomeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(backdropRadius, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    new THREE.SphereGeometry(backdropRadius, 64, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
     new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, depthTest: false,
+      transparent: true, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: "varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: "varying vec3 vPos; void main(){ float d = clamp(-normalize(vPos).y, 0.0, 1.0); vec3 nearH = vec3(0.086, 0.102, 0.150); vec3 deepG = vec3(0.035, 0.043, 0.070); gl_FragColor = vec4(mix(nearH, deepG, smoothstep(0.0, 0.75, d)), 1.0); }"
+      fragmentShader: "varying vec3 vPos; void main(){ vec3 n = normalize(vPos); float d = clamp(-n.y, 0.0, 1.0); float az = atan(n.x, -n.z); float band = 0.025 + 0.008 * sin(az * 7.0); vec3 edgeCol = vec3(0.070, 0.076, 0.090); vec3 soilCol = vec3(0.035, 0.038, 0.046); vec3 deepCol = vec3(0.018, 0.020, 0.025); vec3 col = mix(edgeCol, soilCol, smoothstep(0.0, band + 0.08, d)); col = mix(col, deepCol, smoothstep(0.10, 0.72, d)); gl_FragColor = vec4(col, 1.0); }"
     })
   );
-  groundDomeMesh.renderOrder = 2;
-  const horizonLine = ring(backdropRadius - 2, new THREE.LineBasicMaterial({ color: 0x8295d4, transparent: true, opacity: .68, depthTest: false }));
-  horizonLine.renderOrder = 3;
+  groundDomeMesh.renderOrder = 4;
+  const horizonLine = ring(backdropRadius - 2, new THREE.LineBasicMaterial({ color: 0x9ab0f2, transparent: true, opacity: .82, depthTest: false }));
+  horizonLine.renderOrder = 5;
   skyBackdropGroup.add(skyDomeMesh, groundDomeMesh, horizonLine);
+  const horizonTextLabel = document.createElement("span");
+  horizonTextLabel.className = "horizon-pill";
+  horizonTextLabel.textContent = L().horizonLabel;
+  horizonTextLabel.hidden = true;
+  const belowGroundLabel = document.createElement("span");
+  belowGroundLabel.className = "ground-pill";
+  belowGroundLabel.textContent = L().belowGroundLabel;
+  belowGroundLabel.hidden = true;
+  labels.append(horizonTextLabel, belowGroundLabel);
   const cardinalLabels = [];
   L().directions.forEach((name, i) => {
     const el = document.createElement("span");
@@ -1749,7 +1791,7 @@ function makeView(textures) {
     skyPlanets[name] = { object, label, radius, position: new THREE.Vector3(), baseColor, skyAlt: -90, visible: false };
   }
 
-  let width = 1, height = 1, distance = 0, desiredDistance = 0, azimuth = .26, elevation = 1.2;
+  let width = 1, height = 1, lastW = 0, lastH = 0, lastDpr = 0, distance = 0, desiredDistance = 0, azimuth = .26, elevation = 1.2;
   let lookYaw = Math.PI, lookPitch = rad(30), desiredYaw = Math.PI, desiredPitch = rad(30), fov = 80, desiredFov = 80;
   let focus = null, overview = true, frame = 0, paused = appSuspended, previous = null;
   const target = vector(), origin = vector(), pan = vector();
@@ -1782,7 +1824,7 @@ function makeView(textures) {
       if (skyLocation) {
         for (const name of SKY_PLANET_ORDER) {
           const aa = targetAltAz("body", name);
-          if (aa && aa.alt > 8) { initAz = aa.az; initAlt = clamp(aa.alt, 10, 55); break; }
+          if (aa && aa.alt > 8) { initAz = aa.az; initAlt = clamp(aa.alt, 8, 22); break; }
         }
       }
       lookYaw = desiredYaw = rad(initAz); lookPitch = desiredPitch = rad(initAlt);
@@ -1850,6 +1892,9 @@ function makeView(textures) {
     for (const { label, sign } of signLabels) label.textContent = signGlyphs[sign] + "\uFE0E " + signName(sign);
     for (const { label, sign } of ringSignLabels) label.textContent = signGlyphs[sign] + "\uFE0E " + signName(sign);
     for (const { el, index } of cardinalLabels) el.textContent = L().directions[index];
+    horizonTextLabel.textContent = L().horizonLabel;
+    belowGroundLabel.textContent = L().belowGroundLabel;
+    lastFacingText = "";
     for (const [name, entry] of Object.entries(solarObjects)) { const span = entry.label.querySelector("span[data-body]"); if (span) span.textContent = bodyName(name); }
     for (const [name, entry] of Object.entries(vedicObjects)) { const span = entry.label.querySelector("span[data-body]"); if (span) span.textContent = bodyName(name); }
     for (const [name, entry] of Object.entries(skyPlanets)) { const span = entry.label.querySelector("span[data-body]"); if (span) span.textContent = bodyName(name); }
@@ -1861,21 +1906,32 @@ function makeView(textures) {
     const inside = isInsideMode();
     const hasLocation = inside && Boolean(skyLocation);
     const skyDay = skyTimeDay(), jd = dayToJd(skyDay);
+    starClipUniform.uClipGround.value = inside ? 1.0 : 0.0;
     if (inside) {
       const sun = sunAlt();
       skyUniforms.uDaylight.value = sun !== null && sun > -0.833 ? 1.0 : 0.0;
     }
     data.stars.forEach((star, i) => {
       const vec = starVectors[star.id];
+      const rawVec = rawStarVectors[star.id];
       if (inside && hasLocation) {
         const rd = starRaDec(star, jd);
         const p = altAz(rd[0], rd[1], null, jd, skyLocation.lat, skyLocation.lon);
-        vec.copy(altAzVector(p.az, p.alt, skyRadius));
+        rawVec.copy(altAzVector(p.az, p.alt, skyRadius));
         starAlt[star.id] = p.alt;
         starScreenVisible[star.id] = p.alt >= 0;
+        if (p.alt >= 0) {
+          vec.copy(rawVec);
+          starSizes[i] = baseStarSizes[i];
+        } else {
+          vec.set(0, -999, 0);
+          starSizes[i] = 0.0;
+        }
       } else {
         vec.copy(raDecVector(star.ra, star.dec, starR));
+        rawVec.copy(vec);
         starAlt[star.id] = 90;
+        starSizes[i] = baseStarSizes[i];
         starScreenVisible[star.id] = layers.stars;
       }
       const warm = (star.mag ?? 3) < 1.4 ? [1.0, .97, .90] : [0.96, 0.98, 1.0];
@@ -1884,6 +1940,7 @@ function makeView(textures) {
     });
     starGeometry.attributes.position.needsUpdate = true;
     starGeometry.attributes.color.needsUpdate = true;
+    starGeometry.attributes.size.needsUpdate = true;
     starGroup.visible = inside || layers.stars;
     constellationGroup.visible = inside || layers.signs;
     for (const constellation of data.constellations) {
@@ -1891,15 +1948,32 @@ function makeView(textures) {
       const pos = line.positions;
       let visibleCount = 0;
       constellation.lines.forEach(([a, b], i) => {
-        const va = starVectors[a], vb = starVectors[b];
-        const ok = inside
-          ? hasLocation && (starAlt[a] >= -1 || starAlt[b] >= -1) && starAlt[a] > -30 && starAlt[b] > -30
-          : layers.signs;
-        if (ok) {
+        if (inside) {
+          if (!hasLocation || (starAlt[a] < 0 && starAlt[b] < 0)) {
+            for (let k = 0; k < 6; k++) pos[i * 6 + k] = 0;
+            return;
+          }
+          const va = rawStarVectors[a], vb = rawStarVectors[b];
+          let ax = va.x, ay = va.y, az = va.z;
+          let bx = vb.x, by = vb.y, bz = vb.z;
+          if (ay < 0) {
+            const t = ay / (ay - by);
+            ax = ax + (bx - ax) * t; ay = 0; az = az + (bz - az) * t;
+          } else if (by < 0) {
+            const t = ay / (ay - by);
+            bx = ax + (bx - ax) * t; by = 0; bz = az + (bz - az) * t;
+          }
+          pos[i * 6] = ax; pos[i * 6 + 1] = ay; pos[i * 6 + 2] = az;
+          pos[i * 6 + 3] = bx; pos[i * 6 + 4] = by; pos[i * 6 + 5] = bz;
+          visibleCount++;
+        } else if (layers.signs) {
+          const va = starVectors[a], vb = starVectors[b];
           pos[i * 6] = va.x; pos[i * 6 + 1] = va.y; pos[i * 6 + 2] = va.z;
           pos[i * 6 + 3] = vb.x; pos[i * 6 + 4] = vb.y; pos[i * 6 + 5] = vb.z;
           visibleCount++;
-        } else for (let k = 0; k < 6; k++) pos[i * 6 + k] = 0;
+        } else {
+          for (let k = 0; k < 6; k++) pos[i * 6 + k] = 0;
+        }
       });
       line.line.geometry.attributes.position.needsUpdate = true;
       line.line.visible = visibleCount > 0;
@@ -1921,11 +1995,11 @@ function makeView(textures) {
           entry.position.copy(altAzVector(aa.az, aa.alt, skyRadius));
           entry.object.position.copy(entry.position);
           entry.object.scale.setScalar(entry.radius);
-          visible = aa.alt >= -2;
+          visible = aa.alt >= 0;
         }
       }
       entry.object.visible = visible;
-      entry.label.hidden = !visible || alt < 0;
+      entry.label.hidden = !visible;
       entry.visible = visible;
       entry.skyAlt = alt;
     }
@@ -2014,9 +2088,12 @@ function makeView(textures) {
     updatePositions();
   }
   function resize() {
-    width = stage.clientWidth; height = stage.clientHeight;
+    const nextW = stage.clientWidth, nextH = stage.clientHeight;
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (nextW === lastW && nextH === lastH && nextDpr === lastDpr) return;
+    lastW = width = nextW; lastH = height = nextH; lastDpr = nextDpr;
     camera.aspect = width / Math.max(height, 1); camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(nextDpr);
     renderer.setSize(width, height, false);
     if (isInsideMode()) { invalidate(); return; }
     const previousOverview = overviewDistance();
@@ -2072,22 +2149,29 @@ function makeView(textures) {
     const inside = isInsideMode();
     const occupied = [];
     let topLimit = 18;
+    let bottomLimit = height - 12;
     if (inside) {
       const topRect = $("sky-top-wrap")?.getBoundingClientRect();
-      topLimit = Math.max(64, (topRect ? topRect.bottom : 56) + 18);
+      topLimit = Math.max(64, (topRect ? topRect.bottom : 56) + 16);
+      const bottomRect = $("sky-bottom")?.getBoundingClientRect();
+      bottomLimit = (bottomRect && bottomRect.top > 0 ? bottomRect.top : height - 84) - 14;
+      const guideEl = $("sky-guide");
+      if (guideEl && !guideEl.hidden) {
+        const gr = guideEl.getBoundingClientRect();
+        if (gr.top > 0) bottomLimit = Math.min(bottomLimit, gr.top - 14);
+      }
       const pill = $("sky-center-pill");
       if (pill && !pill.hidden) {
         const pr = pill.getBoundingClientRect();
         if (pr.width > 0) occupied.push([pr.left + pr.width / 2, pr.top + pr.height / 2, pr.width / 2 + 6, pr.height / 2 + 6]);
       }
     }
-    const bottomLimit = inside ? Math.max(120, height - 96) : height - 12;
     const free = (x, y, half, hh = 16) => !occupied.some(([cx, cy, hw, ch]) => Math.abs(x - cx) < half + hw && Math.abs(y - cy) < hh + ch);
-    const placeSimple = (label, x, y, half, offsets, hh = 16) => {
+    const placeSimple = (label, x, y, half, offsets, hh = 16, maxBottom = bottomLimit) => {
       label.hidden = true;
       for (const [dx, dy] of offsets) {
         const lx = x + dx, ly = y + dy;
-        if (lx < half + 4 || lx > width - half - 4 || ly < topLimit || ly > bottomLimit) continue;
+        if (lx < half + 4 || lx > width - half - 4 || ly < topLimit || ly > maxBottom) continue;
         if (!free(lx, ly, half, hh)) continue;
         putLabel(label, lx, ly); occupied.push([lx, ly, half, hh]); return true;
       }
@@ -2205,13 +2289,28 @@ function makeView(textures) {
     };
     for (const star of starsSorted) starMarkerButtons[star.id].hidden = true;
     for (const star of starsSorted) placeStar(star, true);
-    // Horizon N/NE/E... labels on the horizon line (live sky only).
+    // Horizon N/NE/E... labels and persistent 'Horizon' + 'Below the ground' labels.
+    horizonTextLabel.hidden = true;
+    belowGroundLabel.hidden = true;
+    if (inside) {
+      const forwardHoriz = screenPoint(altAzVector(deg(lookYaw), 0, skyRadius));
+      const halfH = labelHalfWidth(L().horizonLabel, "700 10.5px system-ui, sans-serif");
+      const halfG = labelHalfWidth(L().belowGroundLabel, "600 10.5px system-ui, sans-serif");
+      if (forwardHoriz.visible && forwardHoriz.y >= topLimit && forwardHoriz.y <= bottomLimit) {
+        const placedH = placeSimple(horizonTextLabel, forwardHoriz.x, forwardHoriz.y, halfH, [[0, 0], [72, 0], [-72, 0], [116, 0], [-116, 0]], 11);
+        const hxPlaced = placedH ? parseFloat(horizonTextLabel.style.left) : forwardHoriz.x;
+        placeSimple(belowGroundLabel, hxPlaced, forwardHoriz.y + 25, halfG, [[0, 0], [0, -2], [64, 0], [-64, 0]], 11);
+      } else if (lookPitch < 0) {
+        const gy = clamp(height * .45, topLimit + 10, bottomLimit);
+        placeSimple(belowGroundLabel, width / 2, gy, halfG, [[0, 0], [0, -24], [0, 24]], 11);
+      }
+    }
     for (const { el, position, index } of cardinalLabels) {
       if (!inside) { el.hidden = true; continue; }
       const { x, y, visible } = screenPoint(position);
       if (!visible) { el.hidden = true; continue; }
       const half = labelHalfWidth(L().directions[index], "700 12px system-ui, sans-serif");
-      placeSimple(el, x, y, half, [[0, 0], [0, 14], [0, -14]], 14);
+      placeSimple(el, x, y, half, [[0, 0], [0, -16], [52, 0], [-52, 0]], 14);
     }
     // Zodiac sign names (constellation centers; in live sky only if above horizon).
     const labelR = (inside ? skyRadius : starR) * .93;

@@ -455,4 +455,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(web.locations.last?.name, 'Pune, Maharashtra');
   });
+
+  testWidgets('opening the city sheet pauses rendering and sensor, and closing resumes while respecting app background', (tester) async {
+    final sensor = FakeSkySensor();
+    final web = await openSolar(tester, overrides: [skySensorProvider.overrideWithValue(sensor)]);
+    web.send('{"type":"ready"}');
+    web.send('{"type":"need_sensor","active":true}');
+    await tester.pump();
+    expect(sensor.listens, 1);
+    expect(web.pauses, 0);
+    expect(web.resumes, 0);
+
+    // Opening the city sheet pauses web rendering and stops the sensor stream.
+    web.send('{"type":"pick_city"}');
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a city for your sky'), findsOneWidget);
+    expect(web.pauses, 1);
+    expect(sensor.cancels, 1);
+
+    // Closing the city sheet resumes web rendering and restarts the sensor stream.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(web.resumes, 1);
+    expect(sensor.listens, 2);
+
+    // If app goes to background while the city sheet is open, closing the sheet stays paused until app resumes.
+    web.send('{"type":"pick_city"}');
+    await tester.pumpAndSettle();
+    expect(web.pauses, 2);
+    expect(sensor.cancels, 2);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(web.pauses, 2);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(web.resumes, 1);
+    expect(sensor.listens, 2);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(web.resumes, 2);
+    expect(sensor.listens, 3);
+  });
 }

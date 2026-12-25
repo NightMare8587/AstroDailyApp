@@ -35,7 +35,9 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   SolarConfig? _config;
   bool _ready = false;
   bool _failed = false;
-  bool _paused = false;
+  bool _appPaused = false;
+  bool _citySheetOpen = false;
+  bool _webPaused = false;
   bool _askingLocation = false;
   bool _sensorWanted = false;
   StreamSubscription<SkyOrientation>? _sensorSub;
@@ -65,12 +67,23 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      if (_paused) return;
-      _paused = true;
+      if (_appPaused) return;
+      _appPaused = true;
+      _syncActiveState();
+    } else if (state == AppLifecycleState.resumed && _appPaused) {
+      _appPaused = false;
+      _syncActiveState();
+    }
+  }
+
+  void _syncActiveState() {
+    final shouldPause = _appPaused || _citySheetOpen;
+    if (shouldPause == _webPaused) return;
+    _webPaused = shouldPause;
+    if (shouldPause) {
       _stopSensor();
       unawaited(_web.pause());
-    } else if (state == AppLifecycleState.resumed && _paused) {
-      _paused = false;
+    } else {
       unawaited(_web.resume());
       if (_sensorWanted) _startSensor();
     }
@@ -99,7 +112,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
         unawaited(_changeCity());
       case SolarNeedSensor(:final active):
         _sensorWanted = active;
-        if (active && !_paused) {
+        if (active && !_appPaused && !_citySheetOpen) {
           _startSensor();
         } else {
           _stopSensor();
@@ -141,11 +154,11 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
   }
 
   void _startSensor() {
-    if (_sensorSub != null || _paused || !mounted) return;
+    if (_sensorSub != null || _appPaused || _citySheetOpen || !mounted) return;
     _lastSensorSent = null;
     _lastOrientation = null;
     _sensorSub = ref.read(skySensorProvider).watch().listen((reading) {
-      if (!mounted || _paused || !_sensorWanted) return;
+      if (!mounted || _appPaused || _citySheetOpen || !_sensorWanted) return;
       final now = DateTime.now();
       final prev = _lastOrientation;
       final changedState = prev == null || prev.available != reading.available || prev.lowAccuracy != reading.lowAccuracy;
@@ -221,14 +234,16 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
 
   Future<SolarLocation?> _pickCityLocation() async {
     final s = ref.read(settingsProvider).s;
-    return showModalBottomSheet<SolarLocation>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Night.surface,
-      showDragHandle: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: SafeArea(
+    final sheetMaxHeight = MediaQuery.sizeOf(context).height * .55;
+    _citySheetOpen = true;
+    _syncActiveState();
+    try {
+      return await showModalBottomSheet<SolarLocation>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Night.surface,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -239,7 +254,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
                 Text(s.solarCityTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheetContext).height * .55),
+                  constraints: BoxConstraints(maxHeight: sheetMaxHeight),
                   child: SingleChildScrollView(
                     child: CityPicker(
                       showTitle: false,
@@ -255,12 +270,16 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
                     ),
                   ),
                 ),
+                const _KeyboardInsetSpace(),
               ],
             ),
           ),
         ),
-      ),
-    );
+      );
+    } finally {
+      _citySheetOpen = false;
+      if (mounted) _syncActiveState();
+    }
   }
 
   Future<void> _goBack() async {
@@ -308,6 +327,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
       },
       child: Scaffold(
         key: const ValueKey('solar-page'),
+        resizeToAvoidBottomInset: false,
         backgroundColor: Night.night950,
         body: Stack(
           children: [
@@ -345,6 +365,13 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
       ),
     );
   }
+}
+
+class _KeyboardInsetSpace extends StatelessWidget {
+  const _KeyboardInsetSpace();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(height: MediaQuery.viewInsetsOf(context).bottom);
 }
 
 class _SolarError extends StatelessWidget {
