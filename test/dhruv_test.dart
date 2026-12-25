@@ -134,7 +134,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_welcome.message), findsOneWidget);
       final earlierReply = find.text('Your previous Ask reply.');
-      final divider = find.text('पिछली बातचीत');
+      final divider = find.text('ध्रुव से बातचीत');
       expect(
         tester.getRect(earlierReply).bottom,
         lessThan(tester.getRect(divider).top),
