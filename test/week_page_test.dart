@@ -71,10 +71,10 @@ void askAboutWeek() {
     await openWeek(tester, DateTime(2025, 3, 1), api: api);
     await tester.tap(k('ask-bar')); // the pinned bar replaced the button
     await tester.pumpAndSettle();
-    final t = api.topicChats.single;
+    expect(find.text('Which day is best for something important?'), findsOneWidget);
+    final t = await sendTopicStarter(tester, api);
     expect(t.source, 'week');
     expect(t.note, allOf(contains('best Mon'), contains('slowest')));
-    expect(find.text('Which day is best for something important?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

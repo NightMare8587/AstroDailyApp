@@ -59,13 +59,18 @@ void main() {
     final sheet = find.byType(BottomSheet);
     expect(find.descendant(of: sheet, matching: find.text(reason)), findsOneWidget);
     expect(find.textContaining('Pushya'), findsNothing);
-    expect(api.topicChats, isEmpty);
+    expect(api.chatRequests, isEmpty);
     await tester.tap(find.text('Ask the guide'));
     await tester.pumpAndSettle();
-    expect(api.topicChats.single.source, 'datecheck');
-    expect(api.topicChats.single.label, contains('Journey'));
-    expect(api.topicChats.single.note, contains(reason));
-    await tapKey(tester, const ValueKey('ask-topic-back'));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byType(DateCheckPage), findsNothing);
+    final topic = await sendTopicStarter(tester, api);
+    expect(topic.source, 'datecheck');
+    expect(topic.label, contains('Journey'));
+    expect(topic.note, contains(reason));
+    await tapKey(tester, const ValueKey('tab-0'));
+    await tapKey(tester, const ValueKey('open-calendar'));
+    await tapKey(tester, const ValueKey('open-datecheck'));
     await tapKey(tester, const ValueKey('dc-task-marriage'));
     expect(k('dc-task-locked'), findsOneWidget);
     expect(find.text('Why?'), findsNothing);
@@ -80,10 +85,10 @@ void main() {
     final api = await open(tester);
     await tester.tap(k('ask-bar')); // the pinned bar replaced the button
     await tester.pumpAndSettle();
-    final t = api.topicChats.single;
+    expect(find.text('Which date would you suggest instead?'), findsOneWidget);
+    final t = await sendTopicStarter(tester, api);
     expect(t.source, 'datecheck');
     expect(t.note, contains('Planning'));
-    expect(find.text('Which date would you suggest instead?'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

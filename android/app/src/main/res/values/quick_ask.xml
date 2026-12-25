@@ -5,10 +5,12 @@
     <string name="quick_ask_prompt">Ask Dhruv a question.</string>
     <string name="quick_ask_reply">Ask</string>
     <string name="quick_ask_thinking">Thinking…</string>
-    <string name="quick_ask_free_cap">Let’s continue tomorrow</string>
-    <string name="quick_ask_premium_cap">You’ve reached today’s limit. Try again later.</string>
+    <string name="quick_ask_cap_later">Let’s continue a bit later</string>
+    <string name="quick_ask_cap_after">Let’s continue after %1$s</string>
+    <string name="quick_ask_cap_next_day">Let’s continue after %1$s tomorrow</string>
+    <string name="quick_ask_cap_dated">Let’s continue after %1$s on %2$s</string>
+    <string name="quick_ask_rate">Give me a moment and try again</string>
     <string name="quick_ask_premium">See Premium</string>
-    <string name="quick_ask_rate">Too many requests. Try again in a moment.</string>
     <string name="quick_ask_open">Open AstroDaily to ask again.</string>
     <string name="quick_ask_birth">Tap to add your birth details in AstroDaily.</string>
     <string name="quick_ask_failed">Couldn’t get an answer. Try again.</string>

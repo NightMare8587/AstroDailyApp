@@ -8,7 +8,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
-import '../ask/ask_screen.dart';
+import '../ask/open_dhruv.dart';
 import '../premium/paywall_page.dart';
 import 'today_style.dart';
 
@@ -193,22 +193,15 @@ class _AreaSheet extends ConsumerWidget {
                   minimumSize: const Size.fromHeight(48),
                   shape: const StadiumBorder(),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AskTopicPage(
-                        topic: AskTopic(
-                          source: 'today',
-                          label: '${card.date} ${area.name.of('en')}',
-                          note:
-                              '${area.name.of('en')} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
-                          starters: s.askStarters('today'),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                onPressed: () => openDhruvTopic(
+                  context,
+                  AskTopic(
+                    source: 'today',
+                    label: '${card.date} ${area.name.of('en')}',
+                    note: '${area.name.of('en')} scores ${area.score} out of 5 today. Day score ${card.score} out of 5.',
+                    starters: s.askStarters('today'),
+                  ),
+                ),
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
                 label: Text(s.askAboutArea(name)),
               ),

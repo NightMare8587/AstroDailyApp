@@ -18,9 +18,11 @@ import 'sky.dart';
 import 'sounds.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.status});
+  ApiException(this.message, {this.status, this.reason, this.premium, this.retryAfterSeconds});
   final String message;
-  final int? status;
+  final int? status, retryAfterSeconds;
+  final String? reason;
+  final bool? premium;
   @override
   String toString() => 'ApiException($status): $message';
 }
@@ -559,20 +561,44 @@ class ApiClient {
     }
   }
 
-  /// Starts a new chat about something the person was looking at, and returns its id. Each call is a new chat.
-  Future<String> openTopicChat(AskTopic topic) async {
-    final c = await _json(
-        await _session.send('POST', '/v1/chat/conversations', body: {'topic': topic.source, 'topic_label': topic.label, if (topic.note.isNotEmpty) 'topic_note': topic.note}),
-        ok: 201);
-    final id = c['id'];
-    if (id is! String) throw ApiException('bad response');
-    return id;
+  ApiException _chatError(int? status, Map<String, dynamic> data) => ApiException(
+    'status',
+    status: status,
+    reason: data['reason'] is String ? data['reason'] as String : null,
+    premium: data['premium'] is bool ? data['premium'] as bool : null,
+    retryAfterSeconds: _replyDelay(data),
+  );
+
+  int? _replyDelay(Map<String, dynamic> data) {
+    final seconds = data['retry_after_seconds'];
+    return seconds is int && seconds > 0 ? seconds : null;
   }
 
   /// Sends one message and returns the guide's answer as it is written. Fails with status 429 at the daily limit and 503
   /// if the model is down; if it breaks off midway the stream ends with an error and nothing is saved.
-  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {
-    final r = await _session.sendStream('POST', '/v1/chat/conversations/$conversationId/messages/stream', body: {'text': text, 'lang': lang, 'dhruv': true});
+  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang, AskTopic? topic}) async* {
+    final r = await _session.sendStream(
+      'POST', '/v1/chat/conversations/$conversationId/messages/stream',
+      body: {
+        'text': text, 'lang': lang, 'dhruv': true,
+        if (topic != null) ...{
+          'topic': topic.source,
+          'topic_label': String.fromCharCodes(topic.label.runes.take(80)),
+          'topic_note': String.fromCharCodes(topic.note.runes.take(600)),
+        },
+      },
+    );
+    if (r.statusCode == 429) {
+      var data = <String, dynamic>{};
+      try {
+        final body = await r.stream.timeout(const Duration(seconds: 30)).transform(utf8.decoder).join();
+        final json = jsonDecode(body);
+        if (json is Map<String, dynamic>) data = json;
+      } catch (_) {
+        // Without a readable reason, the 429 is treated as a rate limit.
+      }
+      throw _chatError(429, data);
+    }
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
     var name = '';
     var data = '';
@@ -594,10 +620,10 @@ class ApiClient {
             yield ChatReplace(j['text'] as String);
           } else if (e == 'done') {
             finished = true;
-            yield ChatDone(j['remaining_today'] as int);
+            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j));
             return;
           } else if (e == 'error') {
-            throw ApiException('status', status: j['status'] as int?);
+            throw _chatError(j['status'] as int?, j);
           }
         }
       }

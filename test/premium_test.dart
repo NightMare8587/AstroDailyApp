@@ -325,10 +325,11 @@ void main() {
       await tester.tap(k('tab-2'));
       await tester.pumpAndSettle();
       api.chatSendStatus = 429;
+      api.chatSendReason = 'daily_limit';
       await tester.enterText(k('ask-input'), 'Hello guide');
       await tapKey(tester, const ValueKey('ask-send'));
       await tester.pumpAndSettle();
-      expect(find.text("Let's continue tomorrow"), findsOneWidget);
+      expect(find.text("Let's continue a bit later"), findsOneWidget);
       expect(k('dhruv-premium-card'), findsOneWidget);
       expect(k('ask-input'), findsNothing);
       expect(k('ask-send'), findsNothing);
@@ -338,6 +339,10 @@ void main() {
         'ask_limit_reached {source: app}',
         'paywall_view {source: ask_limit}',
       ]));
+      await tapBuy(tester);
+      await answerStore(tester, buy: true);
+      await tapKey(tester, const ValueKey('paywall-close'));
+      expect(k('ask-input'), findsOneWidget);
     });
 
     testWidgets('Ask: a paying account that hits the limit gets no upsell', (tester) async {
@@ -346,6 +351,7 @@ void main() {
       await tester.tap(k('tab-2'));
       await tester.pumpAndSettle();
       api.chatSendStatus = 429;
+      api.chatSendReason = 'daily_limit';
       await tester.enterText(k('ask-input'), 'Hello guide');
       await tapKey(tester, const ValueKey('ask-send'));
       await tester.pumpAndSettle();

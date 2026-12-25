@@ -42,7 +42,12 @@ class QuickAskWorker(context: Context, params: WorkerParameters) : Worker(contex
             when (connection.responseCode) {
                 200 -> {
                     val response = connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-                    QuickAskResult("answered", answer = response.get("reply") as String)
+                    val exhausted = response.optInt("remaining_today", -1) == 0
+                    QuickAskResult(
+                        if (exhausted) "answered_cap" else "answered",
+                        answer = response.getString("reply"),
+                        retryAfter = if (exhausted) response.optLong("retry_after_seconds") else 0
+                    )
                 }
                 401, 403 -> QuickAskResult("open")
                 409 -> QuickAskResult("birth")
@@ -50,10 +55,10 @@ class QuickAskWorker(context: Context, params: WorkerParameters) : Worker(contex
                     runCatching {
                         val response = connection.errorStream?.bufferedReader(Charsets.UTF_8)
                             ?.use { JSONObject(it.readText()) }
-                        if (response?.has("premium") == true) {
+                        if (response?.optString("reason") == "daily_limit") {
                             QuickAskResult(
-                                if (response.getBoolean("premium")) "premium_cap" else "free_cap",
-                                retryAfter = response.getLong("retry_after_seconds").coerceAtLeast(1)
+                                if (response.optBoolean("premium")) "premium_cap" else "free_cap",
+                                retryAfter = response.optLong("retry_after_seconds")
                             )
                         } else {
                             QuickAskResult("rate")

@@ -56,12 +56,13 @@ class ChatReplace extends ChatEvent {
 
 /// The answer is complete and saved; [remaining] messages are left today.
 class ChatDone extends ChatEvent {
-  const ChatDone(this.remaining);
+  const ChatDone(this.remaining, {this.retryAfterSeconds});
   final int remaining;
+  final int? retryAfterSeconds;
 }
 
-/// What a chat opened from a screen is about ("Ask about this"). [source] is one of the server's topics (planet, today,
-/// week, worship, chart, period, calendar, moon); [label] and [note] are plain display text the guide is told about;
+/// Screen context attached to a message in Dhruv ("Ask about this"). [source] is one of the server's topics (planet, today,
+/// week, worship, chart, period, calendar, moon, datecheck); [label] and [note] are plain display text the guide is told about;
 /// [starters] are the tappable first questions, in the app's language.
 class AskTopic {
   const AskTopic({required this.source, required this.label, this.note = '', this.starters = const []});
@@ -69,11 +70,4 @@ class AskTopic {
   final String label;
   final String note;
   final List<String> starters;
-
-  // The same screen asked about the same thing is the same chat while it is open.
-  @override
-  bool operator ==(Object other) => other is AskTopic && other.source == source && other.label == label && other.note == note;
-
-  @override
-  int get hashCode => Object.hash(source, label, note);
 }

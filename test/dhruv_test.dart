@@ -3,7 +3,9 @@ import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/push/dhruv_push.dart';
 import 'package:astrodaily/core/push/push_service.dart';
+import 'package:astrodaily/core/state/ask.dart';
 import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/features/ask/open_dhruv.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,9 +71,10 @@ class _DhruvApi extends FakeApi {
     String conversationId,
     String text, {
     required String lang,
+    AskTopic? topic,
   }) {
     destinations.add(conversationId);
-    return super.sendChat(conversationId, text, lang: lang);
+    return super.sendChat(conversationId, text, lang: lang, topic: topic);
   }
 }
 
@@ -340,14 +343,14 @@ void main() {
       expect(find.byKey(const ValueKey('ask-send')), findsNothing);
       expect(find.byKey(const ValueKey('dhruv-suggestions')), findsNothing);
       expect(
-        find.text("Let's continue tomorrow").hitTestable(),
+        find.text("Let's continue a bit later").hitTestable(),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
       expect(
         find.descendant(
           of: card,
-          matching: find.text("Let's continue tomorrow"),
+          matching: find.text("Let's continue a bit later"),
         ),
         findsNothing,
       );
@@ -373,6 +376,141 @@ void main() {
       expect(find.byKey(const ValueKey('dhruv-suggestions')), findsNothing);
       expect(tester.widget<TextField>(input).controller?.text, draft);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('screen questions use their own allowance in the Dhruv thread', (
+    tester,
+  ) async {
+    final api = _DhruvApi()
+      ..chatLeft = 0
+      ..sub = const Subscription(premium: false);
+    await pumpApp(tester, api: api, prefs: {'rashi': 4});
+    await tapKey(tester, tab);
+    await tapKey(tester, const ValueKey('dhruv-chip-0'));
+    final input = find.byKey(const ValueKey('ask-input'));
+    final topicTag = find.byKey(const ValueKey('ask-topic-chip'));
+    expect(input, findsNothing);
+
+    const topic = AskTopic(
+      source: 'today',
+      label: 'Today’s timing',
+      note: 'A good window at noon',
+      starters: ['What makes noon a good time?'],
+    );
+    openDhruvTopic(tester.element(find.byKey(tab)), topic);
+    await tester.pumpAndSettle();
+    expect(topicTag, findsOneWidget);
+    expect(input, findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-premium')), findsNothing);
+    await sendTopicStarter(tester, api);
+    expect(api.destinations, ['dhruv-thread', 'dhruv-thread']);
+    expect(find.text('2 messages left today'), findsOneWidget);
+
+    api.chatTopicSendStatus = 429;
+    api.chatTopicSendReason = 'daily_limit';
+    await tester.enterText(input, 'And after noon?');
+    await tapKey(tester, const ValueKey('ask-send'));
+    expect(find.byKey(const ValueKey('ask-problem')), findsOneWidget);
+    expect(api.chatRequests.last.topic, same(topic));
+
+    await tapKey(tester, const ValueKey('tab-0'));
+    await tapKey(tester, tab);
+    expect(topicTag, findsNothing);
+    expect(input, findsNothing);
+    expect(find.text("Let's continue a bit later"), findsOneWidget);
+    expect(find.byKey(const ValueKey('ask-premium')), findsOneWidget);
+  });
+
+  testWidgets(
+    'a final reply saves the reset time per account and unlocks after reopening',
+    (tester) async {
+      _usePhoneViewport(tester);
+      var now = DateTime(2026, 12, 25, 18, 39);
+      final api = _DhruvApi()
+        ..sub = const Subscription(premium: false)
+        ..chatLeft = 0
+        ..chatRetryAfterSeconds = 60;
+      final clock = askClockProvider.overrideWithValue(() => now);
+      final input = find.byKey(const ValueKey('ask-input'));
+      final prefsKey = 'dhruv_reply_reset:${readyUser.id}:main';
+      const line = "Let's continue after 6:40 pm";
+
+      await pumpApp(tester, api: api, prefs: {'rashi': 4}, overrides: [clock]);
+      await tapKey(tester, tab);
+      await tapKey(tester, const ValueKey('dhruv-chip-0'));
+      expect(find.text(line).hitTestable(), findsOneWidget);
+      expect(find.text('Replies after 6:40 pm'), findsOneWidget);
+      expect(input, findsNothing);
+      final prefs = ProviderScope.containerOf(
+        tester.element(find.byKey(tab)),
+      ).read(sharedPreferencesProvider);
+      final reset = now.add(const Duration(minutes: 1)).millisecondsSinceEpoch;
+      expect(prefs.getInt(prefsKey), reset);
+      await tester.pumpWidget(const SizedBox());
+
+      await pumpApp(
+        tester,
+        api: api,
+        prefs: {
+          'rashi': 4,
+          'dhruv_welcome_seen:${readyUser.id}': true,
+          'dhruv_reply_reset:another-account:main': reset + 3600000,
+          prefsKey: reset,
+        },
+        overrides: [clock],
+      );
+      await tapKey(tester, tab);
+      expect(find.text(line), findsOneWidget);
+      expect(input, findsNothing);
+
+      now = now.add(const Duration(minutes: 1));
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(input, findsOneWidget);
+      expect(find.text(line), findsNothing);
+      final reopened = ProviderScope.containerOf(
+        tester.element(input),
+      ).read(sharedPreferencesProvider);
+      expect(reopened.getInt(prefsKey), isNull);
+      expect(
+        reopened.getInt('dhruv_reply_reset:another-account:main'),
+        reset + 3600000,
+      );
+    },
+  );
+
+  testWidgets(
+    'a Hindi topic limit displays the next day and does not block the main composer',
+    (tester) async {
+      final now = DateTime(2026, 12, 25, 23, 15);
+      final api = _DhruvApi()
+        ..sub = const Subscription(premium: false)
+        ..chatTopicSendStatus = 429
+        ..chatTopicSendReason = 'daily_limit'
+        ..chatTopicRetryAfterSeconds = 10 * 3600;
+      await pumpApp(
+        tester,
+        api: api,
+        prefs: {'rashi': 4, 'lang': 'hi'},
+        overrides: [askClockProvider.overrideWithValue(() => now)],
+      );
+      const topic = AskTopic(
+        source: 'today',
+        label: 'आज',
+        starters: ['आज क्या करूँ?'],
+      );
+      openDhruvTopic(tester.element(find.byKey(tab)), topic);
+      await tester.pumpAndSettle();
+      final input = find.byKey(const ValueKey('ask-input'));
+      await tester.enterText(input, 'आज क्या करूँ?');
+      await tapKey(tester, const ValueKey('ask-send'));
+      expect(find.textContaining(RegExp(r'कल .*9:15')), findsNWidgets(2));
+      expect(input, findsNothing);
+      await tapKey(tester, const ValueKey('ask-topic-dismiss'));
+      expect(input, findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-premium')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
     },
   );
 

@@ -9,7 +9,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
-import '../ask/ask_screen.dart';
+import '../ask/open_dhruv.dart';
 import 'today_style.dart';
 
 /// Shows the explanation already supplied for a timing or verdict.
@@ -96,9 +96,7 @@ class WhyButton extends ConsumerWidget {
           ),
           starters: s.askStarters(source),
         );
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => AskTopicPage(topic: topic)));
+        openDhruvTopic(context, topic);
       },
       child: Text(s.timingWhy),
     );

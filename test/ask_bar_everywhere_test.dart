@@ -39,7 +39,7 @@ void main() {
     }
     await tester.tap(k('ask-bar'));
     await tester.pumpAndSettle();
-    expect(api.topicChats.single.source, 'calendar'); // a chat about the selected day
+    expect((await sendTopicStarter(tester, api)).source, 'calendar');
     expect(k('ask-topic-chip'), findsOneWidget);
   });
 }

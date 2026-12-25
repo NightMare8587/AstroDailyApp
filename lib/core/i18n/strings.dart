@@ -413,11 +413,16 @@ class Strings {
   String get askDisclaimer => _t('askDisclaimer');
   String get askSend => _t('askSend');
   String get askThinking => _t('askThinking');
-  String get askLimit => _t('askLimit');
   String get dhruv => _t('dhruv');
   String get dhruvSubtitle => _t('dhruvSubtitle');
   String get dhruvEarlierChat => _t('dhruvEarlierChat');
-  String get dhruvTomorrow => _t('dhruvTomorrow');
+  String get dhruvLater => _t('dhruvLater');
+  String get dhruvRate => _t('dhruvRate');
+  String dhruvAfter(String time) => _t('dhruvAfter').replaceAll('{time}', time);
+  String dhruvRepliesAfter(String time) => _t('dhruvRepliesAfter').replaceAll('{time}', time);
+  String dhruvNextDay(String time) => _t('dhruvNextDay').replaceAll('{time}', time);
+  String dhruvDatedTime(String time, String date) =>
+      _t('dhruvDatedTime').replaceAll('{time}', time).replaceAll('{date}', date);
   String get dhruvPremium => _t('dhruvPremium');
   String get dhruvBirth => _t('dhruvBirth');
   String get dhruvReport => _t('dhruvReport');
@@ -1011,7 +1016,12 @@ class Strings {
       'dhruv': 'Dhruv',
       'dhruvSubtitle': 'AI astrologer',
       'dhruvEarlierChat': 'Chat with Dhruv',
-      'dhruvTomorrow': "Let's continue tomorrow",
+      'dhruvLater': "Let's continue a bit later",
+      'dhruvRate': 'Give me a moment and try again',
+      'dhruvAfter': "Let's continue after {time}",
+      'dhruvRepliesAfter': 'Replies after {time}',
+      'dhruvNextDay': '{time} tomorrow',
+      'dhruvDatedTime': '{time} on {date}',
       'dhruvPremium': 'More daily replies',
       'dhruvBirth': 'Add your birth details to start chatting with Dhruv.',
       'dhruvReport': 'Report',
@@ -1024,7 +1034,6 @@ class Strings {
           'For reflection only. Not medical, legal or financial advice.',
       'askSend': 'Send',
       'askThinking': 'Thinking…',
-      'askLimit': 'You have used today\'s messages. Please come back tomorrow.',
       'askDown':
           'The guide is not available right now. Please try again shortly.',
       'askFailed': 'That did not go through. Please try again.',
@@ -1633,7 +1642,12 @@ class Strings {
       'dhruv': 'ध्रुव',
       'dhruvSubtitle': 'AI ज्योतिषी',
       'dhruvEarlierChat': 'ध्रुव से बातचीत',
-      'dhruvTomorrow': 'कल फिर बात करते हैं',
+      'dhruvLater': 'थोड़ी देर बाद फिर बात करते हैं',
+      'dhruvRate': 'मुझे थोड़ा समय दें और फिर कोशिश करें',
+      'dhruvAfter': '{time} के बाद फिर बात करते हैं',
+      'dhruvRepliesAfter': '{time} के बाद जवाब',
+      'dhruvNextDay': 'कल {time}',
+      'dhruvDatedTime': '{date} को {time}',
       'dhruvPremium': 'रोज़ ज़्यादा जवाब',
       'dhruvBirth': 'ध्रुव से बात शुरू करने के लिए अपना जन्म विवरण जोड़ें।',
       'dhruvReport': 'रिपोर्ट करें',
@@ -1645,7 +1659,6 @@ class Strings {
           'यह केवल चिंतन के लिए है। यह चिकित्सा, कानूनी या वित्तीय सलाह नहीं है।',
       'askSend': 'भेजें',
       'askThinking': 'सोच रहा हूँ…',
-      'askLimit': 'आज के संदेश पूरे हो गए। कृपया कल फिर आइए।',
       'askDown': 'गाइड अभी उपलब्ध नहीं है। कृपया थोड़ी देर में फिर कोशिश करें।',
       'askFailed': 'यह नहीं जा सका। कृपया फिर कोशिश करें।',
       'askLeft': 'आज {n} संदेश बचे हैं',

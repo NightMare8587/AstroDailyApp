@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/chat.dart';
 import '../../core/theme/tokens.dart';
-import '../ask/ask_screen.dart';
+import '../ask/open_dhruv.dart';
 import 'today_style.dart';
 
 /// "Ask Astro anything…": a slim bar pinned above the tabs on Today. A tap opens the chat. It replaces the old "Ask
@@ -58,7 +58,7 @@ class AskBar extends StatelessWidget {
 }
 
 /// The same bar pinned to the bottom of a page that is opened on top of the tabs (Calendar, Week, Muhurta, Date check).
-/// A tap opens a chat about what the page shows.
+/// A tap opens Dhruv with the page's context.
 class AskPageBar extends StatelessWidget {
   const AskPageBar({super.key, required this.hint, required this.topic});
   final String hint;
@@ -72,7 +72,7 @@ class AskPageBar extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.only(bottom: Gap.s),
-          child: AskBar(hint: hint, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AskTopicPage(topic: topic)))),
+          child: AskBar(hint: hint, onTap: () => openDhruvTopic(context, topic)),
         ),
       ),
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
@@ -48,8 +50,22 @@ class DhruvTyping extends StatelessWidget {
   );
 }
 
+String? formatDhruvReset(Strings s, DateTime? resetAt, DateTime now) {
+  if (resetAt == null) return null;
+  final local = resetAt.toLocal();
+  final today = now.toLocal();
+  final tomorrow = DateTime(today.year, today.month, today.day + 1);
+  final clock = DateFormat('h:mm a', s.lang).format(local);
+  final time = s.lang == 'en' ? clock.toLowerCase() : clock;
+  if (DateUtils.isSameDay(local, today)) return time;
+  if (DateUtils.isSameDay(local, tomorrow)) return s.dhruvNextDay(time);
+  return s.dhruvDatedTime(time, DateFormat('d MMM', s.lang).format(local));
+}
+
 class DhruvLimitBar extends ConsumerWidget {
-  const DhruvLimitBar({super.key});
+  const DhruvLimitBar({super.key, this.retryTime});
+
+  final String? retryTime;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,10 +79,15 @@ class DhruvLimitBar extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                s.dhruvPremium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: FittedBox(
+                alignment: AlignmentDirectional.centerStart,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  retryTime == null
+                      ? s.dhruvPremium
+                      : s.dhruvRepliesAfter(retryTime!),
+                  maxLines: 1,
+                ),
               ),
             ),
             TextButton(
@@ -85,15 +106,61 @@ class DhruvLimitBar extends ConsumerWidget {
   }
 }
 
+class DhruvTopicTag extends ConsumerWidget {
+  const DhruvTopicTag({
+    super.key,
+    required this.label,
+    required this.onDismiss,
+  });
+
+  final String label;
+  final VoidCallback? onDismiss;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        key: const ValueKey('ask-topic-chip'),
+        color: Night.surfaceRaised,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('ask-topic-dismiss'),
+                tooltip: ref.watch(settingsProvider).s.close,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                onPressed: onDismiss,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class DhruvSuggestions extends StatelessWidget {
   const DhruvSuggestions({
     super.key,
     required this.chips,
     required this.onPick,
+    this.chipKeyPrefix = 'dhruv-chip',
   });
 
   final List<String> chips;
   final ValueChanged<int> onPick;
+  final String chipKeyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +173,7 @@ class DhruvSuggestions extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: ActionChip(
-                key: ValueKey('dhruv-chip-$i'),
+                key: ValueKey('$chipKeyPrefix-$i'),
                 label: Text(chips[i], maxLines: 1),
                 labelStyle: Theme.of(context).textTheme.labelMedium,
                 visualDensity: VisualDensity.compact,

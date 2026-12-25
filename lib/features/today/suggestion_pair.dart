@@ -9,7 +9,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
-import '../ask/ask_screen.dart';
+import '../ask/open_dhruv.dart';
 import 'today_style.dart';
 
 /// "Suits today" and "Go easy on", side by side. Each shows its first suggestion and a small coloured "Ask why" button
@@ -106,17 +106,13 @@ class _Half extends ConsumerWidget {
                     'topic': topic,
                     'premium': ref.read(isPremiumProvider) == true ? 1 : 0,
                   });
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AskTopicPage(
-                        topic: AskTopic(
-                          source: 'today',
-                          label: title,
-                          note:
-                              '$title: ${items.map((e) => e.display).join(' ')}',
-                          starters: [question, ...s.askStarters('today')],
-                        ),
-                      ),
+                  openDhruvTopic(
+                    context,
+                    AskTopic(
+                      source: 'today',
+                      label: title,
+                      note: '$title: ${items.map((e) => e.display).join(' ')}',
+                      starters: [question, ...s.askStarters('today')],
                     ),
                   );
                 },

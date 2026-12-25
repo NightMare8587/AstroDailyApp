@@ -110,8 +110,9 @@ void main() {
     expect(find.text(fixtureCard().rahuKaal!.reason!), findsOneWidget);
     await tester.tap(find.text('Ask the guide'));
     await tester.pumpAndSettle();
-    expect(api.topicChats.single.source, 'calendar');
-    expect(api.topicChats.single.label, contains(fixtureCard().rahuKaal!.range));
+    final topic = await sendTopicStarter(tester, api);
+    expect(topic.source, 'calendar');
+    expect(topic.label, contains(fixtureCard().rahuKaal!.range));
   });
 
   testWidgets('a festival day has a dot, appears in the month list, and shows its name on the day page', (tester) async {

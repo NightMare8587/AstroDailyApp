@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.util.AtomicFile
@@ -25,6 +26,9 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -203,10 +207,10 @@ internal class QuickAskNotification(private val context: Context) {
     private fun resetLimit(state: JSONObject, force: Boolean = false): Boolean {
         val unlockAt = state.optLong("unlockAt")
         val status = state.optString("status")
-        if (unlockAt == 0L && status != "free_cap" && status != "premium_cap") return false
+        if (unlockAt == 0L && !isLimitStatus(status)) return false
         if (!force && unlockAt > System.currentTimeMillis()) return false
         state.remove("unlockAt")
-        if (status == "free_cap" || status == "premium_cap") state.remove("status")
+        if (isLimitStatus(status)) state.remove("status")
         if (force && unlockAt != 0L) {
             work.cancelUniqueWork(unlockWorkName(state.getString("key"), unlockAt))
         }
@@ -254,7 +258,7 @@ internal class QuickAskNotification(private val context: Context) {
         }
         state.put("status", status)
         val counter = when (status) {
-            "answered" -> "sent"
+            "answered", "answered_cap" -> "sent"
             "free_cap", "premium_cap", "rate" -> "limit"
             else -> null
         }
@@ -283,13 +287,37 @@ internal class QuickAskNotification(private val context: Context) {
         state.put("turns", turns)
     }
 
+    private fun isLimitStatus(status: String): Boolean =
+        status == "free_cap" || status == "premium_cap" || status == "answered_cap"
+
+    private fun limitText(resources: Resources, locale: Locale, unlockAt: Long): String {
+        if (unlockAt <= 0) return resources.getString(R.string.quick_ask_cap_later)
+        val now = Calendar.getInstance()
+        val until = Calendar.getInstance().apply { timeInMillis = unlockAt }
+        val tomorrow = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+        fun sameDay(day: Calendar): Boolean =
+            until.get(Calendar.YEAR) == day.get(Calendar.YEAR) &&
+                until.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR)
+        val date = Date(unlockAt)
+        val clock = SimpleDateFormat("h:mm a", locale).format(date)
+        val time = if (locale.language == "en") clock.lowercase(locale) else clock
+        return when {
+            sameDay(now) -> resources.getString(R.string.quick_ask_cap_after, time)
+            sameDay(tomorrow) -> resources.getString(R.string.quick_ask_cap_next_day, time)
+            else -> resources.getString(
+                R.string.quick_ask_cap_dated, time, SimpleDateFormat("d MMM", locale).format(date)
+            )
+        }
+    }
+
     private fun render(state: JSONObject) {
         if (!allowed() || !state.has("owner") || state.optBoolean("dismissed")) return
         val tokenValid = hasToken(state)
         val status = state.optString("status")
         if (!tokenValid && status.isEmpty()) return
+        val locale = Locale.forLanguageTag(state.optString("lang", "en"))
         val resources = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
-            setLocale(Locale.forLanguageTag(state.optString("lang", "en")))
+            setLocale(locale)
         }).resources
         val title = resources.getString(R.string.quick_ask_title)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -335,17 +363,16 @@ internal class QuickAskNotification(private val context: Context) {
             style.addMessage(turn.getString("text"), turn.getLong("at"), if (turn.getBoolean("user")) null else guide)
         }
         val statusText = when {
-            openApp -> R.string.quick_ask_open
-            status == "thinking" -> R.string.quick_ask_thinking
-            status == "free_cap" -> R.string.quick_ask_free_cap
-            status == "premium_cap" -> R.string.quick_ask_premium_cap
-            status == "rate" -> R.string.quick_ask_rate
-            status == "birth" -> R.string.quick_ask_birth
-            status == "failed" -> R.string.quick_ask_failed
-            turns.length() == 0 -> R.string.quick_ask_prompt
+            openApp -> resources.getString(R.string.quick_ask_open)
+            isLimitStatus(status) -> limitText(resources, locale, state.optLong("unlockAt"))
+            status == "thinking" -> resources.getString(R.string.quick_ask_thinking)
+            status == "rate" -> resources.getString(R.string.quick_ask_rate)
+            status == "birth" -> resources.getString(R.string.quick_ask_birth)
+            status == "failed" -> resources.getString(R.string.quick_ask_failed)
+            turns.length() == 0 -> resources.getString(R.string.quick_ask_prompt)
             else -> null
         }
-        if (statusText != null) style.addMessage(resources.getString(statusText), System.currentTimeMillis(), guide)
+        if (statusText != null) style.addMessage(statusText, System.currentTimeMillis(), guide)
         builder.setStyle(style)
 
         if (destination == "premium") {

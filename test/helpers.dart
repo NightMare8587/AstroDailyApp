@@ -537,27 +537,34 @@ class FakeApi extends ApiClient {
     );
   }
 
-  final topicChats = <AskTopic>[]; // chats opened from a screen
-
-  @override
-  Future<String> openTopicChat(AskTopic topic) async {
-    topicChats.add(topic);
-    return 't${topicChats.length}';
-  }
+  final chatRequests = <({String conversationId, AskTopic? topic})>[];
+  int chatTopicLeft = 2;
+  int? chatTopicSendStatus;
+  String? chatSendReason;
+  String? chatTopicSendReason;
+  int? chatRetryAfterSeconds;
+  int? chatTopicRetryAfterSeconds;
 
   Completer<void>? holdChat; // when set, the answer waits for it after its first piece
   int chatDeletes = 0;
 
   @override
-  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang}) async* {
-    if (chatSendStatus != null) throw ApiException('status', status: chatSendStatus);
+  Stream<ChatEvent> sendChat(String conversationId, String text, {required String lang, AskTopic? topic}) async* {
+    chatRequests.add((conversationId: conversationId, topic: topic));
+    final status = topic == null ? chatSendStatus : chatTopicSendStatus;
+    final retryAfter = topic == null ? chatRetryAfterSeconds : chatTopicRetryAfterSeconds;
+    if (status != null) {
+      throw ApiException('status', status: status,
+          reason: topic == null ? chatSendReason : chatTopicSendReason,
+          retryAfterSeconds: retryAfter);
+    }
     chatSent.add(text);
     final answer = 'A calm answer to: $text';
     yield ChatDelta(answer.substring(0, 6));
     if (holdChat != null) await holdChat!.future;
     yield ChatDelta(answer.substring(6));
     chatSaved = [...chatSaved, ChatMessage(role: 'user', text: text), ChatMessage(role: 'assistant', text: answer)];
-    yield ChatDone(chatLeft);
+    yield ChatDone(topic == null ? chatLeft : chatTopicLeft, retryAfterSeconds: retryAfter);
   }
 
   @override
@@ -811,6 +818,11 @@ Future<void> tapKey(WidgetTester tester, Key key) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(key));
   await tester.pumpAndSettle();
+}
+
+Future<AskTopic> sendTopicStarter(WidgetTester tester, FakeApi api, {int index = 0}) async {
+  await tapKey(tester, ValueKey('ask-suggestion-$index'));
+  return api.chatRequests.last.topic!;
 }
 
 /// Fills the rest of the setup page after the names: date of birth, time (or "I don't know"), and the place of birth

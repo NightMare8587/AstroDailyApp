@@ -241,6 +241,47 @@ void main() {
       expect(jsonDecode(reqs.single.body), {'text': 'Hi', 'lang': 'en', 'dhruv': true});
     });
 
+    test('sendChat attaches bounded screen context to the Dhruv message', () async {
+      final (api, requests, _) = await signedIn((_) =>
+          http.Response('event: done\ndata: {"remaining_today": 2}\n\n', 200));
+      final events = await api.sendChat(
+        'dhruv-thread',
+        'Why?',
+        lang: 'hi',
+        topic: AskTopic(source: 'calendar', label: '🌙' * 81, note: 'क' * 601),
+      ).toList();
+      expect((requests.single.method, requests.single.url.path), (
+        'POST', '/v1/chat/conversations/dhruv-thread/messages/stream',
+      ));
+      expect(jsonDecode(requests.single.body), {
+        'text': 'Why?', 'lang': 'hi', 'dhruv': true,
+        'topic': 'calendar', 'topic_label': '🌙' * 80, 'topic_note': 'क' * 600,
+      });
+      expect((events.single as ChatDone).remaining, 2);
+    });
+
+    test('chat retry metadata distinguishes daily limits from rate limits', () async {
+      var response = http.Response(
+        '{"detail":"limit","reason":"daily_limit","premium":true,"retry_after_seconds":90}', 429,
+      );
+      final (api, _, _) = await signedIn((_) => response);
+      await expectLater(api.sendChat('dhruv', 'Hi', lang: 'en'), emitsError(
+        isA<ApiException>()
+            .having((e) => e.reason, 'reason', 'daily_limit')
+            .having((e) => e.premium, 'premium', true)
+            .having((e) => e.retryAfterSeconds, 'retry seconds', 90),
+      ));
+      response = http.Response('{"detail":"slow down"}', 429);
+      await expectLater(api.sendChat('dhruv', 'Hi', lang: 'en'), emitsError(
+        isA<ApiException>().having((e) => e.reason, 'reason', isNull),
+      ));
+      response = http.Response(
+        'event: done\ndata: {"remaining_today":0,"retry_after_seconds":60}\n\n', 200,
+      );
+      final last = await api.sendChat('dhruv', 'Hi', lang: 'en').single as ChatDone;
+      expect((last.remaining, last.retryAfterSeconds), (0, 60));
+    });
+
     test('sendChat: a status before the first word, a break-off and a missing end are all errors', () async {
       var (api, _, _) = await signedIn((_) => http.Response('{"detail":"limit"}', 429));
       await expectLater(api.sendChat('c1', 'Hi', lang: 'en').toList(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 429)));

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../feature_open.dart';
 import '../../core/analytics/analytics.dart';
+import '../../core/api/chat.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/push/dhruv_push.dart';
 import '../../core/state/ask.dart';
@@ -16,6 +17,7 @@ import '../../core/toast.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import '../ask/dhruv_avatar.dart';
+import '../ask/open_dhruv.dart';
 import '../auth/birth_details_page.dart';
 import '../chart/chart_screen.dart';
 import '../me/me_screen.dart';
@@ -41,6 +43,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   MethodChannel? _quickAsk;
   MethodChannel? _dhruvPush;
   DhruvPush? _openedPush;
+  AskTopic? _askTopic;
   bool _wasAway = false;
   bool _askOpened = false; // Mount the UI on first visit, after the welcome has had a chance to load.
 
@@ -85,7 +88,9 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
     _wasAway = false;
     if (_askOpened) {
-      unawaited(ref.read(askProvider.notifier).reload());
+      final chat = ref.read(askProvider.notifier);
+      chat.expireReplyLimits();
+      unawaited(chat.reload());
     }
   }
 
@@ -112,7 +117,6 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (!mounted || data == null) return;
     final push = parseDhruvPush(data);
     if (push == null) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() => _openedPush = push);
     ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMessageOpen, {'type': push.type});
     _openFromPush('dhruv');
@@ -140,7 +144,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
     // The Sky page, or one planet's card for today ("planet:<area>"), over the Today tab.
     if (action == 'sky' || action.startsWith('planet:')) {
-      setState(() => _tab = 0);
+      setState(() => _selectTab(0));
       if (action == 'sky') {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkyPage()));
       } else {
@@ -149,27 +153,38 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       return;
     }
     if (action == 'worship') {
-      setState(() => _tab = 0);
+      setState(() => _selectTab(0));
       openFeature(context, 'worship', (_) => const WorshipPage());
       return;
     }
     if (action == 'week') {
-      setState(() => _tab = 0);
+      setState(() => _selectTab(0));
       openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())));
       return;
     }
     if (action == 'calendar') {
-      setState(() => _tab = 0);
+      setState(() => _selectTab(0));
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage()));
       return;
     }
     final i = action == 'dhruv' ? 2 : _tabNames.indexOf(action);
     if (i < 0) return;
+    if (i == 2) Navigator.of(context).popUntil((route) => route.isFirst);
     setState(() => _selectTab(i));
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(dhruvTopicRequestProvider, (_, topic) {
+      if (topic == null) return;
+      ref.read(dhruvTopicRequestProvider.notifier).set(null);
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() {
+        _openedPush = null;
+        _askTopic = topic;
+        _selectTab(2);
+      });
+    });
     ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) => _openFromPush(tap.action, campaign: tap.campaign)));
     ref.listen(pendingActionProvider, (_, a) {
       if (a == null) return;
@@ -203,7 +218,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: Night.night950,
       body: StarryBackground(
-        child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) AskScreen(active: _tab == 2, openedPush: _openedPush) else const SizedBox.shrink(), const SoundsScreen(), const MeScreen()]),
+        child: IndexedStack(index: _tab, children: [const TodayScreen(), const ChartScreen(), if (_askOpened) AskScreen(active: _tab == 2, openedPush: _openedPush, topic: _askTopic, onDismissTopic: () => setState(() => _askTopic = null)) else const SizedBox.shrink(), const SoundsScreen(), const MeScreen()]),
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(color: Color(0xF207061A), border: Border(top: BorderSide(color: Night.line))),
@@ -262,6 +277,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _tab = i;
     if (i != 2) {
       _openedPush = null;
+      _askTopic = null;
       return;
     }
     _askOpened = true;

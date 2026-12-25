@@ -5,10 +5,12 @@
     <string name="quick_ask_prompt">ध्रुव से सवाल पूछें।</string>
     <string name="quick_ask_reply">पूछें</string>
     <string name="quick_ask_thinking">सोच रहे हैं…</string>
-    <string name="quick_ask_free_cap">कल फिर बात करते हैं</string>
-    <string name="quick_ask_premium_cap">आज की सीमा पूरी हो गई है। बाद में फिर कोशिश करें।</string>
+    <string name="quick_ask_cap_later">थोड़ी देर बाद फिर बात करते हैं</string>
+    <string name="quick_ask_cap_after">%1$s के बाद फिर बात करते हैं</string>
+    <string name="quick_ask_cap_next_day">कल %1$s के बाद फिर बात करते हैं</string>
+    <string name="quick_ask_cap_dated">%2$s को %1$s के बाद फिर बात करते हैं</string>
+    <string name="quick_ask_rate">मुझे थोड़ा समय दें और फिर कोशिश करें</string>
     <string name="quick_ask_premium">प्रीमियम देखें</string>
-    <string name="quick_ask_rate">बहुत ज़्यादा अनुरोध। थोड़ी देर में फिर कोशिश करें।</string>
     <string name="quick_ask_open">फिर से पूछने के लिए AstroDaily खोलें।</string>
     <string name="quick_ask_birth">जन्म विवरण जोड़ने के लिए टैप करें।</string>
     <string name="quick_ask_failed">जवाब नहीं मिल पाया। फिर कोशिश करें।</string>

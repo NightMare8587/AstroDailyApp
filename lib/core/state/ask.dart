@@ -6,9 +6,14 @@ import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../api/chat.dart';
 import 'auth.dart';
+import 'billing.dart';
 import 'providers.dart';
 
-enum AskProblem { limit, down, other }
+enum AskProblem { limit, rate, down, other }
+
+typedef AskResetTimes = ({DateTime? main, DateTime? topic});
+
+final askClockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 class AskState {
   const AskState({
@@ -20,6 +25,9 @@ class AskState {
     this.sending = false,
     this.problem,
     this.remaining,
+    this.topicProblem,
+    this.topicRemaining,
+    this.resetTimes = (main: null, topic: null),
     this.welcome,
     this.conversationId,
     this.welcomePending = false,
@@ -28,8 +36,9 @@ class AskState {
   final bool loading, loadFailed, needsBirth, sending, welcomePending;
   final List<ChatMessage> messages;
   final int earlierMessageCount;
-  final AskProblem? problem;
-  final int? remaining;
+  final AskProblem? problem, topicProblem;
+  final int? remaining, topicRemaining;
+  final AskResetTimes resetTimes;
   final DhruvWelcome? welcome;
   final String? conversationId;
 
@@ -44,6 +53,11 @@ class AskState {
     bool clearProblem = false,
     int? remaining,
     bool clearRemaining = false,
+    AskProblem? topicProblem,
+    bool clearTopicProblem = false,
+    int? topicRemaining,
+    bool clearTopicRemaining = false,
+    AskResetTimes? resetTimes,
     DhruvWelcome? welcome,
     bool? welcomePending,
     bool clearWelcome = false,
@@ -57,21 +71,27 @@ class AskState {
     sending: sending ?? this.sending,
     problem: clearProblem ? null : (problem ?? this.problem),
     remaining: clearRemaining ? null : (remaining ?? this.remaining),
+    topicProblem: clearTopicProblem
+        ? null
+        : (topicProblem ?? this.topicProblem),
+    topicRemaining: clearTopicRemaining
+        ? null
+        : (topicRemaining ?? this.topicRemaining),
+    resetTimes: resetTimes ?? this.resetTimes,
     welcome: clearWelcome ? null : (welcome ?? this.welcome),
     welcomePending: welcomePending ?? this.welcomePending,
     conversationId: conversationId ?? this.conversationId,
   );
 }
 
-/// Topic chats keep their own conversation and limits. The main tab warms up after consent.
+/// The Dhruv conversation warms up after consent. Its two allowances are tracked separately.
 class AskController extends Notifier<AskState> {
-  AskController([this.topic]);
-
-  final AskTopic? topic;
   String? _id;
   ChatHistory? _previous;
   int _refresh = 0;
   String? _seenKey;
+  String? _resetKey;
+  Timer? _resetTimer;
   String? _reloadTarget;
   bool _active = false;
   bool _legacy = false;
@@ -84,6 +104,9 @@ class AskController extends Notifier<AskState> {
     _id = null;
     _previous = null;
     _seenKey = null;
+    _resetKey = null;
+    _resetTimer?.cancel();
+    ref.onDispose(() => _resetTimer?.cancel());
     _reloadTarget = null;
     _active = false;
     _legacy = false;
@@ -93,15 +116,113 @@ class AskController extends Notifier<AskState> {
     );
     if (user != null) {
       _seenKey = 'dhruv_welcome_seen:$user';
+      _resetKey = 'dhruv_reply_reset:$user';
+      ref.listen(isPremiumProvider, (previous, premium) {
+        if (previous != false || premium != true) return;
+        // The subscription can be observed while the paywall is rebuilding.
+        Future.microtask(() {
+          if (!_current(generation) || ref.read(isPremiumProvider) != true) {
+            return;
+          }
+          _resetTimer?.cancel();
+          _saveReset(false, null);
+          _saveReset(true, null);
+          state = state.copyWith(
+            resetTimes: (main: null, topic: null),
+            clearRemaining: true,
+            clearTopicRemaining: true,
+            clearProblem: state.problem == AskProblem.limit,
+            clearTopicProblem: state.topicProblem == AskProblem.limit,
+          );
+        });
+      });
       Future.microtask(() {
-        if (_current(generation)) unawaited(load());
+        if (_current(generation)) {
+          expireReplyLimits();
+          unawaited(load());
+        }
       });
     }
-    return AskState(loading: user != null);
+    return AskState(
+      loading: user != null,
+      resetTimes: user == null ? (main: null, topic: null) : _readResetTimes(),
+    );
   }
 
   ApiClient get _api => ref.read(apiClientProvider);
   bool _current(int generation) => ref.mounted && _generation == generation;
+
+  AskResetTimes _readResetTimes() {
+    final key = _resetKey;
+    if (key == null) return (main: null, topic: null);
+    final prefs = ref.read(sharedPreferencesProvider);
+    DateTime? read(String scope) {
+      final milliseconds = prefs.getInt('$key:$scope');
+      return milliseconds == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(milliseconds);
+    }
+
+    return (main: read('main'), topic: read('topic'));
+  }
+
+  void _saveReset(bool contextual, DateTime? resetAt) {
+    final key = _resetKey;
+    if (key == null) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final storageKey = '$key:${contextual ? 'topic' : 'main'}';
+    unawaited(
+      resetAt == null
+          ? prefs.remove(storageKey)
+          : prefs.setInt(storageKey, resetAt.millisecondsSinceEpoch),
+    );
+  }
+
+  void _setReplyReset(bool contextual, int? retryAfterSeconds) {
+    final resetAt = retryAfterSeconds == null || retryAfterSeconds <= 0
+        ? null
+        : ref
+              .read(askClockProvider)()
+              .add(Duration(seconds: retryAfterSeconds));
+    final before = state.resetTimes;
+    if ((contextual ? before.topic : before.main) == resetAt) return;
+    state = state.copyWith(
+      resetTimes: contextual
+          ? (main: before.main, topic: resetAt)
+          : (main: resetAt, topic: before.topic),
+    );
+    _saveReset(contextual, resetAt);
+    expireReplyLimits();
+  }
+
+  /// Recheck on wake as well as at the nearest known deadline.
+  void expireReplyLimits() {
+    _resetTimer?.cancel();
+    final now = ref.read(askClockProvider)();
+    final before = state.resetTimes;
+    final mainExpired = before.main != null && !before.main!.isAfter(now);
+    final topicExpired = before.topic != null && !before.topic!.isAfter(now);
+    final main = mainExpired ? null : before.main;
+    final topic = topicExpired ? null : before.topic;
+    if (mainExpired || topicExpired) {
+      state = state.copyWith(
+        resetTimes: (main: main, topic: topic),
+        clearRemaining: mainExpired,
+        clearProblem: mainExpired && state.problem == AskProblem.limit,
+        clearTopicRemaining: topicExpired,
+        clearTopicProblem:
+            topicExpired && state.topicProblem == AskProblem.limit,
+      );
+      if (mainExpired) _saveReset(false, null);
+      if (topicExpired) _saveReset(true, null);
+    }
+    final next = main == null
+        ? topic
+        : (topic == null || main.isBefore(topic) ? main : topic);
+    if (next != null) {
+      _resetTimer = Timer(next.difference(now), expireReplyLimits);
+    }
+  }
 
   void activate() {
     _active = true;
@@ -112,7 +233,6 @@ class AskController extends Notifier<AskState> {
 
   /// Fetch directly by the ID in the notification. The server checks account ownership.
   Future<void> reload({String? conversationId}) async {
-    if (topic != null) return;
     if (conversationId != null) _reloadTarget = conversationId;
     if (_mutating || state.loading || _id == null) return;
     final generation = _generation;
@@ -152,6 +272,8 @@ class AskController extends Notifier<AskState> {
         conversationId: history.id,
         loadFailed: false,
         clearRemaining: changed || newQuestion,
+        clearTopicRemaining: changed,
+        clearTopicProblem: changed,
         clearProblem:
             changed || (newQuestion && state.problem == AskProblem.limit),
         clearWelcome: changed,
@@ -183,14 +305,6 @@ class AskController extends Notifier<AskState> {
     _mutating = true;
     state = state.copyWith(loading: true, loadFailed: false, needsBirth: false);
     try {
-      final t = topic;
-      if (t != null) {
-        final id = await _api.openTopicChat(t);
-        if (!_current(generation)) return;
-        _id = id;
-        state = state.copyWith(loading: false);
-        return;
-      }
       DhruvWelcome? welcome;
       if (!_legacy) {
         try {
@@ -241,7 +355,7 @@ class AskController extends Notifier<AskState> {
       );
     } on ApiException catch (e) {
       if (!_current(generation)) return;
-      final needsBirth = topic == null && e.status == 409;
+      final needsBirth = e.status == 409;
       state = state.copyWith(
         loading: false,
         needsBirth: needsBirth,
@@ -267,7 +381,7 @@ class AskController extends Notifier<AskState> {
     await ref.read(sharedPreferencesProvider).setBool(key, true);
   }
 
-  Future<bool> send(String text) async {
+  Future<bool> send(String text, {AskTopic? topic}) async {
     final id = _id;
     final t = text.trim();
     if (id == null ||
@@ -280,11 +394,13 @@ class AskController extends Notifier<AskState> {
     final generation = _generation;
     _mutating = true;
     final before = state.messages;
+    final contextual = topic != null;
     final user = ChatMessage(role: 'user', text: t);
     state = state.copyWith(
       messages: [...before, user],
       sending: true,
-      clearProblem: true,
+      clearProblem: !contextual,
+      clearTopicProblem: contextual,
     );
     var answer = '';
     void show() => state = state.copyWith(
@@ -299,6 +415,7 @@ class AskController extends Notifier<AskState> {
         id,
         t,
         lang: ref.read(settingsProvider).lang,
+        topic: topic,
       )) {
         if (!_current(generation)) return false;
         switch (e) {
@@ -309,9 +426,14 @@ class AskController extends Notifier<AskState> {
             answer = e.text;
             show();
           case ChatDone():
+            _setReplyReset(
+              contextual,
+              e.remaining == 0 ? e.retryAfterSeconds : null,
+            );
             state = state.copyWith(
               sending: false,
-              remaining: e.remaining,
+              remaining: contextual ? null : e.remaining,
+              topicRemaining: contextual ? e.remaining : null,
               clearWelcome: true,
             );
         }
@@ -324,11 +446,15 @@ class AskController extends Notifier<AskState> {
     } on ApiException catch (e) {
       if (!_current(generation)) return false;
       final problem = switch (e.status) {
-        429 => AskProblem.limit,
+        429 when e.reason == 'daily_limit' => AskProblem.limit,
+        429 => AskProblem.rate,
         503 => AskProblem.down,
         _ => AskProblem.other,
       };
       if (problem == AskProblem.limit) {
+        _setReplyReset(contextual, e.retryAfterSeconds);
+      }
+      if (e.status == 429) {
         ref.read(analyticsProvider).event(AnalyticsEvent.askLimit, {
           'source': 'app',
         });
@@ -336,7 +462,8 @@ class AskController extends Notifier<AskState> {
       state = state.copyWith(
         messages: before,
         sending: false,
-        problem: problem,
+        problem: contextual ? null : problem,
+        topicProblem: contextual ? problem : null,
       );
       return false;
     } catch (_) {
@@ -344,7 +471,8 @@ class AskController extends Notifier<AskState> {
         state = state.copyWith(
           messages: before,
           sending: false,
-          problem: AskProblem.other,
+          problem: contextual ? null : AskProblem.other,
+          topicProblem: contextual ? AskProblem.other : null,
         );
       }
       return false;
@@ -383,11 +511,11 @@ class AskController extends Notifier<AskState> {
     }
     if (!_current(generation)) return;
     _id = null;
-    state = const AskState();
+    state = AskState(resetTimes: state.resetTimes);
     await load();
   }
 }
 
-final askFor = NotifierProvider.autoDispose
-    .family<AskController, AskState, AskTopic?>(AskController.new);
-final askProvider = askFor(null);
+final askProvider = NotifierProvider.autoDispose<AskController, AskState>(
+  AskController.new,
+);

@@ -489,7 +489,9 @@ void main() {
       h.api.chatSendStatus = 429;
       await tapKey(tester, const ValueKey('ask-send'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('come back tomorrow'), findsOneWidget);
+      expect(find.text('Give me a moment and try again'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-input')), findsOneWidget);
+      expect(find.text('Hello guide'), findsOneWidget);
       h.api.chatSendStatus = null;
       await tapKey(tester, const ValueKey('ask-send'));
       await tester.pumpAndSettle();
