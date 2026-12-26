@@ -11,6 +11,8 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private var quickAskChannel: MethodChannel? = null
     private var dhruvPushChannel: MethodChannel? = null
+    private var voiceChannel: MethodChannel? = null
+    private var dhruvVoice: DhruvVoice? = null
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -24,7 +26,20 @@ class MainActivity : AudioServiceActivity() {
         quickAskChannel = null
         dhruvPushChannel?.setMethodCallHandler(null)
         dhruvPushChannel = null
+        voiceChannel?.setMethodCallHandler(null)
+        voiceChannel = null
+        dhruvVoice?.dispose()
+        dhruvVoice = null
         super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        if (dhruvVoice?.onRequestPermissionsResult(requestCode, grantResults) == true) return
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -87,6 +102,11 @@ class MainActivity : AudioServiceActivity() {
                     result.notImplemented()
                 }
             }
+        }
+        voiceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/voice").also { channel ->
+            val voice = DhruvVoice(this, channel)
+            dhruvVoice = voice
+            channel.setMethodCallHandler { call, result -> voice.onMethodCall(call, result) }
         }
         // "Add the widget to the home screen" from inside the app: the system asks the person where to put it.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/widget_pin").setMethodCallHandler { call, result ->

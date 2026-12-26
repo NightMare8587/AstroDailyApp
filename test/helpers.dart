@@ -16,6 +16,7 @@ import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/reminders/local_reminders.dart';
 import 'package:astrodaily/features/today/window_clock.dart' show nowProvider;
 import 'package:astrodaily/core/api/chat.dart';
+import 'package:astrodaily/core/api/fasts.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
 import 'package:astrodaily/core/api/kundli.dart';
@@ -355,6 +356,62 @@ class FakeApi extends ApiClient {
             : const [],
       );
 
+  List<String> keptFasts = [];
+  List<FastDay> upcomingFastDays = [
+    FastDay(
+      kind: 'ekadashi',
+      date: DateTime(2026, 1, 14),
+      name: const Named('Krishna Ekadashi', 'कृष्ण एकादशी'),
+      paksha: 'krishna',
+      parana: FastWindow(date: DateTime(2026, 1, 15), start: '07:15', end: '09:21'),
+    ),
+    FastDay(
+      kind: 'pradosh',
+      date: DateTime(2026, 1, 16),
+      name: const Named('Krishna Pradosh', 'कृष्ण प्रदोष'),
+      paksha: 'krishna',
+      pradoshKaal: FastWindow(date: DateTime(2026, 1, 16), start: '17:46', end: '20:28'),
+    ),
+    FastDay(
+      kind: 'sankashti',
+      date: DateTime(2026, 2, 5),
+      name: const Named('Sankashti Chaturthi', 'संकष्टी चतुर्थी'),
+      paksha: 'krishna',
+      moonrise: '21:39',
+    ),
+    FastDay(
+      kind: 'purnima',
+      date: DateTime(2026, 2, 1),
+      name: const Named('Purnima', 'पूर्णिमा'),
+      paksha: 'shukla',
+      moonrise: '17:31',
+    ),
+  ];
+  bool fastsFail = false;
+
+  @override
+  Future<FastsSchedule> fasts({int days = 60}) async {
+    if (fastsFail) throw ApiException('status', status: 500);
+    return FastsSchedule(
+      kept: List.of(keptFasts),
+      timezone: 'Asia/Kolkata',
+      place: account?.homePlace,
+      fasts: List.of(upcomingFastDays),
+    );
+  }
+
+  @override
+  Future<FastsSchedule> setFasts(List<String> kept, {int days = 60}) async {
+    if (fastsFail) throw ApiException('status', status: 500);
+    keptFasts = List.of(kept);
+    return FastsSchedule(
+      kept: List.of(keptFasts),
+      timezone: 'Asia/Kolkata',
+      place: account?.homePlace,
+      fasts: List.of(upcomingFastDays),
+    );
+  }
+
   @override
   Future<List<MuhurtaDay>> muhurta(String task, {required DateTime start, int days = 31, int? placeId, String? direction}) async {
     muhurtaCalls.add((task, days));
@@ -685,6 +742,27 @@ class FakeApi extends ApiClient {
   Future<void> deleteChat(String conversationId) async {
     chatDeletes++;
     chatSaved = [];
+  }
+
+  final chatReports = <Map<String, String?>>[];
+  int? reportStatus;
+
+  @override
+  Future<void> reportDhruvReply({
+    required String reason,
+    required String messageText,
+    String? note,
+    String? conversationId,
+  }) async {
+    if (reportStatus case final status?) {
+      throw ApiException('status', status: status);
+    }
+    chatReports.add({
+      'reason': reason,
+      'messageText': messageText,
+      'note': note,
+      'conversationId': conversationId,
+    });
   }
 
   final planetCardCalls = <(String, DateTime?)>[];

@@ -26,6 +26,7 @@ import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
 import '../calendar/calendar_page.dart';
+import '../calendar/fasts_page.dart';
 import '../calendar/week_page.dart';
 import '../worship/worship_page.dart';
 import '../sky/sky_page.dart';
@@ -221,6 +222,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (action == 'calendar') {
       setState(() => _selectTab(0));
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage()));
+      return;
+    }
+    if (action == 'fasts') {
+      setState(() => _selectTab(0));
+      openFeature(context, 'fasts', (_) => const FastsPage());
       return;
     }
     final i = action == 'dhruv' ? 2 : _tabNames.indexOf(action);

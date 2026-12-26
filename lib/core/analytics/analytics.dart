@@ -34,6 +34,9 @@ class AnalyticsEvent {
   static const dhruvWelcomeSeen = 'dhruv_welcome_seen';
   static const dhruvChipTap = 'dhruv_chip_tap';
   static const dhruvMessageOpen = 'dhruv_message_open';
+  static const dhruvMicTap = 'dhruv_mic_tap'; // lang
+  static const dhruvMicPermission = 'dhruv_mic_permission'; // granted: 1 | 0
+  static const dhruvSpeakTap = 'dhruv_speak_tap'; // action: start | stop, lang
   static const remindersToggled = 'reminders_toggled'; // on
   static const widgetAddRequested = 'widget_add_requested';
   static const languageChanged = 'language_changed'; // lang

@@ -327,6 +327,42 @@ void main() {
       expect(jsonDecode(reqs.single.body), {'refresh_token': 'R1', 'push_token': 'T1'});
     });
 
+    test('reportDhruvReply posts reason, message_text, optional note and conversation_id, trimming long text', () async {
+      var (api, reqs, _) = await signedIn((_) => http.Response('{"id":1,"status":"received"}', 201));
+      await api.reportDhruvReply(reason: 'inaccurate', messageText: 'Wrong date', note: '  Off by 1 day  ', conversationId: 'c1');
+      expect((reqs.single.method, reqs.single.url.path), ('POST', '/v1/chat/reports'));
+      expect(jsonDecode(reqs.single.body), {
+        'reason': 'inaccurate', 'message_text': 'Wrong date', 'note': 'Off by 1 day', 'conversation_id': 'c1',
+      });
+      await api.reportDhruvReply(reason: 'other', messageText: 'क' * 4050, note: 'न' * 550);
+      final body = jsonDecode(reqs.last.body) as Map<String, dynamic>;
+      expect((body['message_text'] as String).runes.length, 4000);
+      expect((body['note'] as String).runes.length, 500);
+      (api, reqs, _) = await signedIn((_) => http.Response('', 429));
+      await expectLater(api.reportDhruvReply(reason: 'other', messageText: 'x'),
+          throwsA(isA<ApiException>().having((e) => e.status, 'status', 429)));
+    });
+
+    test('fasts and setFasts hit /v1/me/fasts', () async {
+      final (api, reqs, _) = await signedIn((req) => http.Response(
+            jsonEncode({
+              'kept': req.method == 'PUT' ? ['ekadashi', 'purnima'] : [],
+              'timezone': 'Asia/Kolkata',
+              'place': null,
+              'fasts': [],
+            }),
+            200,
+          ));
+      final initial = await api.fasts();
+      expect(initial.kept, isEmpty);
+      expect((reqs.single.method, reqs.single.url.path), ('GET', '/v1/me/fasts'));
+
+      final updated = await api.setFasts(['ekadashi', 'purnima']);
+      expect(updated.kept, ['ekadashi', 'purnima']);
+      expect((reqs.last.method, reqs.last.url.path), ('PUT', '/v1/me/fasts'));
+      expect(jsonDecode(reqs.last.body), {'fasts': ['ekadashi', 'purnima']});
+    });
+
     test('without a session every signed-in call says signed out', () async {
       final api = ApiClient(baseUrl: 'https://api.test', client: MockClient((_) async => http.Response('{}', 200)));
       await expectLater(api.me(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)));

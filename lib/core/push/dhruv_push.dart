@@ -34,6 +34,7 @@ DhruvPush? parseDhruvPush(Map<String, dynamic> data) {
     'week',
     'sleep',
     'tomorrow',
+    'fast',
   };
   final type = data['type'];
   return (

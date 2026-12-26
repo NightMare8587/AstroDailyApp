@@ -516,12 +516,13 @@ void main() {
   );
 
   testWidgets(
-    'long-pressing an assistant reply opens a support draft only on Report',
+    'long-pressing an assistant reply opens an in-app report sheet without opening email',
     (tester) async {
       final desk = FakeHelpDesk();
+      final api = _DhruvApi();
       await pumpApp(
         tester,
-        api: _DhruvApi(),
+        api: api,
         prefs: {'rashi': 4},
         overrides: [helpDeskProvider.overrideWithValue(desk)],
       );
@@ -532,11 +533,75 @@ void main() {
       await tester.pump(const Duration(milliseconds: 650));
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(desk.subject, isNull);
       await tester.tap(find.text('Report'));
       await tester.pumpAndSettle();
-      expect(desk.subject, 'Report a Dhruv reply');
-      expect(desk.body, _welcome.message);
+
+      expect(desk.subject, isNull);
+      expect(find.byKey(const ValueKey('dhruv-report-sheet')), findsOneWidget);
+      final send = find.byKey(const ValueKey('dhruv-report-send'));
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+
+      await tester.tap(find.byKey(const ValueKey('dhruv-report-reason-inaccurate')));
+      await tester.pump();
+      await tester.enterText(
+        find.byKey(const ValueKey('dhruv-report-note')),
+        'Date was off',
+      );
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+
+      expect(desk.subject, isNull);
+      expect(find.byKey(const ValueKey('dhruv-report-sheet')), findsNothing);
+      expect(find.byKey(const ValueKey('dhruv-report-thanks')), findsOneWidget);
+      expect(api.chatReports, [
+        {
+          'reason': 'inaccurate',
+          'messageText': _welcome.message,
+          'note': 'Date was off',
+          'conversationId': _welcome.conversationId,
+        },
+      ]);
+    },
+  );
+
+  testWidgets(
+    'report sheet shows Hindi copy and keeps the draft if sending fails',
+    (tester) async {
+      final api = _DhruvApi()..reportStatus = 500;
+      await pumpApp(
+        tester,
+        api: api,
+        prefs: {'rashi': 4, 'lang': 'hi'},
+      );
+      await tapKey(tester, tab);
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text(_welcome.message)) + const Offset(14, 8),
+      );
+      await tester.pump(const Duration(milliseconds: 650));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('रिपोर्ट करें'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('इस जवाब की रिपोर्ट करें'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('dhruv-report-reason-other')));
+      await tester.enterText(
+        find.byKey(const ValueKey('dhruv-report-note')),
+        'सही नहीं है',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('dhruv-report-send')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('dhruv-report-error')), findsOneWidget);
+      expect(find.text('सही नहीं है'), findsOneWidget);
+
+      api.reportStatus = null;
+      await tester.tap(find.byKey(const ValueKey('dhruv-report-send')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('dhruv-report-sheet')), findsNothing);
+      expect(api.chatReports.single['reason'], 'other');
     },
   );
 }

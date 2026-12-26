@@ -16,6 +16,7 @@ import '../today/today_style.dart';
 import '../today/widgets.dart' show ScoreRing;
 import 'date_check_page.dart';
 import 'day_page.dart';
+import 'fasts_page.dart';
 import 'muhurta_page.dart';
 import 'week_page.dart';
 
@@ -302,6 +303,24 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 tool('open-week', Icons.view_week_rounded, s.weekAhead, () => openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())))),
                 const SizedBox(width: Gap.s),
                 tool('open-datecheck', Icons.event_available_rounded, s.dcShort, () => openFeature(context, 'date_check', (_) => const DateCheckPage())),
+              ]),
+            ),
+            const SizedBox(height: Gap.s),
+            TodayCard(
+              key: const ValueKey('open-fasts'),
+              onTap: () => openFeature(context, 'fasts', (_) => const FastsPage()),
+              padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 12),
+              child: Row(children: [
+                const Icon(Icons.nights_stay_outlined, size: 22, color: Night.gold),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.fastsTitle, style: TodayType.body.copyWith(color: Night.text, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(s.fastsCardSub, style: TodayType.caption),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
               ]),
             ),
             if (data.value != null) festivalList(data.value!),

@@ -8,6 +8,7 @@ import 'billing.dart';
 import 'calendar.dart';
 import 'kundli.dart';
 import 'chat.dart';
+import 'fasts.dart';
 import 'inbox.dart';
 import 'love.dart';
 import 'match.dart';
@@ -133,6 +134,26 @@ class ApiClient {
     }
     try {
       return Future.value(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Upcoming fasts (Ekadashi, Pradosh, Sankashti, Purnima) for the user's home city, plus their kept fasts.
+  Future<FastsSchedule> fasts({int days = 60}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/fasts', query: {'days': '$days'}));
+    try {
+      return FastsSchedule.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Updates which fasts the user keeps for evening-before reminders.
+  Future<FastsSchedule> setFasts(List<String> kept, {int days = 60}) async {
+    final j = await _json(await _session.send('PUT', '/v1/me/fasts', query: {'days': '$days'}, body: {'fasts': kept}));
+    try {
+      return FastsSchedule.fromJson(j);
     } catch (_) {
       throw ApiException('bad response');
     }
@@ -642,6 +663,33 @@ class ApiClient {
   Future<void> deleteChat(String conversationId) async {
     final r = await _session.send('DELETE', '/v1/chat/conversations/$conversationId');
     if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
+  }
+
+  /// Sends an in-app report on a Dhruv reply.
+  Future<void> reportDhruvReply({
+    required String reason,
+    required String messageText,
+    String? note,
+    String? conversationId,
+  }) async {
+    final trimmedText = String.fromCharCodes(messageText.trim().runes.take(4000));
+    final rawNote = note?.trim();
+    final trimmedNote = rawNote == null || rawNote.isEmpty
+        ? null
+        : String.fromCharCodes(rawNote.runes.take(500));
+    final r = await _session.send(
+      'POST',
+      '/v1/chat/reports',
+      body: {
+        'reason': reason,
+        'message_text': trimmedText,
+        'note': ?trimmedNote,
+        'conversation_id': ?conversationId,
+      },
+    );
+    if (r.statusCode != 201 && r.statusCode != 200) {
+      throw ApiException('status', status: r.statusCode);
+    }
   }
 
   /// A short written summary of the match with another saved profile (built once by the server).

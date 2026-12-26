@@ -15,8 +15,11 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/toast.dart';
+import '../../core/voice/dhruv_voice.dart';
 import '../auth/birth_details_page.dart';
 import '../chart/match_page.dart';
+import '../premium/paywall_page.dart';
 import 'dhruv_avatar.dart';
 import 'dhruv_chat_widgets.dart';
 import 'open_dhruv.dart';
@@ -117,6 +120,11 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   ChatPhoto? _photo;
   bool _photoNotice = false;
   bool _topicSent = false;
+  bool _listening = false;
+  int _listenSession = 0;
+  String _dictationPrefix = '';
+  String? _speakingKey;
+  DhruvVoice? _voice;
   static const _photoNoticeKey = 'photo_notice_seen';
   final _reviewTimers = <Timer>[]; // one per reply, so that every reply read is counted
 
@@ -134,9 +142,21 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      unawaited(_cancelListening());
+      unawaited(_stopSpeaking());
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant _Chat oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.topic != oldWidget.topic) _topicSent = false;
+    if (oldWidget.active && !widget.active) {
+      unawaited(_cancelListening());
+      unawaited(_stopSpeaking());
+    }
     if (widget.openedPush != oldWidget.openedPush) {
       _focusedPush = widget.openedPush;
       _positionChat();
@@ -146,12 +166,132 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _listenSession++;
+    unawaited(_voice?.cancelListening());
+    unawaited(_voice?.stopSpeaking());
     for (final t in _reviewTimers) {
       t.cancel();
     }
     _text.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _stopListening() async {
+    if (!_listening) return;
+    if (mounted) setState(() => _listening = false);
+    await _voice?.stopListening();
+  }
+
+  Future<void> _cancelListening() async {
+    _listenSession++;
+    if (!_listening) return;
+    if (mounted) setState(() => _listening = false);
+    await _voice?.cancelListening();
+  }
+
+  Future<void> _stopSpeaking() async {
+    if (_speakingKey == null) return;
+    if (mounted) setState(() => _speakingKey = null);
+    await _voice?.stopSpeaking();
+  }
+
+  Future<void> _toggleMic() async {
+    final voice = _voice;
+    if (voice == null) return;
+    if (_listening) {
+      await _stopListening();
+      return;
+    }
+    final lang = ref.read(settingsProvider).lang;
+    final s = ref.read(settingsProvider).s;
+    final toaster = ref.read(toasterProvider);
+    ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMicTap, {'lang': lang});
+    await _stopSpeaking();
+    final session = ++_listenSession;
+    _dictationPrefix = _text.text;
+    final outcome = await voice.startListening(
+      lang: lang,
+      onResult: (recognized, isFinal) {
+        if (!mounted || session != _listenSession) return;
+        final trimmed = recognized.trim();
+        if (trimmed.isNotEmpty) {
+          final sep = _dictationPrefix.isNotEmpty &&
+                  !_dictationPrefix.endsWith(' ') &&
+                  !_dictationPrefix.endsWith('\n')
+              ? ' '
+              : '';
+          final combined = '$_dictationPrefix$sep$trimmed';
+          _text.value = TextEditingValue(
+            text: combined,
+            selection: TextSelection.collapsed(offset: combined.length),
+          );
+        }
+        if (isFinal && _listening) {
+          setState(() => _listening = false);
+        }
+      },
+      onStatus: (status) {
+        if (!mounted || session != _listenSession) return;
+        setState(() => _listening = false);
+        final msg = ref.read(settingsProvider).s;
+        if (status == 'denied') {
+          toaster.info(msg.voiceMicDenied, key: const ValueKey('voice-mic-denied'), duration: const Duration(seconds: 6));
+        } else if (status == 'unavailable') {
+          toaster.info(msg.voiceNoRecognizer, key: const ValueKey('voice-no-recognizer'), duration: const Duration(seconds: 6));
+        } else if (status == 'error') {
+          toaster.info(msg.voiceFailed, key: const ValueKey('voice-failed'));
+        }
+      },
+    );
+    if (!mounted || session != _listenSession) return;
+    switch (outcome) {
+      case VoiceListenOutcome.listening:
+        ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMicPermission, {'granted': 1});
+        setState(() => _listening = true);
+      case VoiceListenOutcome.denied:
+        ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMicPermission, {'granted': 0});
+        toaster.info(s.voiceMicDenied, key: const ValueKey('voice-mic-denied'), duration: const Duration(seconds: 6));
+      case VoiceListenOutcome.unavailable:
+        toaster.info(s.voiceNoRecognizer, key: const ValueKey('voice-no-recognizer'), duration: const Duration(seconds: 6));
+      case VoiceListenOutcome.error:
+        toaster.info(s.voiceFailed, key: const ValueKey('voice-failed'));
+    }
+  }
+
+  Future<void> _toggleSpeak(String replyId, String text) async {
+    final voice = _voice;
+    if (voice == null) return;
+    if (ref.read(isPremiumProvider) != true) {
+      PaywallPage.open(context, 'ask_voice');
+      return;
+    }
+    final lang = ref.read(settingsProvider).lang;
+    final s = ref.read(settingsProvider).s;
+    final toaster = ref.read(toasterProvider);
+    if (_speakingKey == replyId) {
+      ref.read(analyticsProvider).event(AnalyticsEvent.dhruvSpeakTap, {'action': 'stop', 'lang': lang});
+      await _stopSpeaking();
+      return;
+    }
+    ref.read(analyticsProvider).event(AnalyticsEvent.dhruvSpeakTap, {'action': 'start', 'lang': lang});
+    await _cancelListening();
+    setState(() => _speakingKey = replyId);
+    final outcome = await voice.speak(
+      text,
+      lang: lang,
+      id: replyId,
+      onDone: (doneId) {
+        if (mounted && _speakingKey == doneId) {
+          setState(() => _speakingKey = null);
+        }
+      },
+    );
+    if (!mounted) return;
+    if (outcome != VoiceSpeakOutcome.speaking) {
+      if (_speakingKey == replyId) setState(() => _speakingKey = null);
+      toaster.info(s.voiceNoTts, key: const ValueKey('voice-no-tts'), duration: const Duration(seconds: 6));
+    }
   }
 
   void _positionChat() {
@@ -221,6 +361,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   }
 
   Future<void> _send(String text) async {
+    await _cancelListening();
     final t = text.trim();
     final photo = _photo;
     final state = ref.read(askProvider);
@@ -265,6 +406,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
     final st = ref.watch(askProvider);
+    final voice = _voice = ref.watch(dhruvVoiceProvider);
     ref.listen(askProvider.select((a) => (a.messages, a.sending, a.welcomePending, a.remaining, a.problem, a.topicRemaining, a.topicProblem, a.resetTimes, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _positionChat());
     if (st.loading) {
       return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
@@ -440,13 +582,13 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
                 buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  hintText: s.askHint,
+                  hintText: _listening ? s.voiceListening : s.askHint,
                   hintMaxLines: 1,
-                  hintStyle: TextStyle(color: Night.muted.withValues(alpha: .55)),
+                  hintStyle: TextStyle(color: _listening ? Night.violet : Night.muted.withValues(alpha: .55)),
                   filled: true,
                   fillColor: Night.surface,
                   isDense: true,
-                  contentPadding: const EdgeInsets.fromLTRB(0, 9, 14, 9),
+                  contentPadding: EdgeInsets.fromLTRB(0, 9, voice != null ? 4 : 14, 9),
                   prefixIcon: IconButton(
                     key: const ValueKey('ask-attach'),
                     tooltip: s.photoAttach,
@@ -456,6 +598,21 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
                     icon: const Icon(Icons.add_photo_alternate_outlined, color: Night.muted, size: 21),
                   ),
                   prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 40),
+                  suffixIcon: voice == null
+                      ? null
+                      : IconButton(
+                          key: const ValueKey('ask-mic'),
+                          tooltip: _listening ? s.voiceMicStop : s.voiceMic,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                          onPressed: st.sending || st.welcomePending ? null : _toggleMic,
+                          icon: Icon(
+                            _listening ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+                            color: _listening ? Night.rose : Night.muted,
+                            size: 21,
+                          ),
+                        ),
+                  suffixIconConstraints: voice == null ? null : const BoxConstraints(minWidth: 42, minHeight: 40),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
                   enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: const BorderSide(color: Night.line)),
                 ),
@@ -489,13 +646,25 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
         if (i > 0 && i == st.earlierMessageCount)
           DhruvEarlierChatDivider(label: s.dhruvEarlierChat),
         if (!st.welcomePending || i != welcomeIndex)
-          _Bubble(
-            key: i == openedIndex ? _openedMessage : null,
-            highlighted: i == openedIndex,
-            reportable: !st.sending || i < st.messages.length - 1,
-            text: _displayText(st.messages[i].text, s),
-            mine: st.messages[i].mine,
-          ),
+          () {
+            final replyText = _displayText(st.messages[i].text, s);
+            final speakId = 'reply-$i';
+            final reportable = !st.sending || i < st.messages.length - 1;
+            return _Bubble(
+              key: i == openedIndex ? _openedMessage : null,
+              highlighted: i == openedIndex,
+              reportable: reportable,
+              conversationId: st.conversationId,
+              text: replyText,
+              mine: st.messages[i].mine,
+              speaking: _speakingKey == speakId,
+              speakKey: ValueKey('dhruv-speak-$i'),
+              speakTooltip: _speakingKey == speakId ? s.voiceStop : s.voiceSpeak,
+              onSpeak: _voice != null && !st.messages[i].mine && reportable
+                  ? () => _toggleSpeak(speakId, replyText)
+                  : null,
+            );
+          }(),
       ],
       if (st.welcomePending && widget.active)
         DhruvTyping(label: s.askThinking, onEnd: () => ref.read(askProvider.notifier).revealWelcome()),
@@ -560,13 +729,30 @@ class _Disclaimer extends StatelessWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({super.key, required this.text, required this.mine, this.highlighted = false, this.reportable = false});
+  const _Bubble({
+    super.key,
+    required this.text,
+    required this.mine,
+    this.highlighted = false,
+    this.reportable = false,
+    this.conversationId,
+    this.speaking = false,
+    this.speakKey,
+    this.speakTooltip,
+    this.onSpeak,
+  });
   final String text;
-  final bool mine, highlighted, reportable;
+  final bool mine, highlighted, reportable, speaking;
+  final String? conversationId, speakTooltip;
+  final Key? speakKey;
+  final VoidCallback? onSpeak;
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width * .78;
+    final body = !mine && reportable
+        ? ReportableDhruvText(text, conversationId: conversationId)
+        : SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null));
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -579,9 +765,31 @@ class _Bubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: mine ? null : Border.all(color: highlighted ? Night.violet : Night.line),
         ),
-        child: !mine && reportable
-            ? ReportableDhruvText(text)
-            : SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null)),
+        child: onSpeak == null
+            ? body
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  body,
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      key: speakKey,
+                      tooltip: speakTooltip,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                      style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      onPressed: onSpeak,
+                      icon: Icon(
+                        speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined,
+                        size: 18,
+                        color: speaking ? Night.violet : Night.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

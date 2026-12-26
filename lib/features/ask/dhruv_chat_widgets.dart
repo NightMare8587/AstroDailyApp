@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -224,21 +225,26 @@ class DhruvEarlierChatDivider extends StatelessWidget {
 }
 
 class ReportableDhruvText extends ConsumerWidget {
-  const ReportableDhruvText(this.text, {super.key});
+  const ReportableDhruvText(this.text, {super.key, this.conversationId});
 
   final String text;
+  final String? conversationId;
 
-  Future<void> _report(WidgetRef ref) async {
-    final context = ref.context;
+  Future<void> _report(BuildContext context, WidgetRef ref) async {
     final s = ref.read(settingsProvider).s;
-    final desk = ref.read(helpDeskProvider);
     final toaster = ref.read(toasterProvider);
-    final opened = await desk?.compose(
-      subject: s.dhruvReportSubject,
-      body: text,
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Night.dusk,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _DhruvReportSheet(
+        text: text,
+        conversationId: conversationId,
+      ),
     );
-    if (context.mounted && opened != true) {
-      toaster.info(s.helpNoMail, duration: const Duration(seconds: 6));
+    if (sent == true) {
+      toaster.success(s.dhruvReportThanks, key: const ValueKey('dhruv-report-thanks'));
     }
   }
 
@@ -247,12 +253,12 @@ class ReportableDhruvText extends ConsumerWidget {
     final label = ref.watch(settingsProvider).s.dhruvReport;
     return Semantics(
       customSemanticsActions: {
-        CustomSemanticsAction(label: label): () => _report(ref),
+        CustomSemanticsAction(label: label): () => _report(context, ref),
       },
       child: SelectableText(
         text,
         style: const TextStyle(height: 1.5),
-        contextMenuBuilder: (context, editable) =>
+        contextMenuBuilder: (menuContext, editable) =>
             AdaptiveTextSelectionToolbar.buttonItems(
               anchors: editable.contextMenuAnchors,
               buttonItems: [
@@ -260,12 +266,168 @@ class ReportableDhruvText extends ConsumerWidget {
                   label: label,
                   onPressed: () {
                     ContextMenuController.removeAny();
-                    _report(ref);
+                    _report(context, ref);
                   },
                 ),
                 ...editable.contextMenuButtonItems,
               ],
             ),
+      ),
+    );
+  }
+}
+
+class _DhruvReportSheet extends ConsumerStatefulWidget {
+  const _DhruvReportSheet({required this.text, this.conversationId});
+
+  final String text;
+  final String? conversationId;
+
+  @override
+  ConsumerState<_DhruvReportSheet> createState() => _DhruvReportSheetState();
+}
+
+class _DhruvReportSheetState extends ConsumerState<_DhruvReportSheet> {
+  final _note = TextEditingController();
+  String? _reason;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final reason = _reason;
+    if (reason == null || _sending) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    final s = ref.read(settingsProvider).s;
+    try {
+      await ref.read(apiClientProvider).reportDhruvReply(
+        reason: reason,
+        messageText: widget.text,
+        note: _note.text,
+        conversationId: widget.conversationId,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e.status == 429 ? s.dhruvRate : s.dhruvReportFailed;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = s.dhruvReportFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(settingsProvider).s;
+    final reasons = [
+      ('inaccurate', s.dhruvReportInaccurate),
+      ('offensive', s.dhruvReportOffensive),
+      ('harmful', s.dhruvReportHarmful),
+      ('other', s.dhruvReportOther),
+    ];
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            key: const ValueKey('dhruv-report-sheet'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.dhruvReportTitle, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                s.dhruvReportSubtitle,
+                style: const TextStyle(color: Night.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              for (final (code, label) in reasons)
+                InkWell(
+                  key: ValueKey('dhruv-report-reason-$code'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: _sending ? null : () => setState(() => _reason = code),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _reason == code
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_unchecked_rounded,
+                          size: 20,
+                          color: _reason == code ? Night.violet : Night.muted,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(label)),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('dhruv-report-note'),
+                controller: _note,
+                enabled: !_sending,
+                minLines: 2,
+                maxLines: 3,
+                maxLength: 500,
+                buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                decoration: InputDecoration(
+                  hintText: s.dhruvReportNoteHint,
+                  hintStyle: TextStyle(color: Night.muted.withValues(alpha: .6)),
+                  filled: true,
+                  fillColor: Night.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Night.line),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: Night.line),
+                  ),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  key: const ValueKey('dhruv-report-error'),
+                  style: const TextStyle(color: Night.rose, fontSize: 13),
+                ),
+              ],
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const ValueKey('dhruv-report-send'),
+                onPressed: _reason == null || _sending ? null : _submit,
+                child: _sending
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(s.askSend),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

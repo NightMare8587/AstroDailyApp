@@ -89,6 +89,26 @@ class Strings {
   String get fullMoon => _t('fullMoon');
   String get newMoon => _t('newMoon');
   String get festivals => _t('festivals');
+  String get fastsTitle => _t('fastsTitle');
+  String get fastsCardSub => _t('fastsCardSub');
+  String get fastsPickLine => _t('fastsPickLine');
+  String get fastsReminderNote => _t('fastsReminderNote');
+  String get fastsUpcoming => _t('fastsUpcoming');
+  String get fastsEmpty => _t('fastsEmpty');
+  String get fastsParana => _t('fastsParana');
+  String fastsAfterSunrise(String time) => _t('fastsAfterSunrise').replaceAll('{time}', time);
+  String get fastsMoonrise => _t('fastsMoonrise');
+  String get fastsPradoshKaal => _t('fastsPradoshKaal');
+  String get fastsTraditionNote => _t('fastsTraditionNote');
+  String get fastsKeptLabel => _t('fastsKeptLabel');
+  String get fastsNoneKept => _t('fastsNoneKept');
+  String fastName(String kind) => switch (kind) {
+        'ekadashi' => spEkadashi,
+        'pradosh' => spPradosh,
+        'sankashti' => spSankashti,
+        'purnima' => spPurnima,
+        _ => kind,
+      };
   String get quickReplyNotification => _t('quickReplyNotification');
   String get quickReplyNotificationNote => _t('quickReplyNotificationNote');
   String get dailyReminder => _t('dailyReminder');
@@ -448,6 +468,24 @@ class Strings {
   String get dhruvBirth => _t('dhruvBirth');
   String get dhruvReport => _t('dhruvReport');
   String get dhruvReportSubject => _t('dhruvReportSubject');
+  String get dhruvReportTitle => _t('dhruvReportTitle');
+  String get dhruvReportSubtitle => _t('dhruvReportSubtitle');
+  String get dhruvReportInaccurate => _t('dhruvReportInaccurate');
+  String get dhruvReportOffensive => _t('dhruvReportOffensive');
+  String get dhruvReportHarmful => _t('dhruvReportHarmful');
+  String get dhruvReportOther => _t('dhruvReportOther');
+  String get dhruvReportNoteHint => _t('dhruvReportNoteHint');
+  String get dhruvReportThanks => _t('dhruvReportThanks');
+  String get dhruvReportFailed => _t('dhruvReportFailed');
+  String get voiceMic => _t('voiceMic');
+  String get voiceMicStop => _t('voiceMicStop');
+  String get voiceListening => _t('voiceListening');
+  String get voiceMicDenied => _t('voiceMicDenied');
+  String get voiceNoRecognizer => _t('voiceNoRecognizer');
+  String get voiceFailed => _t('voiceFailed');
+  String get voiceSpeak => _t('voiceSpeak');
+  String get voiceStop => _t('voiceStop');
+  String get voiceNoTts => _t('voiceNoTts');
   String get askDown => _t('askDown');
   String get askFailed => _t('askFailed');
   String get photoAttach => _t('photoAttach');
@@ -702,6 +740,19 @@ class Strings {
       'fullMoon': 'Full moon',
       'newMoon': 'New moon',
       'festivals': 'Festivals',
+      'fastsTitle': 'Fasts & reminders',
+      'fastsCardSub': 'Pick fasts for evening-before alerts & city timings',
+      'fastsPickLine': 'Pick the fasts you keep. We’ll remind you the evening before.',
+      'fastsReminderNote': 'Evening-before reminders follow Tips and reminders in Me.',
+      'fastsUpcoming': 'Upcoming dates',
+      'fastsEmpty': 'No matching fasts in the next 60 days.',
+      'fastsParana': 'Parana',
+      'fastsAfterSunrise': 'After {time} (Dwadashi ends early)',
+      'fastsMoonrise': 'Moonrise',
+      'fastsPradoshKaal': 'Pradosh Kaal',
+      'fastsTraditionNote': 'Dates follow Smarta rules for your home city. Timings can vary by tradition and local panchang.',
+      'fastsKeptLabel': 'Fasts I keep',
+      'fastsNoneKept': 'None picked',
       'quickReplyNotification': 'Quick reply notification',
       'quickReplyNotificationNote': 'Keep a box in your notification bar to ask Dhruv anytime.',
       'dailyReminder': 'Daily reminder',
@@ -1085,6 +1136,27 @@ class Strings {
       'dhruvBirth': 'Add your birth details to start chatting with Dhruv.',
       'dhruvReport': 'Report',
       'dhruvReportSubject': 'Report a Dhruv reply',
+      'dhruvReportTitle': 'Report this reply',
+      'dhruvReportSubtitle': 'Tell us what is wrong with this reply.',
+      'dhruvReportInaccurate': 'Inaccurate or misleading',
+      'dhruvReportOffensive': 'Offensive or disrespectful',
+      'dhruvReportHarmful': 'Unsafe or harmful',
+      'dhruvReportOther': 'Other',
+      'dhruvReportNoteHint': 'Add details (optional)',
+      'dhruvReportThanks': 'Thank you. Your report has been sent.',
+      'dhruvReportFailed': 'Could not send the report. Please try again.',
+      'voiceMic': 'Voice input',
+      'voiceMicStop': 'Stop listening',
+      'voiceListening': 'Listening…',
+      'voiceMicDenied':
+          'Allow microphone access in your phone settings to dictate to Dhruv.',
+      'voiceNoRecognizer':
+          'Speech recognition is not available on this phone.',
+      'voiceFailed': 'Could not hear clearly. Please try again.',
+      'voiceSpeak': 'Read aloud',
+      'voiceStop': 'Stop reading',
+      'voiceNoTts':
+          'No voice is installed for this language on your phone.',
       'askClear': 'Clear chat',
       'askClearTitle': 'Clear this chat?',
       'askClearBody':
@@ -1361,6 +1433,19 @@ class Strings {
       'fullMoon': 'पूर्णिमा',
       'newMoon': 'अमावस्या',
       'festivals': 'त्योहार',
+      'fastsTitle': 'व्रत और रिमाइंडर',
+      'fastsCardSub': 'एक शाम पहले की सूचना और अपने शहर का समय देखें',
+      'fastsPickLine': 'जो व्रत आप रखते हैं उन्हें चुनें। हम एक शाम पहले याद दिलाएँगे।',
+      'fastsReminderNote': 'एक शाम पहले के रिमाइंडर “मैं” में सुझाव और याद दिलाना सेटिंग के अनुसार चलते हैं।',
+      'fastsUpcoming': 'आने वाले व्रत',
+      'fastsEmpty': 'अगले 60 दिनों में कोई चुना हुआ व्रत नहीं है।',
+      'fastsParana': 'पारण',
+      'fastsAfterSunrise': '{time} के बाद (द्वादशी पहले समाप्त)',
+      'fastsMoonrise': 'चंद्रोदय',
+      'fastsPradoshKaal': 'प्रदोष काल',
+      'fastsTraditionNote': 'तिथियाँ आपके शहर के लिए स्मार्त नियमों पर आधारित हैं। परंपरा और स्थानीय पंचांग के अनुसार समय बदल सकता है।',
+      'fastsKeptLabel': 'मेरे व्रत',
+      'fastsNoneKept': 'कोई नहीं चुना गया',
       'quickReplyNotification': 'तुरंत जवाब वाली सूचना',
       'quickReplyNotificationNote': 'ध्रुव से कभी भी पूछने के लिए सूचना पट्टी में एक बॉक्स रखें।',
       'dailyReminder': 'रोज़ की याद',
@@ -1746,6 +1831,27 @@ class Strings {
       'dhruvBirth': 'ध्रुव से बात शुरू करने के लिए अपना जन्म विवरण जोड़ें।',
       'dhruvReport': 'रिपोर्ट करें',
       'dhruvReportSubject': 'ध्रुव के जवाब की रिपोर्ट',
+      'dhruvReportTitle': 'इस जवाब की रिपोर्ट करें',
+      'dhruvReportSubtitle': 'बताएँ कि इस जवाब में क्या गलत है।',
+      'dhruvReportInaccurate': 'गलत या भ्रामक',
+      'dhruvReportOffensive': 'आपत्तिजनक या अनुचित',
+      'dhruvReportHarmful': 'असुरक्षित या नुकसानदेह',
+      'dhruvReportOther': 'अन्य',
+      'dhruvReportNoteHint': 'अतिरिक्त जानकारी (वैकल्पिक)',
+      'dhruvReportThanks': 'धन्यवाद। आपकी रिपोर्ट भेज दी गई है।',
+      'dhruvReportFailed': 'रिपोर्ट नहीं भेजी जा सकी। कृपया फिर कोशिश करें।',
+      'voiceMic': 'बोलकर लिखें',
+      'voiceMicStop': 'सुनना रोकें',
+      'voiceListening': 'सुन रहा हूँ…',
+      'voiceMicDenied':
+          'बोलकर लिखने के लिए फ़ोन की सेटिंग में माइक्रोफ़ोन की अनुमति दें।',
+      'voiceNoRecognizer':
+          'इस फ़ोन पर बोलकर लिखने की सुविधा उपलब्ध नहीं है।',
+      'voiceFailed': 'साफ़ सुनाई नहीं दिया। कृपया फिर कोशिश करें।',
+      'voiceSpeak': 'सुनें',
+      'voiceStop': 'पढ़ना रोकें',
+      'voiceNoTts':
+          'इस भाषा के लिए फ़ोन में आवाज़ उपलब्ध नहीं है।',
       'askClear': 'चैट साफ़ करें',
       'askClearTitle': 'यह चैट साफ़ करें?',
       'askClearBody': 'संदेश हटा दिए जाएँगे और अगली चैट नई शुरू होगी।',
