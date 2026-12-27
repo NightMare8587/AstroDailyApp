@@ -223,6 +223,27 @@ class Strings {
   String get muPreviewEmpty => _t('muPreviewEmpty');
   String muPreviewMore(int count) =>
       _t(count == 1 ? 'muPreviewOneMore' : 'muPreviewMore').replaceFirst('{n}', '$count');
+  String get muAnyDirection => _t('muAnyDirection');
+  String muNextGoodDay(String task) => switch (task) {
+        'travel' => _t('muNextGoodTravel'),
+        'business' => _t('muNextGoodBusiness'),
+        'vehicle' => _t('muNextGoodVehicle'),
+        'housewarming' => _t('muNextGoodHousewarming'),
+        _ => _t('muNextGoodProperty'),
+      };
+  String muPeriodOfDay(int hour) => _t(
+        hour < 12
+            ? 'muInMorning'
+            : hour < 17
+                ? 'muInAfternoon'
+                : 'muInEvening',
+      );
+  String get muStillLocked => _t('muStillLocked');
+  String get muBestMonthPrefix => _t('muBestMonthPrefix');
+  String get muBestMonthWord => _t('muBestMonthWord');
+  String get muBestMonthSuffix => _t('muBestMonthSuffix');
+  String muTimeForDate(String date) => _t('muTimeForDate').replaceFirst('{d}', date);
+  String get muLockedChoghadiyaRahu => _t('muLockedChoghadiyaRahu');
   String get askChartHint => _t('askChartHint');
   String get askSoundsHint => _t('askSoundsHint');
   String get askThisDate => _t('askThisDate');
@@ -661,6 +682,9 @@ class Strings {
   String get calUnlockDay => _t('calUnlockDay');
   String get calUnlockTitle => _t('calUnlockTitle');
   String get calUnlockLine => _t('calUnlockLine');
+  String get calUnlockScores => _t('calUnlockScores');
+  String get calTodayPrefix => _t('calTodayPrefix');
+  String get calFastsTool => _t('calFastsTool');
   String get dcPlanning => _t('dcPlanning');
   String get dcWhich => _t('dcWhich');
   String get taskMarriage => _t('taskMarriage');
@@ -993,8 +1017,23 @@ class Strings {
       'muPreviewPremium': 'Also in Premium',
       'muPreviewUnlock': 'Unlock all good days',
       'muPreviewEmpty': 'We didn’t find a good day for this in the next 30 days.',
-      'muPreviewOneMore': '1 more good day in the next 30 days',
-      'muPreviewMore': '{n} more good days in the next 30 days',
+      'muPreviewOneMore': '1 more good day',
+      'muPreviewMore': '{n} more good days',
+      'muAnyDirection': 'Any direction',
+      'muNextGoodTravel': 'Your next good day to travel',
+      'muNextGoodBusiness': 'Your next good day for work or business',
+      'muNextGoodVehicle': 'Your next good day for a vehicle',
+      'muNextGoodHousewarming': 'Your next good day for housewarming',
+      'muNextGoodProperty': 'Your next good day for property',
+      'muInMorning': 'in the morning',
+      'muInAfternoon': 'in the afternoon',
+      'muInEvening': 'in the evening',
+      'muStillLocked': 'Still locked',
+      'muBestMonthPrefix': 'A “',
+      'muBestMonthWord': 'Best',
+      'muBestMonthSuffix': '” day this month',
+      'muTimeForDate': 'Time for {d}',
+      'muLockedChoghadiyaRahu': 'Choghadiya and Rahu Kaal',
       'askChartHint': 'Ask about your chart…',
       'askSoundsHint': 'Ask for a sound or a mantra…',
       'askThisDate': 'Ask about this date…',
@@ -1400,6 +1439,9 @@ class Strings {
       'calUnlockDay': 'Unlock this day',
       'calUnlockTitle': 'See every day of the month',
       'calUnlockLine': 'Scores for all days: Premium',
+      'calUnlockScores': 'Unlock every day’s score',
+      'calTodayPrefix': 'Today',
+      'calFastsTool': 'Fasts and reminders',
       'dcPlanning': 'What are you planning?',
       'dcWhich': 'Which date?',
       'taskMarriage': 'Marriage',
@@ -1809,8 +1851,23 @@ class Strings {
       'muPreviewPremium': 'प्रीमियम में और भी',
       'muPreviewUnlock': 'सभी शुभ दिन देखें',
       'muPreviewEmpty': 'अगले 30 दिनों में इस काम के लिए कोई शुभ दिन नहीं मिला।',
-      'muPreviewOneMore': 'अगले 30 दिनों में 1 और शुभ दिन',
-      'muPreviewMore': 'अगले 30 दिनों में {n} और शुभ दिन',
+      'muPreviewOneMore': '1 और शुभ दिन',
+      'muPreviewMore': '{n} और शुभ दिन',
+      'muAnyDirection': 'कोई भी दिशा',
+      'muNextGoodTravel': 'यात्रा के लिए आपका अगला शुभ दिन',
+      'muNextGoodBusiness': 'नौकरी या व्यापार के लिए आपका अगला शुभ दिन',
+      'muNextGoodVehicle': 'वाहन के लिए आपका अगला शुभ दिन',
+      'muNextGoodHousewarming': 'गृह प्रवेश के लिए आपका अगला शुभ दिन',
+      'muNextGoodProperty': 'संपत्ति के लिए आपका अगला शुभ दिन',
+      'muInMorning': 'सुबह',
+      'muInAfternoon': 'दोपहर में',
+      'muInEvening': 'शाम को',
+      'muStillLocked': 'अभी लॉक है',
+      'muBestMonthPrefix': 'इस महीने एक “',
+      'muBestMonthWord': 'सर्वोत्तम',
+      'muBestMonthSuffix': '” दिन',
+      'muTimeForDate': '{d} का समय',
+      'muLockedChoghadiyaRahu': 'चौघड़िया और राहु काल',
       'askChartHint': 'अपनी कुंडली के बारे में पूछें…',
       'askSoundsHint': 'कोई ध्वनि या मंत्र माँगें…',
       'askThisDate': 'इस तारीख के बारे में पूछें…',
@@ -2217,6 +2274,9 @@ class Strings {
       'calUnlockDay': 'यह दिन अनलॉक करें',
       'calUnlockTitle': 'महीने का हर दिन देखें',
       'calUnlockLine': 'सभी दिनों का स्कोर: प्रीमियम',
+      'calUnlockScores': 'हर दिन का स्कोर अनलॉक करें',
+      'calTodayPrefix': 'आज',
+      'calFastsTool': 'व्रत और रिमाइंडर',
       'dcPlanning': 'आप क्या करने वाले हैं?',
       'dcWhich': 'कौन सी तारीख?',
       'taskMarriage': 'विवाह',

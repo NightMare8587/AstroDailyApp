@@ -31,7 +31,7 @@ class MatchResultHeader extends StatelessWidget {
           key: const ValueKey('match-band'),
           style: const TextStyle(
             fontSize: 22,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
             height: 1.13,
           ),
         ),

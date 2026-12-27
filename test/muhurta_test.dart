@@ -129,16 +129,23 @@ void main() {
 
   testWidgets('the direction of travel is only for a journey; choosing one is sent, choosing it again clears it', (tester) async {
     final api = await openMuhurta(tester);
-    expect(k('direction-south'), findsOneWidget); // travel is the first task
-    await tapKey(tester, const ValueKey('direction-south'));
+    expect(k('muhurta-direction'), findsOneWidget); // travel is the first task
+    await tester.tap(k('muhurta-direction'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('direction-south'));
+    await tester.pumpAndSettle();
     expect(api.muhurtaWhere.last, (null, 'south'));
-    await tapKey(tester, const ValueKey('direction-south'));
+    await tester.tap(k('muhurta-direction'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('direction-south'));
+    await tester.pumpAndSettle();
     expect(api.muhurtaWhere.last, (null, null));
-    await tapKey(tester, const ValueKey('direction-west'));
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600)); // back to the top, where the tasks are
+    await tester.tap(k('muhurta-direction'));
+    await tester.pumpAndSettle();
+    await tester.tap(k('direction-west'));
     await tester.pumpAndSettle();
     await tapKey(tester, const ValueKey('task-vehicle'));
-    expect(k('direction-west'), findsNothing);
+    expect(k('muhurta-direction'), findsNothing);
     expect(api.muhurtaWhere.last, (null, null)); // a direction is not sent for another task
   });
 

@@ -68,9 +68,15 @@ class TodayCard extends StatelessWidget {
 
 /// The glowing premium button: the same deep glow as the app's Premium button, white text.
 class GlowButton extends StatelessWidget {
-  const GlowButton({super.key, required this.label, required this.onTap});
+  const GlowButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.fontWeight = FontWeight.w700,
+  });
   final String label;
   final VoidCallback onTap;
+  final FontWeight fontWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -90,9 +96,9 @@ class GlowButton extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w700,
+                fontWeight: fontWeight,
                 color: Colors.white,
               ),
             ),
@@ -110,10 +116,12 @@ class LightPillButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.done = false,
+    this.fontWeight = FontWeight.w700,
   });
   final String label;
   final VoidCallback? onTap;
   final bool done;
+  final FontWeight fontWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +140,7 @@ class LightPillButton extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: fontWeight,
               color: done ? Night.teal : Night.night950,
             ),
           ),

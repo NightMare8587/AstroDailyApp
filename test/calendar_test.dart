@@ -1,9 +1,14 @@
+import 'package:astrodaily/core/api/billing.dart' show Subscription;
 import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/features/calendar/calendar_page.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
@@ -122,7 +127,7 @@ void main() {
     expect(find.descendant(of: k('cal-festivals'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
     await tester.tap(k('cal-fest-row-14'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: k('cal-selected'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget); // the row selects the day
+    expect(find.descendant(of: k('cal-selected'), matching: find.textContaining('Diwali (Lakshmi Puja)')), findsOneWidget); // the row selects the day
     await tester.tap(k('cal-open-day'));
     await tester.pumpAndSettle();
     expect(find.descendant(of: k('day-tags'), matching: find.text('Diwali (Lakshmi Puja)')), findsOneWidget);
@@ -228,5 +233,116 @@ void newLayout() {
     expect(k('open-muhurta'), findsOneWidget);
     expect(k('open-datecheck'), findsOneWidget);
     expect(k('open-week'), findsOneWidget);
+    expect(k('open-fasts'), findsOneWidget);
+    expect(find.text('Fasts and reminders'), findsOneWidget);
   });
+
+  testWidgets('legend hides Full moon and New moon when that month has none', (tester) async {
+    final api = _NoMoonCalendarApi();
+    await openCalendar(tester, api: api);
+    expect(find.descendant(of: k('cal-legend'), matching: find.text('Good day')), findsOneWidget);
+    expect(find.descendant(of: k('cal-legend'), matching: find.text('Go-easy day')), findsOneWidget);
+    expect(find.descendant(of: k('cal-legend'), matching: find.text('Full moon')), findsNothing);
+    expect(find.descendant(of: k('cal-legend'), matching: find.text('New moon')), findsNothing);
+  });
+
+  testWidgets('free account shows pinned Unlock every day’s score above Ask bar; premium hides it', (tester) async {
+    final freeApi = FakeApi()
+      ..sub = const Subscription(premium: false, provider: 'fake')
+      ..lockedAfterDay = 4;
+    await openCalendar(tester, api: freeApi);
+    expect(k('cal-unlock'), findsOneWidget);
+    expect(find.text('Unlock every day’s score'), findsOneWidget);
+    final before = tester.getRect(k('cal-unlock'));
+    final ask = tester.getRect(k('ask-bar'));
+    expect(before.bottom, lessThanOrEqualTo(ask.top));
+
+    // Locked selected day hides verdict/score and opens Paywall.
+    await tester.tap(k('cal-day-15'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: k('cal-selected'), matching: find.text('Good day')), findsNothing);
+    expect(find.descendant(of: k('cal-selected'), matching: find.text('Go easy')), findsNothing);
+    expect(find.descendant(of: k('cal-selected'), matching: find.textContaining('of 5')), findsNothing);
+    expect(find.descendant(of: k('cal-selected'), matching: find.text('Unlock this day')), findsOneWidget);
+    await tester.tap(k('cal-open-day'));
+    await tester.pumpAndSettle();
+    expect(k('paywall-title'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // Tapping pinned unlock opens paywall for calendar.
+    await tester.tap(k('cal-unlock'));
+    await tester.pumpAndSettle();
+    expect(k('paywall-title'), findsOneWidget);
+  });
+
+  testWidgets('premium hides cal-unlock, stars reach top, and w800 is only on selected verdict', (tester) async {
+    await openCalendar(tester);
+    expect(k('cal-unlock'), findsNothing);
+    expect(tester.getTopLeft(k('sky')).dy, 0);
+    expect(find.descendant(of: k('cal-selected'), matching: find.textContaining('Today,')), findsOneWidget);
+
+    List<String> textsAtWeight(FontWeight w) => [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        if (t.style?.fontWeight == w) t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    expect(textsAtWeight(FontWeight.w800), hasLength(1));
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+  });
+
+  testWidgets('Calendar has no overflow at 320 px width and 200% Hindi text', (tester) async {
+    await initializeDateFormatting();
+    SharedPreferences.setMockInitialValues({'lang': 'hi'});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final freeApi = FakeApi()
+      ..profiles.add(me)
+      ..sub = const Subscription(premium: false, provider: 'fake')
+      ..lockedAfterDay = 28;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(freeApi),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: const MaterialApp(themeMode: ThemeMode.dark, home: CalendarPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(k('cal-unlock'), findsOneWidget);
+    final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _NoMoonCalendarApi extends FakeApi {
+  @override
+  Future<CalendarMonth> calendarMonth(int year, int month) async {
+    final base = await super.calendarMonth(year, month);
+    return CalendarMonth(
+      year: base.year,
+      month: base.month,
+      days: [
+        for (final d in base.days)
+          CalendarDay(
+            date: d.date,
+            score: d.score,
+            tithi: d.tithi,
+            tithiName: d.tithiName,
+            paksha: d.paksha,
+            moon: null,
+            special: d.special,
+            festivals: d.festivals,
+            locked: d.locked,
+          ),
+      ],
+    );
+  }
 }

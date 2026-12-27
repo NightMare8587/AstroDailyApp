@@ -62,7 +62,7 @@ class MatchDetailSheet extends StatelessWidget {
           children: [
             Text(
               part.name.of(lang),
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w600),
             ),
             Text(
               score,
@@ -136,7 +136,7 @@ class MatchDetailSheet extends StatelessWidget {
         Text(
           value,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400),
         ),
       ],
     ),
@@ -157,7 +157,7 @@ class _DetailSection extends StatelessWidget {
         style: const TextStyle(
           color: Night.muted,
           fontSize: 11,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
         ),
       ),
       const SizedBox(height: 5),
@@ -186,7 +186,7 @@ class MatchActionButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       shape: const StadiumBorder(),
       side: primary ? null : const BorderSide(color: Night.violet),
-      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
     );
     return DecoratedBox(
       decoration: BoxDecoration(

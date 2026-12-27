@@ -55,7 +55,7 @@ class WeekHero extends ConsumerWidget {
             heading.toUpperCase(),
             style: const TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               color: Night.muted,
             ),
           ),
@@ -87,6 +87,7 @@ class WeekHero extends ConsumerWidget {
               side: const BorderSide(color: Night.violet),
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
             ),
             child: Text(action, textAlign: TextAlign.center),
           ),
@@ -129,7 +130,7 @@ class _ScoreRing extends StatelessWidget {
                     '$score',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                       height: 1,
                     ),
                   ),
@@ -183,7 +184,7 @@ class WeekUnlockCard extends ConsumerWidget {
         children: [
           Text(
             s.weekRest,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
           Text(s.weekLockedDays(lockedCount), style: TodayType.body),
@@ -241,6 +242,7 @@ class WeekUnlockCard extends ConsumerWidget {
             key: const ValueKey('week-unlock'),
             label: s.weekUnlock,
             onTap: onUnlock,
+            fontWeight: FontWeight.w600,
           ),
         ],
       ),
@@ -283,7 +285,7 @@ class _DayTile extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               '${day.date.day}',
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w400),
             ),
             const SizedBox(height: 4),
             if (day.locked)
@@ -302,7 +304,7 @@ class _DayTile extends StatelessWidget {
                 semanticsLabel: s.weekScore(day.score),
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w400,
                   color: Night.teal,
                 ),
               ),

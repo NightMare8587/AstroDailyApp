@@ -68,12 +68,12 @@ class MatchResultChecks extends StatelessWidget {
               children: [
                 Text(
                   part.name.of(lang),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(
                   matchPartScore(part),
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: matchPartColor(part),
                   ),
                 ),
@@ -185,13 +185,13 @@ class _Highlight extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             color: color,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 3),
         Text(
           text,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
         ),
       ],
     ),

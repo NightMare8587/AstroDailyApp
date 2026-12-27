@@ -37,7 +37,7 @@ class WeekOverview extends ConsumerWidget {
                 children: [
                   Text(
                     '${formatWeekDate('d MMM', days.first.date, s.lang)} – ${formatWeekDate('d MMM', days.last.date, s.lang)}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   Text(
                     s.weekScoreScale,
@@ -129,7 +129,7 @@ class _Bar extends StatelessWidget {
       Text(
         '$score',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
       ),
       Container(
         height: score.clamp(0, 5) * 13.0,
@@ -167,10 +167,10 @@ class _Highlight extends StatelessWidget {
           style: TextStyle(
             color: color,
             fontSize: 11,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        Text(date, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(date, style: const TextStyle(fontWeight: FontWeight.w600)),
         Text(tip, style: const TextStyle(fontSize: 12, color: Night.muted)),
       ],
     ),

@@ -71,6 +71,66 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
   void _select(DateTime d) => setState(() => _selected = _day(d));
 
   /// Choose where it happens. Returns the place, or null for "my home city"; the back button changes nothing.
+  String _directionLabel(Strings s, String? direction) => switch (direction) {
+        'east' => s.dirEast,
+        'south' => s.dirSouth,
+        'west' => s.dirWest,
+        'north' => s.dirNorth,
+        _ => s.muAnyDirection,
+      };
+
+  Future<void> _pickDirection(Strings s, String? current) {
+    final notifier = ref.read(muhurtaWhereProvider.notifier);
+    final options = <(String?, String, String)>[
+      (null, s.muAnyDirection, 'any'),
+      ('east', s.dirEast, 'east'),
+      ('south', s.dirSouth, 'south'),
+      ('west', s.dirWest, 'west'),
+      ('north', s.dirNorth, 'north'),
+    ];
+    return showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Night.surface,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                s.directionOfTravel,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Night.text),
+              ),
+            ),
+            for (final (id, label, keySuffix) in options)
+              ListTile(
+                key: ValueKey('direction-$keySuffix'),
+                title: Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: current == id ? FontWeight.w600 : FontWeight.w400,
+                    color: Night.text,
+                  ),
+                ),
+                trailing: current == id
+                    ? const Icon(Icons.check_rounded, color: Night.violet)
+                    : null,
+                onTap: () {
+                  notifier.setDirection(id != null && current == id ? null : id);
+                  Navigator.of(context).pop();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickPlace() async {
     final s = ref.read(settingsProvider).s;
     final picked = await Navigator.of(context).push<({Place? place})>(MaterialPageRoute(
@@ -137,22 +197,10 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(99)),
-          child: Text(muhurtaTaskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
+          child: Text(muhurtaTaskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
         ),
       );
     }
-
-    Widget pill({Key? key, required Widget child, required bool on, required VoidCallback onTap}) => GestureDetector(
-          key: key,
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: on ? Night.violet.withValues(alpha: .3) : Night.surface, borderRadius: BorderRadius.circular(99)),
-            child: child,
-          ),
-        );
 
     final visibleDay = free ? visiblePreview?.first : detail?.value?.task;
     final topicDate = free || checkingPlan ? visibleDay?.date : _selected;
@@ -180,7 +228,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         !checkingPlan && preview != null && !preview.isLoading && visiblePreview != null;
 
     return StarryScaffold(
-      title: Text(s.muhurta, style: TodayType.title),
+      title: Text(s.muhurta, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
       body: Column(
         children: [
@@ -192,35 +240,68 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
               for (final id in muhurtaTasks) ...[chip(id), const SizedBox(width: 8)],
             ]),
           ),
-          const SizedBox(height: Gap.s),
-          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-              pill(
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 18,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              InkWell(
                 key: const ValueKey('muhurta-place'),
-                on: false,
                 onTap: _pickPlace,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.place_outlined, size: 16, color: Night.cyan),
-                  const SizedBox(width: 6),
-                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: Text(where.place?.label(lang) ?? s.homeCity, maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.body.copyWith(color: Night.text))),
-                  const Icon(Icons.expand_more_rounded, size: 18, color: Night.muted),
-                ]),
-              ),
-              if (_task == 'travel') ...[
-                const SizedBox(width: Gap.m),
-                Center(child: Text(s.directionOfTravel, style: TodayType.caption)),
-                const SizedBox(width: 8),
-                for (final (id, label) in [('east', s.dirEast), ('south', s.dirSouth), ('west', s.dirWest), ('north', s.dirNorth)]) ...[
-                  pill(
-                    key: ValueKey('direction-$id'),
-                    on: where.direction == id,
-                    // Choosing the one that is already chosen clears it: a direction is optional.
-                    onTap: () => ref.read(muhurtaWhereProvider.notifier).setDirection(where.direction == id ? null : id),
-                    child: Text(label, style: TodayType.body.copyWith(color: where.direction == id ? Night.text : Night.muted)),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          where.place?.label(lang) ?? s.homeCity,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                            color: where.place == null ? Night.muted : Night.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Night.muted),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                ],
-              ],
-            ]),
+                ),
+              ),
+              if (_task == 'travel')
+                InkWell(
+                  key: const ValueKey('muhurta-direction'),
+                  onTap: () => _pickDirection(s, where.direction),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _directionLabel(s, where.direction),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w400,
+                              color: where.direction == null ? Night.muted : Night.text,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: Night.muted),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 14),
           if (checkingPlan || preview?.isLoading == true)
@@ -387,7 +468,7 @@ class _DateCard extends ConsumerWidget {
                 child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(formatMuhurtaDate('E', d, lang), style: TodayType.caption.copyWith(color: _same(d, selected) ? const Color(0xFF4A4580) : Night.muted)),
                   const SizedBox(height: 2),
-                  Text('${d.day}', style: TodayType.title.copyWith(color: _same(d, selected) ? Night.night950 : Night.text)),
+                  Text('${d.day}', style: TodayType.title.copyWith(fontWeight: _same(d, selected) ? FontWeight.w600 : FontWeight.w400, color: _same(d, selected) ? Night.night950 : Night.text)),
                   const SizedBox(height: 4),
                   Builder(builder: (_) {
                     final r = ratingOf(d);
@@ -465,7 +546,7 @@ class _NowCard extends StatelessWidget {
         Row(children: [
           Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
           const SizedBox(width: 8),
-          Expanded(child: Text(s.choghadiyaNow.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+          Expanded(child: Text(s.choghadiyaNow.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.1))),
           _slotWhy(slot, date, s),
         ]),
         const SizedBox(height: 16),
@@ -484,7 +565,7 @@ class _NowCard extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title),
+                        Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
                         if (other.isNotEmpty && other != name) Text(other, style: const TextStyle(color: Night.muted, fontSize: 12)),
                       ]),
                     ),
@@ -499,13 +580,13 @@ class _NowCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
                 decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
-                child: Text(natureName(s, slot.nature), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                child: Text(natureName(s, slot.nature), style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 12.5)),
               ),
               const SizedBox(height: 10),
-              Text(slot.range, key: const ValueKey('mu-now-range'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              Text(slot.range, key: const ValueKey('mu-now-range'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(height: 8),
               Text(s.endsIn, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-              Text('$hours:$minutes', key: const ValueKey('mu-now-left'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              Text('$hours:$minutes', key: const ValueKey('mu-now-left'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
             ]),
           ),
         ]),
@@ -523,7 +604,7 @@ class _NowCard extends StatelessWidget {
               Expanded(
                 flex: 3,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${upcoming.name.of(lang)} · ${upcoming.range}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  Text('${upcoming.name.of(lang)} · ${upcoming.range}', style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14)),
                   Text(natureName(s, upcoming.nature), style: TextStyle(color: natureColor(upcoming.nature), fontSize: 12.5)),
                 ]),
               ),
@@ -587,11 +668,11 @@ class _BestCard extends StatelessWidget {
       key: const ValueKey('mu-best'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('${s.bestForTitle}: ${muhurtaTaskName(s, task)}', style: TodayType.bodyStrong)),
+          Expanded(child: Text('${s.bestForTitle}: ${muhurtaTaskName(s, task)}', style: TodayType.bodyStrong.copyWith(fontWeight: FontWeight.w600))),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-            child: Text(muhurtaRatingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+            child: Text(muhurtaRatingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12)),
           ),
           if (t.isAvoid)
             WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${muhurtaRatingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
@@ -670,14 +751,14 @@ class _TimelineState extends State<_Timeline> {
             ]),
           ),
           if (_starred(slot)) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.star_rounded, size: 18, color: Night.gold)),
-          Flexible(child: Text(natureName(s, slot.nature), textAlign: TextAlign.end, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12))),
+          Flexible(child: Text(natureName(s, slot.nature), textAlign: TextAlign.end, style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 12))),
           _slotWhy(slot, detail.date, s),
         ]),
       );
     }
 
     Widget group(String title, Iterable<ChoghadiyaSlot> slots) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(title.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted))),
+          Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(title.toUpperCase(), style: TodayType.label.copyWith(fontWeight: FontWeight.w600, color: Night.muted))),
           for (final x in slots) row(x),
         ]);
 
@@ -702,7 +783,7 @@ class _TimelineState extends State<_Timeline> {
     return TodayCard(
       key: const ValueKey('mu-timeline'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.choghadiyaDay, style: TodayType.bodyStrong),
+        Text(s.choghadiyaDay, style: TodayType.bodyStrong.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         Text(s.sunriseSunset(detail.sunrise, detail.sunset), style: TodayType.caption),
         dayBar(),
@@ -736,7 +817,7 @@ class _SpecialTimes extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.specialTimes, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        Text(s.specialTimes, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         for (final x in detail.spans)
           Padding(
@@ -748,7 +829,7 @@ class _SpecialTimes extends StatelessWidget {
               Flexible(
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: Text(x.range, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
+                  child: Text(x.range, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
                 ),
               ),
             ]),
@@ -779,7 +860,7 @@ class _FifteenMuhurtas extends StatelessWidget {
       decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(s.fifteenTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(s.fifteenTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
           if (current != null)
             Flexible(child: Text(s.muhurtaOf(current.number), key: const ValueKey('mu-fifteen-now'), textAlign: TextAlign.end, style: const TextStyle(color: Night.muted, fontSize: 12.5))),
         ]),
@@ -795,14 +876,14 @@ class _FifteenMuhurtas extends StatelessWidget {
               border: Border.all(color: identical(m, current) ? natureColor(m.good ? 'good' : 'bad') : Colors.transparent, width: 1.4),
             ),
             child: Row(children: [
-              SizedBox(width: 26, child: Text('${m.number}', style: const TextStyle(color: Night.muted, fontWeight: FontWeight.w700))),
+              SizedBox(width: 26, child: Text('${m.number}', style: const TextStyle(color: Night.muted, fontWeight: FontWeight.w400))),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(m.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                  Text(m.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14.5)),
                   Text(m.range, style: const TextStyle(color: Night.muted, fontSize: 12.5, fontFeatures: [FontFeature.tabularFigures()])),
                 ]),
               ),
-              Flexible(child: Text(m.good ? s.natureGood : s.natureBad, textAlign: TextAlign.end, style: TextStyle(color: natureColor(m.good ? 'good' : 'bad'), fontWeight: FontWeight.w700, fontSize: 12))),
+              Flexible(child: Text(m.good ? s.natureGood : s.natureBad, textAlign: TextAlign.end, style: TextStyle(color: natureColor(m.good ? 'good' : 'bad'), fontWeight: FontWeight.w500, fontSize: 12))),
             ]),
           ),
       ]),
@@ -848,7 +929,7 @@ class _MonthSheetState extends ConsumerState<_MonthSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             IconButton(key: const ValueKey('mu-month-prev'), onPressed: () => _move(-1), icon: const Icon(Icons.chevron_left_rounded)),
-            Expanded(child: Text(formatMuhurtaDate('MMMM y', first, lang), key: const ValueKey('mu-month-title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(formatMuhurtaDate('MMMM y', first, lang), key: const ValueKey('mu-month-title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
             IconButton(key: const ValueKey('mu-month-next'), onPressed: () => _move(1), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           Row(children: [for (final w in weekdays) Expanded(child: Text(w.toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: Night.muted, fontWeight: FontWeight.w600)))]),
@@ -879,7 +960,7 @@ class _MonthSheetState extends ConsumerState<_MonthSheet> {
                       Flexible(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('$n', style: TextStyle(fontWeight: FontWeight.w700, color: _same(DateTime(_year, _month, n), widget.selected) ? Night.night950 : null)),
+                          child: Text('$n', style: TextStyle(fontWeight: _same(DateTime(_year, _month, n), widget.selected) ? FontWeight.w600 : FontWeight.w400, color: _same(DateTime(_year, _month, n), widget.selected) ? Night.night950 : null)),
                         ),
                       ),
                       const SizedBox(height: 3),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/muhurta.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 
 /// "Remind me" for a time window: a notification 15 minutes before it opens (or when it opens, if that is sooner).
@@ -17,6 +18,7 @@ class WindowRemindButton extends ConsumerWidget {
     required this.titleEn,
     required this.titleHi,
     this.label,
+    this.quiet = false,
   });
   final MuhurtaWindow window;
   final int id;
@@ -24,6 +26,7 @@ class WindowRemindButton extends ConsumerWidget {
   final String titleEn;
   final String titleHi;
   final String? label;
+  final bool quiet;
 
   String _hhmm(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -55,13 +58,34 @@ class WindowRemindButton extends ConsumerWidget {
       }
     }
 
+    final text = isSet
+        ? s.reminderSetAt(
+            _hhmm(DateTime.fromMillisecondsSinceEpoch(setAt ?? 0)),
+          )
+        : label ?? s.remindBefore;
+
+    if (quiet) {
+      return InkWell(
+        onTap: isSet ? null : remind,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: isSet ? Night.teal : Night.violet,
+            ),
+          ),
+        ),
+      );
+    }
+
     return LightPillButton(
       done: isSet,
-      label: isSet
-          ? s.reminderSetAt(
-              _hhmm(DateTime.fromMillisecondsSinceEpoch(setAt ?? 0)),
-            )
-          : label ?? s.remindBefore,
+      label: text,
+      fontWeight: FontWeight.w600,
       onTap: isSet ? null : remind,
     );
   }

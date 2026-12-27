@@ -12,7 +12,7 @@ class MatchResultSummary extends ConsumerWidget {
   final (String, bool) match;
   final Strings s;
 
-  static const _title = TextStyle(fontSize: 15, fontWeight: FontWeight.w800);
+  static const _title = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
   static const _body = TextStyle(fontSize: 13, height: 1.45);
 
   @override

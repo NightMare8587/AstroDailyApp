@@ -131,7 +131,7 @@ class _WeekDayRow extends StatelessWidget {
               children: [
                 Text(
                   '${day.date.day}',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  style: const TextStyle(fontWeight: FontWeight.w400),
                 ),
                 Text(
                   formatWeekDate('EEE', day.date, s.lang),
@@ -149,7 +149,7 @@ class _WeekDayRow extends StatelessWidget {
                   Text(
                     _label(day, s),
                     key: mark,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 Text(
                   _tags(day, s),
@@ -165,7 +165,7 @@ class _WeekDayRow extends StatelessWidget {
             Text(
               '${day.score}',
               key: const ValueKey('week-day-score'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+              style: const TextStyle(fontWeight: FontWeight.w400),
             ),
             const Icon(
               Icons.chevron_right_rounded,

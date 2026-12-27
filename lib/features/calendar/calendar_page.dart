@@ -2,18 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../feature_open.dart';
 import '../../core/api/calendar.dart';
+import '../../core/api/chat.dart';
+import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../premium/lock_card.dart';
+import '../feature_open.dart';
 import '../premium/paywall_page.dart';
-import '../../core/api/chat.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
-import '../today/widgets.dart' show ScoreRing;
 import 'date_check_page.dart';
 import 'day_page.dart';
 import 'fasts_page.dart';
@@ -32,8 +31,8 @@ Color? ringFor(CalendarDay d) => d.moon == 'full' ? _full : d.moon == 'new' ? _n
 Color? _dotFor(CalendarDay d) => d.locked ? null : (ringFor(d) ?? Night.muted.withValues(alpha: .6));
 
 /// The person's own calendar: the whole month at once, a dot under each day (good, go easy, full moon, new moon), the
-/// selected day's summary, and the tools (Muhurta, the week ahead, the date check). Tapping a day selects it; its button
-/// opens the day on Today when Today can show it (the next five days), else on its own page.
+/// selected day's summary, and the tools (Muhurta, the week ahead, the date check, fasts and reminders). Tapping a day
+/// selects it; its link opens the day on Today when Today can show it (the next five days), else on its own page.
 class CalendarPage extends ConsumerStatefulWidget {
   const CalendarPage({super.key});
   @override
@@ -92,7 +91,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final today = DateTime.now();
     CalendarDay? dayOf(DateTime d) => ref.watch(calendarProvider((d.year, d.month))).value?.day(d.day);
 
-    // One day: its number, a dot, a ring when selected, a soft fill when it is today.
+    // One day: its number, a dot, an outline when selected, a soft fill when it is today.
     Widget cell(CalendarDay d) {
       final date = d.date;
       final isToday = date.year == today.year && date.month == today.month && date.day == today.day;
@@ -103,15 +102,25 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         behavior: HitTestBehavior.opaque,
         onTap: () => _select(date),
         child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             color: isToday ? Night.surfaceRaised : null,
-            border: selected ? Border.all(color: Night.violet, width: 2) : null,
+            border: selected ? Border.all(color: Night.violet, width: 1.5) : null,
           ),
           child: Stack(alignment: Alignment.center, children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
-              // A day only a paying account can read is dimmed; one row under the calendar says why.
-              Text('${date.day}', style: TodayType.body.copyWith(color: d.locked ? Night.muted.withValues(alpha: .5) : Night.text, fontWeight: isToday || selected ? FontWeight.w800 : FontWeight.w500)),
+              // A day only a paying account can read is dimmed; the day summary links to Premium.
+              Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.3,
+                  color: d.locked ? Night.muted.withValues(alpha: .5) : Night.text,
+                  fontWeight: isToday || selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
               const SizedBox(height: 4),
               Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: dot ?? Colors.transparent)),
             ]),
@@ -136,22 +145,38 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 TextButton(key: const ValueKey('cal-retry'), onPressed: () => ref.invalidate(calendarProvider((_year, _month))), child: Text(s.retry)),
               ]),
             ),
-            data: (m) => GridView.count(
-              crossAxisCount: 7,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 4,
-              childAspectRatio: 1.05,
-              children: [
+            data: (m) {
+              final cells = <Widget>[
                 for (var i = 0; i < lead; i++) const SizedBox.shrink(),
                 for (final d in m.days) cell(d),
-              ],
-            ),
+              ];
+              return Column(
+                children: [
+                  for (var start = 0; start < cells.length; start += 7)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        children: [
+                          for (var col = 0; col < 7; col++)
+                            Expanded(
+                              child: start + col < cells.length
+                                  ? ConstrainedBox(
+                                      constraints: const BoxConstraints(minHeight: 38),
+                                      child: cells[start + col],
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         );
 
     // The month header and the grid. Sideways swipes turn the month.
-    final calendarCard = GestureDetector(
+    final calendarSection = GestureDetector(
       key: const ValueKey('cal-card'),
       onHorizontalDragEnd: (e) {
         final v = e.primaryVelocity ?? 0;
@@ -160,71 +185,197 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       child: Column(children: [
         Row(children: [
           IconButton(key: const ValueKey('cal-prev'), onPressed: () => _moveMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
-          Expanded(child: Text(_fmt('MMMM y', monthStart, lang), key: const ValueKey('cal-month'), textAlign: TextAlign.center, style: TodayType.hero)),
+          Expanded(
+            child: Text(
+              _fmt('MMMM y', monthStart, lang),
+              key: const ValueKey('cal-month'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Night.text),
+            ),
+          ),
           IconButton(key: const ValueKey('cal-next'), onPressed: () => _moveMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
         ]),
         const SizedBox(height: Gap.s),
-        Row(children: [for (final w in weekdays) Expanded(child: Text(w, textAlign: TextAlign.center, style: TodayType.label.copyWith(color: Night.muted)))]),
+        Row(children: [
+          for (final w in weekdays)
+            Expanded(
+              child: Text(
+                w,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Night.muted),
+              ),
+            ),
+        ]),
         const SizedBox(height: Gap.s),
         monthGrid(),
       ]),
     );
 
     Widget legendItem(Color c, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
+          Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
           const SizedBox(width: 6),
-          Text(text, style: TodayType.caption),
+          Flexible(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Night.muted),
+            ),
+          ),
         ]);
 
-    // ---- the summary of the selected day and the way into it
-    Widget selectedCard() {
+    final monthDays = data.value?.days ?? const <CalendarDay>[];
+    final hasFullMoon = monthDays.any((d) => d.moon == 'full');
+    final hasNewMoon = monthDays.any((d) => d.moon == 'new');
+
+    // ---- selected day summary without a card
+    Widget selectedSection() {
       final d = dayOf(_selected);
-      if (d == null) return const SizedBox(height: 120);
-      final tags = <String>[
-        for (final f in d.festivals) f.of(lang),
-        if (d.moon == 'full') s.fullMoon,
-        if (d.moon == 'new') s.newMoon,
-        if (d.special != null && !(d.moon == 'full' && d.special == 'special_purnima')) s.special(d.special),
-      ];
-      return TodayCard(
+      if (d == null) return const SizedBox(height: 100);
+      final isToday = DateUtils.isSameDay(d.date, today);
+      final dateLabel = isToday
+          ? '${s.calTodayPrefix}, ${_fmt('d MMMM', d.date, lang)}'
+          : _fmt('EEEE, d MMMM', d.date, lang);
+      final eventOrTithi = d.festivals.isNotEmpty
+          ? d.festivals.map((f) => f.of(lang)).join(' · ')
+          : d.special != null
+              ? s.special(d.special)
+              : d.tithiName.of(lang);
+      final pakshaLabel = d.paksha == 'shukla' ? s.shukla : s.krishna;
+      final detailLine = '$eventOrTithi · $pakshaLabel';
+      final (verdict, verdictColor) = d.isGood
+          ? (s.goodDay, _good)
+          : d.isEasy
+              ? (s.goEasyTime, _easy)
+              : (s.steadyDay, Night.violet);
+
+      return Column(
         key: const ValueKey('cal-selected'),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_fmt('EEEE, d MMMM', d.date, lang), key: const ValueKey('cal-selected-date'), style: TodayType.caption),
-                const SizedBox(height: 4),
-                Text('${d.tithiName.of(lang)} · ${d.paksha == 'shukla' ? s.shukla : s.krishna}', style: TodayType.title),
-                if (tags.isNotEmpty) ...[
-                  const SizedBox(height: Gap.s),
-                  Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final tg in tags.take(3))
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                        child: Text(tg, style: TodayType.caption.copyWith(color: Night.text)),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            dateLabel,
+            key: const ValueKey('cal-selected-date'),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, color: Night.muted),
+          ),
+          if (!d.locked) ...[
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        verdict,
+                        style: TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          color: verdictColor,
+                          height: 1.08,
+                        ),
                       ),
-                  ]),
-                ],
-              ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text.rich(
+                  TextSpan(
+                    children: lang == 'hi'
+                        ? [
+                            TextSpan(
+                              text: '${s.weekScoreDenominator} ',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Night.muted),
+                            ),
+                            TextSpan(
+                              text: '${d.score}',
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Night.text),
+                            ),
+                          ]
+                        : [
+                            TextSpan(
+                              text: '${d.score}',
+                              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Night.text),
+                            ),
+                            TextSpan(
+                              text: ' ${s.weekScoreDenominator}',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Night.muted),
+                            ),
+                          ],
+                  ),
+                ),
+              ],
             ),
-            if (!d.locked) ScoreRing(score: d.score, label: s.outOf5, size: 84, labelSize: 9),
-          ]),
-          const SizedBox(height: Gap.m),
-          GlowButton(key: const ValueKey('cal-open-day'), label: d.locked ? s.calUnlockDay : s.calSeeDay, onTap: () => _open(d)),
-        ]),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            detailLine,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, color: Night.muted, height: 1.35),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InkWell(
+              key: const ValueKey('cal-open-day'),
+              onTap: () => _open(d),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                child: Text(
+                  d.locked ? s.calUnlockDay : s.calSeeDay,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Night.violet,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
+
+    Widget toolRow(String keyName, String title, VoidCallback onTap) => InkWell(
+          key: ValueKey(keyName),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w400,
+                      color: Night.text,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
+              ],
+            ),
+          ),
+        );
 
     Widget festivalList(CalendarMonth m) {
       final withFestival = [for (final d in m.days) if (d.festivals.isNotEmpty) d];
       if (withFestival.isEmpty) return const SizedBox.shrink();
       return Padding(
+        key: const ValueKey('cal-festivals'),
         padding: const EdgeInsets.only(top: Gap.m),
-        child: TodayCard(
-          key: const ValueKey('cal-festivals'),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s.festivals, style: TodayType.title),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.festivals,
+              style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: Night.text),
+            ),
+            const SizedBox(height: 4),
             for (final d in withFestival)
               InkWell(
                 key: ValueKey('cal-fest-row-${d.date.day}'),
@@ -232,100 +383,93 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(children: [
-                    SizedBox(width: 56, child: Text(_fmt('d MMM', d.date, lang), style: TodayType.caption)),
-                    Expanded(child: Text(d.festivals.map((f) => f.of(lang)).join(' · '), style: TodayType.body.copyWith(color: Night.text))),
+                    SizedBox(
+                      width: 56,
+                      child: Text(
+                        _fmt('d MMM', d.date, lang),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w400, color: Night.muted),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        d.festivals.map((f) => f.of(lang)).join(' · '),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: Night.text),
+                      ),
+                    ),
                   ]),
                 ),
               ),
-          ]),
+          ],
         ),
       );
     }
 
-    Widget tool(String key, IconData icon, String title, VoidCallback onTap) => Expanded(
-          child: TodayCard(
-            key: ValueKey(key),
-            onTap: onTap,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: Gap.m),
-            child: Column(children: [
-              Icon(icon, size: 22, color: Night.violet),
-              const SizedBox(height: Gap.s),
-              Text(title, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TodayType.caption.copyWith(color: Night.text, fontWeight: FontWeight.w700)),
-            ]),
-          ),
-        );
-
+    final premium = ref.watch(isPremiumProvider);
     final anyLocked = data.value?.days.any((d) => d.locked) ?? false;
+    final showUnlock = data.hasValue && (premium == false || (premium != true && anyLocked));
 
-    return StarryBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          title: Text(s.calendar, style: TodayType.title),
-        ),
-        bottomNavigationBar: AskPageBar(
-          hint: s.askThisDate,
-          topic: () {
-            final d = dayOf(_selected);
-            return AskTopic(
-              source: 'calendar',
-              label: _fmt('EEEE, d MMMM', _selected, lang),
-              note: d == null || d.locked ? '' : '${d.tithiName.en}, ${d.paksha} paksha. AstroDaily scores the day ${d.score} out of 5.${d.festivals.isEmpty ? '' : ' ${d.festivals.map((f) => f.en).join(', ')}.'}',
-              starters: s.askStarters('calendar'),
-            );
-          }(),
-        ),
-        body: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(Gap.m, 4, Gap.m, Gap.l), children: [
-            calendarCard,
-            const SizedBox(height: Gap.m),
-            Wrap(key: const ValueKey('cal-legend'), spacing: Gap.m, runSpacing: Gap.s, children: [
-              legendItem(_good, s.goodDay),
-              legendItem(_easy, s.easyDay),
-              legendItem(_full, s.fullMoon),
-              legendItem(_newMoon, s.newMoon),
-            ]),
-            const SizedBox(height: Gap.m),
-            selectedCard(),
-            if (anyLocked) ...[
-              const SizedBox(height: Gap.m),
-              LockCard(key: const ValueKey('cal-unlock'), feature: 'calendar', title: s.calUnlockTitle, line: s.calUnlockLine),
-            ],
-            const SizedBox(height: Gap.l),
-            Text(s.calTools, style: TodayType.label.copyWith(color: Night.muted)),
-            const SizedBox(height: Gap.s),
-            IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                tool('open-muhurta', Icons.schedule_rounded, s.muhurta, () => openFeature(context, 'muhurta', (_) => const MuhurtaPage())),
-                const SizedBox(width: Gap.s),
-                tool('open-week', Icons.view_week_rounded, s.weekAhead, () => openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())))),
-                const SizedBox(width: Gap.s),
-                tool('open-datecheck', Icons.event_available_rounded, s.dcShort, () => openFeature(context, 'date_check', (_) => const DateCheckPage())),
-              ]),
-            ),
-            const SizedBox(height: Gap.s),
-            TodayCard(
-              key: const ValueKey('open-fasts'),
-              onTap: () => openFeature(context, 'fasts', (_) => const FastsPage()),
-              padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 12),
-              child: Row(children: [
-                const Icon(Icons.nights_stay_outlined, size: 22, color: Night.gold),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.fastsTitle, style: TodayType.body.copyWith(color: Night.text, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(s.fastsCardSub, style: TodayType.caption),
-                  ]),
+    return StarryScaffold(
+      title: Text(s.calendar, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
+      bottomNavigationBar: AskPageBar(
+        hint: s.askThisDate,
+        topic: () {
+          final d = dayOf(_selected);
+          return AskTopic(
+            source: 'calendar',
+            label: _fmt('EEEE, d MMMM', _selected, lang),
+            note: d == null || d.locked ? '' : '${d.tithiName.en}, ${d.paksha} paksha. AstroDaily scores the day ${d.score} out of 5.${d.festivals.isEmpty ? '' : ' ${d.festivals.map((f) => f.en).join(', ')}.'}',
+            starters: s.askStarters('calendar'),
+          );
+        }(),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(Gap.m, 4, Gap.m, Gap.l),
+              children: [
+                calendarSection,
+                const SizedBox(height: 12),
+                Wrap(
+                  key: const ValueKey('cal-legend'),
+                  spacing: Gap.m,
+                  runSpacing: Gap.s,
+                  children: [
+                    legendItem(_good, s.goodDay),
+                    legendItem(_easy, s.easyDay),
+                    if (hasFullMoon) legendItem(_full, s.fullMoon),
+                    if (hasNewMoon) legendItem(_newMoon, s.newMoon),
+                  ],
                 ),
-                const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
-              ]),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: Night.line),
+                const SizedBox(height: 16),
+                selectedSection(),
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: Night.line),
+                toolRow('open-muhurta', s.muhurta, () => openFeature(context, 'muhurta', (_) => const MuhurtaPage())),
+                const Divider(height: 1, color: Night.line),
+                toolRow('open-week', s.weekAhead, () => openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())))),
+                const Divider(height: 1, color: Night.line),
+                toolRow('open-datecheck', s.dcShort, () => openFeature(context, 'date_check', (_) => const DateCheckPage())),
+                const Divider(height: 1, color: Night.line),
+                toolRow('open-fasts', s.calFastsTool, () => openFeature(context, 'fasts', (_) => const FastsPage())),
+                const Divider(height: 1, color: Night.line),
+                if (data.value != null) festivalList(data.value!),
+              ],
             ),
-            if (data.value != null) festivalList(data.value!),
-          ]),
-        ),
+          ),
+          if (showUnlock)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: GlowButton(
+                key: const ValueKey('cal-unlock'),
+                label: s.calUnlockScores,
+                fontWeight: FontWeight.w600,
+                onTap: () => PaywallPage.openLocked(context, 'calendar'),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -313,8 +313,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       await tester.tap(k('open-calendar'));
       await tester.pumpAndSettle();
-      expect(k('cal-unlock'), findsOneWidget); // one line, not a lock on every day
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      expect(k('cal-unlock'), findsOneWidget); // one pinned button, not a lock on every day
+      expect(find.text('Unlock every day’s score'), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
       await tester.tap(k('cal-day-13'));
       await tester.pumpAndSettle();
       expect(find.text('Unlock this day'), findsOneWidget);

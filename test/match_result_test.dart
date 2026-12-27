@@ -297,4 +297,27 @@ void main() {
       }
     },
   );
+
+  testWidgets('text weights keep w800 only on total score in result and part score in detail sheet', (tester) async {
+    List<String> textsAtWeight(FontWeight w) => [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        if (t.style?.fontWeight == w) t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+
+    await _openResult(tester);
+    expect(textsAtWeight(FontWeight.w800), ['28.5']);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+
+    await tester.ensureVisible(_key('match-part-nadi'));
+    await tester.tap(_key('match-part-nadi'));
+    await tester.pumpAndSettle();
+    final sheetTextsAtWeight = [
+      for (final t in tester.widgetList<Text>(
+        find.descendant(of: _key('match-detail-nadi'), matching: find.byType(Text)),
+      ))
+        if (t.style?.fontWeight == FontWeight.w800) t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    expect(sheetTextsAtWeight, ['8 of 8']);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+  });
 }

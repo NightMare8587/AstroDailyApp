@@ -410,4 +410,20 @@ void main() {
     expect(topic.source, 'week');
     expect(topic.note, 'Mon 3 Mar 4, Tue 4 Mar 2, best Mon, slowest Tue');
   });
+
+  testWidgets('text weights keep w800 only for verdict on free Week and none elsewhere on premium', (tester) async {
+    List<String> textsAtWeight(FontWeight w) => [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        if (t.style?.fontWeight == w) t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+
+    final freeApi = FakeApi()..lockedAfterDay = 4;
+    await openWeek(tester, DateTime(2025, 3, 3), api: freeApi, now: DateTime(2025, 3, 3));
+    expect(textsAtWeight(FontWeight.w800), ['Good day']);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+
+    await openWeek(tester, DateTime(2025, 3, 1), now: DateTime(2025, 3, 1));
+    expect(textsAtWeight(FontWeight.w800), isEmpty);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+  });
 }

@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../core/api/muhurta.dart';
@@ -10,23 +8,22 @@ import '../today/today_style.dart';
 import 'muhurta_labels.dart';
 import 'window_remind.dart';
 
-void unlockMuhurta(BuildContext context) =>
-    PaywallPage.openLocked(context, 'muhurta');
+void unlockMuhurta(BuildContext context) {
+  PaywallPage.openLocked(context, 'muhurta');
+}
 
+/// Pinned primary CTA shown above the Ask bar for a free account on Muhurta.
 class MuhurtaUnlockBar extends StatelessWidget {
   const MuhurtaUnlockBar({super.key, required this.s});
   final Strings s;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      color: Color(0xE607061A),
-      border: Border(top: BorderSide(color: Night.line)),
-    ),
+  Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
     child: GlowButton(
       key: const ValueKey('muhurta-preview-unlock'),
       label: s.muPreviewUnlock,
+      fontWeight: FontWeight.w600,
       onTap: () => unlockMuhurta(context),
     ),
   );
@@ -49,55 +46,77 @@ class MuhurtaFreePreview extends StatelessWidget {
   final Strings s;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (data.first case final first?)
-        _FirstDay(day: first, window: window, task: task, now: now, s: s)
-      else
-        TodayCard(
-          key: const ValueKey('muhurta-preview-empty'),
-          child: Text(s.muPreviewEmpty, style: TodayType.bodyStrong),
-        ),
-      if (data.second case final second?) ...[
-        const SizedBox(height: 10),
-        _SecondDay(date: second.date, rating: second.rating, s: s),
-      ],
-      if (data.bestAhead) ...[
-        const SizedBox(height: 10),
-        _PreviewCard(
+  Widget build(BuildContext context) {
+    final day = data.first;
+    final second = data.second;
+    final lockedRows = <MuhurtaLockedRow>[
+      if (data.bestAhead)
+        MuhurtaLockedRow(
           key: const ValueKey('muhurta-preview-best-ahead'),
-          border: Night.gold.withValues(alpha: .5),
-          onTap: () => unlockMuhurta(context),
-          child: Row(
+          gold: true,
+          richLabel: TextSpan(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.muPreviewBest, style: TodayType.title),
-                    Text(s.muPreviewAhead, style: TodayType.body),
-                  ],
-                ),
+              TextSpan(text: s.muBestMonthPrefix),
+              TextSpan(
+                text: s.muBestMonthWord,
+                style: const TextStyle(color: Night.gold),
               ),
-              const SizedBox(width: Gap.s),
-              const Icon(
-                Icons.lock_outline_rounded,
-                size: 19,
-                color: Night.gold,
-              ),
+              TextSpan(text: s.muBestMonthSuffix),
             ],
           ),
         ),
+      if (second != null)
+        MuhurtaLockedRow(
+          key: const ValueKey('muhurta-preview-second'),
+          label: s.muTimeForDate(
+            formatMuhurtaDate('EEEE, d MMMM', second.date, s.lang),
+          ),
+        ),
+      if (data.moreCount > 0)
+        MuhurtaLockedRow(label: s.muPreviewMore(data.moreCount)),
+      MuhurtaLockedRow(label: s.muLockedChoghadiyaRahu),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (day == null)
+          Padding(
+            key: const ValueKey('muhurta-preview-empty'),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              s.muPreviewEmpty,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w400,
+                color: Night.muted,
+                height: 1.4,
+              ),
+            ),
+          )
+        else
+          _FirstDaySection(
+            day: day,
+            window: window,
+            task: task,
+            now: now,
+            s: s,
+          ),
+        const SizedBox(height: 16),
+        const Divider(height: 1, color: Night.line),
+        const SizedBox(height: 18),
+        MuhurtaLockedList(
+          key: const ValueKey('muhurta-preview-premium'),
+          s: s,
+          rows: lockedRows,
+        ),
       ],
-      const SizedBox(height: 10),
-      MuhurtaPremiumInfo(s: s, moreCount: data.moreCount),
-    ],
-  );
+    );
+  }
 }
 
-class _FirstDay extends StatelessWidget {
-  const _FirstDay({
+class _FirstDaySection extends StatelessWidget {
+  const _FirstDaySection({
     required this.day,
     required this.window,
     required this.task,
@@ -111,160 +130,178 @@ class _FirstDay extends StatelessWidget {
   final DateTime now;
   final Strings s;
 
+  String _trimZeroHour(String hhmm) =>
+      hhmm.startsWith('0') ? hhmm.substring(1) : hhmm;
+
+  String _heroRange(MuhurtaWindow w) =>
+      '${_trimZeroHour(w.start)} – ${_trimZeroHour(w.end)}';
+
   @override
   Widget build(BuildContext context) {
+    final lang = s.lang;
+    final date = formatMuhurtaDate('EEEE, d MMMM', day.date, lang);
     final time = window;
-    return _PreviewCard(
+    final reason = time?.reasons.firstOrNull?.of(lang);
+    final subtitle = time == null
+        ? null
+        : (reason == null || reason.isEmpty)
+            ? s.muPeriodOfDay(time.startAt.hour)
+            : '${s.muPeriodOfDay(time.startAt.hour)} · $reason';
+
+    return Column(
       key: const ValueKey('muhurta-preview-first'),
-      border: Night.teal,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Gap.s,
-              runSpacing: 4,
-              children: [
-                Text(
-                  s.muPreviewTitle.toUpperCase(),
-                  style: TodayType.caption.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                _Rating(rating: day.rating, s: s, color: Night.teal),
-              ],
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          s.muNextGoodDay(task),
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w400,
+            color: Night.muted,
           ),
-          const SizedBox(height: Gap.s),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          date,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w500,
+            color: Night.text,
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (time == null)
           Text(
-            formatMuhurtaDate('EEE, d MMM', day.date, s.lang),
-            style: TodayType.hero,
+            s.muhurtaNoWindow,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
+              color: Night.muted,
+            ),
+          )
+        else ...[
+          Text(
+            _heroRange(time),
+            style: const TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              color: Night.teal,
+              height: 1.08,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
-          const SizedBox(height: Gap.s),
-          if (time == null)
-            Text(s.muhurtaNoWindow, style: TodayType.body)
-          else ...[
-            _TimeRow(
-              label: s.muPreviewTime,
-              value: Text(
-                time.range,
-                key: const ValueKey('muhurta-preview-window'),
-                style: TodayType.title,
-                textAlign: TextAlign.end,
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w400,
+                color: Night.muted,
+                height: 1.35,
               ),
             ),
-            if (time.reasons.firstOrNull case final reason?)
-              Padding(
-                padding: const EdgeInsets.only(top: Gap.s),
-                child: Text(reason.of(s.lang), style: TodayType.body),
-              ),
-            if (time.startAt.isAfter(now)) ...[
-              const SizedBox(height: Gap.s),
-              WindowRemindButton(
+          ],
+          if (time.startAt.isAfter(now)) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: WindowRemindButton(
                 key: const ValueKey('mu-remind'),
                 window: time,
-                // Keep the timestamp and task in the id so different event windows can coexist.
                 id:
-                    100000000 +
-                    (time.startAt.millisecondsSinceEpoch ~/ 60000) *
-                        muhurtaTasks.length +
+                    8000000 +
+                    day.date.month * 10000 +
+                    day.date.day * 100 +
                     muhurtaTasks.indexOf(task),
                 title: muhurtaTaskName(s, task),
                 titleEn: muhurtaTaskName(const Strings('en'), task),
                 titleHi: muhurtaTaskName(const Strings('hi'), task),
                 label: s.remindMe,
+                quiet: true,
               ),
-            ],
+            ),
           ],
         ],
-      ),
+      ],
     );
   }
 }
 
-class _SecondDay extends StatelessWidget {
-  const _SecondDay({required this.date, required this.rating, required this.s});
-  final DateTime date;
-  final String rating;
-  final Strings s;
+class MuhurtaLockedRow {
+  const MuhurtaLockedRow({
+    this.key,
+    this.label,
+    this.richLabel,
+    this.gold = false,
+  });
 
-  @override
-  Widget build(BuildContext context) => _PreviewCard(
-    key: const ValueKey('muhurta-preview-second'),
-    onTap: () => unlockMuhurta(context),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _TimeRow(
-          label: formatMuhurtaDate('EEE, d MMM', date, s.lang),
-          labelStyle: TodayType.title,
-          value: _Rating(rating: rating, s: s, color: ratingColor(rating)),
-        ),
-        const SizedBox(height: Gap.s),
-        _TimeRow(
-          label: s.muPreviewTime,
-          value: Semantics(
-            label: s.muPreviewTimeLocked,
-            excludeSemantics: true,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: _HiddenTime()),
-                SizedBox(width: Gap.s),
-                Icon(Icons.lock_outline_rounded, size: 18, color: Night.muted),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  final Key? key;
+  final String? label;
+  final InlineSpan? richLabel;
+  final bool gold;
 }
 
-class _HiddenTime extends StatelessWidget {
-  const _HiddenTime();
+class MuhurtaLockedList extends StatelessWidget {
+  const MuhurtaLockedList({
+    super.key,
+    required this.s,
+    required this.rows,
+  });
 
-  @override
-  Widget build(BuildContext context) => ImageFiltered(
-    imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-    // The placeholder contains no time from the server.
-    child: const Text('••:•• – ••:••', style: TodayType.bodyStrong),
-  );
-}
-
-class MuhurtaPremiumInfo extends StatelessWidget {
-  const MuhurtaPremiumInfo({super.key, required this.s, this.moreCount = 0});
   final Strings s;
-  final int moreCount;
+  final List<MuhurtaLockedRow> rows;
 
   @override
-  Widget build(BuildContext context) => _PreviewCard(
-    key: const ValueKey('muhurta-preview-premium'),
-    child: Column(
+  Widget build(BuildContext context) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s.muPreviewPremium, style: TodayType.title),
-        for (final label in [
-          if (moreCount > 0) s.muPreviewMore(moreCount),
-          s.muLockedB,
-          s.muLockedC,
-        ]) ...[
-          const Divider(height: 12, color: Night.line),
+        Text(
+          s.muStillLocked,
+          style: const TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w600,
+            color: Night.text,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const Divider(height: 1, color: Night.line),
           InkWell(
+            key: rows[i].key,
             onTap: () => unlockMuhurta(context),
+            borderRadius: BorderRadius.circular(8),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 7),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Row(
                 children: [
-                  Expanded(child: Text(label, style: TodayType.bodyStrong)),
-                  const SizedBox(width: Gap.s),
-                  const Icon(
+                  Expanded(
+                    child: rows[i].richLabel != null
+                        ? Text.rich(
+                            TextSpan(
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w400,
+                                color: Night.text,
+                              ),
+                              children: [rows[i].richLabel!],
+                            ),
+                          )
+                        : Text(
+                            rows[i].label ?? '',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w400,
+                              color: Night.text,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  Icon(
                     Icons.lock_outline_rounded,
-                    size: 17,
-                    color: Night.muted,
+                    size: 18,
+                    color: rows[i].gold ? Night.gold : Night.muted,
                   ),
                 ],
               ),
@@ -272,80 +309,21 @@ class MuhurtaPremiumInfo extends StatelessWidget {
           ),
         ],
       ],
-    ),
-  );
+    );
+  }
 }
 
-class _TimeRow extends StatelessWidget {
-  const _TimeRow({
-    required this.label,
-    required this.value,
-    this.labelStyle = TodayType.body,
-  });
-  final String label;
-  final Widget value;
-  final TextStyle labelStyle;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: Text(label, style: labelStyle)),
-      const SizedBox(width: Gap.s),
-      Flexible(
-        flex: 2,
-        child: Align(alignment: Alignment.centerRight, child: value),
-      ),
-    ],
-  );
-}
-
-class _Rating extends StatelessWidget {
-  const _Rating({required this.rating, required this.s, required this.color});
-  final String rating;
+/// Shared locked-features list used on the 403 fallback state.
+class MuhurtaPremiumInfo extends StatelessWidget {
+  const MuhurtaPremiumInfo({super.key, required this.s});
   final Strings s;
-  final Color color;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .14),
-      borderRadius: BorderRadius.circular(99),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      child: Text(
-        muhurtaRatingName(s, rating),
-        style: TodayType.caption.copyWith(
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
-      ),
-    ),
-  );
-}
-
-class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.border = Night.line,
-  });
-  final Widget child;
-  final VoidCallback? onTap;
-  final Color border;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Night.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: BorderSide(color: border),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(padding: const EdgeInsets.all(14), child: child),
-    ),
+  Widget build(BuildContext context) => MuhurtaLockedList(
+    s: s,
+    rows: [
+      MuhurtaLockedRow(label: s.muLockedA),
+      MuhurtaLockedRow(label: s.muLockedChoghadiyaRahu),
+    ],
   );
 }

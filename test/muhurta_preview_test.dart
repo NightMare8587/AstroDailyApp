@@ -115,12 +115,16 @@ void main() {
       expect(k('muhurta-preview-first'), findsOneWidget);
       expect(k('muhurta-preview-second'), findsOneWidget);
       expect(k('muhurta-preview-best-ahead'), findsOneWidget);
-      expect(find.text('10:12–11:40'), findsOneWidget);
-      expect(find.text('The weekday favours travel'), findsOneWidget);
+      expect(find.text('10:12 – 11:40'), findsOneWidget);
+      expect(find.text('in the morning · The weekday favours travel'), findsOneWidget);
       expect(find.text('15:17–16:23'), findsNothing);
+      expect(find.text('15:17 – 16:23'), findsNothing);
       expect(find.text('Another reason'), findsNothing);
-      expect(find.text('••:•• – ••:••'), findsOneWidget);
-      expect(find.text('7 more good days in the next 30 days'), findsOneWidget);
+      expect(find.text('••:•• – ••:••'), findsNothing);
+      expect(find.text('Still locked'), findsOneWidget);
+      expect(find.text('Time for Sunday, 31 December'), findsOneWidget);
+      expect(find.text('7 more good days'), findsOneWidget);
+      expect(find.text('Choghadiya and Rahu Kaal'), findsOneWidget);
       expect(k('mu-now'), findsNothing);
       expect(k('mu-month'), findsNothing);
 
@@ -154,6 +158,7 @@ void main() {
   ) async {
     final api = _PreviewApi();
     await openMuhurta(tester, api: api);
+    await tapKey(tester, const ValueKey('muhurta-direction'));
     await tapKey(tester, const ValueKey('direction-south'));
     expect(api.previews.last, ('travel', null, 'south'));
     await tapKey(tester, const ValueKey('muhurta-place'));
@@ -207,7 +212,8 @@ void main() {
       expect(k('muhurta-preview-second'), findsNothing);
       expect(k('muhurta-preview-best-ahead'), findsNothing);
       expect(find.textContaining('more good day'), findsNothing);
-      expect(find.text('Also in Premium'), findsOneWidget);
+      expect(find.text('Still locked'), findsOneWidget);
+      expect(find.text('Choghadiya and Rahu Kaal'), findsOneWidget);
       expect(k('muhurta-preview-unlock'), findsOneWidget);
       final unlockRect = tester.getRect(k('muhurta-preview-unlock'));
       final askRect = tester.getRect(k('ask-bar'));
@@ -324,4 +330,29 @@ void main() {
       },
     );
   }
+
+  testWidgets('text weights restrict w800 to the single main answer on free and premium Muhurta', (tester) async {
+    await _standalone(tester, _PreviewApi(), premium: false);
+    await tester.pumpAndSettle();
+    List<String> textsAtWeight(FontWeight w) => [
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        if (t.style?.fontWeight == w) t.data ?? t.textSpan?.toPlainText() ?? '',
+    ];
+    expect(textsAtWeight(FontWeight.w800), ['10:12 – 11:40']);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _standalone(tester, FakeApi(), premium: true);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      k('mu-best'),
+      200,
+      scrollable: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    );
+    expect(textsAtWeight(FontWeight.w800), ['09:30–10:45']);
+    expect(textsAtWeight(FontWeight.w700), isEmpty);
+  });
 }

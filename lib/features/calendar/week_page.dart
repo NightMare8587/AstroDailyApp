@@ -58,7 +58,7 @@ class WeekPage extends ConsumerWidget {
     return StarryScaffold(
       title: Text(
         s.weekAhead,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
       bottomNavigationBar: ready
           ? AskPageBar(
