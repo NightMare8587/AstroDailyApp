@@ -753,6 +753,29 @@ class Strings {
   String get notifYogasBody => _t('notifYogasBody');
   String get notifSolarTitle => _t('notifSolarTitle');
   String get notifSolarBody => _t('notifSolarBody');
+  String get matchThem => _t('matchThem');
+  String get matchHeroTitle => _t('matchHeroTitle');
+  String get matchHeroSubtitle => _t('matchHeroSubtitle');
+  String get matchWhatChecked => _t('matchWhatChecked');
+  String get matchPointsLabel => _t('matchPointsLabel');
+  String get matchNeedDetailsLine => _t('matchNeedDetailsLine');
+  String get matchAddDetails => _t('matchAddDetails');
+  String get kootaGana => _t('kootaGana');
+  String get kootaGanaDesc => _t('kootaGanaDesc');
+  String get kootaBhakoot => _t('kootaBhakoot');
+  String get kootaBhakootDesc => _t('kootaBhakootDesc');
+  String get kootaNadi => _t('kootaNadi');
+  String get kootaNadiDesc => _t('kootaNadiDesc');
+  String get kootaMaitri => _t('kootaMaitri');
+  String get kootaMaitriDesc => _t('kootaMaitriDesc');
+  String get kootaYoni => _t('kootaYoni');
+  String get kootaYoniDesc => _t('kootaYoniDesc');
+  String get kootaTara => _t('kootaTara');
+  String get kootaTaraDesc => _t('kootaTaraDesc');
+  String get kootaVashya => _t('kootaVashya');
+  String get kootaVashyaDesc => _t('kootaVashyaDesc');
+  String get kootaVarna => _t('kootaVarna');
+  String get kootaVarnaDesc => _t('kootaVarnaDesc');
 
   static const supported = ['en', 'hi'];
 
@@ -1503,6 +1526,29 @@ class Strings {
       'notifYogasBody': 'Discover the planetary combinations in your birth chart.',
       'notifSolarTitle': 'Planets in 3D today',
       'notifSolarBody': 'Spin the solar system to see where each planet sits today.',
+      'matchThem': 'Them',
+      'matchHeroTitle': 'How well do you two match?',
+      'matchHeroSubtitle': 'A 36-point Vedic guna match from both birth charts',
+      'matchWhatChecked': 'What gets checked',
+      'matchPointsLabel': 'points',
+      'matchNeedDetailsLine': 'You need their birth date, time and place',
+      'matchAddDetails': 'Add their birth details',
+      'kootaGana': 'Gana',
+      'kootaGanaDesc': 'Temperament',
+      'kootaBhakoot': 'Bhakoot',
+      'kootaBhakootDesc': 'Emotional bond',
+      'kootaNadi': 'Nadi',
+      'kootaNadiDesc': 'Health, energy',
+      'kootaMaitri': 'Graha Maitri',
+      'kootaMaitriDesc': 'Friendship of minds',
+      'kootaYoni': 'Yoni',
+      'kootaYoniDesc': 'Closeness',
+      'kootaTara': 'Tara',
+      'kootaTaraDesc': 'Birth stars',
+      'kootaVashya': 'Vashya',
+      'kootaVashyaDesc': 'Pull on each other',
+      'kootaVarna': 'Varna',
+      'kootaVarnaDesc': 'Outlook',
     },
     'hi': {
       'today': 'आज',
@@ -2249,6 +2295,29 @@ class Strings {
       'notifYogasBody': 'जानें आपकी जन्म कुंडली में कौन-से खास योग हैं।',
       'notifSolarTitle': 'आज 3D में ग्रह देखें',
       'notifSolarBody': 'सौर मंडल घुमाकर देखें आज हर ग्रह कहाँ है।',
+      'matchThem': 'वे',
+      'matchHeroTitle': 'आप दोनों का मेल कैसा है?',
+      'matchHeroSubtitle': 'दोनों जन्म कुंडलियों से 36 गुणों का वैदिक मिलान',
+      'matchWhatChecked': 'क्या देखा जाता है',
+      'matchPointsLabel': 'गुण',
+      'matchNeedDetailsLine': 'इसके लिए उनकी जन्म तारीख, समय और स्थान चाहिए',
+      'matchAddDetails': 'उनका जन्म विवरण जोड़ें',
+      'kootaGana': 'गण',
+      'kootaGanaDesc': 'स्वभाव',
+      'kootaBhakoot': 'भकूट',
+      'kootaBhakootDesc': 'भावनात्मक बंधन',
+      'kootaNadi': 'नाड़ी',
+      'kootaNadiDesc': 'स्वास्थ्य, ऊर्जा',
+      'kootaMaitri': 'ग्रह मैत्री',
+      'kootaMaitriDesc': 'मन की मित्रता',
+      'kootaYoni': 'योनि',
+      'kootaYoniDesc': 'आत्मीयता',
+      'kootaTara': 'तारा',
+      'kootaTaraDesc': 'जन्म नक्षत्र',
+      'kootaVashya': 'वश्य',
+      'kootaVashyaDesc': 'आपसी प्रभाव',
+      'kootaVarna': 'वर्ण',
+      'kootaVarnaDesc': 'नज़रिया',
     },
   };
 
