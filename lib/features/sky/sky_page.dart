@@ -1,18 +1,23 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/api/chat.dart';
+import '../../core/api/sky.dart';
 import '../../core/discovery/discovery_rules.dart';
 import '../../core/discovery/discovery_service.dart';
-import '../../core/api/sky.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/state/sky.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../ask/open_dhruv.dart';
+import '../today/ask_bar.dart';
+import '../today/today_style.dart';
 import 'sky_art.dart';
 import 'solar_entry.dart';
 
@@ -30,7 +35,8 @@ List<SkyEvent> heroEvents(List<SkyEvent> all) {
     first((e) => e.kind == 'full_moon'),
     first((e) => e.kind == 'new_moon'),
     first((e) => e.isStation),
-    first((e) => e.kind == 'ingress' && const ['Jupiter', 'Saturn', 'Rahu', 'Sun'].contains(e.planet)) ?? first((e) => e.kind == 'ingress'),
+    first((e) => e.kind == 'ingress' && const ['Jupiter', 'Saturn', 'Rahu', 'Sun'].contains(e.planet)) ??
+        first((e) => e.kind == 'ingress'),
   ];
   return ([...{for (final e in picks) ?e}]..sort((a, b) => a.when.compareTo(b.when)));
 }
@@ -60,6 +66,44 @@ String _when(Strings s, DateTime when) {
   return s.skyDays(days);
 }
 
+String _capRunes(String text, [int max = 600]) => String.fromCharCodes(text.runes.take(max));
+
+AskTopic _skyOverviewTopic(SkyEvents? data, Strings s, String lang) {
+  final lines = <String>[];
+  for (final e in (data?.events ?? const <SkyEvent>[]).take(5)) {
+    final local = e.when.toLocal();
+    final date = _fmt('d MMM y', lang).format(local);
+    final parts = [e.title(lang), date, if (e.house != null) s.houseArea(e.house!)];
+    final candidate = [...lines, parts.join(' · ')].join('\n');
+    if (lines.isNotEmpty && candidate.runes.length > 600) break;
+    lines.add(parts.join(' · '));
+  }
+  return AskTopic(
+    source: 'planet',
+    label: s.skyAhead,
+    note: _capRunes(lines.join('\n')),
+    starters: s.askStarters('planet'),
+  );
+}
+
+AskTopic _skyEventTopic(SkyEvent event, Strings s, String lang) {
+  final local = event.when.toLocal();
+  final date = '${_fmt('EEEE, d MMMM', lang).format(local)} · ${_fmt('h:mm a', lang).format(local)}';
+  final meaning = event.meaning(lang);
+  final parts = [
+    event.title(lang),
+    date,
+    if (event.house != null) s.houseAreaN(event.house!),
+    if (meaning != null && meaning.isNotEmpty) meaning,
+  ];
+  return AskTopic(
+    source: 'planet',
+    label: _capRunes(event.title(lang), 80),
+    note: _capRunes(parts.join('\n')),
+    starters: s.askStarters('planet'),
+  );
+}
+
 /// The page behind the "sky ahead" card: what happens in the next weeks, and what each event means for you.
 class SkyPage extends ConsumerStatefulWidget {
   const SkyPage({super.key});
@@ -84,16 +128,20 @@ class _SkyPageState extends ConsumerState<SkyPage> {
         _ => true,
       };
 
-  void _open(SkyEvent e) {
+  Future<void> _open(SkyEvent e) async {
     ref.read(analyticsProvider).event(AnalyticsEvent.skyEventOpen, {'kind': e.kind});
-    showModalBottomSheet<void>(
+    final topic = await showModalBottomSheet<AskTopic>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Night.surface,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (_) => _EventSheet(event: e),
     );
+    if (mounted && topic != null) {
+      openDhruvTopic(context, topic);
+    }
   }
 
   @override
@@ -109,7 +157,7 @@ class _SkyPageState extends ConsumerState<SkyPage> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.skyAhead, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                Text(s.skyRange, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+                Text(s.skyRange, style: const TextStyle(color: Night.muted, fontSize: 12.5, fontWeight: FontWeight.w400)),
               ]),
             ),
           ]),
@@ -125,8 +173,19 @@ class _SkyPageState extends ConsumerState<SkyPage> {
             onTap: () => setState(() => _filter = id),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(99), border: Border.all(color: on ? Colors.white : Night.line)),
-              child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: on ? Night.night950 : Night.muted)),
+              decoration: BoxDecoration(
+                color: on ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: on ? Colors.white : Night.line),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 13.5,
+                  color: on ? Night.night950 : Night.muted,
+                ),
+              ),
             ),
           ),
         );
@@ -150,12 +209,19 @@ class _SkyPageState extends ConsumerState<SkyPage> {
         final label = local.isBefore(week) ? s.skyThisWeek : _fmt('MMMM', lang).format(local);
         if (label != group) {
           group = label;
-          children.add(Padding(padding: const EdgeInsets.fromLTRB(20, 22, 20, 6), child: Text(label.toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w700))));
+          children.add(Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 6),
+            child: Text(
+              label.toUpperCase(),
+              style: const TextStyle(color: Night.muted, fontSize: 12, letterSpacing: 1.6, fontWeight: FontWeight.w600),
+            ),
+          ));
         }
         children.add(_EventRow(event: e, onTap: () => _open(e)));
       }
       final heroes = heroEvents(all);
-      return ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+      final heroCardWidth = math.min(268.0, math.max(220.0, MediaQuery.sizeOf(context).width - 48));
+      return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
         header(),
         const SolarEntry(),
         if (data.moonSign == null)
@@ -164,24 +230,33 @@ class _SkyPageState extends ConsumerState<SkyPage> {
             margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(16)),
-            child: Text(s.skyNeedProfile, style: const TextStyle(fontSize: 13.5, height: 1.45)),
+            child: Text(s.skyNeedProfile, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w400, height: 1.45)),
           ),
         if (heroes.isNotEmpty)
-          SizedBox(
-            height: 168,
-            child: ListView.separated(
-              key: const ValueKey('sky-hero'),
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              itemCount: heroes.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => _HeroCard(event: heroes[i], onTap: () => _open(heroes[i])),
+          SingleChildScrollView(
+            key: const ValueKey('sky-hero'),
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < heroes.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  SizedBox(
+                    width: heroCardWidth,
+                    child: _HeroCard(event: heroes[i], onTap: () => _open(heroes[i])),
+                  ),
+                ],
+              ],
             ),
           ),
         const SizedBox(height: 14),
         chips(),
         if (shown.isEmpty)
-          Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(s.skyNone, style: const TextStyle(color: Night.muted))))
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Center(child: Text(s.skyNone, style: const TextStyle(color: Night.muted, fontWeight: FontWeight.w400))),
+          )
         else
           ...children,
       ]);
@@ -190,6 +265,10 @@ class _SkyPageState extends ConsumerState<SkyPage> {
     return Scaffold(
       key: const ValueKey('sky-page'),
       backgroundColor: Night.night950,
+      bottomNavigationBar: AskPageBar(
+        hint: s.askSkyHint,
+        topic: _skyOverviewTopic(sky.value, s, lang),
+      ),
       body: StarryBackground(
         child: SafeArea(
           child: sky.when(
@@ -201,7 +280,12 @@ class _SkyPageState extends ConsumerState<SkyPage> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Padding(padding: const EdgeInsets.symmetric(horizontal: 32), child: Text(s.skyLoadError, textAlign: TextAlign.center, style: const TextStyle(color: Night.muted))),
                     const SizedBox(height: 12),
-                    OutlinedButton(key: const ValueKey('sky-retry'), onPressed: () => ref.invalidate(skyEventsProvider), child: Text(s.tryAgain)),
+                    OutlinedButton(
+                      key: const ValueKey('sky-retry'),
+                      style: OutlinedButton.styleFrom(textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+                      onPressed: () => ref.invalidate(skyEventsProvider),
+                      child: Text(s.tryAgain),
+                    ),
                   ]),
                 ),
               ),
@@ -228,28 +312,43 @@ class _HeroCard extends ConsumerWidget {
     return GestureDetector(
       key: ValueKey('sky-hero-${event.id}'),
       onTap: onTap,
-      child: Container(
-        width: 268,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: color.withValues(alpha: .4)),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .34), Night.surface, Night.night950]),
-        ),
-        child: Stack(children: [
-          Positioned(right: -14, top: 10, child: SkyGlyph(event, size: 116)),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_fmt('EEE d MMM', lang).format(local).toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 12, letterSpacing: 1.3, fontWeight: FontWeight.w700)),
-              const Spacer(),
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: Text(event.title(lang), maxLines: 3, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.2))),
-              const SizedBox(height: 6),
-              Text(_when(s, local), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
-            ]),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 156),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: color.withValues(alpha: .4)),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withValues(alpha: .34), Night.surface, Night.night950]),
           ),
-        ]),
-      ),
+          child: Stack(children: [
+            Positioned(right: -14, top: 10, child: SkyGlyph(event, size: 116)),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _fmt('EEE d MMM', lang).format(local).toUpperCase(),
+                    style: const TextStyle(color: Night.muted, fontSize: 12, letterSpacing: 1.3, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 22),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      event.title(lang),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, height: 1.2),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(_when(s, local), style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 13)),
+                ],
+              ),
+            ),
+          ]),
+        ),
     );
   }
 }
@@ -264,31 +363,47 @@ class _EventRow extends ConsumerWidget {
     final s = ref.watch(settingsProvider).s;
     final lang = ref.watch(settingsProvider).lang;
     final local = event.when.toLocal();
+    final compact = MediaQuery.sizeOf(context).width < MediaQuery.textScalerOf(context).scale(260);
+    final dayWidth = MediaQuery.textScalerOf(context).scale(42).clamp(42.0, 68.0);
+    final timeText = _fmt('h:mm a', lang).format(local);
     return InkWell(
       key: ValueKey('sky-event-${event.id}'),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Row(children: [
-          SizedBox(
-            width: 46,
-            child: Column(children: [
-              Text('${local.day}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.1)),
-              Text(_fmt('EEE', lang).format(local).toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 11, letterSpacing: 1)),
-            ]),
-          ),
-          const SizedBox(width: 12),
-          SkyGlyph(event, size: 40),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(event.title(lang), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text([_kindLabel(s, event), if (event.house != null) s.houseArea(event.house!)].join(' · '), style: TextStyle(color: skyColor(event), fontSize: 12.5)),
-            ]),
-          ),
-          Text(_fmt('h:mm a', lang).format(local), style: const TextStyle(color: Night.muted, fontSize: 13)),
-        ]),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: dayWidth,
+              child: Column(children: [
+                Text('${local.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, height: 1.1)),
+                Text(_fmt('EEE', lang).format(local).toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 11, fontWeight: FontWeight.w400, letterSpacing: 1)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            SkyGlyph(event, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(event.title(lang), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(
+                  [_kindLabel(s, event), if (event.house != null) s.houseArea(event.house!)].join(' · '),
+                  style: TextStyle(color: skyColor(event), fontSize: 12.5, fontWeight: FontWeight.w400),
+                ),
+                if (compact) ...[
+                  const SizedBox(height: 2),
+                  Text(timeText, style: const TextStyle(color: Night.muted, fontSize: 12.5, fontWeight: FontWeight.w400)),
+                ],
+              ]),
+            ),
+            if (!compact) ...[
+              const SizedBox(width: 8),
+              Text(timeText, style: const TextStyle(color: Night.muted, fontSize: 13, fontWeight: FontWeight.w400)),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -304,48 +419,92 @@ class _EventSheet extends ConsumerWidget {
     final lang = ref.watch(settingsProvider).lang;
     final local = event.when.toLocal();
     final meaning = event.meaning(lang);
-    return SafeArea(
-      child: SingleChildScrollView(
-        key: const ValueKey('sky-detail'),
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(child: SkyGlyph(event, size: 120)),
-          const SizedBox(height: 12),
-          Text('${_kindLabel(s, event)} · ${_when(s, local)}'.toUpperCase(), style: TextStyle(color: skyColor(event), fontSize: 12, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(event.title(lang), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
-          const SizedBox(height: 6),
-          Text('${_fmt('EEEE, d MMMM', lang).format(local)} · ${_fmt('h:mm a', lang).format(local)}', style: const TextStyle(color: Night.muted, fontSize: 14)),
-          if (event.house != null) ...[
-            const SizedBox(height: 14),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              _Pill(s.houseAreaN(event.house!), skyColor(event)),
-              _Pill(s.skyFromMoon, Night.muted),
-            ]),
+    final dateText = '${_fmt('EEEE, d MMMM', lang).format(local)} · ${_fmt('h:mm a', lang).format(local)}';
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .85),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                key: const ValueKey('sky-detail'),
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(child: SkyGlyph(event, size: 84)),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${_kindLabel(s, event)} · ${_when(s, local)}'.toUpperCase(),
+                      style: TextStyle(color: skyColor(event), fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event.title(lang),
+                      key: const ValueKey('sky-detail-title'),
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2),
+                    ),
+                    if (meaning != null && meaning.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        s.skyForYou,
+                        style: const TextStyle(fontSize: 13, letterSpacing: .6, color: Night.teal, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        meaning,
+                        key: const ValueKey('sky-meaning'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: Night.text, height: 1.55),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Text(
+                      dateText,
+                      key: const ValueKey('sky-detail-date'),
+                      style: const TextStyle(color: Night.muted, fontSize: 13.5, fontWeight: FontWeight.w400),
+                    ),
+                    if (event.house != null) ...[
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        children: [
+                          Text(
+                            s.houseAreaN(event.house!),
+                            style: const TextStyle(color: Night.muted, fontSize: 13, fontWeight: FontWeight.w400),
+                          ),
+                          Text(
+                            '· ${s.skyFromMoon}',
+                            style: const TextStyle(color: Night.muted, fontSize: 13, fontWeight: FontWeight.w400),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Text(
+                      s.askDisclaimer,
+                      style: const TextStyle(color: Night.muted, fontSize: 11.5, fontWeight: FontWeight.w400, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1, color: Night.line),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              child: GlowButton(
+                key: const ValueKey('sky-ask-button'),
+                label: s.askDhruvAboutThis,
+                fontWeight: FontWeight.w600,
+                onTap: () => Navigator.of(context).pop(_skyEventTopic(event, s, lang)),
+              ),
+            ),
           ],
-          if (meaning != null) ...[
-            const SizedBox(height: 20),
-            Text(s.skyForYou, style: const TextStyle(fontSize: 13, letterSpacing: .6, color: Night.teal, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 6),
-            Text(meaning, key: const ValueKey('sky-meaning'), style: const TextStyle(fontSize: 16, height: 1.6)),
-          ],
-          const SizedBox(height: 18),
-          Text(s.askDisclaimer, style: const TextStyle(color: Night.muted, fontSize: 11.5, height: 1.5)),
-        ]),
+        ),
       ),
     );
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, this.color);
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: color.withValues(alpha: .55))),
-        child: Text(text, style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700)),
-      );
 }

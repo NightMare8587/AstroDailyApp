@@ -248,6 +248,8 @@ class Strings {
   String get askSoundsHint => _t('askSoundsHint');
   String get askThisDate => _t('askThisDate');
   String get askThisDay => _t('askThisDay');
+  String get askSkyHint => _t('askSkyHint');
+  String get askDhruvAboutThis => _t('askDhruvAboutThis');
   String get askMyWeek => _t('askMyWeek');
   String windowSoonTitle(String label) =>
       _t('windowSoonTitle').replaceAll('{label}', label);
@@ -1042,6 +1044,8 @@ class Strings {
       'windowSoonTitle': '{label} opens in 15 min',
       'skySoonTitle': '{title} today',
       'timesLocked': 'See every good time with Premium',
+      'askSkyHint': 'Ask about the sky ahead…',
+      'askDhruvAboutThis': 'Ask Dhruv about this',
       'panchang': 'Panchang',
       'tithi': 'Tithi',
       'nakshatra': 'Nakshatra',
@@ -1880,6 +1884,8 @@ class Strings {
       'tithi': 'तिथि',
       'nakshatra': 'नक्षत्र',
       'yoga': 'योग',
+      'askSkyHint': 'आगे के आसमान के बारे में पूछें…',
+      'askDhruvAboutThis': 'इसके बारे में ध्रुव से पूछें',
       'chooseMoonSign': 'अपनी चंद्र राशि चुनें',
       'moonSignHelp':
           'आपकी चंद्र राशि आपके दैनिक मार्गदर्शन का आधार है। इसे कभी भी बदल सकते हैं।',

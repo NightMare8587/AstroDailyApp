@@ -29,7 +29,7 @@ class SolarEntry extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s.solarTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(s.solarTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text(s.solarSubtitle, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
                 ]),
