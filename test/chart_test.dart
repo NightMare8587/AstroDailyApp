@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:astrodaily/core/api/kundli.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/theme/planet_icon.dart';
+import 'package:astrodaily/features/ask/ask_screen.dart';
 import 'package:astrodaily/features/chart/chart_diagram.dart';
+import 'package:astrodaily/features/chart/dasha_page.dart';
 import 'package:astrodaily/features/chart/meaning_page.dart' show StrengthDots;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -474,10 +476,64 @@ void main() {
       expect(k('yogas-none'), findsNothing);
     });
 
-    testWidgets('Core: with no yogas the card says so', (tester) async {
-      await openChart(tester);
+    testWidgets('Core: with no yogas, empty state shows planet ring, Ask Dhruv about this chart (no send), Dasha link, stars to top, and weights', (tester) async {
+      final api = await openChart(tester);
       await tapKey(tester, const ValueKey('core-yogas'));
       expect(k('yogas-none'), findsOneWidget);
+      expect(tester.getTopLeft(k('sky')).dy, 0);
+      expect(find.byType(PlanetIcon), findsNWidgets(7));
+      expect(find.text('No major yogas or doshas'), findsOneWidget);
+      expect(find.textContaining('appear in this chart'), findsOneWidget);
+
+      // Weight audit: only empty-state title is w800.
+      final texts = tester.widgetList<Text>(find.descendant(of: k('yogas-none'), matching: find.byType(Text)));
+      expect(
+        [for (final t in texts) if (t.style?.fontWeight == FontWeight.w800) t.data],
+        ['No major yogas or doshas'],
+      );
+      expect(
+        [for (final t in texts) if (t.style?.fontWeight == FontWeight.w700) t.data],
+        isEmpty,
+      );
+
+      // "See dasha periods" opens DashaPeriodPage.
+      await tapKey(tester, const ValueKey('yogas-see-dasha'));
+      expect(find.byType(DashaPeriodPage), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+
+      // "Ask Dhruv about this chart" opens Dhruv with source 'chart', no birth details, without sending.
+      await tapKey(tester, const ValueKey('yogas-ask-chart'));
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(api.chatSent, isEmpty);
+      final topic = await sendTopicStarter(tester, api);
+      expect(topic.source, 'chart');
+      expect(topic.note, isNot(contains('my chart')));
+      expect(topic.note, isNot(contains('your chart')));
+      for (final secret in ['1996-08-14', '07:45', 'Pune']) {
+        expect(topic.note, isNot(contains(secret)));
+      }
+    });
+
+    testWidgets('Core: Yogas empty state renders Hindi at 320 px and 200% text without overflow', (tester) async {
+      await openChart(tester, prefs: {'lang': 'hi'});
+      await tapKey(tester, const ValueKey('core-yogas'));
+      expect(k('yogas-none'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(find.text('कोई प्रमुख योग या दोष नहीं'), findsOneWidget);
+      expect(find.text('दशा अवधि देखें'), findsOneWidget);
+      final pos = tester.state<ScrollableState>(find.byType(Scrollable).last).position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(

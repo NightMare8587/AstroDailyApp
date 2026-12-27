@@ -395,6 +395,10 @@ class Strings {
   String get dashaSubs => _t('dashaSubs');
   String get yogasTitle => _t('yogasTitle');
   String get yogasNone => _t('yogasNone');
+  String get yogasEmptyTitle => _t('yogasEmptyTitle');
+  String get yogasEmptyLine => _t('yogasEmptyLine');
+  String get yogasAskChart => _t('yogasAskChart');
+  String get yogasSeeDasha => _t('yogasSeeDasha');
   String get yogaKindYoga => _t('yogaKindYoga');
   String get yogaKindDosha => _t('yogaKindDosha');
   String get yogaKindPhase => _t('yogaKindPhase');
@@ -1040,12 +1044,12 @@ class Strings {
       'askSoundsHint': 'Ask for a sound or a mantra…',
       'askThisDate': 'Ask about this date…',
       'askThisDay': 'Ask about this day…',
+      'askSkyHint': 'Ask about the sky ahead…',
+      'askDhruvAboutThis': 'Ask Dhruv about this',
       'askMyWeek': 'Ask about my week…',
       'windowSoonTitle': '{label} opens in 15 min',
       'skySoonTitle': '{title} today',
       'timesLocked': 'See every good time with Premium',
-      'askSkyHint': 'Ask about the sky ahead…',
-      'askDhruvAboutThis': 'Ask Dhruv about this',
       'panchang': 'Panchang',
       'tithi': 'Tithi',
       'nakshatra': 'Nakshatra',
@@ -1205,6 +1209,10 @@ class Strings {
       'dashaSubs': 'Sub-periods',
       'yogasTitle': 'Yogas and doshas',
       'yogasNone': 'None of the common yogas or doshas show up in this chart.',
+      'yogasEmptyTitle': 'No major yogas or doshas',
+      'yogasEmptyLine': 'None of the common ones we check appear in this chart. That isn’t a bad sign.',
+      'yogasAskChart': 'Ask Dhruv about this chart',
+      'yogasSeeDasha': 'See dasha periods',
       'yogaKindYoga': 'Yoga',
       'yogaKindDosha': 'Dosha',
       'yogaKindPhase': 'Phase',
@@ -1876,6 +1884,8 @@ class Strings {
       'askSoundsHint': 'कोई ध्वनि या मंत्र माँगें…',
       'askThisDate': 'इस तारीख के बारे में पूछें…',
       'askThisDay': 'इस दिन के बारे में पूछें…',
+      'askSkyHint': 'आगे के आसमान के बारे में पूछें…',
+      'askDhruvAboutThis': 'इसके बारे में ध्रुव से पूछें',
       'askMyWeek': 'मेरे हफ़्ते के बारे में पूछें…',
       'windowSoonTitle': '{label} 15 मिनट में शुरू',
       'skySoonTitle': 'आज: {title}',
@@ -1884,8 +1894,6 @@ class Strings {
       'tithi': 'तिथि',
       'nakshatra': 'नक्षत्र',
       'yoga': 'योग',
-      'askSkyHint': 'आगे के आसमान के बारे में पूछें…',
-      'askDhruvAboutThis': 'इसके बारे में ध्रुव से पूछें',
       'chooseMoonSign': 'अपनी चंद्र राशि चुनें',
       'moonSignHelp':
           'आपकी चंद्र राशि आपके दैनिक मार्गदर्शन का आधार है। इसे कभी भी बदल सकते हैं।',
@@ -2040,6 +2048,10 @@ class Strings {
       'dashaSubs': 'उप-दशाएँ',
       'yogasTitle': 'योग और दोष',
       'yogasNone': 'इस कुंडली में आम योग या दोषों में से कोई नहीं दिखता।',
+      'yogasEmptyTitle': 'कोई प्रमुख योग या दोष नहीं',
+      'yogasEmptyLine': 'हम जिन आम योगों और दोषों की जाँच करते हैं, वे इस कुंडली में नहीं दिखते। यह कोई बुरा संकेत नहीं है।',
+      'yogasAskChart': 'इस कुंडली के बारे में ध्रुव से पूछें',
+      'yogasSeeDasha': 'दशा अवधि देखें',
       'yogaKindYoga': 'योग',
       'yogaKindDosha': 'दोष',
       'yogaKindPhase': 'चरण',
