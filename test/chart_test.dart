@@ -575,12 +575,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.matchCalls, ['p2']);
       expect(find.text('28.5'), findsOneWidget);
-      expect(find.text('/ 36'), findsOneWidget);
+      expect(find.text('of 36'), findsOneWidget);
       expect(k('match-band'), findsOneWidget);
       expect(find.text('You'), findsOneWidget);
       expect(find.text('Riya'), findsOneWidget);
-      for (final (key, points) in [('varna', '1 of 1'), ('vashya', '1.5 of 2'), ('tara', '1.5 of 3'), ('yoni', '3 of 4'), ('graha_maitri', '0.5 of 5'), ('gana', '6 of 6'), ('bhakoot', '7 of 7'), ('nadi', '8 of 8')]) {
-        await tester.scrollUntilVisible(k('match-part-$key'), 200);
+      for (final (key, points) in [('varna', '1/1'), ('vashya', '1.5/2'), ('tara', '1.5/3'), ('yoni', '3/4'), ('graha_maitri', '0.5/5'), ('gana', '6/6'), ('bhakoot', '7/7'), ('nadi', '8/8')]) {
         expect(find.descendant(of: k('match-part-$key'), matching: find.text(points)), findsOneWidget, reason: key);
       }
     });
@@ -621,7 +620,7 @@ void main() {
       expect(find.text('28.5'), findsOneWidget);
       expect(k('summary-failed'), findsOneWidget);
       api.summaryFails = false;
-      await tester.tap(k('summary-retry'));
+      await tapKey(tester, const ValueKey('summary-retry'));
       await tester.pumpAndSettle();
       expect(k('summary-text'), findsOneWidget);
     });

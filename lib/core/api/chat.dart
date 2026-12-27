@@ -73,7 +73,7 @@ class ChatDone extends ChatEvent {
 }
 
 /// Screen context attached to a message in Dhruv ("Ask about this"). [source] is one of the server's topics (planet, today,
-/// week, worship, chart, period, calendar, moon, datecheck); [label] and [note] are plain display text the guide is told about;
+/// week, worship, chart, period, calendar, moon, datecheck, match); [label] and [note] are plain display text the guide is told about;
 /// [starters] are the tappable first questions, in the app's language.
 class AskTopic {
   const AskTopic({required this.source, required this.label, this.note = '', this.starters = const []});

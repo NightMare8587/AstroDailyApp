@@ -357,6 +357,17 @@ class Strings {
   String get matchSummaryTitle => _t('matchSummaryTitle');
   String get matchSummaryWriting => _t('matchSummaryWriting');
   String get matchSummaryFailed => _t('matchSummaryFailed');
+  String get matchStrongest => _t('matchStrongest');
+  String get matchTalkAbout => _t('matchTalkAbout');
+  String get matchReadMore => _t('matchReadMore');
+  String get matchShareScore => _t('matchShareScore');
+  String get matchShareFailed => _t('matchShareFailed');
+  String get matchAskDhruv => _t('matchAskDhruv');
+  String get matchAskThis => _t('matchAskThis');
+  String get matchLooksAt => _t('matchLooksAt');
+  String get matchScoreMeaning => _t('matchScoreMeaning');
+  String get matchTryTogether => _t('matchTryTogether');
+  String get matchOutOf => _t('matchOutOf');
   String get northStyle => _t('northStyle');
   String get southStyle => _t('southStyle');
   String get ascShort => _t('ascShort');
@@ -1109,6 +1120,17 @@ class Strings {
       'matchSummaryTitle': 'In words',
       'matchSummaryWriting': 'Writing the summary…',
       'matchSummaryFailed': 'We could not write the summary just now.',
+      'matchStrongest': 'Strongest',
+      'matchTalkAbout': 'Talk about',
+      'matchReadMore': 'Read more',
+      'matchShareScore': 'Share our score',
+      'matchShareFailed': 'The score card could not be shared. Try again.',
+      'matchAskDhruv': 'Ask Dhruv',
+      'matchAskThis': 'Ask Dhruv about this',
+      'matchLooksAt': 'What it looks at',
+      'matchScoreMeaning': 'What {score} means',
+      'matchTryTogether': 'One thing to try',
+      'matchOutOf': 'of {max}',
       'northStyle': 'North',
       'southStyle': 'South',
       'ascShort': 'Asc',
@@ -1886,6 +1908,17 @@ class Strings {
       'matchSummaryTitle': 'शब्दों में',
       'matchSummaryWriting': 'सार लिखा जा रहा है…',
       'matchSummaryFailed': 'अभी सार नहीं लिखा जा सका।',
+      'matchStrongest': 'सबसे अच्छा मेल',
+      'matchTalkAbout': 'इन पर बात करें',
+      'matchReadMore': 'और पढ़ें',
+      'matchShareScore': 'हमारा स्कोर शेयर करें',
+      'matchShareFailed': 'स्कोर कार्ड शेयर नहीं हो पाया। फिर से कोशिश करें।',
+      'matchAskDhruv': 'ध्रुव से पूछें',
+      'matchAskThis': 'इस बारे में ध्रुव से पूछें',
+      'matchLooksAt': 'इसमें क्या देखा जाता है',
+      'matchScoreMeaning': '{score} का मतलब',
+      'matchTryTogether': 'साथ में यह आज़माएँ',
+      'matchOutOf': '{max} में से',
       'northStyle': 'उत्तर',
       'southStyle': 'दक्षिण',
       'ascShort': 'ल',

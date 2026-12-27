@@ -25,7 +25,7 @@ class MatchPart {
   final Named about;
   final double points;
   final int max;
-  final Named a; // what it is for the signed-in person
+  final Named a; // the first person in the current match order
   final Named b;
 
   factory MatchPart.fromJson(Map<String, dynamic> j) => MatchPart(

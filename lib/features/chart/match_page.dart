@@ -1,19 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/match.dart';
 import '../../core/api/models.dart';
-import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
-import '../auth/launch_screen.dart' show ZodiacRow;
 import 'match_pair_circles.dart';
+import 'match_result_page.dart';
+
+export 'match_result_page.dart' show MatchResultPage;
 
 /// Choose who to match with: a saved person, or a new one.
 class MatchPage extends ConsumerWidget {
@@ -294,224 +292,6 @@ class MatchPage extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-const _partIcons = {
-  'varna': Icons.self_improvement_rounded,
-  'vashya': Icons.sync_alt_rounded,
-  'tara': Icons.star_outline_rounded,
-  'yoni': Icons.favorite_border_rounded,
-  'graha_maitri': Icons.diversity_1_rounded,
-  'gana': Icons.psychology_alt_rounded,
-  'bhakoot': Icons.favorite_rounded,
-  'nadi': Icons.monitor_heart_outlined,
-};
-
-String _points(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
-
-/// The 36-point match between you and one other person: the total, the written summary, and the eight parts with an
-/// icon each. Swap puts the other person in the first column of the tables.
-class MatchResultPage extends ConsumerStatefulWidget {
-  const MatchResultPage({super.key, required this.profile});
-  final BirthProfile profile;
-
-  @override
-  ConsumerState<MatchResultPage> createState() => _MatchResultPageState();
-}
-
-class _MatchResultPageState extends ConsumerState<MatchResultPage> {
-  bool _swap = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
-    final s = settings.s;
-    final lang = settings.lang;
-    final key = (widget.profile.id, _swap);
-    final match = ref.watch(matchProvider(key));
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(s.matchTitle),
-        actions: [
-          IconButton(
-            key: const ValueKey('match-swap'),
-            tooltip: s.matchSwap,
-            onPressed: () => setState(() => _swap = !_swap),
-            icon: const Icon(Icons.swap_horiz_rounded),
-          ),
-        ],
-      ),
-      body: StarryBackground(
-        child: SafeArea(
-          child: match.when(
-            loading: () => const Center(child: CircularProgressIndicator(key: ValueKey('match-loading'))),
-            error: (_, _) => Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(s.matchFailed, key: const ValueKey('match-failed'), style: const TextStyle(color: Night.muted)),
-                const SizedBox(height: 12),
-                TextButton(key: const ValueKey('match-retry'), onPressed: () => ref.invalidate(matchProvider(key)), child: Text(s.tryAgain)),
-              ]),
-            ),
-            data: (m) => ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-              _Header(m: m, lang: lang, s: s),
-              const SizedBox(height: 14),
-              _Summary(match: key, s: s),
-              const SizedBox(height: 16),
-              for (final p in m.parts) _PartRow(part: p, lang: lang, s: s),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The written summary of the match, built once by the server. A failure here never hides the score.
-class _Summary extends ConsumerWidget {
-  const _Summary({required this.match, required this.s});
-  final (String, bool) match;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = ref.watch(matchSummaryProvider(match));
-    return Container(
-      key: const ValueKey('match-summary'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Night.line)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.matchSummaryTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        text.when(
-          loading: () => Row(children: [
-            const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, key: ValueKey('summary-loading'))),
-            const SizedBox(width: 10),
-            Expanded(child: Text(s.matchSummaryWriting, style: const TextStyle(color: Night.muted, fontSize: 13))),
-          ]),
-          error: (_, _) => Row(children: [
-            Expanded(child: Text(s.matchSummaryFailed, key: const ValueKey('summary-failed'), style: const TextStyle(color: Night.muted, fontSize: 13))),
-            TextButton(key: const ValueKey('summary-retry'), onPressed: () => ref.invalidate(matchSummaryProvider(match)), child: Text(s.tryAgain)),
-          ]),
-          data: (t) => Text(t, key: const ValueKey('summary-text'), style: const TextStyle(fontSize: 14, height: 1.55, color: Color(0xFFD9D5F5))),
-        ),
-      ]),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.m, required this.lang, required this.s});
-  final MatchResult m;
-  final String lang;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget person(MatchPerson p, String name) => Expanded(
-          child: Column(children: [
-            ShaderMask(
-              shaderCallback: (r) => Night.glow.createShader(r),
-              child: Text(ZodiacRow.glyphs[p.moonSign.number - 1], style: const TextStyle(fontFamily: 'ZodiacSymbols', fontSize: 34, height: 1.4, color: Colors.white)),
-            ),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800)),
-            Text('${p.moonSign.name.of(lang)} · ${p.nakshatra.name.of(lang)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Night.muted)),
-          ]),
-        );
-    return Container(
-      key: const ValueKey('match-header'),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Night.line),
-        gradient: const RadialGradient(colors: [Color(0x803A2B93), Color(0x1A140F3D)], radius: 0.9),
-      ),
-      child: Column(children: [
-        SizedBox(
-          width: 150,
-          height: 150,
-          child: Stack(alignment: Alignment.center, children: [
-            CustomPaint(size: const Size(150, 150), painter: _RingPainter(m.total / m.max)),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(_points(m.total), key: const ValueKey('match-total'), style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w800, height: 1.05)),
-              Text('/ ${m.max}', style: const TextStyle(fontSize: 13, color: Night.muted)),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        Text(m.bandText.of(lang), key: const ValueKey('match-band'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          person(m.a, m.a.isYou ? s.matchYou : m.a.label),
-          const Padding(padding: EdgeInsets.only(top: 14), child: Icon(Icons.favorite_rounded, size: 18, color: Night.rose)),
-          person(m.b, m.b.isYou ? s.matchYou : m.b.label),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction);
-  final double fraction;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final r = rect.deflate(8);
-    final track = Paint()..style = PaintingStyle.stroke..strokeWidth = 10..color = const Color(0x22FFFFFF);
-    canvas.drawArc(r, 0, math.pi * 2, false, track);
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round
-      ..shader = const SweepGradient(colors: [Night.cyan, Color(0xFF8B5CF6), Night.rose], startAngle: 0, endAngle: math.pi * 2, transform: GradientRotation(-math.pi / 2)).createShader(rect);
-    canvas.drawArc(r, -math.pi / 2, math.pi * 2 * fraction.clamp(0.0, 1.0), false, arc);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction;
-}
-
-class _PartRow extends StatelessWidget {
-  const _PartRow({required this.part, required this.lang, required this.s});
-  final MatchPart part;
-  final String lang;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) {
-    final full = part.points >= part.max;
-    final color = full ? Night.teal : part.points == 0 ? Night.rose : Night.gold;
-    return Container(
-      key: ValueKey('match-part-${part.key}'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.line)),
-      child: Row(children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.16)),
-          child: Icon(_partIcons[part.key] ?? Icons.circle_outlined, color: color, size: 22),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(part.name.of(lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-            Text(part.about.of(lang), style: const TextStyle(fontSize: 12, color: Night.muted)),
-            const SizedBox(height: 4),
-            Text('${part.a.of(lang)} · ${part.b.of(lang)}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB9ADFF))),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        Text(s.matchPoints.replaceAll('{p}', _points(part.points)).replaceAll('{m}', '${part.max}'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color)),
-      ]),
     );
   }
 }
