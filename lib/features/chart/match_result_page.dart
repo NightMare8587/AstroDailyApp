@@ -7,6 +7,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/open_dhruv.dart';
 import 'match_result_checks.dart';
@@ -83,7 +84,7 @@ class _MatchResultPageState extends ConsumerState<MatchResultPage> {
     return Scaffold(
       backgroundColor: Night.night950,
       appBar: AppBar(
-        backgroundColor: Night.night950,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(s.matchTitle),
         actions: [
@@ -95,14 +96,7 @@ class _MatchResultPageState extends ConsumerState<MatchResultPage> {
           ),
         ],
       ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Night.indigo.withValues(alpha: .48), Night.night950],
-          ),
-        ),
+      body: StarryBackground(
         child: SafeArea(
           child: match.when(
             loading: () => const Center(
