@@ -13,6 +13,7 @@ import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_details_page.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
+import 'match_pair_circles.dart';
 
 /// Choose who to match with: a saved person, or a new one.
 class MatchPage extends ConsumerWidget {
@@ -137,78 +138,10 @@ class MatchPage extends ConsumerWidget {
                       ),
                       child: Column(
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Column(
-                                children: [
-                                  Container(
-                                    width: 74,
-                                    height: 74,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Night.surfaceRaised,
-                                      border: Border.all(color: Night.violet, width: 2),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: mySign != null
-                                        ? Text(
-                                            ZodiacRow.glyphs[mySign - 1],
-                                            key: const ValueKey('match-hero-you-glyph'),
-                                            style: const TextStyle(
-                                              fontFamily: 'ZodiacSymbols',
-                                              fontSize: 34,
-                                              height: 1.3,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.person_outline_rounded,
-                                            key: ValueKey('match-hero-you-fallback'),
-                                            size: 30,
-                                            color: Colors.white70,
-                                          ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    s.matchYou,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Night.text),
-                                  ),
-                                ],
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.only(top: 25, left: 16, right: 16),
-                                child: Icon(Icons.favorite_rounded, color: Night.rose, size: 22),
-                              ),
-                              Column(
-                                children: [
-                                  SizedBox(
-                                    width: 74,
-                                    height: 74,
-                                    child: CustomPaint(
-                                      key: const ValueKey('match-hero-them'),
-                                      painter: _DashedCirclePainter(color: Night.muted.withValues(alpha: .7)),
-                                      child: const Center(
-                                        child: Text(
-                                          '?',
-                                          style: TextStyle(
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.w500,
-                                            color: Color(0xFFB6B1DA),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    s.matchThem,
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Night.muted),
-                                  ),
-                                ],
-                              ),
-                            ],
+                          MatchPairCircles(
+                            mySign: mySign,
+                            youLabel: s.matchYou,
+                            themLabel: s.matchThem,
                           ),
                           const SizedBox(height: 14),
                           Text(
@@ -363,35 +296,6 @@ class MatchPage extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _DashedCirclePainter extends CustomPainter {
-  const _DashedCirclePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final radius = (math.min(size.width, size.height) - 2) / 2;
-    final center = size.center(Offset.zero);
-    const dashes = 28;
-    const step = (2 * math.pi) / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        i * step,
-        step * 0.55,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DashedCirclePainter old) => old.color != color;
 }
 
 const _partIcons = {

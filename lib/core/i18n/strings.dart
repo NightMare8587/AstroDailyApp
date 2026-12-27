@@ -776,6 +776,14 @@ class Strings {
   String get kootaVashyaDesc => _t('kootaVashyaDesc');
   String get kootaVarna => _t('kootaVarna');
   String get kootaVarnaDesc => _t('kootaVarnaDesc');
+  String get addPersonLead => _t('addPersonLead');
+  String addPersonReady(String name) => _t('addPersonReady').replaceAll('{name}', name);
+  String get personTheirName => _t('personTheirName');
+  String get personNameHint => _t('personNameHint');
+  String get pickCityHint => _t('pickCityHint');
+  String get timeBirthHint => _t('timeBirthHint');
+  String get savedPrivately => _t('savedPrivately');
+  String get seeOurMatch => _t('seeOurMatch');
 
   static const supported = ['en', 'hi'];
 
@@ -1549,6 +1557,14 @@ class Strings {
       'kootaVashyaDesc': 'Pull on each other',
       'kootaVarna': 'Varna',
       'kootaVarnaDesc': 'Outlook',
+      'addPersonLead': 'Add their details to see your match',
+      'addPersonReady': 'Ready. See how you and {name} match.',
+      'personTheirName': 'Their name',
+      'personNameHint': 'Type a name',
+      'pickCityHint': 'Choose city',
+      'timeBirthHint': 'Ask them, or check their birth certificate.',
+      'savedPrivately': 'Saved privately to your account',
+      'seeOurMatch': 'See our match',
     },
     'hi': {
       'today': 'आज',
@@ -2318,6 +2334,14 @@ class Strings {
       'kootaVashyaDesc': 'आपसी प्रभाव',
       'kootaVarna': 'वर्ण',
       'kootaVarnaDesc': 'नज़रिया',
+      'addPersonLead': 'उनका विवरण जोड़ें ताकि मिलान देख सकें',
+      'addPersonReady': 'तैयार है। देखें आप और {name} का मेल कैसा है।',
+      'personTheirName': 'उनका नाम',
+      'personNameHint': 'नाम लिखें',
+      'pickCityHint': 'शहर चुनें',
+      'timeBirthHint': 'उनसे पूछें, या जन्म प्रमाणपत्र देखें।',
+      'savedPrivately': 'आपके खाते में निजी रूप से सहेजा गया',
+      'seeOurMatch': 'हमारा मिलान देखें',
     },
   };
 
