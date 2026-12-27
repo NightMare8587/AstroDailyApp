@@ -176,10 +176,18 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       starters: s.askStarters('calendar'),
     );
 
+    final showStickyUnlock =
+        !checkingPlan && preview != null && !preview.isLoading && visiblePreview != null;
+
     return StarryScaffold(
       title: Text(s.muhurta, style: TodayType.title),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, showStickyUnlock ? 16 : 24),
+              children: [
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               for (final id in muhurtaTasks) ...[chip(id), const SizedBox(width: 8)],
             ]),
@@ -245,8 +253,13 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
             ),
           ],
           const SizedBox(height: 14),
-          Text(s.muhurtaNote, style: TodayType.caption),
-        ]),
+          Text(s.muhurtaNote, key: const ValueKey('muhurta-note'), style: TodayType.caption),
+              ],
+            ),
+          ),
+          if (showStickyUnlock) MuhurtaUnlockBar(s: s),
+        ],
+      ),
     );
   }
 }

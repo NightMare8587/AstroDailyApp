@@ -10,8 +10,27 @@ import '../today/today_style.dart';
 import 'muhurta_labels.dart';
 import 'window_remind.dart';
 
-void _unlockMuhurta(BuildContext context) =>
+void unlockMuhurta(BuildContext context) =>
     PaywallPage.openLocked(context, 'muhurta');
+
+class MuhurtaUnlockBar extends StatelessWidget {
+  const MuhurtaUnlockBar({super.key, required this.s});
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: Color(0xE607061A),
+      border: Border(top: BorderSide(color: Night.line)),
+    ),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    child: GlowButton(
+      key: const ValueKey('muhurta-preview-unlock'),
+      label: s.muPreviewUnlock,
+      onTap: () => unlockMuhurta(context),
+    ),
+  );
+}
 
 class MuhurtaFreePreview extends StatelessWidget {
   const MuhurtaFreePreview({
@@ -49,7 +68,7 @@ class MuhurtaFreePreview extends StatelessWidget {
         _PreviewCard(
           key: const ValueKey('muhurta-preview-best-ahead'),
           border: Night.gold.withValues(alpha: .5),
-          onTap: () => _unlockMuhurta(context),
+          onTap: () => unlockMuhurta(context),
           child: Row(
             children: [
               Expanded(
@@ -73,12 +92,6 @@ class MuhurtaFreePreview extends StatelessWidget {
       ],
       const SizedBox(height: 10),
       MuhurtaPremiumInfo(s: s, moreCount: data.moreCount),
-      const SizedBox(height: 10),
-      GlowButton(
-        key: const ValueKey('muhurta-preview-unlock'),
-        label: s.muPreviewUnlock,
-        onTap: () => _unlockMuhurta(context),
-      ),
     ],
   );
 }
@@ -181,7 +194,7 @@ class _SecondDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _PreviewCard(
     key: const ValueKey('muhurta-preview-second'),
-    onTap: () => _unlockMuhurta(context),
+    onTap: () => unlockMuhurta(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -241,7 +254,7 @@ class MuhurtaPremiumInfo extends StatelessWidget {
         ]) ...[
           const Divider(height: 12, color: Night.line),
           InkWell(
-            onTap: () => _unlockMuhurta(context),
+            onTap: () => unlockMuhurta(context),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(

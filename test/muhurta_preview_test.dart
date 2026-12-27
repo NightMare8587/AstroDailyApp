@@ -187,7 +187,7 @@ void main() {
   });
 
   testWidgets(
-    'an empty preview hides the best teaser and count but keeps Premium',
+    'an empty preview hides the best teaser and count but keeps sticky Premium',
     (tester) async {
       await openMuhurta(
         tester,
@@ -208,11 +208,39 @@ void main() {
       expect(k('muhurta-preview-best-ahead'), findsNothing);
       expect(find.textContaining('more good day'), findsNothing);
       expect(find.text('Also in Premium'), findsOneWidget);
+      expect(k('muhurta-preview-unlock'), findsOneWidget);
+      final unlockRect = tester.getRect(k('muhurta-preview-unlock'));
+      final askRect = tester.getRect(k('ask-bar'));
+      expect(unlockRect.bottom, lessThanOrEqualTo(askRect.top));
     },
   );
 
   testWidgets(
-    'preview loading and transient failure keep the sky and allow a retry',
+    'sticky unlock stays pinned above Ask bar while scrolling and keeps bottom note clear',
+    (tester) async {
+      final api = _PreviewApi();
+      await openMuhurta(tester, api: api);
+
+      final beforeUnlock = tester.getRect(k('muhurta-preview-unlock'));
+      final askRect = tester.getRect(k('ask-bar'));
+      expect(beforeUnlock.bottom, lessThanOrEqualTo(askRect.top));
+
+      await tester.scrollUntilVisible(
+        k('muhurta-note'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
+      final afterUnlock = tester.getRect(k('muhurta-preview-unlock'));
+      expect(afterUnlock, beforeUnlock);
+      final noteRect = tester.getRect(k('muhurta-note'));
+      expect(noteRect.bottom, lessThanOrEqualTo(afterUnlock.top));
+    },
+  );
+
+  testWidgets(
+    'preview loading and transient failure keep the sky, hide sticky unlock, and allow a retry',
     (tester) async {
       final api = _PreviewApi()..pending = Completer<MuhurtaPreview>();
       await _standalone(tester, api);
@@ -220,13 +248,16 @@ void main() {
       Finder starsBehind(String key) =>
           find.ancestor(of: k(key), matching: find.byType(StarryBackground));
       expect(starsBehind('muhurta-loading'), findsOneWidget);
+      expect(k('muhurta-preview-unlock'), findsNothing);
       api.pending!.completeError(ApiException('network'));
       api.pending = null;
       await tester.pumpAndSettle();
       expect(starsBehind('muhurta-locked'), findsOneWidget);
+      expect(k('muhurta-preview-unlock'), findsNothing);
       expect(k('muhurta-preview-retry'), findsOneWidget);
       await tapKey(tester, const ValueKey('muhurta-preview-retry'));
       expect(starsBehind('muhurta-preview-first'), findsOneWidget);
+      expect(starsBehind('muhurta-preview-unlock'), findsOneWidget);
       expect(
         tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
         Colors.transparent,
@@ -234,6 +265,11 @@ void main() {
       expect(api.previews.length, 2);
     },
   );
+
+  testWidgets('premium hides sticky unlock button', (tester) async {
+    await openMuhurta(tester, api: FakeApi());
+    expect(k('muhurta-preview-unlock'), findsNothing);
+  });
 
   for (final premium in [false, true]) {
     testWidgets(
@@ -263,14 +299,27 @@ void main() {
             scrollable: find.byType(Scrollable).first,
           );
           await tapKey(tester, const ValueKey('mu-timeline-toggle'));
+          final end = k('mu-fifteen');
+          await tester.scrollUntilVisible(
+            end,
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(end, findsOneWidget);
+        } else {
+          final unlock = k('muhurta-preview-unlock');
+          expect(unlock, findsOneWidget);
+          final verticalScroll = find.byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          );
+          final pos = tester.state<ScrollableState>(verticalScroll).position;
+          pos.jumpTo(pos.maxScrollExtent);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(k('muhurta-note')).bottom,
+            lessThanOrEqualTo(tester.getRect(unlock).top),
+          );
         }
-        final end = k(premium ? 'mu-fifteen' : 'muhurta-preview-unlock');
-        await tester.scrollUntilVisible(
-          end,
-          180,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(end, findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
