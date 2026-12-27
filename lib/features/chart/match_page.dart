@@ -115,182 +115,177 @@ class MatchPage extends ConsumerWidget {
           ),
         );
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.matchTitle)),
-      body: StarryBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
-                  children: [
-                    Container(
-                      key: const ValueKey('match-hero'),
-                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-                      decoration: BoxDecoration(
-                        color: Night.surface.withValues(alpha: .88),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: Night.line),
+    return StarryScaffold(
+      title: Text(s.matchTitle),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
+              children: [
+                Container(
+                  key: const ValueKey('match-hero'),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                  decoration: BoxDecoration(
+                    color: Night.surface.withValues(alpha: .88),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Night.line),
+                  ),
+                  child: Column(
+                    children: [
+                      MatchPairCircles(
+                        mySign: mySign,
+                        youLabel: s.matchYou,
+                        themLabel: s.matchThem,
                       ),
-                      child: Column(
-                        children: [
-                          MatchPairCircles(
-                            mySign: mySign,
-                            youLabel: s.matchYou,
-                            themLabel: s.matchThem,
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            s.matchHeroTitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              height: 1.25,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            s.matchHeroSubtitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Night.muted,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (others.isNotEmpty) ...[
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
                       Text(
-                        s.matchPick,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Night.muted),
+                        s.matchHeroTitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          height: 1.25,
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      for (final p in others)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Material(
-                            color: Night.surface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                              side: const BorderSide(color: Night.line),
-                            ),
-                            child: InkWell(
-                              key: ValueKey('match-person-${p.id}'),
-                              borderRadius: BorderRadius.circular(18),
-                              onTap: p.timeKnown ? () => _open(context, p) : null,
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Row(children: [
-                                  const Icon(Icons.person_outline_rounded, color: Night.cyan),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                      Text(p.label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                                      Text(p.timeKnown ? p.birthDate : s.matchNeedsTime, style: const TextStyle(fontSize: 12, color: Night.muted)),
-                                    ]),
-                                  ),
-                                  if (p.timeKnown) const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                      const SizedBox(height: 4),
+                      Text(
+                        s.matchHeroSubtitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Night.muted,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (others.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    s.matchPick,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: Night.muted),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final p in others)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: Night.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: const BorderSide(color: Night.line),
+                        ),
+                        child: InkWell(
+                          key: ValueKey('match-person-${p.id}'),
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: p.timeKnown ? () => _open(context, p) : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              const Icon(Icons.person_outline_rounded, color: Night.cyan),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(p.label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
+                                  Text(p.timeKnown ? p.birthDate : s.matchNeedsTime, style: const TextStyle(fontSize: 12, color: Night.muted)),
                                 ]),
                               ),
-                            ),
+                              if (p.timeKnown) const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                            ]),
                           ),
                         ),
-                    ],
-                    const SizedBox(height: 16),
-                    Row(
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.matchWhatChecked,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Night.text),
+                      ),
+                    ),
+                    Text(
+                      s.matchPointsLabel,
+                      style: const TextStyle(fontSize: 13.5, color: Night.muted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                for (var row = 0; row < 4; row++) ...[
+                  if (row > 0) const SizedBox(height: 8),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(
-                            s.matchWhatChecked,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Night.text),
-                          ),
-                        ),
-                        Text(
-                          s.matchPointsLabel,
-                          style: const TextStyle(fontSize: 13.5, color: Night.muted),
-                        ),
+                        kootaTile(kootas[row * 2]),
+                        const SizedBox(width: 10),
+                        kootaTile(kootas[row * 2 + 1]),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    for (var row = 0; row < 4; row++) ...[
-                      if (row > 0) const SizedBox(height: 8),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            kootaTile(kootas[row * 2]),
-                            const SizedBox(width: 10),
-                            kootaTile(kootas[row * 2 + 1]),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      s.matchNeedDetailsLine,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.3),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(99),
-                        clipBehavior: Clip.antiAlias,
-                        child: Ink(
-                          decoration: BoxDecoration(
-                            gradient: Night.glowDeep,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: InkWell(
-                            key: const ValueKey('match-add'),
-                            onTap: () => _add(context, ref),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.add_rounded, color: Colors.white, size: 20),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      s.matchAddDetails,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  s.matchNeedDetailsLine,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.3),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(99),
+                    clipBehavior: Clip.antiAlias,
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        gradient: Night.glowDeep,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: InkWell(
+                        key: const ValueKey('match-add'),
+                        onTap: () => _add(context, ref),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.add_rounded, color: Colors.white, size: 20),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  s.matchAddDetails,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

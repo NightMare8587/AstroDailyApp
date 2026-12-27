@@ -1,8 +1,44 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'tokens.dart';
+
+/// Keeps one sky behind the status bar and toolbar, with content below both.
+class StarryScaffold extends StatelessWidget {
+  const StarryScaffold({
+    super.key,
+    required this.title,
+    required this.body,
+    this.actions,
+    this.bottomNavigationBar,
+  });
+
+  final Widget title;
+  final Widget body;
+  final List<Widget>? actions;
+  final Widget? bottomNavigationBar;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Night.night950,
+    extendBodyBehindAppBar: true,
+    appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      title: title,
+      actions: actions,
+    ),
+    body: StarryBackground(child: SafeArea(child: body)),
+    bottomNavigationBar: bottomNavigationBar,
+  );
+}
 
 /// Deep indigo sky with a violet glow at the top and a fixed scatter of faint stars.
 class StarryBackground extends StatefulWidget {

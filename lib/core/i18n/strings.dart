@@ -82,8 +82,14 @@ class Strings {
   String get weekBestDay => _t('weekBestDay');
   String get weekBestTip => _t('weekBestTip');
   String get weekEasyTip => _t('weekEasyTip');
-  String get weekDo => _t('weekDo');
-  String get weekAvoid => _t('weekAvoid');
+  String get weekTodayInFull => _t('weekTodayInFull');
+  String get weekTomorrowInFull => _t('weekTomorrowInFull');
+  String get weekGoodPlan => _t('weekGoodPlan');
+  String get weekEasyPlan => _t('weekEasyPlan');
+  String get weekSteadyPlan => _t('weekSteadyPlan');
+  String get weekScoreDenominator => _t('weekScoreDenominator');
+  String weekSpecialCaption(String date, String events) =>
+      _t('weekSpecialCaption').replaceFirst('{date}', date).replaceFirst('{events}', events);
   String weekScore(int score) => _t('weekScore').replaceFirst('{n}', '$score');
   String weekLockedDays(int count) =>
       _t(count == 1 ? 'weekLockedDay' : 'weekLockedDays').replaceFirst('{n}', '$count');
@@ -849,18 +855,23 @@ class Strings {
       'open': 'Open',
       'weekAhead': 'Your week ahead',
       'weekTopic': 'The week ahead',
-      'weekRest': 'Rest of your week',
-      'weekUnlock': 'See all 7 days',
+      'weekRest': 'Which day is your best?',
+      'weekUnlock': 'Unlock your week',
       'weekFullDay': 'See the full day',
       'weekScoreScale': 'Score out of 5',
       'weekBestDay': 'Best day',
       'weekBestTip': 'Plan what matters',
       'weekEasyTip': 'Keep it light',
-      'weekDo': 'Do',
-      'weekAvoid': 'Avoid',
+      'weekTodayInFull': 'See today in full',
+      'weekTomorrowInFull': 'See tomorrow in full',
+      'weekGoodPlan': 'Make time for something important you want to get done.',
+      'weekEasyPlan': 'Keep the day light by finishing what you started and leaving new plans for later.',
+      'weekSteadyPlan': 'Stick with your usual plans and take things one step at a time.',
+      'weekScoreDenominator': 'of 5',
+      'weekSpecialCaption': '{date} is {events}',
       'weekScore': '{n} of 5',
-      'weekLockedDay': '{n} locked day',
-      'weekLockedDays': '{n} locked days',
+      'weekLockedDay': '{n} more day is scored for your chart',
+      'weekLockedDays': '{n} more days are scored for your chart',
       'worshipTopic': '{day} worship: {deity}',
       'worshipTopicNote': 'Mantra {m}. {meaning}',
       'muhurtaTopic': 'Muhurta for {task}, {date}',
@@ -1660,18 +1671,23 @@ class Strings {
       'open': 'खोलें',
       'weekAhead': 'आपका आने वाला हफ़्ता',
       'weekTopic': 'आने वाला हफ़्ता',
-      'weekRest': 'हफ़्ते के बाकी दिन',
-      'weekUnlock': 'सातों दिन देखें',
+      'weekRest': 'आपका सबसे अच्छा दिन कौन-सा है?',
+      'weekUnlock': 'पूरा हफ़्ता देखें',
       'weekFullDay': 'पूरे दिन की जानकारी देखें',
       'weekScoreScale': '5 में से स्कोर',
       'weekBestDay': 'सबसे अच्छा दिन',
       'weekBestTip': 'ज़रूरी काम की योजना बनाएँ',
       'weekEasyTip': 'कम काम रखें',
-      'weekDo': 'करें',
-      'weekAvoid': 'बचें',
+      'weekTodayInFull': 'आज की पूरी जानकारी देखें',
+      'weekTomorrowInFull': 'कल की पूरी जानकारी देखें',
+      'weekGoodPlan': 'कोई ज़रूरी काम पूरा करने के लिए समय निकालें।',
+      'weekEasyPlan': 'शुरू किए हुए काम समेटें और नई योजनाएँ बाद के लिए रखें।',
+      'weekSteadyPlan': 'अपनी रोज़ की योजना पर चलें और एक बार में एक काम करें।',
+      'weekScoreDenominator': '5 में से',
+      'weekSpecialCaption': '{date} को {events}',
       'weekScore': '5 में से {n}',
-      'weekLockedDay': '{n} बंद दिन',
-      'weekLockedDays': '{n} बंद दिन',
+      'weekLockedDay': 'आपकी कुंडली के हिसाब से {n} और दिन का स्कोर है',
+      'weekLockedDays': 'आपकी कुंडली के हिसाब से {n} और दिनों के स्कोर हैं',
       'worshipTopic': '{day} पूजा: {deity}',
       'worshipTopicNote': 'मंत्र {m}। {meaning}',
       'muhurtaTopic': 'मुहूर्त: {task}, {date}',

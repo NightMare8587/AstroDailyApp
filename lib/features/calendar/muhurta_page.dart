@@ -176,13 +176,10 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       starters: s.askStarters('calendar'),
     );
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.muhurta, style: TodayType.title)),
+    return StarryScaffold(
+      title: Text(s.muhurta, style: TodayType.title),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
-      extendBodyBehindAppBar: true,
-      body: StarryBackground(child: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               for (final id in muhurtaTasks) ...[chip(id), const SizedBox(width: 8)],
             ]),
@@ -250,7 +247,6 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           const SizedBox(height: 14),
           Text(s.muhurtaNote, style: TodayType.caption),
         ]),
-      )),
     );
   }
 }

@@ -6,12 +6,12 @@ import '../../core/api/chat.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
-import '../../core/theme/tokens.dart';
 import '../feature_open.dart';
 import '../premium/paywall_page.dart';
 import '../today/ask_bar.dart';
 import 'day_page.dart';
 import 'week_day_cards.dart';
+import 'week_free_cards.dart';
 import 'week_overview.dart';
 
 /// Seven calendar days starting on [start], with detail for the days the account can open.
@@ -55,15 +55,10 @@ class WeekPage extends ConsumerWidget {
       if (best.score == slow.score) best = slow = null;
     }
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          s.weekAhead,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
+    return StarryScaffold(
+      title: Text(
+        s.weekAhead,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       bottomNavigationBar: ready
           ? AskPageBar(
@@ -83,41 +78,35 @@ class WeekPage extends ConsumerWidget {
               ),
             )
           : null,
-      body: StarryBackground(
-        child: SafeArea(
-          child: loading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                    key: ValueKey('week-loading'),
-                  ),
-                )
-              : ready
-              ? _week(context, week, open.firstOrNull, best, slow)
-              : Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          s.loadError,
-                          key: const ValueKey('week-error'),
-                          textAlign: TextAlign.center,
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            for (final month in months) {
-                              ref.invalidate(calendarProvider(month));
-                            }
-                          },
-                          child: Text(s.retry),
-                        ),
-                      ],
+      body: loading
+          ? const Center(
+              child: CircularProgressIndicator(key: ValueKey('week-loading')),
+            )
+          : ready
+          ? _week(context, week, open.firstOrNull, best, slow)
+          : Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      s.loadError,
+                      key: const ValueKey('week-error'),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
+                    TextButton(
+                      onPressed: () {
+                        for (final month in months) {
+                          ref.invalidate(calendarProvider(month));
+                        }
+                      },
+                      child: Text(s.retry),
+                    ),
+                  ],
                 ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 
@@ -145,20 +134,18 @@ class WeekPage extends ConsumerWidget {
           WeekOverview(days: week, best: best, slow: slow),
           const SizedBox(height: 10),
         ],
-        WeekDayList(
-          days: [
-            for (final day in week)
-              if (day != hero) day,
-          ],
-          locked: locked,
-          best: locked == 0 ? best : null,
-          slow: locked == 0 ? slow : null,
-          onDay: (day) => day.locked ? unlock() : openDay(day),
-        ),
-        if (locked > 0) ...[
-          const SizedBox(height: 10),
-          WeekUnlockButton(onPressed: unlock),
-        ],
+        if (locked > 0)
+          WeekUnlockCard(
+            days: [
+              for (final day in week)
+                if (day != hero) day,
+            ],
+            lockedCount: locked,
+            onDay: (day) => day.locked ? unlock() : openDay(day),
+            onUnlock: unlock,
+          )
+        else
+          WeekDayList(days: week, best: best, slow: slow, onDay: openDay),
       ],
     );
   }

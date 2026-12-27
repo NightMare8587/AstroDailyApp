@@ -288,178 +288,169 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(s.personTitle),
-      ),
-      body: StarryBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 4),
-                      MatchPairCircles(
-                        mySign: mySign,
-                        themInitial: _firstLetter(_name.text),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        ready ? s.addPersonReady(trimmedName) : s.addPersonLead,
-                        key: const ValueKey('add-person-lead'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 13.5, color: Night.muted, height: 1.35),
-                      ),
-                      const SizedBox(height: 18),
-                      statusCard(
-                        filled: nameFilled,
-                        icon: Icons.person_outline_rounded,
-                        onTap: () => _nameFocus.requestFocus(),
-                        content: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.personTheirName, style: const TextStyle(color: Night.muted, fontSize: 12)),
-                            const SizedBox(height: 2),
-                            TextField(
-                              key: const ValueKey('person-name'),
-                              controller: _name,
-                              focusNode: _nameFocus,
-                              enabled: !_saving,
-                              maxLength: 40,
-                              textCapitalization: TextCapitalization.words,
-                              onChanged: (_) => setState(() {}),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Night.text,
-                              ),
-                              decoration: InputDecoration(
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                filled: false,
-                                hintText: s.personNameHint,
-                                hintStyle: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: Night.muted,
-                                ),
-                                counterText: '',
-                              ),
+    return StarryScaffold(
+      title: Text(s.personTitle),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 4),
+                  MatchPairCircles(
+                    mySign: mySign,
+                    themInitial: _firstLetter(_name.text),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    ready ? s.addPersonReady(trimmedName) : s.addPersonLead,
+                    key: const ValueKey('add-person-lead'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13.5, color: Night.muted, height: 1.35),
+                  ),
+                  const SizedBox(height: 18),
+                  statusCard(
+                    filled: nameFilled,
+                    icon: Icons.person_outline_rounded,
+                    onTap: () => _nameFocus.requestFocus(),
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.personTheirName, style: const TextStyle(color: Night.muted, fontSize: 12)),
+                        const SizedBox(height: 2),
+                        TextField(
+                          key: const ValueKey('person-name'),
+                          controller: _name,
+                          focusNode: _nameFocus,
+                          enabled: !_saving,
+                          maxLength: 40,
+                          textCapitalization: TextCapitalization.words,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Night.text,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            hintText: s.personNameHint,
+                            hintStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Night.muted,
                             ),
-                          ],
+                            counterText: '',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  pickerCard(
+                    key: const ValueKey('birth-date'),
+                    label: s.birthDate,
+                    value: _date == null ? null : _fmtDate(_date!, settings.lang),
+                    hint: s.pickDate,
+                    onTap: _pickDate,
+                    icon: Icons.cake_outlined,
+                  ),
+                  pickerCard(
+                    key: const ValueKey('birth-time'),
+                    label: s.birthTime,
+                    value: _time == null ? null : '${_two(_time!.hour)}:${_two(_time!.minute)}',
+                    hint: s.pickTime,
+                    onTap: _pickTime,
+                    icon: Icons.schedule_rounded,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                    child: Text(
+                      s.timeBirthHint,
+                      style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.35),
+                    ),
+                  ),
+                  pickerCard(
+                    key: const ValueKey('birth-place'),
+                    label: s.birthPlace,
+                    value: _place?.label(settings.lang),
+                    hint: s.pickCityHint,
+                    onTap: _pickPlace,
+                    icon: Icons.place_outlined,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _error!,
+                      key: const ValueKey('birth-error'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Night.rose),
+                    ),
+                  ),
+                Text(
+                  s.savedPrivately,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.3),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(99),
+                    clipBehavior: Clip.antiAlias,
+                    child: Ink(
+                      decoration: BoxDecoration(
+                        gradient: ready ? Night.glowDeep : null,
+                        color: ready ? null : Night.surfaceRaised,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: InkWell(
+                        key: const ValueKey('birth-save'),
+                        onTap: canTapSave ? _save : null,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                          child: Center(
+                            child: _saving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : Text(
+                                    s.seeOurMatch,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: ready ? Colors.white : Night.muted,
+                                    ),
+                                  ),
+                          ),
                         ),
                       ),
-                      pickerCard(
-                        key: const ValueKey('birth-date'),
-                        label: s.birthDate,
-                        value: _date == null ? null : _fmtDate(_date!, settings.lang),
-                        hint: s.pickDate,
-                        onTap: _pickDate,
-                        icon: Icons.cake_outlined,
-                      ),
-                      pickerCard(
-                        key: const ValueKey('birth-time'),
-                        label: s.birthTime,
-                        value: _time == null ? null : '${_two(_time!.hour)}:${_two(_time!.minute)}',
-                        hint: s.pickTime,
-                        onTap: _pickTime,
-                        icon: Icons.schedule_rounded,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                        child: Text(
-                          s.timeBirthHint,
-                          style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.35),
-                        ),
-                      ),
-                      pickerCard(
-                        key: const ValueKey('birth-place'),
-                        label: s.birthPlace,
-                        value: _place?.label(settings.lang),
-                        hint: s.pickCityHint,
-                        onTap: _pickPlace,
-                        icon: Icons.place_outlined,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          _error!,
-                          key: const ValueKey('birth-error'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Night.rose),
-                        ),
-                      ),
-                    Text(
-                      s.savedPrivately,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12.5, color: Night.muted, height: 1.3),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(99),
-                        clipBehavior: Clip.antiAlias,
-                        child: Ink(
-                          decoration: BoxDecoration(
-                            gradient: ready ? Night.glowDeep : null,
-                            color: ready ? null : Night.surfaceRaised,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: InkWell(
-                            key: const ValueKey('birth-save'),
-                            onTap: canTapSave ? _save : null,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                              child: Center(
-                                child: _saving
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                      )
-                                    : Text(
-                                        s.seeOurMatch,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 15.5,
-                                          fontWeight: FontWeight.w800,
-                                          color: ready ? Colors.white : Night.muted,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

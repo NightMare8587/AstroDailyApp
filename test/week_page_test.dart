@@ -39,9 +39,6 @@ Future<void> openWeek(
 }
 
 class _WeekApi extends FakeApi {
-  _WeekApi({this.holdCard});
-
-  final Completer<DayCard>? holdCard;
   final requestedDays = <DateTime>[];
 
   @override
@@ -52,7 +49,6 @@ class _WeekApi extends FakeApi {
   }) async {
     if (date != null) {
       requestedDays.add(date);
-      if (holdCard case final pending?) return pending.future;
     }
     return super.myCard(lang: lang, date: date, placeId: placeId);
   }
@@ -145,7 +141,7 @@ void main() {
   });
 
   testWidgets(
-    'free Sunday has a Tomorrow hero, real guidance and six private locked rows',
+    'free Sunday has a Tomorrow hero, fixed guidance and six private locked tiles',
     (tester) async {
       final now = DateTime(2025, 3, 2, 18);
       final first = WeekPage.startFor(now);
@@ -154,31 +150,30 @@ void main() {
       expect(find.text('TOMORROW · MON 3 MAR'), findsOneWidget);
       expect(within('week-hero', find.text('Good day')), findsOneWidget);
       expect(
-        within('week-hero', find.text('4 of 5 · Panchami')),
-        findsOneWidget,
-      );
-      expect(
-        within('week-hero-segments', find.byType(Container)),
-        findsNWidgets(5),
-      );
-      final card = fixtureCard();
-      expect(
-        within(
-          'week-hero',
-          find.text('DO  ${card.dos.first.display}', findRichText: true),
-        ),
-        findsOneWidget,
+        tester.widget<CircularProgressIndicator>(k('week-hero-score')).value,
+        .8,
       );
       expect(
         within(
           'week-hero',
-          find.text('AVOID  ${card.donts.first.display}', findRichText: true),
+          find.text('Make time for something important you want to get done.'),
         ),
         findsOneWidget,
       );
-      expect(api.requestedDays, [first]);
-      expect(find.text('Rest of your week'), findsOneWidget);
-      expect(find.text('6 locked days'), findsOneWidget);
+      expect(
+        within('week-hero', find.text('See tomorrow in full')),
+        findsOneWidget,
+      );
+      expect(
+        within('week-hero', find.textContaining('Panchami')),
+        findsNothing,
+      );
+      expect(api.requestedDays, isEmpty);
+      expect(find.text('Which day is your best?'), findsOneWidget);
+      expect(
+        find.text('6 more days are scored for your chart'),
+        findsOneWidget,
+      );
       expect(k('week-glance'), findsNothing);
       expect(k('week-best-card'), findsNothing);
       for (var day = 4; day <= 9; day++) {
@@ -208,6 +203,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapKey(tester, const ValueKey('week-full-day'));
       expect(tester.widget<DayPage>(find.byType(DayPage)).day.date, first);
+      expect(api.requestedDays, [first]);
     },
   );
 
@@ -218,14 +214,15 @@ void main() {
     final api = _WeekApi()..lockedAfterDay = 4;
     await openWeek(tester, WeekPage.startFor(now), api: api, now: now);
     expect(find.text('TODAY · MON 3 MAR'), findsOneWidget);
-    expect(find.text('5 locked days'), findsOneWidget);
-    expect(within('week-day-4', find.text('Go-easy day')), findsOneWidget);
+    expect(find.text('5 more days are scored for your chart'), findsOneWidget);
+    expect(find.text('See today in full'), findsOneWidget);
+    expect(within('week-day-4', k('week-day-score')), findsOneWidget);
     expect(within('week-day-4', find.text('2')), findsOneWidget);
     expect(
       within('week-day-4', find.byIcon(Icons.lock_outline_rounded)),
       findsNothing,
     );
-    expect(api.requestedDays, [DateTime(2025, 3, 3)]);
+    expect(api.requestedDays, isEmpty);
     await tapKey(tester, const ValueKey('week-day-4'));
     expect(
       tester.widget<DayPage>(find.byType(DayPage)).day.date,
@@ -233,31 +230,83 @@ void main() {
     );
   });
 
-  testWidgets('week hero stays useful while the card loads and when it fails', (
+  testWidgets(
+    'free week places the unlock above the fold with special dates in one caption',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 873);
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final api = _WeekApi()..lockedAfterDay = 9;
+      final now = DateTime(2025, 3, 8);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(api),
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            nowProvider.overrideWithValue(() => now),
+          ],
+          child: MaterialApp(home: WeekPage(start: now)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(k('week-unlock').hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(k('week-unlock')).dy,
+        lessThan(tester.getTopLeft(k('ask-bar')).dy),
+      );
+      expect(tester.getTopLeft(k('sky')).dy, 0);
+      expect(
+        tester.getTopLeft(k('week-hero')).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(AppBar)).dy),
+      );
+      expect(
+        within(
+          'week-hero',
+          find.text(
+            'Stick with your usual plans and take things one step at a time.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      for (final day in [10, 11, 14]) {
+        expect(within('week-day-$day', k('week-special-dot')), findsOneWidget);
+        expect(within('week-day-$day', k('week-day-score')), findsNothing);
+      }
+      final caption = tester
+          .widget<Text>(k('week-special-caption'))
+          .textSpan
+          ?.toPlainText();
+      expect(
+        caption,
+        allOf(contains('Full moon'), contains('Ekadashi'), contains('Diwali')),
+      );
+      expect(api.requestedDays, isEmpty);
+    },
+  );
+
+  testWidgets('a low score uses the Go easy verdict and one plain sentence', (
     tester,
   ) async {
-    final now = DateTime(2025, 3, 2);
-    final pending = Completer<DayCard>();
-    final api = _WeekApi(holdCard: pending)..lockedAfterDay = 3;
-    await openWeek(tester, WeekPage.startFor(now), api: api, now: now);
-    void expectHero() {
-      expect(
-        within('week-hero', find.text('TOMORROW · MON 3 MAR')),
-        findsOneWidget,
-      );
-      expect(within('week-hero', find.text('Good day')), findsOneWidget);
-      expect(
-        within('week-hero', find.text('4 of 5 · Panchami')),
-        findsOneWidget,
-      );
-      expect(k('week-full-day'), findsOneWidget);
-    }
-
-    expectHero();
-    pending.completeError(ApiException('status', status: 503));
-    await tester.pumpAndSettle();
-    expectHero();
-    expect(tester.takeException(), isNull);
+    final now = DateTime(2025, 3, 4);
+    await openWeek(tester, now, api: _WeekApi()..lockedAfterDay = 5, now: now);
+    expect(within('week-hero', find.text('Go easy')), findsOneWidget);
+    expect(
+      within(
+        'week-hero',
+        find.text(
+          'Keep the day light by finishing what you started and leaving new plans for later.',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<CircularProgressIndicator>(k('week-hero-score')).value,
+      .4,
+    );
   });
 
   for (final locked in [true, false]) {
@@ -291,9 +340,21 @@ void main() {
           Colors.transparent,
         );
         expect(find.text('आपका आने वाला हफ़्ता'), findsOneWidget);
+        if (locked) {
+          await tester.scrollUntilVisible(
+            k('week-remaining-days'),
+            180,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await tester.drag(k('week-remaining-days'), const Offset(-500, 0));
+          await tester.pumpAndSettle();
+          expect(k('week-day-9').hitTestable(), findsOneWidget);
+        }
         await tester.scrollUntilVisible(
           k(locked ? 'week-unlock' : 'week-day-9'),
           240,
+          scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

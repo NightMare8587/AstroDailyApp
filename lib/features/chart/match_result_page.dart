@@ -8,7 +8,6 @@ import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
-import '../../core/theme/tokens.dart';
 import '../ask/open_dhruv.dart';
 import 'match_result_checks.dart';
 import 'match_result_header.dart';
@@ -81,68 +80,59 @@ class _MatchResultPageState extends ConsumerState<MatchResultPage> {
     final lang = settings.lang;
     final request = (widget.profile.id, _swap);
     final match = ref.watch(matchProvider(request));
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(s.matchTitle),
-        actions: [
-          IconButton(
-            key: const ValueKey('match-swap'),
-            tooltip: s.matchSwap,
-            onPressed: () => setState(() => _swap = !_swap),
-            icon: const Icon(Icons.swap_horiz_rounded),
-          ),
-        ],
-      ),
-      body: StarryBackground(
-        child: SafeArea(
-          child: match.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(key: ValueKey('match-loading')),
-            ),
-            error: (_, _) => Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      s.matchFailed,
-                      key: const ValueKey('match-failed'),
-                      textAlign: TextAlign.center,
-                    ),
-                    TextButton(
-                      key: const ValueKey('match-retry'),
-                      onPressed: () => ref.invalidate(matchProvider(request)),
-                      child: Text(s.tryAgain),
-                    ),
-                  ],
+    return StarryScaffold(
+      title: Text(s.matchTitle),
+      actions: [
+        IconButton(
+          key: const ValueKey('match-swap'),
+          tooltip: s.matchSwap,
+          onPressed: () => setState(() => _swap = !_swap),
+          icon: const Icon(Icons.swap_horiz_rounded),
+        ),
+      ],
+      body: match.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(key: ValueKey('match-loading')),
+        ),
+        error: (_, _) => Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  s.matchFailed,
+                  key: const ValueKey('match-failed'),
+                  textAlign: TextAlign.center,
                 ),
-              ),
+                TextButton(
+                  key: const ValueKey('match-retry'),
+                  onPressed: () => ref.invalidate(matchProvider(request)),
+                  child: Text(s.tryAgain),
+                ),
+              ],
             ),
-            data: (result) => SingleChildScrollView(
-              key: ValueKey(request),
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  MatchResultHeader(match: result, lang: lang, s: s),
-                  const SizedBox(height: 12),
-                  MatchResultChecks(
-                    parts: result.parts,
-                    lang: lang,
-                    s: s,
-                    onCheck: (part) => _openDetail(result, part, lang, s),
-                  ),
-                  const SizedBox(height: 10),
-                  MatchResultSummary(match: request, s: s),
-                  const SizedBox(height: 16),
-                  _actions(result, lang, s),
-                ],
+          ),
+        ),
+        data: (result) => SingleChildScrollView(
+          key: ValueKey(request),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MatchResultHeader(match: result, lang: lang, s: s),
+              const SizedBox(height: 12),
+              MatchResultChecks(
+                parts: result.parts,
+                lang: lang,
+                s: s,
+                onCheck: (part) => _openDetail(result, part, lang, s),
               ),
-            ),
+              const SizedBox(height: 10),
+              MatchResultSummary(match: request, s: s),
+              const SizedBox(height: 16),
+              _actions(result, lang, s),
+            ],
           ),
         ),
       ),
