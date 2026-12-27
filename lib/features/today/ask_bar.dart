@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/chat.dart';
 import '../../core/theme/tokens.dart';
+import '../ask/dhruv_avatar.dart';
 import '../ask/open_dhruv.dart';
 import 'today_style.dart';
 
@@ -24,9 +25,11 @@ class AskBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.m, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
             child: Row(
               children: [
+                const DhruvAvatar(size: 26),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     hint,

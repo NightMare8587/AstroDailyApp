@@ -699,6 +699,60 @@ class Strings {
       ];
   String get notSet => _t('notSet');
   String get yourDay => _t('yourDay');
+  String get exploreTitle => _t('exploreTitle');
+  String get exploreFastFallbackTitle => _t('exploreFastFallbackTitle');
+  String get exploreFastFallbackSub => _t('exploreFastFallbackSub');
+  String get exploreWeekTitle => _t('exploreWeekTitle');
+  String get exploreWeekSub => _t('exploreWeekSub');
+  String get exploreMuhurtaTitle => _t('exploreMuhurtaTitle');
+  String get exploreMuhurtaSub => _t('exploreMuhurtaSub');
+  String get exploreDateCheckTitle => _t('exploreDateCheckTitle');
+  String get exploreDateCheckSub => _t('exploreDateCheckSub');
+  String get exploreMatchTitle => _t('exploreMatchTitle');
+  String get exploreMatchSub => _t('exploreMatchSub');
+  String get exploreYogasTitle => _t('exploreYogasTitle');
+  String get exploreYogasSub => _t('exploreYogasSub');
+  String get showMe => _t('showMe');
+  String get bubblePremiumNote => _t('bubblePremiumNote');
+  String get bubbleFastSoonSub => _t('bubbleFastSoonSub');
+  String bubbleOnDate(String name, String date) => _t('bubbleOnDate').replaceAll('{name}', name).replaceAll('{date}', date);
+  String get bubbleFestivalSub => _t('bubbleFestivalSub');
+  String bubbleDashaTitle(String planet) => _t('bubbleDashaTitle').replaceAll('{planet}', planet);
+  String get bubbleDashaSub => _t('bubbleDashaSub');
+  String get bubbleSolarTitle => _t('bubbleSolarTitle');
+  String get bubbleSolarSub => _t('bubbleSolarSub');
+  String get bubbleMatchTitle => _t('bubbleMatchTitle');
+  String get bubbleMatchSub => _t('bubbleMatchSub');
+  String get bubbleWeekTitle => _t('bubbleWeekTitle');
+  String get bubbleWeekSub => _t('bubbleWeekSub');
+  String get bubbleMuhurtaTitle => _t('bubbleMuhurtaTitle');
+  String get bubbleMuhurtaSub => _t('bubbleMuhurtaSub');
+  String get bubbleDateCheckTitle => _t('bubbleDateCheckTitle');
+  String get bubbleDateCheckSub => _t('bubbleDateCheckSub');
+  String get bubbleYogasTitle => _t('bubbleYogasTitle');
+  String get bubbleYogasSub => _t('bubbleYogasSub');
+  String get bubbleDashaGenericTitle => _t('bubbleDashaGenericTitle');
+  String get bubbleDashaGenericSub => _t('bubbleDashaGenericSub');
+  String get bubbleSkyTitle => _t('bubbleSkyTitle');
+  String get bubbleSkySub => _t('bubbleSkySub');
+  String get bubbleWorshipTitle => _t('bubbleWorshipTitle');
+  String get bubbleWorshipSub => _t('bubbleWorshipSub');
+  String get bubbleSoundsTitle => _t('bubbleSoundsTitle');
+  String get bubbleSoundsSub => _t('bubbleSoundsSub');
+  String get bubbleVoiceTitle => _t('bubbleVoiceTitle');
+  String get bubbleVoiceSub => _t('bubbleVoiceSub');
+  String get bubblePhotoTitle => _t('bubblePhotoTitle');
+  String get bubblePhotoSub => _t('bubblePhotoSub');
+  String get notifMatchTitle => _t('notifMatchTitle');
+  String get notifMatchBody => _t('notifMatchBody');
+  String get notifMuhurtaTitle => _t('notifMuhurtaTitle');
+  String get notifMuhurtaBody => _t('notifMuhurtaBody');
+  String get notifDateCheckTitle => _t('notifDateCheckTitle');
+  String get notifDateCheckBody => _t('notifDateCheckBody');
+  String get notifYogasTitle => _t('notifYogasTitle');
+  String get notifYogasBody => _t('notifYogasBody');
+  String get notifSolarTitle => _t('notifSolarTitle');
+  String get notifSolarBody => _t('notifSolarBody');
 
   static const supported = ['en', 'hi'];
 
@@ -1395,6 +1449,60 @@ class Strings {
       'askSug4': 'What does my current dasha mean?',
       'notSet': 'Not set',
       'yourDay': 'Your day',
+      'exploreTitle': 'Coming up for you',
+      'exploreFastFallbackTitle': 'Next fast',
+      'exploreFastFallbackSub': 'Ekadashi & fasts',
+      'exploreWeekTitle': 'Week ahead',
+      'exploreWeekSub': 'Your next 7 days',
+      'exploreMuhurtaTitle': 'Good timings',
+      'exploreMuhurtaSub': 'Puja, travel, buying',
+      'exploreDateCheckTitle': 'Check a date',
+      'exploreDateCheckSub': 'Is your date good?',
+      'exploreMatchTitle': 'Love match',
+      'exploreMatchSub': 'Compare two charts',
+      'exploreYogasTitle': 'Your yogas',
+      'exploreYogasSub': 'What your chart holds',
+      'showMe': 'Show me',
+      'bubblePremiumNote': 'Includes Premium features',
+      'bubbleOnDate': '{name} is on {date}.',
+      'bubbleFastSoonSub': 'Want to see when to break the fast?',
+      'bubbleFestivalSub': 'See what the panchang says for this day.',
+      'bubbleDashaTitle': '{planet} period has started.',
+      'bubbleDashaSub': 'See what this chapter highlights in your chart.',
+      'bubbleSolarTitle': 'See where the planets sit today.',
+      'bubbleSolarSub': 'Spin the 3D solar system view.',
+      'bubbleMatchTitle': 'Curious how two charts compare?',
+      'bubbleMatchSub': 'Check a 36-point guna match together.',
+      'bubbleWeekTitle': 'See your next seven days.',
+      'bubbleWeekSub': 'Spot the steadier and slower days ahead.',
+      'bubbleMuhurtaTitle': 'Looking for auspicious timings?',
+      'bubbleMuhurtaSub': 'Check choghadiya for puja, travel or buying.',
+      'bubbleDateCheckTitle': 'Planning something important?',
+      'bubbleDateCheckSub': 'Check how a future date suits your plan.',
+      'bubbleYogasTitle': 'See the yogas in your chart.',
+      'bubbleYogasSub': 'Combinations active in your kundli.',
+      'bubbleDashaGenericTitle': 'Explore your life periods.',
+      'bubbleDashaGenericSub': 'See the dasha cycle shaping right now.',
+      'bubbleSkyTitle': 'See what moves in the sky next.',
+      'bubbleSkySub': 'Full moons, sign shifts and retrogrades ahead.',
+      'bubbleWorshipTitle': 'Take a quiet moment for japa.',
+      'bubbleWorshipSub': "Today's weekday mantra and 108 counter.",
+      'bubbleSoundsTitle': 'Listen to calm chants and sounds.',
+      'bubbleSoundsSub': 'Mantras, ambient focus and sleep scenes.',
+      'bubbleVoiceTitle': 'Talk to Dhruv out loud.',
+      'bubbleVoiceSub': 'Tap the mic in chat to ask by voice.',
+      'bubblePhotoTitle': 'Share a photo with Dhruv.',
+      'bubblePhotoSub': 'Upload a palm or chart image in chat.',
+      'notifMatchTitle': 'Compare two birth charts',
+      'notifMatchBody': 'See a 36-point guna match with someone important to you.',
+      'notifMuhurtaTitle': 'Find good timings today',
+      'notifMuhurtaBody': 'Check auspicious windows for puja, travel, or new starts.',
+      'notifDateCheckTitle': 'Planning a big date?',
+      'notifDateCheckBody': 'Check how an upcoming date lines up for your task.',
+      'notifYogasTitle': 'See your chart yogas',
+      'notifYogasBody': 'Discover the planetary combinations in your birth chart.',
+      'notifSolarTitle': 'Planets in 3D today',
+      'notifSolarBody': 'Spin the solar system to see where each planet sits today.',
     },
     'hi': {
       'today': 'आज',
@@ -2087,6 +2195,60 @@ class Strings {
       'askSug4': 'मेरी वर्तमान दशा का क्या मतलब है?',
       'notSet': 'तय नहीं',
       'yourDay': 'आपका दिन',
+      'exploreTitle': 'आपके लिए आगे',
+      'exploreFastFallbackTitle': 'अगला व्रत',
+      'exploreFastFallbackSub': 'एकादशी और व्रत',
+      'exploreWeekTitle': 'आने वाला सप्ताह',
+      'exploreWeekSub': 'आपके अगले 7 दिन',
+      'exploreMuhurtaTitle': 'शुभ समय',
+      'exploreMuhurtaSub': 'पूजा, यात्रा, खरीदारी',
+      'exploreDateCheckTitle': 'तारीख जाँचें',
+      'exploreDateCheckSub': 'क्या यह दिन शुभ है?',
+      'exploreMatchTitle': 'प्रेम मिलान',
+      'exploreMatchSub': 'दो कुंडलियाँ मिलाएँ',
+      'exploreYogasTitle': 'आपके योग',
+      'exploreYogasSub': 'आपकी कुंडली में क्या है',
+      'showMe': 'दिखाएँ',
+      'bubblePremiumNote': 'प्रीमियम सुविधा शामिल है',
+      'bubbleOnDate': '{date} को {name} है।',
+      'bubbleFastSoonSub': 'क्या देखना चाहेंगे पारण का समय कब है?',
+      'bubbleFestivalSub': 'इस दिन के लिए पंचांग क्या कहता है, देखें।',
+      'bubbleDashaTitle': '{planet} की दशा शुरू हुई है।',
+      'bubbleDashaSub': 'देखें यह समय आपकी कुंडली में क्या दिखाता है।',
+      'bubbleSolarTitle': 'देखें आज सभी ग्रह कहाँ हैं।',
+      'bubbleSolarSub': '3D सौर मंडल घुमाकर देखें।',
+      'bubbleMatchTitle': 'दो कुंडलियाँ कैसी मिलती हैं?',
+      'bubbleMatchSub': '36 गुण मिलान आसानी से देखें।',
+      'bubbleWeekTitle': 'अपने अगले 7 दिन देखें।',
+      'bubbleWeekSub': 'आगे के बेहतर और हल्के दिन पहचानें।',
+      'bubbleMuhurtaTitle': 'शुभ मुहूर्त देख रहे हैं?',
+      'bubbleMuhurtaSub': 'पूजा, यात्रा या खरीदारी का चौघड़िया देखें।',
+      'bubbleDateCheckTitle': 'कोई ख़ास काम तय कर रहे हैं?',
+      'bubbleDateCheckSub': 'चुनें तारीख आपके काम के लिए कैसी है।',
+      'bubbleYogasTitle': 'अपनी कुंडली के योग देखें।',
+      'bubbleYogasSub': 'आपके जन्म चार्ट में बने मुख्य योग।',
+      'bubbleDashaGenericTitle': 'अपनी जीवन दशाएँ देखें।',
+      'bubbleDashaGenericSub': 'अभी कौन-सी दशा चल रही है, समझें।',
+      'bubbleSkyTitle': 'आसमान में आगे क्या बदल रहा है?',
+      'bubbleSkySub': 'पूर्णिमा, राशि परिवर्तन और वक्री ग्रह देखें।',
+      'bubbleWorshipTitle': 'थोड़ा समय जप और मंत्र को दें।',
+      'bubbleWorshipSub': 'आज के वार का मंत्र और 108 माला जप।',
+      'bubbleSoundsTitle': 'शांत मंत्र और ध्वनियाँ सुनें।',
+      'bubbleSoundsSub': 'मंत्र, ध्यान और नींद की ध्वनियाँ।',
+      'bubbleVoiceTitle': 'ध्रुव से बोलकर बात करें।',
+      'bubbleVoiceSub': 'चैट में माइक दबाकर आवाज़ से पूछें।',
+      'bubblePhotoTitle': 'ध्रुव को तस्वीर दिखाएँ।',
+      'bubblePhotoSub': 'चैट में कुंडली या हाथ की फोटो जोड़ें।',
+      'notifMatchTitle': 'दो कुंडलियों का मिलान देखें',
+      'notifMatchBody': 'किसी खास के साथ 36 गुण मिलान आसानी से देखें।',
+      'notifMuhurtaTitle': 'आज का शुभ समय देखें',
+      'notifMuhurtaBody': 'पूजा, यात्रा या नए काम के लिए सही समय चुनें।',
+      'notifDateCheckTitle': 'कोई खास तारीख तय कर रहे हैं?',
+      'notifDateCheckBody': 'जाँचें कि चुनी हुई तारीख आपके काम के लिए कैसी है।',
+      'notifYogasTitle': 'अपनी कुंडली के योग देखें',
+      'notifYogasBody': 'जानें आपकी जन्म कुंडली में कौन-से खास योग हैं।',
+      'notifSolarTitle': 'आज 3D में ग्रह देखें',
+      'notifSolarBody': 'सौर मंडल घुमाकर देखें आज हर ग्रह कहाँ है।',
     },
   };
 

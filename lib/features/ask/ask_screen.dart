@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/app_moments/app_moments.dart';
 import '../../core/app_moments/moment_rules.dart';
+import '../../core/discovery/discovery_rules.dart';
+import '../../core/discovery/discovery_service.dart';
 import '../../core/api/chat.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/media/photo_picker.dart';
@@ -207,6 +209,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     final s = ref.read(settingsProvider).s;
     final toaster = ref.read(toasterProvider);
     ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMicTap, {'lang': lang});
+    unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.dhruvVoice));
     await _stopSpeaking();
     final session = ++_listenSession;
     _dictationPrefix = _text.text;
@@ -350,6 +353,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     try {
       final photo = await ref.read(photoPickerProvider).pick(source);
       if (!mounted || photo == null) return;
+      unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.dhruvPhoto));
       final seen = ref.read(sharedPreferencesProvider).getBool(_photoNoticeKey) == true;
       setState(() {
         _photo = photo;

@@ -9,8 +9,11 @@ import '../../core/analytics/analytics.dart';
 import '../../core/app_moments/app_moments.dart';
 import '../../core/app_moments/moment_rules.dart';
 import '../../core/api/chat.dart';
+import '../../core/discovery/discovery_rules.dart';
+import '../../core/discovery/discovery_service.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/push/dhruv_push.dart';
+import '../../core/reminders/local_reminders.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
@@ -22,17 +25,15 @@ import '../ask/dhruv_avatar.dart';
 import '../ask/open_dhruv.dart';
 import '../auth/birth_details_page.dart';
 import '../chart/chart_screen.dart';
+import '../discovery/open_discovery_feature.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
-import '../calendar/calendar_page.dart';
-import '../calendar/fasts_page.dart';
-import '../calendar/week_page.dart';
-import '../worship/worship_page.dart';
-import '../sky/sky_page.dart';
 import '../today/planet_story_page.dart';
 import '../today/ask_bar.dart';
+import '../today/dhruv_bubble.dart';
 import '../today/today_screen.dart';
+import '../today/window_clock.dart' show nowProvider;
 
 class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
@@ -52,6 +53,9 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   Timer? _backTimer;
   bool _backArmed = false;
   Timer? _updateTimer;
+  Timer? _bubbleTimer;
+  StreamSubscription<String>? _reminderSub;
+  String? _recordedInboxExtraDay;
 
   @override
   void initState() {
@@ -60,6 +64,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _updateTimer = Timer(MomentRules.updateMinUse, () {
       if (mounted) unawaited(_checkForUpdate());
     });
+    _scheduleBubbleCheck();
     _quickAsk = ref.read(quickAskChannelProvider);
     _dhruvPush = ref.read(dhruvPushChannelProvider);
     _dhruvPush?.setMethodCallHandler((call) async {
@@ -71,11 +76,21 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     // Wait for the shell's pending-action listener on a cold start.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final reminders = ref.read(localRemindersProvider);
+      _reminderSub = reminders.selectedPayloads.listen(_handleReminderPayload);
       unawaited(_takeQuickAskAction());
       unawaited(_takeDhruvPush());
       unawaited(_flushQuickAskAnalytics());
+      final launchPayload = await reminders.takeInitialPayload();
+      if (mounted && launchPayload != null) {
+        _handleReminderPayload(launchPayload);
+      }
+      if (!mounted) return;
       await askForPushOnce(ref, quickAsk: _quickAsk != null && ref.read(quickAskEnabledProvider));
-      if (mounted) ref.read(quickAskSyncProvider)?.call();
+      if (mounted) {
+        ref.read(quickAskSyncProvider)?.call();
+        unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
+      }
     });
   }
 
@@ -83,10 +98,62 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   void dispose() {
     _backTimer?.cancel();
     _updateTimer?.cancel();
+    _bubbleTimer?.cancel();
+    _reminderSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _quickAsk?.setMethodCallHandler(null);
     _dhruvPush?.setMethodCallHandler(null);
     super.dispose();
+  }
+
+  void _scheduleBubbleCheck() {
+    _bubbleTimer?.cancel();
+    _bubbleTimer = Timer(const Duration(seconds: 3), _maybeShowBubble);
+  }
+
+  bool _canShowBubble() {
+    if (!mounted || _tab != 0) return false;
+    if (ref.read(appMomentsProvider).updateReady) return false;
+    final mode = ref.read(todayModeProvider);
+    if (mode != TodayMode.personal && mode != TodayMode.rashi) return false;
+    final settings = ref.read(settingsProvider);
+    if (settings.homePlace == null && !settings.cityAsked) return false;
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return false;
+    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+    return true;
+  }
+
+  Future<void> _maybeShowBubble() async {
+    if (!_canShowBubble()) return;
+    final notifier = ref.read(discoveryProvider.notifier);
+    await notifier.considerBubble();
+    if (!mounted) return;
+    if (!_canShowBubble()) {
+      notifier.hideBubbleTransiently();
+      return;
+    }
+    final pick = ref.read(discoveryProvider).activeBubble;
+    if (pick != null) {
+      await notifier.markBubbleDisplayed(pick);
+    }
+  }
+
+  void _handleReminderPayload(String payload) {
+    if (!mounted || !payload.startsWith(discoveryPayloadPrefix)) return;
+    final feature = payload.substring(discoveryPayloadPrefix.length);
+    setState(() => _selectTab(0));
+    unawaited(openDiscoveredFeature(
+      context,
+      ref,
+      feature,
+      source: 'notification',
+      selectTab: (tab) => setState(() {
+        _disarmBack();
+        _selectTab(tab);
+      }),
+    ));
   }
 
   bool _canOfferUpdate() {
@@ -143,6 +210,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     unawaited(_flushQuickAskAnalytics());
     ref.invalidate(inboxProvider); // messages may have come while it was away
     ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
+    unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
     _wasAway = false;
     if (_askOpened) {
       final chat = ref.read(askProvider.notifier);
@@ -199,40 +267,63 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage()));
       return;
     }
-    // The Sky page, or one planet's card for today ("planet:<area>"), over the Today tab.
-    if (action == 'sky' || action.startsWith('planet:')) {
+    // A single planet's card for today ("planet:<area>") over the Today tab.
+    if (action.startsWith('planet:')) {
       setState(() => _selectTab(0));
-      if (action == 'sky') {
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SkyPage()));
-      } else {
-        openFeature(context, 'planet_story', (_) => PlanetStoryPage(initialArea: action.substring(7)));
-      }
+      openFeature(context, 'planet_story', (_) => PlanetStoryPage(initialArea: action.substring(7)), source: source);
       return;
     }
-    if (action == 'worship') {
+    if (const {
+      DiscoveryFeature.sky,
+      DiscoveryFeature.worship,
+      DiscoveryFeature.week,
+      DiscoveryFeature.festival,
+      'calendar',
+      DiscoveryFeature.fasts,
+      DiscoveryFeature.match,
+      DiscoveryFeature.muhurta,
+      DiscoveryFeature.dateCheck,
+      DiscoveryFeature.yogas,
+      DiscoveryFeature.dasha,
+      DiscoveryFeature.solar,
+      DiscoveryFeature.dhruvVoice,
+      DiscoveryFeature.dhruvPhoto,
+    }.contains(action)) {
       setState(() => _selectTab(0));
-      openFeature(context, 'worship', (_) => const WorshipPage());
-      return;
-    }
-    if (action == 'week') {
-      setState(() => _selectTab(0));
-      openFeature(context, 'week', (_) => WeekPage(start: WeekPage.startFor(DateTime.now())));
-      return;
-    }
-    if (action == 'calendar') {
-      setState(() => _selectTab(0));
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CalendarPage()));
-      return;
-    }
-    if (action == 'fasts') {
-      setState(() => _selectTab(0));
-      openFeature(context, 'fasts', (_) => const FastsPage());
+      unawaited(openDiscoveredFeature(
+        context,
+        ref,
+        action,
+        source: source ?? 'notification',
+        selectTab: (tab) => setState(() {
+          _disarmBack();
+          _selectTab(tab);
+        }),
+      ));
       return;
     }
     final i = action == 'dhruv' ? 2 : _tabNames.indexOf(action);
     if (i < 0) return;
     if (i == 2) Navigator.of(context).popUntil((route) => route.isFirst);
+    if (i == 3 && source != null) {
+      recordFeatureOpen(context, DiscoveryFeature.sounds, source: source);
+    }
     setState(() => _selectTab(i));
+  }
+
+  Future<void> _acceptBubble() async {
+    final pick = await ref.read(discoveryProvider.notifier).acceptBubble();
+    if (!mounted || pick == null) return;
+    await openDiscoveredFeature(
+      context,
+      ref,
+      pick.feature,
+      source: 'bubble',
+      selectTab: (tab) => setState(() {
+        _disarmBack();
+        _selectTab(tab);
+      }),
+    );
   }
 
   @override
@@ -247,7 +338,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         _selectTab(2);
       });
     });
-    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) => _openFromPush(tap.action, campaign: tap.campaign)));
+    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) {
+          if (tap.campaign == null && isExtraPushAction(tap.action)) {
+            unawaited(ref.read(discoveryProvider.notifier).recordExtraPush());
+          }
+          _openFromPush(tap.action, campaign: tap.campaign);
+        }));
     ref.listen(pendingActionProvider, (_, a) {
       if (a == null) return;
       ref.read(pendingActionProvider.notifier).set(null);
@@ -256,6 +352,9 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     // A message that arrives while the app is open is shown here (Android does not show those by itself).
     ref.listen(pushForegroundProvider, (_, next) => next.whenData((m) {
           ref.invalidate(inboxProvider);
+          if (m.campaign == null && m.dhruv == null && m.action != 'premium' && isExtraPushAction(m.action)) {
+            unawaited(ref.read(discoveryProvider.notifier).recordExtraPush());
+          }
           if (m.dhruv case final push?) {
             unawaited(ref.read(askProvider.notifier).reload(conversationId: push.conversationId));
             return; // The native service posts the Android notification.
@@ -263,6 +362,22 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           final a = m.action;
           ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a, campaign: m.campaign));
         }));
+    ref.listen(extraTipsProvider, (_, _) {
+      unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
+    });
+    ref.listen(inboxProvider, (_, next) {
+      next.whenData((inbox) {
+        final todayKey = discoveryDayKey(ref.read(nowProvider)());
+        if (_recordedInboxExtraDay == todayKey) return;
+        for (final item in inbox.items) {
+          if (discoveryDayKey(item.at) != todayKey) continue;
+          if (!isExtraPushAction(item.action)) continue;
+          _recordedInboxExtraDay = todayKey;
+          unawaited(ref.read(discoveryProvider.notifier).recordExtraPush(item.at));
+          break;
+        }
+      });
+    });
     ref.listen(profilesProvider.select((profiles) => profiles.value?.firstOrNull?.id), (previous, next) {
       if (next != null && next != previous && ref.read(askProvider).needsBirth) {
         unawaited(ref.read(askProvider.notifier).load());
@@ -270,6 +385,9 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     });
     final unread = ref.watch(askProvider.select((a) => a.welcomePending));
     final updateReady = ref.watch(appMomentsProvider.select((m) => m.updateReady));
+    final bubble = ref.watch(discoveryProvider.select((d) => d.activeBubble));
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    final showBubble = _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
@@ -315,6 +433,14 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+              ),
+            // Discovery bubble above AskBar on Today when safe.
+            if (showBubble)
+              DhruvBubble(
+                pick: bubble,
+                s: s,
+                onShowMe: () => unawaited(_acceptBubble()),
+                onDismiss: () => unawaited(ref.read(discoveryProvider.notifier).dismissBubble()),
               ),
             // A way into the chat on every tab but Ask itself.
             if (_tab != 2) AskBar(hint: switch (_tab) { 1 => s.askChartHint, 3 => s.askSoundsHint, _ => s.askAnything }, onTap: () => _goTo(2)),
@@ -367,6 +493,14 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
 
   void _selectTab(int i) {
     _tab = i;
+    if (i == 3) {
+      unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.sounds));
+    }
+    if (i != 0) {
+      _bubbleTimer?.cancel();
+    } else if (ref.read(discoveryProvider).activeBubble == null) {
+      _scheduleBubbleCheck();
+    }
     if (i != 2) {
       _openedPush = null;
       _askTopic = null;

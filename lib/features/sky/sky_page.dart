@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
+import '../../core/discovery/discovery_rules.dart';
+import '../../core/discovery/discovery_service.dart';
 import '../../core/api/sky.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
@@ -70,6 +74,7 @@ class _SkyPageState extends ConsumerState<SkyPage> {
   void initState() {
     super.initState();
     ref.read(analyticsProvider).event(AnalyticsEvent.skyOpen);
+    unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.sky));
   }
 
   bool _show(SkyEvent e) => switch (_filter) {

@@ -920,6 +920,7 @@ Future<Harness> pumpAuthApp(
   FakeApi? api,
   FakeGoogle? google,
   MemoryTokenStore? store,
+  FakeReminders? reminders,
   List<Override> overrides = const [],
   bool settle = true, // false when something on screen animates forever (a loading animation)
 }) async {
@@ -939,7 +940,7 @@ Future<Harness> pumpAuthApp(
       zodiacAnimatedProvider.overrideWithValue(false),
       soundPlayerProvider.overrideWithValue(soundLog = FakeSoundPlayer()),
       analyticsBackendProvider.overrideWithValue(analyticsLog = RecordingAnalytics()),
-      localRemindersProvider.overrideWithValue(reminderLog = FakeReminders()),
+      localRemindersProvider.overrideWithValue(reminderLog = reminders ?? FakeReminders()),
       // Six in the morning, so the day's good times are all still ahead whatever the real clock says.
       nowProvider.overrideWithValue(() {
         final n = DateTime.now();
@@ -961,19 +962,52 @@ Future<Harness> pumpAuthApp(
 
 /// Remembers the reminders the app asked the phone for, so a test can check them. [allow] false is a phone that refuses.
 class FakeReminders implements LocalReminders {
-  final scheduled = <({int id, DateTime at, String title})>[];
+  final scheduled = <({int id, DateTime at, String title, String? body, String? payload, bool requestPermission})>[];
+  final cancelled = <int>[];
   bool allow = true;
   int channelRefreshes = 0;
+  String? initialPayload;
+  final _selected = StreamController<String>.broadcast();
+
+  void tapPayload(String payload) => _selected.add(payload);
 
   @override
-  Future<bool> schedule({required int id, required DateTime at, required String title, String? body}) async {
+  Stream<String> get selectedPayloads => _selected.stream;
+
+  @override
+  Future<String?> takeInitialPayload() async {
+    final p = initialPayload;
+    initialPayload = null;
+    return p;
+  }
+
+  @override
+  Future<bool> schedule({
+    required int id,
+    required DateTime at,
+    required String title,
+    String? body,
+    String? payload,
+    bool requestPermission = true,
+  }) async {
     if (!allow) return false;
-    scheduled.add((id: id, at: at, title: title));
+    scheduled.removeWhere((e) => e.id == id);
+    scheduled.add((
+      id: id,
+      at: at,
+      title: title,
+      body: body,
+      payload: payload,
+      requestPermission: requestPermission,
+    ));
     return true;
   }
 
   @override
-  Future<void> cancel(int id) async {}
+  Future<void> cancel(int id) async {
+    cancelled.add(id);
+    scheduled.removeWhere((e) => e.id == id);
+  }
 
   @override
   Future<void> refreshChannel() async => channelRefreshes++;
@@ -995,7 +1029,7 @@ const readyUser = AppUser(
 
 /// Most tests are not about sign-in, so this opens the app as [readyUser] with a saved session (no birth profile,
 /// so Today works from the Moon sign). The city question counts as answered unless [prefs] say otherwise.
-Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, bool settle = true, List<Override> overrides = const []}) async {
+Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, FakeReminders? reminders, bool settle = true, List<Override> overrides = const []}) async {
   final a = api ?? FakeApi();
   // The account's language wins over the phone's, so the account follows what the test sets on the phone.
   final user = AppUser(
@@ -1003,7 +1037,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const 
     dateOfBirth: readyUser.dateOfBirth, onboarded: true, consentVersion: readyUser.consentVersion, language: (prefs['lang'] as String?) ?? 'en',
   );
   a.account = user;
-  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), settle: settle, overrides: overrides);
+  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), reminders: reminders, settle: settle, overrides: overrides);
   return h.api;
 }
 

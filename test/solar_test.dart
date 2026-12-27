@@ -192,6 +192,7 @@ void main() {
     ]);
     final card = find.byKey(const ValueKey('solar-home'));
     await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
     await tester.tap(card);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

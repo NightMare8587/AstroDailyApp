@@ -15,11 +15,24 @@ import '../state/providers.dart';
 /// server: the person taps "Remind me" and the phone remembers.
 abstract class LocalReminders {
   /// Plans the reminder. False when the phone does not allow notifications (nothing is planned then).
-  Future<bool> schedule({required int id, required DateTime at, required String title, String? body});
+  Future<bool> schedule({
+    required int id,
+    required DateTime at,
+    required String title,
+    String? body,
+    String? payload,
+    bool requestPermission = true,
+  });
   Future<void> cancel(int id);
 
   /// Updates the channel name and description after a language change.
   Future<void> refreshChannel();
+
+  /// Payloads from notification taps while running.
+  Stream<String> get selectedPayloads;
+
+  /// Payload that cold-started the app from a notification tap, if any (returned once).
+  Future<String?> takeInitialPayload();
 }
 
 class PhoneReminders implements LocalReminders {
@@ -29,6 +42,8 @@ class PhoneReminders implements LocalReminders {
   final Strings Function() _strings;
   static const _channelId = 'reminders';
   final _plugin = FlutterLocalNotificationsPlugin();
+  final _selected = StreamController<String>.broadcast();
+  bool _initialTaken = false;
   Future<void>? _ready;
 
   Future<void> _init() => _ready ??= () async {
@@ -37,17 +52,42 @@ class PhoneReminders implements LocalReminders {
           settings: const InitializationSettings(
             android: AndroidInitializationSettings('@drawable/ic_notification'),
           ),
+          onDidReceiveNotificationResponse: (details) {
+            final p = details.payload;
+            if (p != null && p.isNotEmpty) _selected.add(p);
+          },
         );
       }();
 
   @override
-  Future<bool> schedule({required int id, required DateTime at, required String title, String? body}) async {
+  Stream<String> get selectedPayloads => _selected.stream;
+
+  @override
+  Future<String?> takeInitialPayload() async {
+    if (kIsWeb || _initialTaken) return null;
+    _initialTaken = true;
+    await _init();
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details?.didNotificationLaunchApp != true) return null;
+    final p = details?.notificationResponse?.payload;
+    return (p == null || p.isEmpty) ? null : p;
+  }
+
+  @override
+  Future<bool> schedule({
+    required int id,
+    required DateTime at,
+    required String title,
+    String? body,
+    String? payload,
+    bool requestPermission = true,
+  }) async {
     if (kIsWeb || at.isBefore(DateTime.now())) return false;
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     var allowed = await android?.areNotificationsEnabled() ?? true;
-    if (!allowed) {
+    if (!allowed && requestPermission) {
       allowed = await android?.requestNotificationsPermission() ?? false;
       _reportPermission(allowed);
     }
@@ -56,6 +96,7 @@ class PhoneReminders implements LocalReminders {
       id: id,
       title: title,
       body: body,
+      payload: payload,
       // One moment in time, so UTC is as exact as the phone's own zone.
       scheduledDate: tz.TZDateTime.from(at, tz.UTC),
       notificationDetails: NotificationDetails(

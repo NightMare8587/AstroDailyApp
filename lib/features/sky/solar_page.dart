@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/app_moments/app_moments.dart';
 import '../../core/app_moments/moment_rules.dart';
+import '../../core/discovery/discovery_rules.dart';
+import '../../core/discovery/discovery_service.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
@@ -53,6 +55,7 @@ class _SolarPageState extends ConsumerState<SolarPage> with WidgetsBindingObserv
     _enteredAt = ref.read(momentClockProvider)();
     WidgetsBinding.instance.addObserver(this);
     ref.read(analyticsProvider).event(AnalyticsEvent.solarOpen, {'source': widget.source});
+    unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.solar));
     _web = ref.read(solarWebFactoryProvider)(SolarWebCallbacks(onMessage: _onMessage, onFailed: _onFailed));
   }
 

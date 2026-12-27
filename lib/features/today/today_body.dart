@@ -7,6 +7,7 @@ import '../sky/solar_entry.dart';
 import '../worship/worship_page.dart';
 import 'area_tiles.dart';
 import 'best_time_card.dart';
+import 'explore_grid.dart';
 import 'horoscope_card.dart';
 import 'planets_entry.dart';
 import 'sky_entry.dart';
@@ -41,6 +42,8 @@ class TodayBody extends StatelessWidget {
         AreaTiles(card: card),
         const SizedBox(height: Gap.l),
         if (offset == 0) ...[
+          const ExploreGrid(),
+          const SizedBox(height: Gap.l),
           const SolarHomeCard(),
           const SizedBox(height: Gap.l),
         ],

@@ -37,6 +37,8 @@ class AnalyticsEvent {
   static const dhruvMicTap = 'dhruv_mic_tap'; // lang
   static const dhruvMicPermission = 'dhruv_mic_permission'; // granted: 1 | 0
   static const dhruvSpeakTap = 'dhruv_speak_tap'; // action: start | stop, lang
+  static const dhruvBubbleShown = 'dhruv_bubble_shown'; // feature, group
+  static const dhruvBubbleDismissed = 'dhruv_bubble_dismissed'; // feature, group
   static const remindersToggled = 'reminders_toggled'; // on
   static const widgetAddRequested = 'widget_add_requested';
   static const languageChanged = 'language_changed'; // lang
