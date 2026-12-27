@@ -572,6 +572,9 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
         ),
       if (!capped)
         Padding(
+          // Keyed: the rows above come and go (the chips hide when the keyboard opens), and without a key the
+          // field is rebuilt from scratch, loses focus and the keyboard closes at once.
+          key: const ValueKey('ask-composer'),
           padding: const EdgeInsets.only(bottom: 4),
           child: Row(children: [
             Expanded(

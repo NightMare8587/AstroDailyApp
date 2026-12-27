@@ -76,6 +76,22 @@ void main() {
     expect(k('ask-topic-chip'), findsOneWidget);
   });
 
+  testWidgets('the input keeps the cursor when the keyboard opens in a topic chat', (tester) async {
+    await openTopic(tester);
+    await tester.tap(k('ask-input'));
+    await tester.pump();
+    bool focused() => tester.state<EditableTextState>(find.descendant(of: k('ask-input'), matching: find.byType(EditableText))).widget.focusNode.hasFocus;
+    expect(focused(), isTrue);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    tester.binding.handleMetricsChanged();
+    await tester.pumpAndSettle();
+    expect(k('ask-suggestion-0'), findsNothing);
+    expect(focused(), isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('the bottom stays inside 360 px in Hindi at large text with a topic, preview and notice', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400); // 360 x 800 dp
     tester.view.devicePixelRatio = 3;
