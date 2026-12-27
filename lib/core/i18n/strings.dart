@@ -75,6 +75,18 @@ class Strings {
   String get open => _t('open');
   String get weekAhead => _t('weekAhead');
   String get weekTopic => _t('weekTopic');
+  String get weekRest => _t('weekRest');
+  String get weekUnlock => _t('weekUnlock');
+  String get weekFullDay => _t('weekFullDay');
+  String get weekScoreScale => _t('weekScoreScale');
+  String get weekBestDay => _t('weekBestDay');
+  String get weekBestTip => _t('weekBestTip');
+  String get weekEasyTip => _t('weekEasyTip');
+  String get weekDo => _t('weekDo');
+  String get weekAvoid => _t('weekAvoid');
+  String weekScore(int score) => _t('weekScore').replaceFirst('{n}', '$score');
+  String weekLockedDays(int count) =>
+      _t(count == 1 ? 'weekLockedDay' : 'weekLockedDays').replaceFirst('{n}', '$count');
   String get worshipTopic => _t('worshipTopic');
   String worshipTopicNote(String mantra, String meaning) =>
       _t('worshipTopicNote')
@@ -827,6 +839,18 @@ class Strings {
       'open': 'Open',
       'weekAhead': 'Your week ahead',
       'weekTopic': 'The week ahead',
+      'weekRest': 'Rest of your week',
+      'weekUnlock': 'See all 7 days',
+      'weekFullDay': 'See the full day',
+      'weekScoreScale': 'Score out of 5',
+      'weekBestDay': 'Best day',
+      'weekBestTip': 'Plan what matters',
+      'weekEasyTip': 'Keep it light',
+      'weekDo': 'Do',
+      'weekAvoid': 'Avoid',
+      'weekScore': '{n} of 5',
+      'weekLockedDay': '{n} locked day',
+      'weekLockedDays': '{n} locked days',
       'worshipTopic': '{day} worship: {deity}',
       'worshipTopicNote': 'Mantra {m}. {meaning}',
       'muhurtaTopic': 'Muhurta for {task}, {date}',
@@ -1616,6 +1640,18 @@ class Strings {
       'open': 'खोलें',
       'weekAhead': 'आपका आने वाला हफ़्ता',
       'weekTopic': 'आने वाला हफ़्ता',
+      'weekRest': 'हफ़्ते के बाकी दिन',
+      'weekUnlock': 'सातों दिन देखें',
+      'weekFullDay': 'पूरे दिन की जानकारी देखें',
+      'weekScoreScale': '5 में से स्कोर',
+      'weekBestDay': 'सबसे अच्छा दिन',
+      'weekBestTip': 'ज़रूरी काम की योजना बनाएँ',
+      'weekEasyTip': 'कम काम रखें',
+      'weekDo': 'करें',
+      'weekAvoid': 'बचें',
+      'weekScore': '5 में से {n}',
+      'weekLockedDay': '{n} बंद दिन',
+      'weekLockedDays': '{n} बंद दिन',
       'worshipTopic': '{day} पूजा: {deity}',
       'worshipTopicNote': 'मंत्र {m}। {meaning}',
       'muhurtaTopic': 'मुहूर्त: {task}, {date}',

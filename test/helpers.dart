@@ -922,6 +922,7 @@ Future<Harness> pumpAuthApp(
   MemoryTokenStore? store,
   FakeReminders? reminders,
   List<Override> overrides = const [],
+  DateTime? now,
   bool settle = true, // false when something on screen animates forever (a loading animation)
 }) async {
   await initializeDateFormatting();
@@ -943,6 +944,7 @@ Future<Harness> pumpAuthApp(
       localRemindersProvider.overrideWithValue(reminderLog = reminders ?? FakeReminders()),
       // Six in the morning, so the day's good times are all still ahead whatever the real clock says.
       nowProvider.overrideWithValue(() {
+        if (now != null) return now;
         final n = DateTime.now();
         return DateTime(n.year, n.month, n.day, 6);
       }),
@@ -1029,7 +1031,7 @@ const readyUser = AppUser(
 
 /// Most tests are not about sign-in, so this opens the app as [readyUser] with a saved session (no birth profile,
 /// so Today works from the Moon sign). The city question counts as answered unless [prefs] say otherwise.
-Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, FakeReminders? reminders, bool settle = true, List<Override> overrides = const []}) async {
+Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const {}, FakeApi? api, FakeReminders? reminders, DateTime? now, bool settle = true, List<Override> overrides = const []}) async {
   final a = api ?? FakeApi();
   // The account's language wins over the phone's, so the account follows what the test sets on the phone.
   final user = AppUser(
@@ -1037,7 +1039,7 @@ Future<FakeApi> pumpApp(WidgetTester tester, {Map<String, Object> prefs = const 
     dateOfBirth: readyUser.dateOfBirth, onboarded: true, consentVersion: readyUser.consentVersion, language: (prefs['lang'] as String?) ?? 'en',
   );
   a.account = user;
-  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), reminders: reminders, settle: settle, overrides: overrides);
+  final h = await pumpAuthApp(tester, prefs: prefs, api: a, store: MemoryTokenStore()..value = savedSession(user), reminders: reminders, now: now, settle: settle, overrides: overrides);
   return h.api;
 }
 

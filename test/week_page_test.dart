@@ -1,80 +1,352 @@
-import 'package:astrodaily/features/calendar/week_page.dart';
+import 'dart:async';
+
+import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/calendar.dart';
+import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/core/theme/starry_background.dart';
+import 'package:astrodaily/features/calendar/day_page.dart';
+import 'package:astrodaily/features/calendar/week_page.dart';
+import 'package:astrodaily/features/premium/paywall_page.dart';
+import 'package:astrodaily/features/today/window_clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
 Finder k(String key) => find.byKey(ValueKey(key));
+Finder within(String key, Finder child) =>
+    find.descendant(of: k(key), matching: child);
 
-Future<void> openWeek(WidgetTester tester, DateTime start, {FakeApi? api, FakePush? push}) async {
-  await pumpApp(tester, api: api, prefs: {'rashi': 4}, overrides: [if (push != null) pushServiceProvider.overrideWithValue(push)]);
-  tester.view.physicalSize = const Size(1080, 3600); // tall enough that the whole list is built
+Future<void> openWeek(
+  WidgetTester tester,
+  DateTime start, {
+  FakeApi? api,
+  DateTime? now,
+}) async {
+  await pumpApp(tester, api: api, prefs: {'rashi': 4}, now: now);
+  tester.view.physicalSize = const Size(
+    1080,
+    3600,
+  ); // tall enough that the whole list is built
   addTearDown(tester.view.resetPhysicalSize);
-  tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute(builder: (_) => WeekPage(start: start)));
+  tester
+      .state<NavigatorState>(find.byType(Navigator).first)
+      .push(MaterialPageRoute(builder: (_) => WeekPage(start: start)));
   await tester.pumpAndSettle();
 }
 
-void main() {
-  askAboutWeek();
-  testWidgets('seven days, the best day and the day to go slowly marked', (tester) async {
-    await openWeek(tester, DateTime(2025, 3, 1));
-    expect(find.text('Your week ahead'), findsOneWidget);
-    for (var d = 1; d <= 7; d++) {
-      expect(k('week-day-$d'), findsOneWidget);
+class _WeekApi extends FakeApi {
+  _WeekApi({this.holdCard});
+
+  final Completer<DayCard>? holdCard;
+  final requestedDays = <DateTime>[];
+
+  @override
+  Future<DayCard> myCard({
+    required String lang,
+    DateTime? date,
+    int? placeId,
+  }) async {
+    if (date != null) {
+      requestedDays.add(date);
+      if (holdCard case final pending?) return pending.future;
     }
-    expect(k('week-best'), findsOneWidget);
-    expect(k('week-slow'), findsOneWidget);
-    // day 3 scores 4 and day 4 scores 2 in the fake calendar
-    expect(find.descendant(of: k('week-day-3'), matching: k('week-best')), findsOneWidget);
-    expect(find.descendant(of: k('week-day-4'), matching: k('week-slow')), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
+    return super.myCard(lang: lang, date: date, placeId: placeId);
+  }
+}
+
+class _PendingWeekApi extends FakeApi {
+  final month = Completer<CalendarMonth>();
+
+  @override
+  Future<CalendarMonth> calendarMonth(int year, int month) => this.month.future;
+}
+
+void main() {
+  testWidgets('week loading and calendar errors use the shared star field', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final api = _PendingWeekApi();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+        child: MaterialApp(home: WeekPage(start: DateTime(2025, 3, 3))),
+      ),
+    );
+    Finder starsBehind(String state) =>
+        find.ancestor(of: k(state), matching: find.byType(StarryBackground));
+    expect(starsBehind('week-loading'), findsOneWidget);
+    api.month.completeError(ApiException('network'));
+    await tester.pumpAndSettle();
+    expect(starsBehind('week-error'), findsOneWidget);
   });
 
-  testWidgets('a week that runs into the next month still shows seven days', (tester) async {
+  testWidgets(
+    'premium shows seven numbered bars and rows plus best day and go easy',
+    (tester) async {
+      final api = _WeekApi();
+      await openWeek(tester, DateTime(2025, 3, 1), api: api);
+      expect(find.text('Your week ahead'), findsOneWidget);
+      expect(find.text('1 Mar – 7 Mar'), findsOneWidget);
+      expect(find.text('Score out of 5'), findsOneWidget);
+      for (final (i, score) in [3, 3, 4, 2, 3, 3, 3].indexed) {
+        expect(
+          within('week-bar-${i + 1}', find.text('$score')),
+          findsOneWidget,
+        );
+        expect(
+          within('week-day-${i + 1}', k('week-day-score')),
+          findsOneWidget,
+        );
+      }
+      expect(within('week-day-3', k('week-best')), findsOneWidget);
+      expect(within('week-day-4', k('week-slow')), findsOneWidget);
+      expect(k('week-best-card'), findsOneWidget);
+      expect(k('week-slow-card'), findsOneWidget);
+      expect(k('week-hero'), findsNothing);
+      expect(k('week-unlock'), findsNothing);
+      expect(api.requestedDays, isEmpty);
+      await tapKey(tester, const ValueKey('week-day-6'));
+      expect(
+        tester.widget<DayPage>(find.byType(DayPage)).day.date,
+        DateTime(2025, 3, 6),
+      );
+    },
+  );
+
+  testWidgets('premium omits the two highlights when every score is equal', (
+    tester,
+  ) async {
+    await openWeek(tester, DateTime(2025, 3, 5));
+    expect(k('week-glance'), findsOneWidget);
+    expect(k('week-best-card'), findsNothing);
+    expect(k('week-slow-card'), findsNothing);
+  });
+
+  testWidgets('a week that runs into the next month still shows seven days', (
+    tester,
+  ) async {
     final api = FakeApi();
     await openWeek(tester, DateTime(2025, 3, 29), api: api);
     expect(api.calendarCalls, containsAll(['2025-3', '2025-4']));
-    for (final d in [29, 30, 31, 1, 2, 3, 4]) {
-      expect(k('week-day-$d'), findsOneWidget);
+    expect(find.text('29 Mar – 4 Apr'), findsOneWidget);
+    for (final day in [29, 30, 31, 1, 2, 3, 4]) {
+      expect(k('week-day-$day'), findsOneWidget);
     }
-    await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('days a free account cannot open show a lock and are never marked best', (tester) async {
-    final api = FakeApi()..lockedAfterDay = 4;
-    await openWeek(tester, DateTime(2025, 3, 1), api: api);
-    expect(find.byIcon(Icons.lock_outline_rounded), findsNWidgets(3));
-    expect(find.descendant(of: k('week-day-6'), matching: find.byType(Container)), findsWidgets);
-    expect(find.descendant(of: k('week-day-5'), matching: k('week-best')), findsNothing);
-    await tester.pumpWidget(const SizedBox());
+  testWidgets(
+    'free Sunday has a Tomorrow hero, real guidance and six private locked rows',
+    (tester) async {
+      final now = DateTime(2025, 3, 2, 18);
+      final first = WeekPage.startFor(now);
+      final api = _WeekApi()..lockedAfterDay = 3;
+      await openWeek(tester, first, api: api, now: now);
+      expect(find.text('TOMORROW · MON 3 MAR'), findsOneWidget);
+      expect(within('week-hero', find.text('Good day')), findsOneWidget);
+      expect(
+        within('week-hero', find.text('4 of 5 · Panchami')),
+        findsOneWidget,
+      );
+      expect(
+        within('week-hero-segments', find.byType(Container)),
+        findsNWidgets(5),
+      );
+      final card = fixtureCard();
+      expect(
+        within(
+          'week-hero',
+          find.text('DO  ${card.dos.first.display}', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        within(
+          'week-hero',
+          find.text('AVOID  ${card.donts.first.display}', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(api.requestedDays, [first]);
+      expect(find.text('Rest of your week'), findsOneWidget);
+      expect(find.text('6 locked days'), findsOneWidget);
+      expect(k('week-glance'), findsNothing);
+      expect(k('week-best-card'), findsNothing);
+      for (var day = 4; day <= 9; day++) {
+        final row = 'week-day-$day';
+        expect(
+          within(row, find.byIcon(Icons.lock_outline_rounded)),
+          findsOneWidget,
+        );
+        expect(within(row, k('week-day-score')), findsNothing);
+        for (final label in ['Good day', 'Go-easy day', 'Steady day']) {
+          expect(within(row, find.text(label)), findsNothing);
+        }
+      }
+      await tapKey(tester, const ValueKey('week-day-4'));
+      expect(
+        tester.widget<PaywallPage>(find.byType(PaywallPage)).source,
+        'week_day',
+      );
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('week-unlock'));
+      expect(
+        tester.widget<PaywallPage>(find.byType(PaywallPage)).source,
+        'week_day',
+      );
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('week-full-day'));
+      expect(tester.widget<DayPage>(find.byType(DayPage)).day.date, first);
+    },
+  );
+
+  testWidgets('free weekday has a Today hero and an unlocked tomorrow row', (
+    tester,
+  ) async {
+    final now = DateTime(2025, 3, 3, 8);
+    final api = _WeekApi()..lockedAfterDay = 4;
+    await openWeek(tester, WeekPage.startFor(now), api: api, now: now);
+    expect(find.text('TODAY · MON 3 MAR'), findsOneWidget);
+    expect(find.text('5 locked days'), findsOneWidget);
+    expect(within('week-day-4', find.text('Go-easy day')), findsOneWidget);
+    expect(within('week-day-4', find.text('2')), findsOneWidget);
+    expect(
+      within('week-day-4', find.byIcon(Icons.lock_outline_rounded)),
+      findsNothing,
+    );
+    expect(api.requestedDays, [DateTime(2025, 3, 3)]);
+    await tapKey(tester, const ValueKey('week-day-4'));
+    expect(
+      tester.widget<DayPage>(find.byType(DayPage)).day.date,
+      DateTime(2025, 3, 4),
+    );
   });
 
-  test('from the Sunday message the week starts tomorrow, any other day today', () {
-    expect(WeekPage.startFor(DateTime(2025, 3, 2, 18, 5)), DateTime(2025, 3, 3)); // a Sunday
-    expect(WeekPage.startFor(DateTime(2025, 3, 5, 9, 0)), DateTime(2025, 3, 5));
+  testWidgets('week hero stays useful while the card loads and when it fails', (
+    tester,
+  ) async {
+    final now = DateTime(2025, 3, 2);
+    final pending = Completer<DayCard>();
+    final api = _WeekApi(holdCard: pending)..lockedAfterDay = 3;
+    await openWeek(tester, WeekPage.startFor(now), api: api, now: now);
+    void expectHero() {
+      expect(
+        within('week-hero', find.text('TOMORROW · MON 3 MAR')),
+        findsOneWidget,
+      );
+      expect(within('week-hero', find.text('Good day')), findsOneWidget);
+      expect(
+        within('week-hero', find.text('4 of 5 · Panchami')),
+        findsOneWidget,
+      );
+      expect(k('week-full-day'), findsOneWidget);
+    }
+
+    expectHero();
+    pending.completeError(ApiException('status', status: 503));
+    await tester.pumpAndSettle();
+    expectHero();
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the push action "week" opens it over the Today tab', (tester) async {
+  for (final locked in [true, false]) {
+    testWidgets(
+      '${locked ? 'free' : 'premium'} week fits 320 px at 200% Hindi text',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 565);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        SharedPreferences.setMockInitialValues({'lang': 'hi'});
+        final prefs = await SharedPreferences.getInstance();
+        final api = _WeekApi()..lockedAfterDay = locked ? 4 : null;
+        final now = DateTime(2025, 3, 3);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              apiClientProvider.overrideWithValue(api),
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              nowProvider.overrideWithValue(() => now),
+            ],
+            child: MaterialApp(home: WeekPage(start: now)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(StarryBackground), findsOneWidget);
+        expect(
+          tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
+          Colors.transparent,
+        );
+        expect(find.text('आपका आने वाला हफ़्ता'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          k(locked ? 'week-unlock' : 'week-day-9'),
+          240,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  test(
+    'from the Sunday message the week starts tomorrow, any other day today',
+    () {
+      expect(
+        WeekPage.startFor(DateTime(2025, 3, 2, 18, 5)),
+        DateTime(2025, 3, 3),
+      );
+      expect(
+        WeekPage.startFor(DateTime(2025, 3, 5, 9, 0)),
+        DateTime(2025, 3, 5),
+      );
+    },
+  );
+
+  testWidgets('the push action "week" opens it over the Today tab', (
+    tester,
+  ) async {
     final push = FakePush();
-    await pumpApp(tester, prefs: {'rashi': 4}, overrides: [pushServiceProvider.overrideWithValue(push)]);
+    await pumpApp(
+      tester,
+      prefs: {'rashi': 4},
+      overrides: [pushServiceProvider.overrideWithValue(push)],
+    );
     push.tap('week');
     await tester.pumpAndSettle();
     expect(find.byType(WeekPage), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
   });
-}
 
-void askAboutWeek() {
-  testWidgets('"Ask about this" on the week opens a chat that carries the days, the best day and the slowest', (tester) async {
-    final api = FakeApi();
-    await openWeek(tester, DateTime(2025, 3, 1), api: api);
-    await tester.tap(k('ask-bar')); // the pinned bar replaced the button
+  testWidgets('Ask Dhruv carries the open days, best day and slowest', (
+    tester,
+  ) async {
+    final api = FakeApi()..lockedAfterDay = 4;
+    await openWeek(
+      tester,
+      DateTime(2025, 3, 3),
+      api: api,
+      now: DateTime(2025, 3, 3),
+    );
+    await tester.tap(k('ask-bar'));
     await tester.pumpAndSettle();
-    expect(find.text('Which day is best for something important?'), findsOneWidget);
-    final t = await sendTopicStarter(tester, api);
-    expect(t.source, 'week');
-    expect(t.note, allOf(contains('best Mon'), contains('slowest')));
-    await tester.pumpWidget(const SizedBox());
+    expect(
+      find.text('Which day is best for something important?'),
+      findsOneWidget,
+    );
+    final topic = await sendTopicStarter(tester, api);
+    expect(topic.source, 'week');
+    expect(topic.note, 'Mon 3 Mar 4, Tue 4 Mar 2, best Mon, slowest Tue');
   });
 }
