@@ -84,6 +84,21 @@ void main() {
       return (ApiClient(baseUrl: 'https://api.test', client: client, session: session), reqs, store);
     }
 
+    test('Muhurta preview sends only task, place and direction and decodes the public fields', () async {
+      final (api, reqs, _) = await signedIn((_) => http.Response(
+        '{"first":null,"second":{"date":"2026-12-29","rating":"good"},'
+        '"best_ahead":true,"more_count":2,"timezone":"Asia/Kolkata","tara_applied":true}',
+        200,
+      ));
+      final preview = await api.muhurtaPreview('travel', placeId: 42, direction: 'south');
+      expect(reqs.single.url.path, '/v1/me/muhurta/preview');
+      expect(reqs.single.url.queryParameters, {'task': 'travel', 'place_id': '42', 'direction': 'south'});
+      expect(preview.first, isNull);
+      expect(preview.second, (date: DateTime(2026, 12, 29), rating: 'good'));
+      expect((preview.bestAhead, preview.moreCount, preview.timezone, preview.taraApplied),
+        (true, 2, 'Asia/Kolkata', true));
+    });
+
     test('paywall views and the offers preference use the account endpoints', () async {
       var response = '{}';
       final (api, reqs, _) = await signedIn((req) => req.url.path == '/v1/me/paywall-seen'

@@ -207,6 +207,16 @@ class Strings {
   String get muLockedA => _t('muLockedA');
   String get muLockedB => _t('muLockedB');
   String get muLockedC => _t('muLockedC');
+  String get muPreviewTitle => _t('muPreviewTitle');
+  String get muPreviewTime => _t('muPreviewTime');
+  String get muPreviewTimeLocked => _t('muPreviewTimeLocked');
+  String get muPreviewBest => _t('muPreviewBest');
+  String get muPreviewAhead => _t('muPreviewAhead');
+  String get muPreviewPremium => _t('muPreviewPremium');
+  String get muPreviewUnlock => _t('muPreviewUnlock');
+  String get muPreviewEmpty => _t('muPreviewEmpty');
+  String muPreviewMore(int count) =>
+      _t(count == 1 ? 'muPreviewOneMore' : 'muPreviewMore').replaceFirst('{n}', '$count');
   String get askChartHint => _t('askChartHint');
   String get askSoundsHint => _t('askSoundsHint');
   String get askThisDate => _t('askThisDate');
@@ -964,6 +974,16 @@ class Strings {
       'muLockedA': 'The best time for your task, every day',
       'muLockedB': 'The choghadiya now and all day',
       'muLockedC': 'Rahu Kaal and Abhijit Muhurat',
+      'muPreviewTitle': 'Your next good day · free',
+      'muPreviewTime': 'Best time',
+      'muPreviewTimeLocked': 'Best time is part of Premium',
+      'muPreviewBest': 'A “Best” day is coming',
+      'muPreviewAhead': 'In the next 30 days',
+      'muPreviewPremium': 'Also in Premium',
+      'muPreviewUnlock': 'Unlock all good days',
+      'muPreviewEmpty': 'We didn’t find a good day for this in the next 30 days.',
+      'muPreviewOneMore': '1 more good day in the next 30 days',
+      'muPreviewMore': '{n} more good days in the next 30 days',
       'askChartHint': 'Ask about your chart…',
       'askSoundsHint': 'Ask for a sound or a mantra…',
       'askThisDate': 'Ask about this date…',
@@ -1765,6 +1785,16 @@ class Strings {
       'muLockedA': 'हर दिन आपके काम का सबसे अच्छा समय',
       'muLockedB': 'अभी और पूरे दिन का चौघड़िया',
       'muLockedC': 'राहु काल और अभिजीत मुहूर्त',
+      'muPreviewTitle': 'आपका अगला शुभ दिन · मुफ़्त',
+      'muPreviewTime': 'सबसे शुभ समय',
+      'muPreviewTimeLocked': 'सबसे शुभ समय प्रीमियम में है',
+      'muPreviewBest': 'एक “सर्वोत्तम” दिन आने वाला है',
+      'muPreviewAhead': 'अगले 30 दिनों में',
+      'muPreviewPremium': 'प्रीमियम में और भी',
+      'muPreviewUnlock': 'सभी शुभ दिन देखें',
+      'muPreviewEmpty': 'अगले 30 दिनों में इस काम के लिए कोई शुभ दिन नहीं मिला।',
+      'muPreviewOneMore': 'अगले 30 दिनों में 1 और शुभ दिन',
+      'muPreviewMore': 'अगले 30 दिनों में {n} और शुभ दिन',
       'askChartHint': 'अपनी कुंडली के बारे में पूछें…',
       'askSoundsHint': 'कोई ध्वनि या मंत्र माँगें…',
       'askThisDate': 'इस तारीख के बारे में पूछें…',

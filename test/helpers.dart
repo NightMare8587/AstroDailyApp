@@ -421,6 +421,11 @@ class FakeApi extends ApiClient {
   }
 
   @override
+  Future<MuhurtaPreview> muhurtaPreview(String task, {int? placeId, String? direction}) async {
+    throw ApiException('not_found', status: 404);
+  }
+
+  @override
   Future<MuhurtaDetail> muhurtaDay(String task, DateTime date, {int? placeId, String? direction}) async {
     muhurtaDayCalls.add((task, date));
     muhurtaWhere.add((placeId, direction));

@@ -109,6 +109,18 @@ final muhurtaDayProvider = FutureProvider.autoDispose.family<MuhurtaDetail, (Str
   return ref.watch(apiClientProvider).muhurtaDay(key.$1, key.$2, placeId: where.place?.id, direction: key.$1 == 'travel' ? where.direction : null);
 });
 
+final muhurtaPreviewProvider = FutureProvider.autoDispose.family<MuhurtaPreview, String>(
+  (ref, task) {
+    final where = ref.watch(muhurtaWhereProvider);
+    return ref.watch(apiClientProvider).muhurtaPreview(
+      task,
+      placeId: where.place?.id,
+      direction: task == 'travel' ? where.direction : null,
+    );
+  },
+  retry: (_, _) => null,
+);
+
 /// Where the event happens (null: the home city) and, for a journey, which way it goes. Lives while the Muhurta page is open.
 class MuhurtaWhere {
   const MuhurtaWhere({this.place, this.direction});

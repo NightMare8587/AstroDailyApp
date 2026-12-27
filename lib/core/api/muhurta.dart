@@ -43,6 +43,40 @@ class MuhurtaDay {
   }
 }
 
+/// A fixed 30-day preview. Only the first day includes its windows and reasons.
+class MuhurtaPreview {
+  const MuhurtaPreview({
+    required this.first,
+    required this.second,
+    required this.bestAhead,
+    required this.moreCount,
+    required this.timezone,
+    required this.taraApplied,
+  });
+
+  final MuhurtaDay? first;
+  final ({DateTime date, String rating})? second;
+  final bool bestAhead;
+  final int moreCount;
+  final String timezone;
+  final bool taraApplied;
+
+  factory MuhurtaPreview.fromJson(Map<String, dynamic> j) {
+    final first = j['first'] as Map<String, dynamic>?;
+    final second = j['second'] as Map<String, dynamic>?;
+    return MuhurtaPreview(
+      first: first == null ? null : MuhurtaDay.fromJson(first),
+      second: second == null
+          ? null
+          : (date: DateTime.parse(second['date'] as String), rating: second['rating'] as String),
+      bestAhead: j['best_ahead'] as bool,
+      moreCount: j['more_count'] as int,
+      timezone: j['timezone'] as String,
+      taraApplied: j['tara_applied'] as bool,
+    );
+  }
+}
+
 /// One choghadiya slot of the day or night.
 class ChoghadiyaSlot {
   const ChoghadiyaSlot({required this.name, required this.start, required this.end, required this.startAt, required this.endAt, required this.nature, required this.meaning, required this.night});

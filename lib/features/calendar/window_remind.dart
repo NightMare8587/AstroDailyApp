@@ -16,14 +16,17 @@ class WindowRemindButton extends ConsumerWidget {
     required this.title,
     required this.titleEn,
     required this.titleHi,
+    this.label,
   });
   final MuhurtaWindow window;
   final int id;
   final String title;
   final String titleEn;
   final String titleHi;
+  final String? label;
 
-  String _hhmm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +37,9 @@ class WindowRemindButton extends ConsumerWidget {
     Future<void> remind() async {
       var at = window.startAt.subtract(const Duration(minutes: 15));
       if (!at.isAfter(DateTime.now())) at = window.startAt;
-      final ok = await ref.read(reminderBookProvider.notifier).set(
+      final ok = await ref
+          .read(reminderBookProvider.notifier)
+          .set(
             kind: 'timing_window',
             id: id,
             at: at,
@@ -52,7 +57,11 @@ class WindowRemindButton extends ConsumerWidget {
 
     return LightPillButton(
       done: isSet,
-      label: isSet ? s.reminderSetAt(_hhmm(DateTime.fromMillisecondsSinceEpoch(setAt ?? 0))) : s.remindBefore,
+      label: isSet
+          ? s.reminderSetAt(
+              _hhmm(DateTime.fromMillisecondsSinceEpoch(setAt ?? 0)),
+            )
+          : label ?? s.remindBefore,
       onTap: isSet ? null : remind,
     );
   }

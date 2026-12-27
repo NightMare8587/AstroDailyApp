@@ -3,46 +3,27 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api/api_client.dart' show ApiException;
 import '../../core/api/models.dart' show Place;
 import '../../core/api/chat.dart';
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/state/billing.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart' show CityPicker;
 import '../premium/lock_card.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
+import 'muhurta_labels.dart';
+import 'muhurta_preview.dart';
 import 'window_remind.dart';
 
-const _tasks = ['travel', 'business', 'vehicle', 'housewarming', 'property'];
-
-String _taskName(Strings s, String id) => switch (id) {
-      'travel' => s.taskTravel,
-      'business' => s.taskBusiness,
-      'vehicle' => s.taskVehicle,
-      'housewarming' => s.taskHousewarming,
-      _ => s.taskProperty,
-    };
-
-Color ratingColor(String rating) => switch (rating) {
-      'best' => Night.teal,
-      'good' => Night.cyan,
-      'okay' => Night.gold,
-      _ => Night.rose,
-    };
-
-String _ratingName(Strings s, String rating) => switch (rating) {
-      'best' => s.rateBest,
-      'good' => s.rateGood,
-      'okay' => s.rateOkay,
-      _ => s.rateAvoid,
-    };
+export 'muhurta_labels.dart' show ratingColor;
 
 Color natureColor(String nature) => switch (nature) {
       'good' => Night.teal,
@@ -59,14 +40,6 @@ String natureName(Strings s, String nature) => switch (nature) {
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-String _fmt(String pattern, DateTime d, String lang) {
-  try {
-    return DateFormat(pattern, lang == 'hi' ? 'hi' : 'en').format(d);
-  } catch (_) {
-    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}'; // locale data missing
-  }
-}
-
 /// The best days and times for a task, one chosen day at a time: a date strip with a month view, the choghadiya that
 /// is running now, the task's best windows, and the day's choghadiya and special times. For paying accounts.
 class MuhurtaPage extends ConsumerStatefulWidget {
@@ -76,7 +49,7 @@ class MuhurtaPage extends ConsumerStatefulWidget {
 }
 
 class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
-  String _task = _tasks.first;
+  String _task = muhurtaTasks.first;
   DateTime _selected = _day(DateTime.now());
   Timer? _tick;
 
@@ -130,7 +103,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _MonthSheet(task: _task, selected: _selected),
     );
-    if (picked != null) _select(picked);
+    if (mounted && picked != null) _select(picked);
   }
 
   @override
@@ -139,8 +112,20 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
     final s = settings.s;
     final lang = settings.lang;
     final where = ref.watch(muhurtaWhereProvider);
-    final detail = ref.watch(muhurtaDayProvider((_task, _selected)));
-    final locked = detail.hasError && detail.error is ApiException && (detail.error as ApiException).status == 402;
+    final subscription = ref.watch(subscriptionProvider);
+    final premium = subscription.value?.premium;
+    final checkingPlan = premium == null && subscription.isLoading;
+    final detail = premium == false || checkingPlan
+        ? null
+        : ref.watch(muhurtaDayProvider((_task, _selected)));
+    final detailError = detail?.error;
+    final free = premium == false || (detailError is ApiException && detailError.status == 402);
+    final preview = free ? ref.watch(muhurtaPreviewProvider(_task)) : null;
+    final visiblePreview = preview?.isLoading == false ? preview?.asData?.value : null;
+    final windows = visiblePreview?.first?.windows ?? const <MuhurtaWindow>[];
+    final now = DateTime.now();
+    final featuredWindow = windows.where((window) => window.startAt.isAfter(now)).firstOrNull
+        ?? windows.firstOrNull;
 
     Widget chip(String id) {
       final on = _task == id;
@@ -148,11 +133,11 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         key: ValueKey('task-$id'),
         onTap: () => setState(() => _task = id),
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           alignment: Alignment.center,
           decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(99)),
-          child: Text(_taskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
+          child: Text(muhurtaTaskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
         ),
       );
     }
@@ -161,25 +146,33 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           key: key,
           onTap: onTap,
           child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            constraints: const BoxConstraints(minHeight: 36),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: on ? Night.violet.withValues(alpha: .3) : Night.surface, borderRadius: BorderRadius.circular(99)),
             child: child,
           ),
         );
 
+    final visibleDay = free ? visiblePreview?.first : detail?.value?.task;
+    final topicDate = free || checkingPlan ? visibleDay?.date : _selected;
+    final ranges = free
+        ? [if (featuredWindow != null) featuredWindow.range]
+        : [for (final window in visibleDay?.windows ?? const <MuhurtaWindow>[]) window.range];
+    final taskName = muhurtaTaskName(s, _task);
+    final englishTask = muhurtaTaskName(const Strings('en'), _task).toLowerCase();
     final topic = AskTopic(
       source: 'calendar',
-      label: s.muhurtaTopic(_taskName(s, _task), _fmt('EEE d MMM', _selected, lang)),
-      note: () {
-        final d = detail.value;
-        if (d == null) {
-          return 'Planning ${_taskName(Strings('en'), _task).toLowerCase()} on ${_fmt('EEEE d MMMM', _selected, 'en')}.';
-        }
-        final w = d.task.windows.map((x) => x.range).join(', ');
-        return 'Planning ${_taskName(Strings('en'), _task).toLowerCase()} on ${_fmt('EEEE d MMMM', _selected, 'en')}. The day is rated ${d.task.rating}.${w.isEmpty ? '' : ' Best windows: $w.'}';
-      }(),
+      label: topicDate == null
+          ? '${s.muhurta} · $taskName'
+          : s.muhurtaTopic(taskName, formatMuhurtaDate('EEE d MMM', topicDate, lang)),
+      note: [
+        topicDate == null
+            ? 'Planning $englishTask.'
+            : 'Planning $englishTask on ${formatMuhurtaDate('EEEE d MMMM', topicDate, 'en')}.',
+        if (visibleDay != null) 'The day is rated ${visibleDay.rating}.',
+        if (ranges.isNotEmpty) '${free ? 'Best time' : 'Best windows'}: ${ranges.join(', ')}.',
+      ].join(' '),
       starters: s.askStarters('calendar'),
     );
 
@@ -187,18 +180,15 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       backgroundColor: Night.night950,
       appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.muhurta, style: TodayType.title)),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
-      body: SafeArea(
+      extendBodyBehindAppBar: true,
+      body: StarryBackground(child: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          SizedBox(
-            height: 36,
-            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-              for (final id in _tasks) ...[chip(id), const SizedBox(width: 8)],
-            ])),
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+              for (final id in muhurtaTasks) ...[chip(id), const SizedBox(width: 8)],
+            ]),
           ),
           const SizedBox(height: Gap.s),
-          SizedBox(
-            height: 36,
-            child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               pill(
                 key: const ValueKey('muhurta-place'),
                 on: false,
@@ -225,27 +215,33 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
                   const SizedBox(width: 8),
                 ],
               ],
-            ])),
+            ]),
           ),
           const SizedBox(height: 14),
-          if (locked)
-            Column(children: [
-              LockCard(key: const ValueKey('muhurta-locked'), feature: 'muhurta', title: s.muhurtaLocked, line: s.seePremium),
-              const SizedBox(height: Gap.m),
-              TodayCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  for (final (icon, text) in [(Icons.schedule_rounded, s.muLockedA), (Icons.wb_twilight_rounded, s.muLockedB), (Icons.block_rounded, s.muLockedC)])
-                    Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Icon(icon, size: 20, color: Night.violet), const SizedBox(width: Gap.m), Expanded(child: Text(text, style: TodayType.body.copyWith(color: Night.text)))])),
-                ]),
-              ),
-            ])
-          else ...[
+          if (checkingPlan || preview?.isLoading == true)
+            const _MuhurtaLoading()
+          else if (preview != null)
+            if (visiblePreview != null)
+              MuhurtaFreePreview(
+                data: visiblePreview,
+                window: featuredWindow,
+                task: _task,
+                now: now,
+                s: s,
+              )
+            else
+              _PreviewFallback(
+                s: s,
+                error: preview.error,
+                onRetry: () => ref.invalidate(muhurtaPreviewProvider(_task)),
+              )
+          else if (detail != null) ...[
             _DateCard(task: _task, selected: _selected, lang: lang, detail: detail.value, onSelect: _select, onMonth: _openMonth),
             const SizedBox(height: Gap.l),
             detail.when(
-              loading: () => const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
+              loading: () => const _MuhurtaLoading(),
               error: (e, _) => Column(children: [
-                Text(s.loadError, key: const ValueKey('muhurta-error')),
+                Text(s.loadError, key: const ValueKey('muhurta-error'), textAlign: TextAlign.center),
                 TextButton(key: const ValueKey('muhurta-retry'), onPressed: () => ref.invalidate(muhurtaDayProvider((_task, _selected))), child: Text(s.retry)),
               ]),
               data: (d) => _DayBody(detail: d, task: _task, lang: lang, s: s),
@@ -254,7 +250,49 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           const SizedBox(height: 14),
           Text(s.muhurtaNote, style: TodayType.caption),
         ]),
-      ),
+      )),
+    );
+  }
+}
+
+class _MuhurtaLoading extends StatelessWidget {
+  const _MuhurtaLoading();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(48),
+    child: Center(child: CircularProgressIndicator(key: ValueKey('muhurta-loading'))),
+  );
+}
+
+class _PreviewFallback extends StatelessWidget {
+  const _PreviewFallback({required this.s, required this.error, required this.onRetry});
+
+  final Strings s;
+  final Object? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final unavailable = error is ApiException && (error as ApiException).status == 404;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LockCard(
+          key: const ValueKey('muhurta-locked'),
+          feature: 'muhurta',
+          title: s.muhurtaLocked,
+          line: s.seePremium,
+        ),
+        if (!unavailable)
+          TextButton(
+            key: const ValueKey('muhurta-preview-retry'),
+            onPressed: onRetry,
+            child: Text(s.retry),
+          ),
+        const SizedBox(height: Gap.m),
+        MuhurtaPremiumInfo(s: s),
+      ],
     );
   }
 }
@@ -313,7 +351,7 @@ class _DateCard extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_fmt('EEE, d MMM y', selected, lang), key: const ValueKey('mu-date'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.bodyStrong),
+                    Text(formatMuhurtaDate('EEE, d MMM y', selected, lang), key: const ValueKey('mu-date'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.bodyStrong),
                     if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.caption),
                   ]),
                 ),
@@ -334,10 +372,11 @@ class _DateCard extends ConsumerWidget {
               onTap: () => onSelect(d),
               child: Container(
                 margin: const EdgeInsets.symmetric(horizontal: 2),
-                height: 64,
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.symmetric(vertical: 5),
                 decoration: BoxDecoration(color: _same(d, selected) ? Night.text : Night.surface, borderRadius: BorderRadius.circular(16)),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text(_fmt('E', d, lang), style: TodayType.caption.copyWith(color: _same(d, selected) ? const Color(0xFF4A4580) : Night.muted)),
+                child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(formatMuhurtaDate('E', d, lang), style: TodayType.caption.copyWith(color: _same(d, selected) ? const Color(0xFF4A4580) : Night.muted)),
                   const SizedBox(height: 2),
                   Text('${d.day}', style: TodayType.title.copyWith(color: _same(d, selected) ? Night.night950 : Night.text)),
                   const SizedBox(height: 4),
@@ -387,7 +426,7 @@ WhyButton _slotWhy(ChoghadiyaSlot slot, DateTime date, Strings s) => WhyButton(
       s: s,
       source: 'calendar',
       analyticsTopic: 'muhurta',
-      label: '${slot.name.of(s.lang)} · ${slot.range} · ${_fmt('d MMM y', date, s.lang)}',
+      label: '${slot.name.of(s.lang)} · ${slot.range} · ${formatMuhurtaDate('d MMM y', date, s.lang)}',
       reasons: [slot.meaning.of(s.lang)],
     );
 
@@ -431,10 +470,16 @@ class _NowCard extends StatelessWidget {
                 child: Builder(builder: (context) {
                   final name = slot.name.of(lang);
                   final other = lang == 'hi' ? slot.name.en : (slot.name.hi.isEmpty ? '' : slot.name.hi);
-                  return Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title),
-                    if (other.isNotEmpty && other != name) Text(other, style: const TextStyle(color: Night.muted, fontSize: 12)),
-                  ]);
+                  return Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title),
+                        if (other.isNotEmpty && other != name) Text(other, style: const TextStyle(color: Night.muted, fontSize: 12)),
+                      ]),
+                    ),
+                  );
                 }),
               ),
             ),
@@ -464,9 +509,10 @@ class _NowCard extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              Text(s.nextLabel.toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 11.5, letterSpacing: 1)),
+              Flexible(child: Text(s.nextLabel.toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 11.5, letterSpacing: 1))),
               const SizedBox(width: 12),
               Expanded(
+                flex: 3,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${upcoming.name.of(lang)} · ${upcoming.range}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   Text(natureName(s, upcoming.nature), style: TextStyle(color: natureColor(upcoming.nature), fontSize: 12.5)),
@@ -518,7 +564,7 @@ class _BestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = detail.task;
     final color = ratingColor(t.rating);
-    final label = '${_taskName(s, task)} · ${_fmt('d MMM y', detail.date, lang)}';
+    final label = '${muhurtaTaskName(s, task)} · ${formatMuhurtaDate('d MMM y', detail.date, lang)}';
     final now = DateTime.now();
     // The first window that has not started yet can be reminded; ids are the day and the place in the list.
     var nextIndex = -1;
@@ -532,14 +578,14 @@ class _BestCard extends StatelessWidget {
       key: const ValueKey('mu-best'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('${s.bestForTitle}: ${_taskName(s, task)}', style: TodayType.bodyStrong)),
+          Expanded(child: Text('${s.bestForTitle}: ${muhurtaTaskName(s, task)}', style: TodayType.bodyStrong)),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: BorderRadius.circular(99)),
-            child: Text(_ratingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+            child: Text(muhurtaRatingName(s, t.rating), key: const ValueKey('mu-rating'), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
           ),
           if (t.isAvoid)
-            WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${_ratingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
+            WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${muhurtaRatingName(s, t.rating)} · $label', reasons: t.avoid.map((r) => r.of(lang))),
         ]),
         const SizedBox(height: Gap.s),
         if (t.isAvoid)
@@ -561,9 +607,9 @@ class _BestCard extends StatelessWidget {
             key: const ValueKey('mu-remind'),
             window: t.windows[nextIndex],
             id: 8000000 + detail.date.month * 10000 + detail.date.day * 100 + nextIndex,
-            title: _taskName(s, task),
-            titleEn: _taskName(const Strings('en'), task),
-            titleHi: _taskName(const Strings('hi'), task),
+            title: muhurtaTaskName(s, task),
+            titleEn: muhurtaTaskName(const Strings('en'), task),
+            titleHi: muhurtaTaskName(const Strings('hi'), task),
           ),
         ],
       ]),
@@ -608,13 +654,14 @@ class _TimelineState extends State<_Timeline> {
           Container(width: 4, height: 30, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 12),
           Expanded(
+            flex: 2,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(slot.name.of(lang), style: TodayType.bodyStrong),
               Text(slot.range, style: TodayType.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
             ]),
           ),
           if (_starred(slot)) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.star_rounded, size: 18, color: Night.gold)),
-          Text(natureName(s, slot.nature), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+          Flexible(child: Text(natureName(s, slot.nature), textAlign: TextAlign.end, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12))),
           _slotWhy(slot, detail.date, s),
         ]),
       );
@@ -689,7 +736,12 @@ class _SpecialTimes extends StatelessWidget {
               Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: x.key == 'abhijit' ? Night.teal : Night.rose)),
               const SizedBox(width: 12),
               Expanded(child: Text(x.name.of(lang), style: const TextStyle(fontSize: 14.5))),
-              Text(x.range, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(x.range, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
+                ),
+              ),
             ]),
           ),
       ]),
@@ -719,7 +771,8 @@ class _FifteenMuhurtas extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(s.fifteenTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-          if (current != null) Text(s.muhurtaOf(current.number), key: const ValueKey('mu-fifteen-now'), style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+          if (current != null)
+            Flexible(child: Text(s.muhurtaOf(current.number), key: const ValueKey('mu-fifteen-now'), textAlign: TextAlign.end, style: const TextStyle(color: Night.muted, fontSize: 12.5))),
         ]),
         const SizedBox(height: 10),
         for (final m in detail.muhurtas)
@@ -740,7 +793,7 @@ class _FifteenMuhurtas extends StatelessWidget {
                   Text(m.range, style: const TextStyle(color: Night.muted, fontSize: 12.5, fontFeatures: [FontFeature.tabularFigures()])),
                 ]),
               ),
-              Text(m.good ? s.natureGood : s.natureBad, style: TextStyle(color: natureColor(m.good ? 'good' : 'bad'), fontWeight: FontWeight.w700, fontSize: 12)),
+              Flexible(child: Text(m.good ? s.natureGood : s.natureBad, textAlign: TextAlign.end, style: TextStyle(color: natureColor(m.good ? 'good' : 'bad'), fontWeight: FontWeight.w700, fontSize: 12))),
             ]),
           ),
       ]),
@@ -779,14 +832,14 @@ class _MonthSheetState extends ConsumerState<_MonthSheet> {
     final count = DateTime(_year, _month + 1, 0).day;
     final today = _day(DateTime.now());
     final ratings = {for (final d in data.value ?? const <MuhurtaDay>[]) d.date.day: d.rating};
-    final weekdays = [for (var i = 0; i < 7; i++) _fmt('E', DateTime(2024, 1, 7 + i), lang)];
+    final weekdays = [for (var i = 0; i < 7; i++) formatMuhurtaDate('E', DateTime(2024, 1, 7 + i), lang)];
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             IconButton(key: const ValueKey('mu-month-prev'), onPressed: () => _move(-1), icon: const Icon(Icons.chevron_left_rounded)),
-            Expanded(child: Text(_fmt('MMMM y', first, lang), key: const ValueKey('mu-month-title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(formatMuhurtaDate('MMMM y', first, lang), key: const ValueKey('mu-month-title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
             IconButton(key: const ValueKey('mu-month-next'), onPressed: () => _move(1), icon: const Icon(Icons.chevron_right_rounded)),
           ]),
           Row(children: [for (final w in weekdays) Expanded(child: Text(w.toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, color: Night.muted, fontWeight: FontWeight.w600)))]),
@@ -796,6 +849,9 @@ class _MonthSheetState extends ConsumerState<_MonthSheet> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             childAspectRatio: 1.05,
+            mainAxisExtent: MediaQuery.textScalerOf(context).scale(14) > 18
+                ? MediaQuery.textScalerOf(context).scale(14) + 25
+                : null,
             children: [
               for (var i = 0; i < lead; i++) const SizedBox.shrink(),
               for (var n = 1; n <= count; n++)
@@ -811,7 +867,12 @@ class _MonthSheetState extends ConsumerState<_MonthSheet> {
                       border: _same(DateTime(_year, _month, n), today) ? Border.all(color: Night.violet, width: 1.4) : null,
                     ),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text('$n', style: TextStyle(fontWeight: FontWeight.w700, color: _same(DateTime(_year, _month, n), widget.selected) ? Night.night950 : null)),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('$n', style: TextStyle(fontWeight: FontWeight.w700, color: _same(DateTime(_year, _month, n), widget.selected) ? Night.night950 : null)),
+                        ),
+                      ),
                       const SizedBox(height: 3),
                       Container(width: 6, height: 6, decoration: BoxDecoration(shape: BoxShape.circle, color: ratings[n] == null ? Colors.transparent : ratingColor(ratings[n]!))),
                     ]),

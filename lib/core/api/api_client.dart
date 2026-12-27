@@ -188,6 +188,20 @@ class ApiClient {
     }
   }
 
+  /// The fixed preview at the event location, available to free and Premium accounts.
+  Future<MuhurtaPreview> muhurtaPreview(String task, {int? placeId, String? direction}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/muhurta/preview', query: {
+      'task': task,
+      'place_id': ?placeId?.toString(),
+      'direction': ?direction,
+    }));
+    try {
+      return MuhurtaPreview.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
   /// One day in full for a task: choghadiya slots, Rahu Kaal and the other spans, and the task's verdict. Premium.
   Future<MuhurtaDetail> muhurtaDay(String task, DateTime date, {int? placeId, String? direction}) async {
     final m = date.month.toString().padLeft(2, '0');
