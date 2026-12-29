@@ -10,6 +10,7 @@ import '../../core/app_moments/moment_rules.dart';
 import '../../core/api/chat.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
 import '../ask/ask_screen.dart';
@@ -87,8 +88,10 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
         );
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: w.sky)),
+      body: StarryBackground(
+        // The day's own colours as a tint, with the stars showing through.
+        child: Container(
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [for (final c in w.sky) c.withValues(alpha: .5)])),
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(22, 8, 22, 28), children: [
             Align(
@@ -221,6 +224,7 @@ class _WorshipPageState extends ConsumerState<WorshipPage> {
             ),
           ]),
         ),
+      ),
       ),
     );
   }

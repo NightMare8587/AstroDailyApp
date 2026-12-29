@@ -13,6 +13,7 @@ import '../../core/api/planet_cards.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
 import '../premium/paywall_page.dart';
@@ -87,7 +88,7 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
     final cards = ref.watch(planetCardsProvider);
     return Scaffold(
       backgroundColor: const Color(0xFF07050C),
-      body: SafeArea(
+      body: StarryBackground(child: SafeArea(
         child: cards.when(
           loading: () => Center(
             child: Column(
@@ -215,7 +216,7 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }
@@ -261,7 +262,8 @@ class PlanetStoryCard extends StatelessWidget {
         gradient: RadialGradient(
           center: const Alignment(0, -0.35),
           radius: 0.9,
-          colors: [color.withValues(alpha: 0.30), const Color(0xFF07050C)],
+          // The shared picture has no sky behind it, so it keeps its own dark edge.
+          colors: [color.withValues(alpha: 0.30), watermark ? const Color(0xFF07050C) : color.withValues(alpha: 0)],
         ),
       ),
       child: LayoutBuilder(

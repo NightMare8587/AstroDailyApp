@@ -80,6 +80,8 @@ class AppUser {
     this.language = 'en',
     this.consentVersion,
     this.homePlace,
+    this.hardPaywall = false,
+    this.locked = false,
   });
   final String id;
   final String email;
@@ -92,6 +94,8 @@ class AppUser {
   final String language;
   final String? consentVersion; // null until the privacy terms are accepted
   final Place? homePlace;
+  final bool hardPaywall; // a new account that needs a trial or subscription after one free answer
+  final bool locked; // [hardPaywall], and nothing is running right now
 
   bool get consented => consentVersion != null;
 
@@ -113,7 +117,12 @@ class AppUser {
         language: (j['language'] ?? 'en') as String,
         consentVersion: j['consent_version'] as String?,
         homePlace: j['home_place'] == null ? null : Place.fromJson(j['home_place'] as Map<String, dynamic>),
+        hardPaywall: (j['hard_paywall'] ?? false) as bool, // an older server sends neither
+        locked: (j['locked'] ?? false) as bool,
       );
+
+  AppUser withAccess({required bool hardPaywall, required bool locked}) =>
+      AppUser.fromJson({...toJson(), 'hard_paywall': hardPaywall, 'locked': locked});
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -127,6 +136,8 @@ class AppUser {
         'language': language,
         'consent_version': consentVersion,
         'home_place': homePlace?.toJson(),
+        'hard_paywall': hardPaywall,
+        'locked': locked,
       };
 }
 

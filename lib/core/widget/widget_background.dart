@@ -86,8 +86,8 @@ Future<RefreshOutcome> refreshWidgetOnce({
   } catch (_) {
     return RefreshOutcome.retry; // no connection: try again later
   }
-  if (r.statusCode == 401 || r.statusCode == 403 || r.statusCode == 404) {
-    // Signed out, token revoked or expired, or no birth details: nothing to show, so do not keep a stale card.
+  if (r.statusCode == 401 || r.statusCode == 402 || r.statusCode == 403 || r.statusCode == 404) {
+    // Signed out, token revoked or expired, trial over behind the hard paywall, or no birth details: nothing to show, so do not keep a stale card.
     await store.clear();
     await clearWidget();
     return RefreshOutcome.signedOut;

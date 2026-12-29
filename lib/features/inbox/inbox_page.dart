@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/inbox.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 
 /// The bell: the messages sent to this account, newest first. Opening it marks them read; a tap on one goes where the
@@ -85,22 +86,15 @@ class _InboxPageState extends ConsumerState<InboxPage> {
           ),
         );
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(s.notifications, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-      ),
-      body: SafeArea(
-        child: inbox.when(
+    return StarryScaffold(
+      title: Text(s.notifications, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      body: inbox.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(child: Text(s.loadError, style: const TextStyle(color: Night.muted))),
           data: (b) => b.items.isEmpty
               ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(s.inboxEmpty, key: const ValueKey('inbox-empty'), textAlign: TextAlign.center, style: const TextStyle(color: Night.muted, height: 1.5))))
               : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [for (final m in b.items) row(m)]),
         ),
-      ),
     );
   }
 }

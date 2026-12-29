@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -23,6 +25,16 @@ class AnalyticsEvent {
   static const offersToggled = 'offers_toggled';
   static const notificationPermission = 'notification_permission';
   static const paywallView = 'paywall_view';
+  static const decisionView = 'decision_view'; // "What are you deciding?" shown
+  static const decisionChoice = 'decision_choice'; // choice: marriage | job | money | date
+  static const decisionAnswer = 'decision_answer'; // choice, first (1 = just asked, 0 = opened again)
+  static const decisionDatesTap = 'decision_dates_tap'; // choice: the button under the answer
+  // The clip on the hard paywall, each at most once per visit; choice
+  static const paywallVideoStart = 'paywall_video_start';
+  static const paywallVideoEnd = 'paywall_video_end'; // the end of its first loop
+  static const paywallVideoMute = 'paywall_video_mute';
+  static const paywallVideoFailed = 'paywall_video_failed'; // did not load, or broke off
+  static const paywallPriceFailed = 'paywall_price_failed'; // choice; no price, so nothing can be bought
   static const planSelected = 'plan_selected'; // plan: monthly | yearly
   static const purchase = 'purchase'; // plan, value in the purchase currency, currency code
   static const trialStart = 'trial_start'; // plan
@@ -64,6 +76,10 @@ abstract class Analytics {
   Future<void> setCollecting(bool on);
   void event(String name, [Map<String, Object>? params]);
   void userProperty(String name, String? value);
+
+  /// Tells Meta ads that a free trial began: its standard StartTrial event, with the price after the trial.
+  /// Call it once for each purchase, next to [AnalyticsEvent.trialStart].
+  void metaTrialStarted({double? price, String? currency});
 }
 
 class NoAnalytics implements Analytics {
@@ -73,6 +89,8 @@ class NoAnalytics implements Analytics {
   void event(String name, [Map<String, Object>? params]) {}
   @override
   void userProperty(String name, String? value) {}
+  @override
+  void metaTrialStarted({double? price, String? currency}) {}
 }
 
 /// Also guards the fake and any pending callbacks from screens that have closed.
@@ -94,6 +112,11 @@ class ConsentAnalytics implements Analytics {
   @override
   void userProperty(String name, String? value) {
     if (_agreed()) _delegate.userProperty(name, value);
+  }
+
+  @override
+  void metaTrialStarted({double? price, String? currency}) {
+    if (_agreed()) _delegate.metaTrialStarted(price: price, currency: currency);
   }
 }
 
@@ -160,4 +183,23 @@ class FirebaseAnalyticsService implements Analytics {
   @override
   void userProperty(String name, String? value) =>
       _send((firebase) => firebase.setUserProperty(name: name, value: value));
+
+  @override
+  void metaTrialStarted({double? price, String? currency}) {
+    if (_collecting != true) return;
+    // After Meta's SDK has started, and not if the person signed out meanwhile.
+    _metaChange = _metaChange.then((_) async {
+      if (_collecting != true) return;
+      try {
+        await FacebookAppEvents().logStartTrial(
+          price: price,
+          currency: currency,
+          // The package insists on an order id. A random one: Google's own would point to this person's purchase.
+          orderId: List.generate(16, (_) => Random.secure().nextInt(16).toRadixString(16)).join(),
+        );
+      } catch (_) {
+        // measuring ads must never get in the way of the app
+      }
+    });
+  }
 }

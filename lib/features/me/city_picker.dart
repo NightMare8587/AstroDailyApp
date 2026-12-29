@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 
 enum _Phase { idle, loading, done, error }
@@ -145,11 +146,9 @@ class CityPickerPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.homeCity)),
-      body: SafeArea(
-        child: SingleChildScrollView(
+    return StarryScaffold(
+      title: Text(s.homeCity),
+      body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: CityPicker(
             showTitle: false,
@@ -166,7 +165,6 @@ class CityPickerPage extends ConsumerWidget {
             skipLabel: s.useDefaultCity,
           ),
         ),
-      ),
     );
   }
 }

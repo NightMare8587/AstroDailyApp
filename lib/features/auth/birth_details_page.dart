@@ -15,8 +15,9 @@ import '../me/city_picker.dart';
 /// Date, exact time and place of birth, saved as the person's own profile. With [other] it asks for a name too and
 /// saves another person (to match with); the saved profile is returned to the page that opened this one.
 class BirthDetailsPage extends ConsumerStatefulWidget {
-  const BirthDetailsPage({super.key, this.other = false});
+  const BirthDetailsPage({super.key, this.other = false, this.saveLabel});
   final bool other;
+  final String? saveLabel; // the button when [other], if not "See our match"
   @override
   ConsumerState<BirthDetailsPage> createState() => _BirthDetailsPageState();
 }
@@ -157,11 +158,9 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
           ),
         );
 
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(widget.other ? s.personTitle : s.birthTitle)),
-      body: SafeArea(
-        child: SingleChildScrollView(
+    return StarryScaffold(
+      title: Text(widget.other ? s.personTitle : s.birthTitle),
+      body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (!widget.other) ...[
@@ -199,7 +198,6 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
             ),
           ]),
         ),
-      ),
     );
   }
 
@@ -433,7 +431,7 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
                                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                   )
                                 : Text(
-                                    s.seeOurMatch,
+                                    widget.saveLabel ?? s.seeOurMatch,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontSize: 15.5,
@@ -462,15 +460,12 @@ class _BirthPlacePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.birthPlace)),
-      body: SafeArea(
-        child: SingleChildScrollView(
+    return StarryScaffold(
+      title: Text(s.birthPlace),
+      body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: CityPicker(showTitle: false, onPicked: (p) => Navigator.of(context).pop(p)),
         ),
-      ),
     );
   }
 }

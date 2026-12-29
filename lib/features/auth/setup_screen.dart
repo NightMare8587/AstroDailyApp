@@ -774,11 +774,9 @@ class _BirthTimePageState extends ConsumerState<BirthTimePage> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.addBirthTime, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-      body: SafeArea(
-        child: Padding(
+    return StarryScaffold(
+      title: Text(s.addBirthTime, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      body: Padding(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (_failed)
@@ -805,7 +803,6 @@ class _BirthTimePageState extends ConsumerState<BirthTimePage> {
             PillButton(buttonKey: const ValueKey('time-save'), label: _failed ? s.tryAgain : s.save, saving: _busy, savingLabel: s.saving, ready: _time24 != null, onTap: _save),
           ]),
         ),
-      ),
     );
   }
 }

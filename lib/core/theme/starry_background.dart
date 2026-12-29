@@ -111,6 +111,15 @@ class _StarryBackgroundState extends State<StarryBackground> {
   }
 }
 
+/// Only the stars, for a page that has its own picture behind them.
+class StarField extends StatelessWidget {
+  const StarField({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: const _Stars(), child: child);
+}
+
 class _Stars extends CustomPainter {
   const _Stars();
 

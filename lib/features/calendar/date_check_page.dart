@@ -79,7 +79,7 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
       backgroundColor: Night.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => _DateSheet(today: _today, selected: _date),
+      builder: (_) => DateSheet(today: _today, selected: _date),
     );
     if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day));
   }
@@ -194,15 +194,15 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
 }
 
 /// A bottom sheet with one month at a time: arrows to change month, today ringed, days before today dimmed.
-class _DateSheet extends ConsumerStatefulWidget {
-  const _DateSheet({required this.today, required this.selected});
+class DateSheet extends ConsumerStatefulWidget {
+  const DateSheet({super.key, required this.today, required this.selected});
   final DateTime today;
   final DateTime selected;
   @override
-  ConsumerState<_DateSheet> createState() => _DateSheetState();
+  ConsumerState<DateSheet> createState() => _DateSheetState();
 }
 
-class _DateSheetState extends ConsumerState<_DateSheet> {
+class _DateSheetState extends ConsumerState<DateSheet> {
   late DateTime _month = DateTime(widget.selected.year, widget.selected.month);
 
   @override

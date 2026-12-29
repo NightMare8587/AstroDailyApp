@@ -134,11 +134,9 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
   Future<void> _pickPlace() async {
     final s = ref.read(settingsProvider).s;
     final picked = await Navigator.of(context).push<({Place? place})>(MaterialPageRoute(
-      builder: (ctx) => Scaffold(
-        backgroundColor: Night.night950,
-        appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.muhurtaWhere)),
-        body: SafeArea(
-          child: SingleChildScrollView(
+      builder: (ctx) => StarryScaffold(
+        title: Text(s.muhurtaWhere),
+        body: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: CityPicker(
               showTitle: false,
@@ -147,7 +145,6 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
               skipLabel: s.useHomeCity,
             ),
           ),
-        ),
       ),
     ));
     if (picked != null) {

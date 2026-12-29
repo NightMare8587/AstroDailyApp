@@ -7,6 +7,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/api/sounds.dart';
 import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart' show zodiacAnimatedProvider;
 import 'scene.dart';
@@ -215,5 +216,5 @@ class _Backdrop extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => scene != null ? SceneArt(scene!, sunHeight: 0.1, child: child) : TrackArt(track!.art, child: child);
+  Widget build(BuildContext context) => scene != null ? SceneArt(scene!, sunHeight: 0.1, child: child) : TrackArt(track!.art, child: StarField(child: child)); // the scenes already draw their own stars
 }

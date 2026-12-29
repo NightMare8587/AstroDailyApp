@@ -1,5 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/api_client.dart';
 import '../api/billing.dart';
 import '../billing/store.dart';
 import '../sound/sounds.dart';
@@ -40,21 +44,49 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
   Future<bool> buy(Plan plan, Store store, {required bool trial, required Future<bool> Function() confirm}) async {
     final token = await store.purchase(plan, trial: trial, confirm: confirm);
     if (token == null) return false;
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setString(_owedKey, ref.read(authProvider).user?.id ?? '').ignore();
     state = AsyncData(await ref.read(apiClientProvider).buy(plan.id, token));
-    await store.complete(token); // the server has it: now tell the store the purchase is finished
-    _unlocked();
+    _unlocked(); // the server has it, and that alone decides: the store is told next and cannot undo it
+    unawaited(() async {
+      try {
+        await store.complete(token);
+        await prefs.remove(_owedKey);
+      } catch (_) {} // [recover] finishes it the next time the app opens
+    }());
     return true;
   }
 
+  static const _owedKey = 'purchase_unfinished'; // whose purchase the server or the store has yet to be told about
+
+  /// This person's last purchase was not finished: hand it over again even though they may already have Premium.
+  static bool owed(SharedPreferences prefs, String? userId) => userId != null && prefs.getString(_owedKey) == userId;
+
+  Future<void>? _recovering;
+
   /// Hands the server any purchase the store has that it may not know about (the app closed right after paying).
   /// Quiet: a person who is not owed anything sees nothing.
-  Future<void> recover(Store store) async {
+  Future<void> recover(Store store) => _recovering ??= _recover(store).whenComplete(() => _recovering = null);
+
+  Future<void> _recover(Store store) async {
+    final who = ref.read(authProvider).user?.id;
     try {
+      var left = false;
       for (final token in await store.unfinished()) {
-        state = AsyncData(await ref.read(apiClientProvider).buy(null, token));
-        await store.complete(token);
-        _unlocked();
+        if (ref.read(authProvider).user?.id != who) return; // signed out, or someone else, while the store answered
+        try {
+          final sub = await ref.read(apiClientProvider).buy(null, token);
+          if (ref.read(authProvider).user?.id != who) return;
+          state = AsyncData(sub);
+          _unlocked();
+          await store.complete(token);
+        } catch (e) {
+          // 409: it is another account's, so there is nothing to try again for this one.
+          if (e is! ApiException || e.status != 409) left = true;
+        }
       }
+      final prefs = ref.read(sharedPreferencesProvider);
+      if (!left && owed(prefs, who)) await prefs.remove(_owedKey);
     } catch (_) {}
   }
 
@@ -67,6 +99,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
 
   /// What is open to a person changed: ask again for everything that depends on it.
   void _unlocked() {
+    ref.read(authProvider.notifier).setAccess(premium: state.value?.premium ?? false);
     ref.invalidate(cardProvider);
     ref.invalidate(dailyTextProvider);
     ref.invalidate(planetCardsProvider);

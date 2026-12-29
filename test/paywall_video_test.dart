@@ -1,0 +1,379 @@
+import 'dart:async';
+
+import 'package:astrodaily/core/api/billing.dart';
+import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/state/billing.dart';
+import 'package:astrodaily/features/decision/paywall_button.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+import 'google_paywall_test.dart' show FakeGoogleStore;
+import 'helpers.dart';
+
+class _Player extends VideoPlayerPlatform {
+  late final events = StreamController<VideoEvent>.broadcast();
+  final urls = <String?>[];
+  bool never = false; // the network never answers
+  bool fails = false;
+  bool playing = false, looping = false, disposed = false;
+  double volume = -1;
+  Duration position = Duration.zero;
+
+  @override
+  Future<void> init() async {}
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    urls.add(options.dataSource.uri);
+    return 1;
+  }
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) async* {
+    if (fails) throw PlatformException(code: 'VideoError', message: 'no video');
+    if (!never) yield VideoEvent(eventType: VideoEventType.initialized, duration: const Duration(seconds: 20), size: const Size(720, 900));
+    yield* events.stream;
+  }
+
+  @override
+  Future<void> setLooping(int playerId, bool looping) async => this.looping = looping;
+  @override
+  Future<void> play(int playerId) async => playing = true;
+  @override
+  Future<void> pause(int playerId) async => playing = false;
+  @override
+  Future<void> setVolume(int playerId, double volume) async => this.volume = volume;
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  @override
+  Future<void> seekTo(int playerId, Duration position) async => this.position = position;
+  @override
+  Future<Duration> getPosition(int playerId) async => position;
+  @override
+  Future<void> dispose(int playerId) async => disposed = true;
+  @override
+  Future<void> setMixWithOthers(bool mixWithOthers) async {}
+  @override
+  Future<void> setAllowBackgroundPlayback(bool allowBackgroundPlayback) async {}
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox.expand();
+}
+
+/// Google Play with its payment sheet open until [close].
+class _OpenSheet extends FakeGoogleStore {
+  late final close = Completer<String?>(); // made inside the test, so its clock runs it
+  var opened = 0;
+  @override
+  Future<String?> purchase(Plan plan, {required bool trial, required Future<bool> Function() confirm}) {
+    opened++;
+    return close.future;
+  }
+}
+
+void main() {
+  final clip = PaywallClip(url: Uri.parse('https://api.test/v1/media/a.mp4'), captions: const [(from: 1, to: 3, text: 'पहली पंक्ति')]);
+  setUpAll(() async {
+    // The app's own fonts: the test font is far wider, and what fits is the point here.
+    for (final family in ['Manrope', 'NotoSansDevanagari']) {
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+        loader.addFont(rootBundle.load('assets/fonts/$family-$weight.ttf'));
+      }
+      await loader.load();
+    }
+  });
+  late _Player player;
+  late _OpenSheet store;
+  setUp(() {
+    VideoPlayerPlatform.instance = player = _Player();
+    store = _OpenSheet()..trialDays = const {'monthly': 3};
+  });
+
+  List<String> videoEvents() => analyticsLog.events.where((e) => e.startsWith('paywall_video')).toList();
+  Finder k(String key) => find.byKey(ValueKey(key));
+
+  Future<void> open(WidgetTester tester, {required PaywallClip? clip, String lang = 'en'}) async {
+    final u = AppUser.fromJson({...readyUser.toJson(), 'language': lang, 'hard_paywall': true, 'locked': true});
+    await pumpAuthApp(
+      tester,
+      api: FakeApi()
+        ..account = u
+        ..plansResult = Plans(
+          provider: 'google',
+          clip: clip,
+          plans: const [Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 7), Plan(id: 'yearly', periodDays: 365, priceInr: 399, trialDays: 7)],
+        )
+        ..sub = const Subscription(premium: false, provider: 'google')
+        ..decisionAnswer = sampleAnswer('job'),
+      prefs: {'lang': lang},
+      store: MemoryTokenStore()..value = savedSession(u),
+      overrides: [storeProvider('google').overrideWithValue(store)],
+    );
+    tester.view.padding = const FakeViewPadding(top: 72); // a status bar of 24
+    await tapKey(tester, const ValueKey('see-dates'));
+    await tester.pumpAndSettle();
+  }
+
+  void withoutVideo() {
+    expect(k('hard-video'), findsNothing);
+    expect(find.text('Your best dates, and ask Dhruv anything'), findsOneWidget);
+    expect(find.text('3 days free'), findsOneWidget);
+  }
+
+  Future<void> released(WidgetTester tester) async {
+    // Cancelling a stream finishes outside the test's clock.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(player.disposed, isTrue);
+  }
+
+  Future<void> buys(WidgetTester tester) async {
+    await tester.ensureVisible(k('hard-buy'));
+    await tester.tap(k('hard-buy'));
+    await tester.pump();
+    expect(store.opened, 1);
+  }
+
+  testWidgets('no address: the paywall as it was, and no player', (tester) async {
+    await open(tester, clip: null);
+    withoutVideo();
+    expect(player.urls, isEmpty);
+    await buys(tester);
+    store.close.complete(null);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('plays in a loop with sound, above the offer; the button turns the sound off and on', (tester) async {
+    await open(tester, clip: clip);
+    expect(player.urls, ['https://api.test/v1/media/a.mp4']);
+    expect(k('hard-video'), findsOneWidget);
+    expect((player.playing, player.looping, player.volume), (true, true, 1));
+    expect(find.text('Your best dates, and ask Dhruv anything'), findsNothing);
+    final order = ['hard-video', 'hard-headline', 'hard-free', 'hard-then', 'hard-buy'].map((key) => tester.getTopLeft(k(key)).dy).toList();
+    expect(order, [...order]..sort());
+    // Edge to edge from the very top, under the status bar; the sound button is below that bar.
+    final video = tester.getRect(k('hard-video'));
+    expect((video.left, video.top, video.right), (0, 0, 360));
+    expect(tester.getRect(k('hard-headline')).top - video.bottom, 8);
+    expect(tester.getRect(k('hard-sound')).top, 24);
+    final account = tester.getRect(k('locked-account')); // the other corner, on the same line
+    expect((account.left, account.top), (6, 24));
+    expect(tester.getRect(k('hard-sound')).left, greaterThan(300));
+    final button = tester.getRect(k('hard-buy'));
+    expect((button.left, button.right, button.height), (16, 344, 68));
+
+    await tester.tap(k('hard-sound'));
+    await tester.pump();
+    expect((player.playing, player.volume), (true, 0));
+    await tester.tap(k('hard-sound'));
+    await tester.pump();
+    expect(player.volume, 1);
+  });
+
+  testWidgets('reports start, the end of the first loop and muting once each', (tester) async {
+    Future<void> at(int seconds) async {
+      player.position = Duration(seconds: seconds);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+    }
+
+    await open(tester, clip: clip);
+    expect(videoEvents(), isEmpty); // ready, but nothing has played
+    await at(1);
+    expect(videoEvents(), ['paywall_video_start {choice: job}']);
+    await at(19);
+    expect(videoEvents(), hasLength(1));
+    await at(0); // round again
+    expect(videoEvents().last, 'paywall_video_end {choice: job}');
+    await at(19);
+    await at(1);
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(k('hard-sound'));
+      await tester.pump();
+    }
+    expect(videoEvents(), ['paywall_video_start {choice: job}', 'paywall_video_end {choice: job}', 'paywall_video_mute {choice: job}']);
+  });
+
+  testWidgets('going back while the store is still answering is reported once it has', (tester) async {
+    List<String> closed() => analyticsLog.events.where((e) => e.startsWith('paywall_closed')).toList();
+    await open(tester, clip: null);
+    await buys(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(closed(), isEmpty);
+    store.close.complete(null);
+    await tester.pumpAndSettle();
+    expect(closed(), ['paywall_closed {source: decision, choice: job}']);
+  });
+
+  testWidgets('shows the caption of the moment', (tester) async {
+    await open(tester, clip: clip);
+    expect(k('hard-caption'), findsNothing);
+    player.position = const Duration(seconds: 2);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('पहली पंक्ति'), findsOneWidget);
+    player.position = const Duration(seconds: 4);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(k('hard-caption'), findsNothing);
+  });
+
+  testWidgets('a clip that cannot load leaves the paywall without it, and it still sells', (tester) async {
+    player.fails = true;
+    await open(tester, clip: clip);
+    withoutVideo();
+    expect(videoEvents(), ['paywall_video_failed {choice: job}']);
+    await released(tester);
+    await buys(tester);
+    store.close.complete(null);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a clip that breaks while playing goes away too', (tester) async {
+    await open(tester, clip: clip);
+    player.events.addError(PlatformException(code: 'VideoError', message: 'lost'));
+    await tester.pumpAndSettle();
+    withoutVideo();
+  });
+
+  testWidgets('a network that never answers does not hold up the button', (tester) async {
+    player.never = true;
+    await open(tester, clip: clip);
+    expect(k('hard-video'), findsNothing);
+    expect(find.text('3 days free'), findsOneWidget);
+    await buys(tester);
+    store.close.complete(null);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('stops for the payment sheet, the background and another page; gone after Back', (tester) async {
+    await open(tester, clip: clip);
+    await buys(tester);
+    expect(player.playing, isFalse);
+    expect(tester.widget<IconButton>(k('locked-account')).onPressed, isNull); // not while paying
+    // The app coming to the front under the sheet does not start it.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(player.playing, isFalse);
+    store.close.complete(null);
+    await tester.pumpAndSettle();
+    expect(player.playing, isTrue);
+
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+      await tester.pump();
+      expect(player.playing, isFalse);
+    }
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+    expect(player.playing, isTrue);
+
+    final nav = Navigator.of(tester.element(k('hard-buy')));
+    unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+    expect(player.playing, isFalse);
+    nav.pop();
+    await tester.pumpAndSettle();
+    expect(player.playing, isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(k('hard-buy'), findsNothing);
+    await released(tester);
+  });
+
+  for (final lang in ['en', 'hi']) {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets('fits a 320 x 567 phone at $scale times the text size, in $lang: the clip shrinks, the button stays', (tester) async {
+        await open(tester, clip: clip, lang: lang);
+        tester.view.physicalSize = const Size(960, 1700);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final video = tester.getRect(k('hard-video'));
+        expect((video.left, video.top, video.right), (0, 0, 320));
+        expect(video.height, greaterThan(110));
+        expect(tester.getRect(k('hard-buy')).bottom, lessThan(1700 / 3)); // without scrolling
+        expect(tester.state<ScrollableState>(find.byType(Scrollable).last).position.maxScrollExtent, 0);
+      });
+
+      testWidgets('without the clip the button stays there too, at $scale times the text size, in $lang', (tester) async {
+        await open(tester, clip: null, lang: lang);
+        tester.view.physicalSize = const Size(960, 1700);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(k('hard-buy')).bottom, lessThan(1700 / 3));
+        expect(tester.state<ScrollableState>(find.byType(Scrollable).last).position.maxScrollExtent, 0);
+      });
+    }
+  }
+
+  group('the light over the button', () {
+    Future<void> show(WidgetTester tester, {VoidCallback? onTap, bool busy = false, bool still = false}) => tester.pumpWidget(ProviderScope(
+          child: MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: still),
+              child: Center(child: PaywallButton(label: 'Buy', onTap: onTap, busy: busy)),
+            ),
+          ),
+        ));
+    double time(WidgetTester tester) => (tester.widget<CustomPaint>(k('hard-sheen')).painter! as PaywallSheen).time.value;
+
+    testWidgets('crosses every 5 seconds, and stops while busy or greyed out', (tester) async {
+      await show(tester, onTap: () {});
+      await tester.pump(const Duration(milliseconds: 3600));
+      expect(time(tester), closeTo(.72, .001));
+      expect(k('hard-sheen'), paints..rect());
+      await tester.pump(const Duration(milliseconds: 5000));
+      expect(time(tester), closeTo(.72, .001));
+
+      await show(tester, onTap: () {}, busy: true);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 3600));
+      expect(time(tester), 0);
+      await show(tester);
+      expect(tester.widget<Opacity>(find.descendant(of: find.byType(PaywallButton), matching: find.byType(Opacity))).opacity, .45);
+      await tester.pump(const Duration(milliseconds: 3600));
+      expect(time(tester), 0);
+      expect(k('hard-sheen'), paintsNothing);
+
+      await show(tester, onTap: () {});
+      await tester.pump(const Duration(milliseconds: 3600));
+      expect(time(tester), closeTo(.72, .001));
+    });
+
+    testWidgets('never runs when the phone has animations off', (tester) async {
+      await show(tester, onTap: () {}, still: true);
+      await tester.pumpAndSettle(); // would never settle with the light running
+      expect(time(tester), 0);
+    });
+  });
+
+  group('what the server sends', () {
+    Plans parse(Object? video) => Plans.fromJson({'provider': 'google', 'plans': <dynamic>[], 'paywall_video': ?video}, base: 'https://api.test');
+
+    test('an address on the server itself, and one elsewhere', () {
+      final own = parse({'url': '/v1/media/a.mp4', 'captions': [{'from': 1, 'to': 2.5, 'text': 'x'}]}).clip!;
+      expect(own.url.toString(), 'https://api.test/v1/media/a.mp4');
+      expect(own.captionAt(const Duration(milliseconds: 2400)), 'x');
+      expect(own.captionAt(const Duration(milliseconds: 2500)), isNull);
+      expect(parse({'url': 'https://cdn.test/b.mp4', 'captions': <dynamic>[]}).clip!.url.host, 'cdn.test');
+    });
+
+    test('nothing, or nonsense, is no video and never breaks the plans', () {
+      for (final v in [null, 'x', <String, dynamic>{}, {'url': ''}, {'url': '/a.mp4', 'captions': [{'from': 'x'}]}]) {
+        expect(parse(v).clip, isNull);
+      }
+    });
+  });
+}

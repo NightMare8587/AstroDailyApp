@@ -7,20 +7,74 @@ import '../../core/app_moments/app_moments.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
+import '../../core/state/decision.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart';
 import '../auth/setup_screen.dart';
+import '../decision/decision_flow.dart';
+import '../premium/purchase.dart';
 import 'shell.dart';
 
 /// Decides what the person sees: the sky while we check the saved session, the launch screen when signed out,
 /// the setup page after sign-in and consent (once), otherwise the app. The consent screen is shown by [Shell].
-class Root extends ConsumerWidget {
+/// A new account behind the hard paywall gets [DecisionFlow] in place of the app until it has a trial or subscription.
+class Root extends ConsumerStatefulWidget {
   const Root({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Root> createState() => _RootState();
+}
+
+class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// A trial can end, or be bought, while the app is away. Does nothing for accounts without the hard paywall.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(ref.read(authProvider.notifier).refreshAccess());
+    _finishPurchase();
+  }
+
+  /// Google may refund a purchase it was never told is finished, so one that failed last time is tried again.
+  void _finishPurchase() {
+    final auth = ref.read(authProvider);
+    if (auth.locked || !SubscriptionController.owed(ref.read(sharedPreferencesProvider), auth.user?.id)) return; // locked: [DecisionFlow] does it
+    unawaited(recoverPurchases(ref, evenIfPremium: true));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _lockChanged(AuthState? before, AuthState now) {
+    // Forget this person's answer now, so the next person to sign in never sees it while theirs loads.
+    if (!now.signedIn && (before?.user?.hardPaywall ?? false)) ref.read(decisionProvider);
+    final was = before?.locked ?? false;
+    if (was == now.locked) return;
+    // Nothing opened on the other side of the lock may stay on screen.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (now.locked) {
+      ref.invalidate(subscriptionProvider); // what the phone knew may be a trial that has ended
+      final bridge = ref.read(widgetBridgeProvider);
+      if (bridge != null) unawaited(bridge.stop());
+    }
+    ref.read(showDatesProvider.notifier).set(
+      now.signedIn && !now.locked && now.user!.hardPaywall && ref.read(decisionProvider).value?.answer != null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.watch(quickAskSyncProvider);
     ref.watch(appMomentsProvider); // records app opens for rating eligibility; does not show anything on launch
     final status = ref.watch(authProvider.select((a) => a.status));
@@ -32,6 +86,11 @@ class Root extends ConsumerWidget {
         if (bridge != null) unawaited(bridge.stop());
       }
     });
+    ref.listen(authProvider, _lockChanged);
+    ref.listen(authProvider.select((a) => a.user?.id), (_, id) {
+      if (id != null) _finishPurchase();
+    });
+    final locked = ref.watch(authProvider.select((a) => a.locked));
     if (status == AuthStatus.loading) {
       return const Scaffold(
         backgroundColor: Night.night950,
@@ -40,6 +99,7 @@ class Root extends ConsumerWidget {
     }
     if (status == AuthStatus.signedOut) return const LaunchScreen();
     if (needsSetup) return const SetupScreen();
+    if (locked || ref.watch(showDatesProvider)) return const DecisionFlow();
     ref.watch(
       reminderBookProvider,
     ); // keeps app-made reminders in step with the app language (Android only)

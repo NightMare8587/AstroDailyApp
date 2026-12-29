@@ -16,6 +16,7 @@ import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/reminders/local_reminders.dart';
 import 'package:astrodaily/features/today/window_clock.dart' show nowProvider;
 import 'package:astrodaily/core/api/chat.dart';
+import 'package:astrodaily/core/api/decision.dart';
 import 'package:astrodaily/core/api/fasts.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
@@ -73,6 +74,17 @@ class FakeGoogle implements GoogleAuth {
 }
 
 /// An ApiClient that never touches the network.
+/// An answer from Dhruv with one date behind the lock (30 January 2027).
+DecisionAnswer sampleAnswer(String choice) => DecisionAnswer(
+      choice: choice,
+      question: const Named('Should I take this job?', 'क्या मैं यह नौकरी लूँ?'),
+      messages: const [Named('First message.', 'पहला संदेश।'), Named('Second message.', 'दूसरा संदेश।'), Named('Third message.', 'तीसरा संदेश।')],
+      whenLine: const Named('Your dates to say yes and to join', 'हाँ कहने और जुड़ने की तारीखें'),
+      when: DecisionWhen(groups: [
+        DecisionDates(task: 'job', days: [MuhurtaDay(date: DateTime(2027, 1, 30), rating: 'best', windows: const [], avoid: const [])]),
+      ]),
+    );
+
 class FakeApi extends ApiClient {
   FakeApi({this.fail = false, Map<String, dynamic>? json})
       : _json = json ?? fixtureJson();
@@ -295,6 +307,37 @@ class FakeApi extends ApiClient {
   @override
   Future<List<SoundTrack>> sounds() async => soundTracks;
 
+  // ---- the hard paywall: the server's answer, with its dates only when the account is not locked
+  DecisionAnswer? decisionAnswer; // what has been answered; null until asked
+  bool decisionFails = false;
+  bool hardPaywallOff = false; // the server switched it off: 404
+  final asked = <Map<String, Object?>>[];
+
+  Decision _decisionNow() {
+    if (hardPaywallOff) throw ApiException('status', status: 404);
+    if (decisionFails) throw ApiException('network');
+    final locked = account!.locked;
+    final a = decisionAnswer;
+    return Decision(
+      locked: locked,
+      answer: a == null || !locked ? a : DecisionAnswer(choice: a.choice, task: a.task, question: a.question, messages: a.messages, whenLine: a.whenLine),
+    );
+  }
+
+  @override
+  Future<Decision> decision() async {
+    log.add('decision');
+    return _decisionNow();
+  }
+
+  @override
+  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task}) async {
+    log.add('ask-decision');
+    asked.add({'choice': choice, 'partner': partnerProfileId, 'date': date, 'task': task});
+    if (!decisionFails) decisionAnswer ??= sampleAnswer(choice);
+    return _decisionNow();
+  }
+
   @override
   Future<Plans> plans() async => plansResult;
 
@@ -305,6 +348,7 @@ class FakeApi extends ApiClient {
   Future<Subscription> buy(String? productId, String purchaseToken) async {
     if (buyFails) throw ApiException('status', status: 503);
     bought.add(purchaseToken);
+    if (account?.hardPaywall ?? false) account = account!.withAccess(hardPaywall: true, locked: false);
     final trial = purchaseToken.contains(':trial:');
     return sub = Subscription(
         premium: true, plan: productId, expiresAt: DateTime.now().add(Duration(days: trial ? 7 : 30)), autoRenewing: true, trial: trial, provider: 'fake');
@@ -1182,6 +1226,9 @@ class RecordingAnalytics implements Analytics {
   void event(String name, [Map<String, Object>? params]) => events.add(params == null ? name : '$name $params');
   @override
   void userProperty(String name, String? value) => props[name] = value;
+  final metaTrials = <String>[]; // 'price currency'
+  @override
+  void metaTrialStarted({double? price, String? currency}) => metaTrials.add('$price $currency');
 }
 
 RecordingAnalytics analyticsLog = RecordingAnalytics();

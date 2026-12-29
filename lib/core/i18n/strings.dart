@@ -853,6 +853,36 @@ class Strings {
   String get timeBirthHint => _t('timeBirthHint');
   String get savedPrivately => _t('savedPrivately');
   String get seeOurMatch => _t('seeOurMatch');
+  String get decTitle => _t('decTitle');
+  String get decSub => _t('decSub');
+  String get decMarriage => _t('decMarriage');
+  String get decMarriageLine => _t('decMarriageLine');
+  String get decJob => _t('decJob');
+  String get decJobLine => _t('decJobLine');
+  String get decMoney => _t('decMoney');
+  String get decMoneyLine => _t('decMoneyLine');
+  String get decDate => _t('decDate');
+  String get decDateLine => _t('decDateLine');
+  String get decGetAnswer => _t('decGetAnswer');
+  String get decFailed => _t('decFailed');
+  String get decWhen => _t('decWhen');
+  String get decSeeDates => _t('decSeeDates');
+  String get decNoDates => _t('decNoDates');
+  String get decYourAnswer => _t('decYourAnswer');
+  String get hardSub => _t('hardSub');
+  String get hardSubscribe => _t('hardSubscribe');
+  String get hardRenews => _t('hardRenews');
+  String get videoMute => _t('videoMute');
+  String get videoUnmute => _t('videoUnmute');
+  String hardHeadline(String choice) => _t(switch (choice) {
+        'marriage' => 'hardHeadMarriage',
+        'job' => 'hardHeadJob',
+        'money' => 'hardHeadMoney',
+        _ => 'hardHeadDate',
+      });
+  String hardFree(int days) => _t(days == 1 ? 'hardFreeOne' : 'hardFree').replaceAll('{days}', '$days');
+  String hardThen(String price) => _t('hardThen').replaceAll('{price}', price);
+  String hardPerMonth(String price) => _t('hardPerMonth').replaceAll('{price}', price);
 
   static const supported = ['en', 'hi'];
 
@@ -1696,6 +1726,35 @@ class Strings {
       'timeBirthHint': 'Ask them, or check their birth certificate.',
       'savedPrivately': 'Saved privately to your account',
       'seeOurMatch': 'See our match',
+      'decTitle': 'What are you deciding?',
+      'decSub': 'Get a clear answer before you decide.',
+      'decMarriage': 'Marriage',
+      'decMarriageLine': 'Is this person right for me?',
+      'decJob': 'Job or business',
+      'decJobLine': 'Should I take this step?',
+      'decMoney': 'Money',
+      'decMoneyLine': 'Should I buy or invest now?',
+      'decDate': 'A date',
+      'decDateLine': 'Which day is good?',
+      'decGetAnswer': 'Get my answer',
+      'decFailed': 'Could not get your answer. Please try again.',
+      'decWhen': 'When',
+      'decSeeDates': 'See my dates',
+      'decNoDates': 'No good day in the coming months.',
+      'decYourAnswer': 'Your answer',
+      'hardHeadMarriage': 'See when to get married',
+      'hardHeadJob': 'See when to take the job',
+      'hardHeadMoney': 'See when to make your move',
+      'hardHeadDate': 'See your best dates and times',
+      'hardSub': 'Your best dates, and ask Dhruv anything',
+      'hardFree': '{days} days free',
+      'hardFreeOne': '1 day free',
+      'hardThen': 'then {price} per month',
+      'hardPerMonth': '{price} per month',
+      'hardSubscribe': 'Subscribe',
+      'hardRenews': 'Renews monthly. Cancel any time in Google Play.',
+      'videoMute': 'Turn sound off',
+      'videoUnmute': 'Turn sound on',
     },
     'hi': {
       'today': 'आज',
@@ -2535,6 +2594,35 @@ class Strings {
       'timeBirthHint': 'उनसे पूछें, या जन्म प्रमाणपत्र देखें।',
       'savedPrivately': 'आपके खाते में निजी रूप से सहेजा गया',
       'seeOurMatch': 'हमारा मिलान देखें',
+      'decTitle': 'आप क्या तय कर रहे हैं?',
+      'decSub': 'फ़ैसला लेने से पहले साफ़ जवाब पाएँ।',
+      'decMarriage': 'शादी',
+      'decMarriageLine': 'क्या यह इंसान मेरे लिए सही है?',
+      'decJob': 'नौकरी या व्यापार',
+      'decJobLine': 'क्या मुझे यह कदम उठाना चाहिए?',
+      'decMoney': 'पैसा',
+      'decMoneyLine': 'क्या अभी खरीदना या निवेश करना चाहिए?',
+      'decDate': 'कोई तारीख',
+      'decDateLine': 'कौन सा दिन अच्छा है?',
+      'decGetAnswer': 'मेरा जवाब देखें',
+      'decFailed': 'आपका जवाब नहीं मिल सका। कृपया फिर कोशिश करें।',
+      'decWhen': 'कब',
+      'decSeeDates': 'मेरी तारीखें देखें',
+      'decNoDates': 'आने वाले महीनों में कोई अच्छा दिन नहीं है।',
+      'decYourAnswer': 'आपका जवाब',
+      'hardHeadMarriage': 'देखें, शादी कब करें',
+      'hardHeadJob': 'देखें, नौकरी कब लें',
+      'hardHeadMoney': 'देखें, कदम कब उठाएँ',
+      'hardHeadDate': 'अपनी सबसे अच्छी तारीखें और समय देखें',
+      'hardSub': 'आपकी सबसे अच्छी तारीखें, और ध्रुव से कुछ भी पूछें',
+      'hardFree': '{days} दिन मुफ़्त',
+      'hardFreeOne': '1 दिन मुफ़्त',
+      'hardThen': 'फिर {price} हर महीने',
+      'hardPerMonth': '{price} हर महीने',
+      'hardSubscribe': 'सदस्यता लें',
+      'hardRenews': 'हर महीने अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
+      'videoMute': 'आवाज़ बंद करें',
+      'videoUnmute': 'आवाज़ चालू करें',
     },
   };
 

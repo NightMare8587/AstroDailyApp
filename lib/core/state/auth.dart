@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
@@ -40,6 +42,9 @@ class AuthState {
   /// Has not filled in the setup page (name, birth date) yet. That page also records agreement to the terms.
   bool get needsSetup => signedIn && !user!.onboarded;
 
+  /// The free answer and the paywall are all this account can open right now.
+  bool get locked => signedIn && user!.onboarded && user!.locked;
+
   AuthState copyWith({AuthStatus? status, AppUser? user, bool? busy, AuthProblem? problem, bool clearUser = false}) => AuthState(
         status: status ?? this.status,
         user: clearUser ? null : (user ?? this.user),
@@ -54,6 +59,8 @@ class AuthController extends Notifier<AuthState> {
     Future.microtask(restore);
     return const AuthState(status: AuthStatus.loading);
   }
+
+  int _accessVersion = 0; // goes up when the phone learns of a change before the server is asked again
 
   ApiClient get _api => ref.read(apiClientProvider);
 
@@ -73,8 +80,14 @@ class AuthController extends Notifier<AuthState> {
         // damaged cache: fall through to asking the server
       }
     }
+    final version = _accessVersion;
     try {
-      final user = await _api.me();
+      var user = await _api.me();
+      // An answer from before a purchase was recovered must not lock the person out again.
+      final known = state.user;
+      if (version != _accessVersion && known?.id == user.id) {
+        user = user.withAccess(hardPaywall: known!.hardPaywall, locked: known.locked);
+      }
       state = AuthState(status: AuthStatus.signedIn, user: user);
       await _adoptAccountSettings(user);
     } on ApiException catch (e) {
@@ -86,6 +99,29 @@ class AuthController extends Notifier<AuthState> {
       }
       // offline with a cached account: stay signed in
     }
+  }
+
+  /// Asks the server again whether a hard-paywall account is locked: a trial may have ended, or been bought elsewhere.
+  Future<void> refreshAccess() async {
+    if (state.user?.hardPaywall != true) return;
+    final version = _accessVersion;
+    try {
+      final user = await _api.me();
+      // An answer from before a purchase must not lock the person out right after paying.
+      if (version == _accessVersion && state.user?.id == user.id) state = state.copyWith(user: user);
+    } catch (_) {} // offline: keep what is known
+  }
+
+  /// What the server just said about the subscription, or that the hard paywall is off ([hardPaywall] false).
+  void setAccess({required bool premium, bool hardPaywall = true}) {
+    final user = state.user;
+    if (user == null || !user.hardPaywall) return;
+    _accessVersion++;
+    final locked = hardPaywall && !premium;
+    if (user.hardPaywall == hardPaywall && user.locked == locked) return;
+    final next = user.withAccess(hardPaywall: hardPaywall, locked: locked);
+    state = state.copyWith(user: next);
+    unawaited(ref.read(sessionProvider).cacheUser(next.toJson()));
   }
 
   Future<void> signIn() async {

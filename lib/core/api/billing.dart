@@ -10,10 +10,43 @@ class Plan {
       Plan(id: j['id'] as String, periodDays: j['period_days'] as int, priceInr: j['price_inr'] as int, trialDays: j['trial_days'] as int);
 }
 
+/// The clip on the hard paywall, with its timed captions. Both come from the server, so they change without an app update.
+class PaywallClip {
+  const PaywallClip({required this.url, this.captions = const []});
+  final Uri url;
+  final List<({double from, double to, String text})> captions; // seconds
+
+  String? captionAt(Duration position) {
+    final at = position.inMilliseconds / 1000;
+    for (final c in captions) {
+      if (at >= c.from && at < c.to) return c.text;
+    }
+    return null;
+  }
+
+  /// Null when there is none, or it makes no sense: a clip must never cost the plans. An address starting with "/" is on
+  /// the server itself, [base].
+  static PaywallClip? tryParse(Object? j, String base) {
+    try {
+      final m = j as Map<String, dynamic>;
+      final address = m['url'] as String;
+      final url = Uri.parse(address.startsWith('/') ? '$base$address' : address);
+      if (!url.hasAuthority) return null;
+      return PaywallClip(url: url, captions: [
+        for (final c in m['captions'] as List? ?? const [])
+          (from: (c['from'] as num).toDouble(), to: (c['to'] as num).toDouble(), text: c['text'] as String),
+      ]);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 class Plans {
-  const Plans({required this.provider, required this.plans});
+  const Plans({required this.provider, required this.plans, this.clip});
   final String provider; // none | fake | google
   final List<Plan> plans;
+  final PaywallClip? clip; // null: the hard paywall shows no video
 
   Plan? byId(String id) {
     for (final p in plans) {
@@ -22,8 +55,11 @@ class Plans {
     return null;
   }
 
-  factory Plans.fromJson(Map<String, dynamic> j) =>
-      Plans(provider: j['provider'] as String, plans: [for (final p in j['plans'] as List) Plan.fromJson(p as Map<String, dynamic>)]);
+  factory Plans.fromJson(Map<String, dynamic> j, {String base = ''}) => Plans(
+        provider: j['provider'] as String,
+        plans: [for (final p in j['plans'] as List) Plan.fromJson(p as Map<String, dynamic>)],
+        clip: PaywallClip.tryParse(j['paywall_video'], base),
+      );
 }
 
 /// What the server says this person has. The server decides; the app only shows it.

@@ -12,6 +12,7 @@ import 'fasts.dart';
 import 'inbox.dart';
 import 'love.dart';
 import 'match.dart';
+import 'decision.dart';
 import 'models.dart';
 import 'muhurta.dart';
 import 'planet_cards.dart';
@@ -222,7 +223,7 @@ class ApiClient {
   Future<Plans> plans() async {
     final j = await _getJson(Uri.parse('$_base/v1/plans'));
     try {
-      return Plans.fromJson(j);
+      return Plans.fromJson(j, base: _base);
     } catch (_) {
       throw ApiException('bad response');
     }
@@ -257,6 +258,27 @@ class ApiClient {
   /// Test store only: stop renewing / end now.
   Future<Subscription> fakeCancel() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/cancel'));
   Future<Subscription> fakeExpire() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/expire'));
+
+  /// The one free answer of a hard-paywall account. Status 404 when the paywall does not apply to this account.
+  Future<Decision> decision() async => _decision(await _session.send('GET', '/v1/me/decision'));
+
+  /// Asks for it. Once per account: asking again returns the first answer.
+  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task}) async =>
+      _decision(await _session.send('POST', '/v1/me/decision', body: {
+        'choice': choice,
+        'partner_profile_id': ?partnerProfileId,
+        'date': ?date?.toIso8601String().substring(0, 10),
+        'task': ?task,
+      }));
+
+  Future<Decision> _decision(http.Response r) async {
+    final j = await _json(r);
+    try {
+      return Decision.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
 
   Future<Subscription> _subscription(http.Response r) async {
     final j = await _json(r);

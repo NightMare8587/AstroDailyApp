@@ -174,7 +174,7 @@ void main() {
     });
 
     test('a refused token (signed out, revoked, expired) forgets the token and blanks the widget', () async {
-      for (final status in [401, 403, 404]) {
+      for (final status in [401, 402, 403, 404]) {
         store.value = config();
         cleared = 0;
         expect(await run((t, l) async => json({'detail': 'no'}, status)), RefreshOutcome.signedOut, reason: '$status');

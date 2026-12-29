@@ -62,7 +62,13 @@ class FakeIap implements InAppPurchase {
   Future<void> restorePurchases({String? applicationUserName}) async => scheduleMicrotask(() => events.add(onRestore));
 
   @override
-  Future<void> completePurchase(PurchaseDetails purchase) async => completed.add(purchase.verificationData.serverVerificationData);
+  Future<void> completePurchase(PurchaseDetails purchase) => _complete(purchase); // like the plugin: the result is hidden in a Future<void>
+  Future<BillingResultWrapper> _complete(PurchaseDetails purchase) async {
+    completed.add(purchase.verificationData.serverVerificationData);
+    return BillingResultWrapper(responseCode: completeCode);
+  }
+
+  BillingResponse completeCode = BillingResponse.ok;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
@@ -122,6 +128,20 @@ void main() {
     expect(iap.completed, ['play-token-123456']);
     await store.complete('play-token-123456'); // only once
     expect(iap.completed, hasLength(1));
+  });
+
+  test('Google refusing to finish a purchase is a failure, and it can be finished later', () async {
+    final iap = FakeIap()
+      ..onBuy = [purchase(PurchaseStatus.purchased)]
+      ..onRestore = [purchase(PurchaseStatus.restored)]
+      ..completeCode = BillingResponse.serviceUnavailable;
+    final store = GooglePlayStore(iap, const Duration(milliseconds: 20));
+    final token = (await store.purchase(monthly, trial: false, confirm: yes))!;
+    await expectLater(store.complete(token), throwsStateError);
+    iap.completeCode = BillingResponse.ok;
+    expect(await store.unfinished(), [token]);
+    await store.complete(token);
+    expect(iap.completed, hasLength(2));
   });
 
   test('backing out gives null, a failure throws, a pending payment waits for the result', () async {

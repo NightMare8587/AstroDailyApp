@@ -27,7 +27,12 @@ class FakeGoogleStore implements Store {
   }
 
   @override
-  Future<void> complete(String token) async => finished.add(token);
+  Future<void> complete(String token) async {
+    if (completeFails) throw StateError('Google Play is away');
+    finished.add(token);
+  }
+
+  bool completeFails = false;
 
   @override
   Future<List<String>> unfinished() async => leftovers;
@@ -309,4 +314,26 @@ void main() {
       expect(k('premium-status'), findsOneWidget);
     },
   );
+
+  testWidgets('a purchase Google was not told about is finished when the app opens again, once, for the same person', (tester) async {
+    for (final (owner, tries) in [(readyUser.id, 1), ('someone-else', 0)]) {
+      final store = FakeGoogleStore()..leftovers = ['paid-token-1234'];
+      final api = FakeApi()
+        ..plansResult = plans
+        ..sub = const Subscription(premium: true, provider: 'google');
+      await pumpApp(
+        tester,
+        api: api,
+        prefs: {'purchase_unfinished': owner},
+        overrides: [storeProvider('google').overrideWithValue(store)],
+      );
+      expect(store.finished, hasLength(tries));
+      expect(api.paywallViews, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(store.finished, hasLength(tries));
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 }

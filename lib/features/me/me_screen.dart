@@ -8,11 +8,13 @@ import '../../core/i18n/strings.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
+import '../../core/state/decision.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
 import '../../core/toast.dart';
 import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
+import '../decision/answer_screen.dart';
 import '../premium/paywall_page.dart';
 import 'city_picker.dart';
 
@@ -25,6 +27,8 @@ class MeScreen extends ConsumerWidget {
     final s = settings.s;
     final ctl = ref.read(settingsProvider.notifier);
     final signedIn = ref.watch(authProvider).signedIn;
+    // Only an account behind the hard paywall has an answer from Dhruv to come back to.
+    final hasAnswer = (ref.watch(authProvider).user?.hardPaywall ?? false) && ref.watch(decisionProvider).value?.answer != null;
 
     Widget langChoice(String code, String label) {
       final on = settings.lang == code;
@@ -67,6 +71,18 @@ class MeScreen extends ConsumerWidget {
           const AccountSection(),
           const SizedBox(height: 14),
           const _PremiumRow(),
+          if (hasAnswer) ...[
+            const SizedBox(height: 14),
+            _Group(children: [
+              _SettingRow(
+                key: const ValueKey('me-answer'),
+                icon: Icons.event_available_outlined,
+                title: s.decYourAnswer,
+                chevron: true,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AnswerPage())),
+              ),
+            ]),
+          ],
           _SectionLabel(s.preferences),
           _Group(
             children: [

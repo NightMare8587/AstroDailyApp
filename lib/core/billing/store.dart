@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../api/billing.dart';
@@ -148,7 +149,12 @@ class GooglePlayStore implements Store {
   @override
   Future<void> complete(String token) async {
     final p = _bought.remove(token);
-    if (p != null && p.pendingCompletePurchase) await _iap.completePurchase(p);
+    if (p == null || !p.pendingCompletePurchase) return;
+    // Google answers with a result code, which the plugin's shared interface hides: a refusal does not throw.
+    final Object? result = await (_iap.completePurchase(p) as Future<Object?>);
+    if (result is BillingResultWrapper && result.responseCode != BillingResponse.ok) {
+      throw StateError('Google Play did not finish the purchase: ${result.responseCode}');
+    }
   }
 
   @override

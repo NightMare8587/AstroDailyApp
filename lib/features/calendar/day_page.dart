@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/calendar.dart';
 import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
+import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_screen.dart' show DayCardBody;
 
@@ -33,11 +34,9 @@ class _DayPageState extends ConsumerState<DayPage> {
       if (d.moon == 'new') s.newMoon,
       if (d.special != null && !(d.moon == 'full' && d.special == 'special_purnima')) s.special(d.special),
     ];
-    return Scaffold(
-      backgroundColor: Night.night950,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
-      body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+    return StarryScaffold(
+      title: const SizedBox.shrink(),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
           Wrap(key: const ValueKey('day-tags'), spacing: 8, runSpacing: 8, children: [
             for (final t in tags)
               Container(
@@ -63,7 +62,6 @@ class _DayPageState extends ConsumerState<DayPage> {
             },
           ),
         ]),
-      ),
     );
   }
 }

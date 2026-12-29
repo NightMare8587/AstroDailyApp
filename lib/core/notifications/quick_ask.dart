@@ -124,7 +124,7 @@ final quickAskSyncProvider = Provider<void Function({bool reopen})?>((ref) {
     unawaited(
       sync.sync(
         owner: owner(auth),
-        enabled: ref.read(quickAskEnabledProvider),
+        enabled: ref.read(quickAskEnabledProvider) && !auth.locked,
         lang: ref.read(settingsProvider).lang,
         reopen: reopen,
         clearCap: clearCap,
@@ -133,7 +133,7 @@ final quickAskSyncProvider = Provider<void Function({bool reopen})?>((ref) {
   }
 
   ref.listen(
-    authProvider.select((a) => (a.status, owner(a))),
+    authProvider.select((a) => (a.status, owner(a), a.locked)),
     (_, _) => update(reopen: true),
     fireImmediately: true,
   );

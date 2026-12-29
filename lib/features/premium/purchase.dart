@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/analytics/analytics.dart';
+import '../../core/api/billing.dart';
+import '../../core/i18n/strings.dart';
+import '../../core/state/auth.dart';
+import '../../core/state/billing.dart';
+import '../../core/state/providers.dart';
+import '../../core/toast.dart';
+import 'paywall_price.dart';
+
+String planName(Strings s, String id) => id == 'monthly' ? s.planMonthly : s.planYearly;
+
+/// The one way anything is bought, for every paywall: opens the store, hands the purchase to the server and says how it
+/// went. True only when it was bought; a closed payment sheet is quiet. [extra] goes with the analytics events.
+Future<bool> purchasePlan(
+  BuildContext context,
+  WidgetRef ref, {
+  required Plans plans,
+  required Plan plan,
+  required PaywallPrice price,
+  required bool trial,
+  required String source,
+  Map<String, Object> extra = const {},
+}) async {
+  final store = ref.read(storeProvider(plans.provider));
+  if (store == null) return false;
+  final s = ref.read(settingsProvider).s;
+  final toaster = ref.read(toasterProvider);
+  final analytics = ref.read(analyticsProvider);
+  final params = {'plan': plan.id, 'source': source, ...extra};
+  analytics.event(AnalyticsEvent.purchaseStarted, params);
+  try {
+    final bought = await ref
+        .read(subscriptionProvider.notifier)
+        .buy(
+          plan,
+          store,
+          trial: trial,
+          confirm: () async {
+            if (plans.provider != 'fake' || !context.mounted) return false;
+            return await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    key: const ValueKey('test-store'),
+                    title: Text(s.testStoreTitle),
+                    content: Text(s.testStoreBody(price.text, planName(s, plan.id))),
+                    actions: [
+                      TextButton(
+                        key: const ValueKey('test-store-no'),
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(s.notNow),
+                      ),
+                      TextButton(
+                        key: const ValueKey('test-store-yes'),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(s.buy),
+                      ),
+                    ],
+                  ),
+                ) ??
+                false;
+          },
+        );
+    if (!bought) {
+      analytics.event(AnalyticsEvent.purchaseCancelled, params);
+      return false;
+    }
+    toaster.success(s.premiumActive);
+    if (trial) {
+      analytics.event(AnalyticsEvent.trialStart, params);
+      // Only real trials: the test store must not teach Meta's ads anything. Without a currency the price means nothing.
+      if (plans.provider == 'google') {
+        final known = price.amount != null && price.currency != null;
+        analytics.metaTrialStarted(price: known ? price.amount : null, currency: known ? price.currency : null);
+      }
+    } else {
+      analytics.event(AnalyticsEvent.purchase, {...params, ...price.analytics});
+    }
+    return true;
+  } catch (_) {
+    toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
+    if (context.mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
+    analytics.event(AnalyticsEvent.purchaseFailed, params);
+    return false;
+  }
+}
+
+/// Tells the server the paywall was seen, and hands it any purchase it may never have heard about (the app closed
+/// right after paying). Quiet: neither may interrupt the paywall.
+Future<void> paywallOpened(WidgetRef ref) async {
+  if (ref.read(authProvider).signedIn) ref.read(apiClientProvider).paywallSeen().ignore();
+  await _recover(ref, () => ref.read(plansProvider.future));
+}
+
+/// Only the second half of [paywallOpened], for when no paywall is on screen: a locked account that opens the app, or
+/// a purchase that was not finished last time ([evenIfPremium]).
+Future<void> recoverPurchases(WidgetRef ref, {bool evenIfPremium = false}) =>
+    _recover(ref, ref.read(apiClientProvider).plans, evenIfPremium: evenIfPremium);
+
+Future<void> _recover(WidgetRef ref, Future<Plans> Function() load, {bool evenIfPremium = false}) async {
+  try {
+    final plans = await load();
+    if (!ref.context.mounted) return;
+    final store = ref.read(storeProvider(plans.provider));
+    if (plans.provider != 'google' || store == null) return;
+    if (!evenIfPremium && (ref.read(subscriptionProvider).value?.premium ?? false)) return;
+    await ref.read(subscriptionProvider.notifier).recover(store);
+  } catch (_) {}
+}

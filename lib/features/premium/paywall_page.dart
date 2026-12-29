@@ -5,18 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/billing.dart';
-import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
-import '../../core/toast.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 import 'paywall_parts.dart';
 import 'paywall_price.dart';
 import 'price_shimmer.dart';
+import 'purchase.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
 /// renews or ends.
@@ -63,26 +62,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     _analytics = ref.read(analyticsProvider);
     _source = widget.source;
     _analytics.event(AnalyticsEvent.paywallView, {'source': _source});
-    if (ref.read(authProvider).signedIn) unawaited(_recordView());
-    // A purchase the server may never have heard about (the app closed right after paying) is handed over now.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        final plans = await ref.read(plansProvider.future);
-        if (!mounted) return;
-        final store = ref.read(storeProvider(plans.provider));
-        if (plans.provider == 'google' &&
-            store != null &&
-            !(ref.read(subscriptionProvider).value?.premium ?? false)) {
-          await ref.read(subscriptionProvider.notifier).recover(store);
-        }
-      } catch (_) {}
+    // Behind the hard paywall a lock inside the app means the trial has just ended: back to the locked state.
+    unawaited(ref.read(authProvider.notifier).refreshAccess());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(paywallOpened(ref));
     });
-  }
-
-  Future<void> _recordView() async {
-    try {
-      await ref.read(apiClientProvider).paywallSeen();
-    } catch (_) {} // A failed view report should never interrupt the paywall.
   }
 
   bool _busy = false;
@@ -95,79 +79,13 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     }
   }
 
-  static String planName(Strings s, String id) =>
-      id == 'monthly' ? s.planMonthly : s.planYearly;
-
-  Future<void> _buy(
-    Plans plans,
-    Plan plan,
-    PaywallPrice price,
-    Strings s, {
-    required bool trial,
-  }) async {
-    final store = ref.read(storeProvider(plans.provider));
-    if (store == null || _busy) return;
-    final toaster = ref.read(toasterProvider);
-    final params = {'plan': plan.id, 'source': _source};
+  Future<void> _buy(Plans plans, Plan plan, PaywallPrice price, {required bool trial}) async {
+    if (_busy) return;
     setState(() => _busy = true);
-    _analytics.event(AnalyticsEvent.purchaseStarted, params);
-    try {
-      final bought = await ref
-          .read(subscriptionProvider.notifier)
-          .buy(
-            plan,
-            store,
-            trial: trial,
-            confirm: () async {
-              if (plans.provider != 'fake') return false;
-              return await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      key: const ValueKey('test-store'),
-                      title: Text(s.testStoreTitle),
-                      content: Text(
-                        s.testStoreBody(price.text, planName(s, plan.id)),
-                      ),
-                      actions: [
-                        TextButton(
-                          key: const ValueKey('test-store-no'),
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: Text(s.notNow),
-                        ),
-                        TextButton(
-                          key: const ValueKey('test-store-yes'),
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: Text(s.buy),
-                        ),
-                      ],
-                    ),
-                  ) ??
-                  false;
-            },
-          );
-      if (bought) {
-        _bought = true;
-        toaster.success(s.premiumActive);
-        if (trial) {
-          _analytics.event(AnalyticsEvent.trialStart, params);
-        } else {
-          _analytics.event(AnalyticsEvent.purchase, {
-            ...params,
-            ...price.analytics,
-          });
-        }
-      } else {
-        _analytics.event(AnalyticsEvent.purchaseCancelled, params);
-      }
-    } catch (_) {
-      toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
-      if (mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
-      _analytics.event(AnalyticsEvent.purchaseFailed, params);
-    } finally {
-      _busy = false;
-      if (mounted) setState(() {});
-      _reportClose();
-    }
+    _bought = await purchasePlan(context, ref, plans: plans, plan: plan, price: price, trial: trial, source: _source);
+    _busy = false;
+    if (mounted) setState(() {});
+    _reportClose();
   }
 
   @override
@@ -312,7 +230,6 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                             all,
                             plan,
                             price,
-                            s,
                             trial: trialDays != null,
                           )
                         : null,
