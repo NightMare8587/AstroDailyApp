@@ -102,6 +102,20 @@ void main() {
     expect(api.log.where((c) => c == 'me'), hasLength(1));
   });
 
+  testWidgets('closing the notification panel reloads nothing for a paywall account in its trial', (tester) async {
+    final api = await open(tester, locked: false);
+    final before = api.log.length;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(); // the first frame after coming back
+    await tester.pump();
+    expect(find.descendant(of: find.byType(Shell), matching: find.byType(CircularProgressIndicator)), findsNothing);
+    await tester.pumpAndSettle();
+    final after = api.log.sublist(before);
+    expect(after, contains('me')); // access is still checked
+    expect(after.where((c) => c.toLowerCase().contains('profile')), isEmpty);
+  });
+
   test('an older server that says nothing about the paywall locks nobody', () {
     final u = AppUser.fromJson(readyUser.toJson()..remove('hard_paywall')..remove('locked'));
     expect(u.hardPaywall, isFalse);

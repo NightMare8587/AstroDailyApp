@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/api/billing.dart';
+import '../../core/billing/clip_cache.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 
@@ -25,8 +27,10 @@ class PaywallVideo extends ConsumerStatefulWidget {
 
 class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBindingObserver {
   // Pausing in the background is done here, together with the other reasons to pause.
-  late final _video = VideoPlayerController.networkUrl(widget.clip.url, videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true));
+  VideoPlayerController? _player; // made once it is known whether the phone has the clip
+  VideoPlayerController get _video => _player!; // only after [_ready], or from the player's own listener
   bool _ready = false;
+  bool _fromFile = false;
   bool _failed = false;
   bool _sound = true;
   bool _inFront = true;
@@ -39,13 +43,26 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     final now = WidgetsBinding.instance.lifecycleState;
     _inFront = now == null || now == AppLifecycleState.resumed;
-    _video.addListener(_watch);
     unawaited(_start());
   }
 
   Future<void> _start() async {
+    final cache = ref.read(clipCacheProvider);
     try {
-      await _video.initialize();
+      final file = await cache?.saved(widget.clip.url);
+      if (!mounted) return;
+      if (file == null) {
+        unawaited(cache?.save(widget.clip.url)); // for the next visit
+        await _open(null);
+      } else {
+        try {
+          await _open(file);
+        } catch (_) {
+          if (!mounted) return;
+          unawaited(cache!.remove(widget.clip.url)); // a damaged copy: stream instead
+          await _open(null);
+        }
+      }
       if (!mounted) return;
       await _video.setLooping(true);
       await _video.setVolume(_sound ? 1 : 0);
@@ -55,6 +72,21 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
     } catch (_) {
       _fail();
     }
+  }
+
+  /// Plays [file], or streams the clip when there is none.
+  Future<void> _open(File? file) async {
+    _player?.removeListener(_watch);
+    _player?.dispose().ignore();
+    final options = VideoPlayerOptions(allowBackgroundPlayback: true);
+    _fromFile = file != null;
+    final player = _player = file == null
+        ? VideoPlayerController.networkUrl(widget.clip.url, videoPlayerOptions: options)
+        : VideoPlayerController.file(file, videoPlayerOptions: options);
+    await player.initialize();
+    // Listened to only now, so a damaged copy can be replaced before it counts as a failure.
+    if (mounted) player.addListener(_watch);
+    if (mounted && player.value.hasError) _fail();
   }
 
   void _watch() {
@@ -70,6 +102,7 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
   void _fail() {
     if (_failed || !mounted) return;
     _failed = true;
+    if (_fromFile) unawaited(ref.read(clipCacheProvider)?.remove(widget.clip.url)); // or it would fail on every visit
     widget.report(AnalyticsEvent.paywallVideoFailed);
     widget.onFailed();
   }
@@ -103,9 +136,8 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _video
-      ..removeListener(_watch)
-      ..dispose();
+    _player?.removeListener(_watch);
+    _player?.dispose();
     super.dispose();
   }
 

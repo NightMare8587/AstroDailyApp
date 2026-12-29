@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/billing/clip_cache.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/decision/paywall_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'google_paywall_test.dart' show FakeGoogleStore;
@@ -62,6 +66,19 @@ class _Player extends VideoPlayerPlatform {
   Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox.expand();
 }
 
+/// The phone's copy of the clip, without touching the disk.
+class _Cache extends ClipCache {
+  File? file;
+  final saves = <Uri>[];
+  final removed = <Uri>[];
+  @override
+  Future<File?> saved(Uri url) async => file;
+  @override
+  Future<void> save(Uri url) async => saves.add(url);
+  @override
+  Future<void> remove(Uri url) async => removed.add(url);
+}
+
 /// Google Play with its payment sheet open until [close].
 class _OpenSheet extends FakeGoogleStore {
   late final close = Completer<String?>(); // made inside the test, so its clock runs it
@@ -95,7 +112,7 @@ void main() {
   List<String> videoEvents() => analyticsLog.events.where((e) => e.startsWith('paywall_video')).toList();
   Finder k(String key) => find.byKey(ValueKey(key));
 
-  Future<void> open(WidgetTester tester, {required PaywallClip? clip, String lang = 'en'}) async {
+  Future<void> open(WidgetTester tester, {required PaywallClip? clip, String lang = 'en', ClipCache? cache}) async {
     final u = AppUser.fromJson({...readyUser.toJson(), 'language': lang, 'hard_paywall': true, 'locked': true});
     await pumpAuthApp(
       tester,
@@ -110,7 +127,7 @@ void main() {
         ..decisionAnswer = sampleAnswer('job'),
       prefs: {'lang': lang},
       store: MemoryTokenStore()..value = savedSession(u),
-      overrides: [storeProvider('google').overrideWithValue(store)],
+      overrides: [storeProvider('google').overrideWithValue(store), clipCacheProvider.overrideWithValue(cache)],
     );
     tester.view.padding = const FakeViewPadding(top: 72); // a status bar of 24
     await tapKey(tester, const ValueKey('see-dates'));
@@ -207,6 +224,22 @@ void main() {
     store.close.complete(null);
     await tester.pumpAndSettle();
     expect(closed(), ['paywall_closed {source: decision, choice: job}']);
+  });
+
+  testWidgets('the clip is fetched while the answer is read, and the saved copy is what plays', (tester) async {
+    final cache = _Cache()..file = File('/saved/clip.mp4');
+    await open(tester, clip: clip, cache: cache);
+    expect(cache.saves, [clip.url]); // asked for by the answer screen
+    expect(player.urls.single, startsWith('file:'));
+    expect(k('hard-video'), findsOneWidget);
+  });
+
+  testWidgets('with no copy yet the clip is streamed, and saved for next time', (tester) async {
+    final cache = _Cache();
+    await open(tester, clip: clip, cache: cache);
+    expect(player.urls, ['https://api.test/v1/media/a.mp4']);
+    expect(cache.saves, [clip.url, clip.url]); // the answer screen, then the paywall
+    expect(k('hard-video'), findsOneWidget);
   });
 
   testWidgets('shows the caption of the moment', (tester) async {
@@ -356,6 +389,44 @@ void main() {
       await show(tester, onTap: () {}, still: true);
       await tester.pumpAndSettle(); // would never settle with the light running
       expect(time(tester), 0);
+    });
+  });
+
+  group('the clip on the phone', () {
+    late Directory dir;
+    var fetches = 0;
+    var status = 200;
+    ClipCache cache() => ClipCache(
+          directory: () async => dir,
+          client: () => MockClient((_) async {
+            fetches++;
+            return http.Response.bytes([1, 2, 3], status);
+          }),
+        );
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('clip');
+      fetches = 0;
+      status = 200;
+    });
+    tearDown(() => dir.deleteSync(recursive: true));
+    final old = Uri.parse('https://api.test/v1/media/a.mp4?v=1');
+    final next = Uri.parse('https://api.test/v1/media/a.mp4?v=2');
+
+    test('is downloaded once, and a new address replaces it', () async {
+      await cache().save(old);
+      await cache().save(old);
+      expect(fetches, 1);
+      expect(await (await cache().saved(old))!.readAsBytes(), [1, 2, 3]);
+      expect(await cache().saved(next), isNull);
+      await cache().save(next);
+      expect(await cache().saved(next), isNotNull);
+      expect(await cache().saved(old), isNull);
+    });
+
+    test('keeps nothing when the server does not give the file', () async {
+      status = 404;
+      await cache().save(old);
+      expect(await cache().saved(old), isNull);
     });
   });
 

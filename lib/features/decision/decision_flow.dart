@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/api/decision.dart';
+import '../../core/billing/clip_cache.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/decision.dart';
 import '../../core/state/providers.dart';
@@ -39,6 +40,13 @@ class _DecisionFlowState extends ConsumerState<DecisionFlow> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ref.read(authProvider).locked) unawaited(recoverPurchases(ref));
     });
+    // The paywall comes after the answer: fetch its clip while the answer is being read.
+    var fetched = false;
+    ref.listenManual(decisionProvider, fireImmediately: true, (_, next) {
+      if (fetched || next.value?.answer == null || !ref.read(authProvider).locked) return;
+      fetched = true;
+      unawaited(_fetchClip());
+    });
     // Opened again with an answer already there: ask about notifications once, or renew the address they go to.
     var asked = false;
     ref.listenManual(decisionProvider, fireImmediately: true, (_, next) {
@@ -48,6 +56,15 @@ class _DecisionFlowState extends ConsumerState<DecisionFlow> {
         if (mounted) unawaited(askForPushOnce(ref, quickAsk: true));
       });
     });
+  }
+
+  Future<void> _fetchClip() async {
+    final cache = ref.read(clipCacheProvider);
+    if (cache == null) return;
+    try {
+      final clip = (await ref.read(apiClientProvider).plans()).clip;
+      if (clip != null) await cache.save(clip.url);
+    } catch (_) {} // the paywall streams it instead
   }
 
   Future<void> _paywall(DecisionAnswer answer) async {

@@ -40,6 +40,9 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     unawaited(ref.read(authProvider.notifier).refreshAccess());
+    // Profiles that could not load (opened offline) are tried again; ones that loaded stay as they are.
+    final auth = ref.read(authProvider);
+    if (auth.signedIn && !auth.locked && !auth.needsSetup && ref.read(profilesProvider).hasError) ref.invalidate(profilesProvider);
     _finishPurchase();
   }
 

@@ -107,8 +107,12 @@ class AuthController extends Notifier<AuthState> {
     final version = _accessVersion;
     try {
       final user = await _api.me();
+      final known = state.user;
       // An answer from before a purchase must not lock the person out right after paying.
-      if (version == _accessVersion && state.user?.id == user.id) state = state.copyWith(user: user);
+      if (version != _accessVersion || known == null || known.id != user.id) return;
+      // This runs on every resume (closing the notification panel is one): an unchanged answer must reload nothing.
+      if (known.hardPaywall == user.hardPaywall && known.locked == user.locked) return;
+      state = state.copyWith(user: user);
     } catch (_) {} // offline: keep what is known
   }
 
@@ -265,8 +269,9 @@ final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.
 
 /// The signed-in person's birth profiles (empty when signed out or before consent).
 final profilesProvider = FutureProvider.autoDispose<List<BirthProfile>>((ref) async {
-  final auth = ref.watch(authProvider);
-  if (!auth.signedIn || !auth.user!.consented) return const [];
+  // Only who is signed in and what they agreed to: a change of access must not reload the profiles (and Today with them).
+  final (id, consented, _) = ref.watch(authProvider.select((a) => (a.user?.id, a.user?.consented ?? false, a.user?.onboarded ?? false)));
+  if (id == null || !consented) return const [];
   return ref.watch(apiClientProvider).listProfiles();
 });
 
