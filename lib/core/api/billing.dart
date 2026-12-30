@@ -44,7 +44,7 @@ class PaywallClip {
 
 class Plans {
   const Plans({required this.provider, required this.plans, this.clip});
-  final String provider; // none | fake | google
+  final String provider; // none | fake | google | razorpay
   final List<Plan> plans;
   final PaywallClip? clip; // null: the hard paywall shows no video
 
@@ -64,12 +64,13 @@ class Plans {
 
 /// What the server says this person has. The server decides; the app only shows it.
 class Subscription {
-  const Subscription({required this.premium, this.plan, this.expiresAt, this.autoRenewing = false, this.trial = false, this.provider = 'none'});
+  const Subscription({required this.premium, this.plan, this.expiresAt, this.autoRenewing = false, this.trial = false, this.source, this.provider = 'none'});
   final bool premium;
   final String? plan;
   final DateTime? expiresAt;
   final bool autoRenewing; // false once cancelled: access runs to [expiresAt] and then ends
   final bool trial;
+  final String? source; // who takes the money: google | razorpay
   final String provider;
 
   static const free = Subscription(premium: false);
@@ -80,6 +81,7 @@ class Subscription {
         expiresAt: j['expires_at'] == null ? null : DateTime.parse(j['expires_at'] as String).toLocal(),
         autoRenewing: j['auto_renewing'] as bool? ?? false,
         trial: j['trial'] as bool? ?? false,
+        source: j['source'] as String?,
         provider: j['provider'] as String? ?? 'none',
       );
 }

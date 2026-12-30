@@ -872,6 +872,19 @@ class Strings {
   String get hardSub => _t('hardSub');
   String get hardSubscribe => _t('hardSubscribe');
   String get hardRenews => _t('hardRenews');
+  String hardPaidTrial(int days, String cost) =>
+      _t(days == 1 ? 'hardPaidTrialOne' : 'hardPaidTrial').replaceAll('{days}', '$days').replaceAll('{cost}', cost);
+  String startPaidTrial(String cost) => _t('startPaidTrial').replaceAll('{cost}', cost);
+  String paidTrialThen(int days, String cost, String price) => '${hardPaidTrial(days, cost)}, ${hardThenShort(price)}';
+  String hardThenShort(String price) => _t('thenPrice').replaceAll('{price}', price);
+  String paidTrialRenews(String d) => _t('paidTrialRenews').replaceAll('{d}', d);
+  String get autopayNote => _t('autopayNote');
+  String get cancelAutopay => _t('cancelAutopay');
+  String get cancelAutopayTitle => _t('cancelAutopayTitle');
+  String get cancelAutopayBody => _t('cancelAutopayBody');
+  String get keepAutopay => _t('keepAutopay');
+  String get cancelAutopayDone => _t('cancelAutopayDone');
+  String get cancelAutopayFailed => _t('cancelAutopayFailed');
   String get videoMute => _t('videoMute');
   String get videoUnmute => _t('videoUnmute');
   String hardHeadline(String choice) => _t(switch (choice) {
@@ -1753,6 +1766,18 @@ class Strings {
       'hardPerMonth': '{price} per month',
       'hardSubscribe': 'Subscribe',
       'hardRenews': 'Renews monthly. Cancel any time in Google Play.',
+      'hardPaidTrial': '{days} days for {cost}',
+      'hardPaidTrialOne': '1 day for {cost}',
+      'startPaidTrial': 'Start {cost} trial',
+      'thenPrice': 'then {price}',
+      'paidTrialRenews': 'Trial. First auto-pay on {d}',
+      'autopayNote': 'Renews by auto-pay. Cancel any time in the app.',
+      'cancelAutopay': 'Cancel auto-pay',
+      'cancelAutopayTitle': 'Cancel auto-pay?',
+      'cancelAutopayBody': 'You will not be charged again. Premium stays until the period you paid for ends.',
+      'keepAutopay': 'Keep it',
+      'cancelAutopayDone': 'Auto-pay cancelled',
+      'cancelAutopayFailed': 'Could not cancel. Try again.',
       'videoMute': 'Turn sound off',
       'videoUnmute': 'Turn sound on',
     },
@@ -2621,6 +2646,18 @@ class Strings {
       'hardPerMonth': '{price} हर महीने',
       'hardSubscribe': 'सदस्यता लें',
       'hardRenews': 'हर महीने अपने आप नवीनीकृत होता है। Google Play में कभी भी रद्द करें।',
+      'hardPaidTrial': '{cost} में {days} दिन',
+      'hardPaidTrialOne': '{cost} में 1 दिन',
+      'startPaidTrial': '{cost} में ट्रायल शुरू करें',
+      'thenPrice': 'फिर {price}',
+      'paidTrialRenews': 'ट्रायल। पहला ऑटो-पे {d} को',
+      'autopayNote': 'ऑटो-पे से अपने आप नवीनीकृत होता है। ऐप में कभी भी रद्द करें।',
+      'cancelAutopay': 'ऑटो-पे रद्द करें',
+      'cancelAutopayTitle': 'ऑटो-पे रद्द करें?',
+      'cancelAutopayBody': 'आगे कोई पैसा नहीं कटेगा। जितना भुगतान किया है, उतने समय तक Premium चालू रहेगा।',
+      'keepAutopay': 'चालू रखें',
+      'cancelAutopayDone': 'ऑटो-पे रद्द हो गया',
+      'cancelAutopayFailed': 'रद्द नहीं हो पाया। फिर कोशिश करें।',
       'videoMute': 'आवाज़ बंद करें',
       'videoUnmute': 'आवाज़ चालू करें',
     },

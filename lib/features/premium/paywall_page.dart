@@ -12,6 +12,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
+import 'cancel_autopay_button.dart';
 import 'paywall_parts.dart';
 import 'paywall_price.dart';
 import 'price_shimmer.dart';
@@ -100,7 +101,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       final line = end == null
           ? ''
           : sub.trial
-          ? s.premiumTrialEnds(_date(end, settings.lang))
+          ? (sub.source == 'razorpay' && sub.autoRenewing
+                ? s.paidTrialRenews(_date(end, settings.lang))
+                : sub.source == 'razorpay'
+                ? s.premiumEnds(_date(end, settings.lang))
+                : s.premiumTrialEnds(_date(end, settings.lang)))
           : sub.autoRenewing
           ? s.premiumRenews(_date(end, settings.lang))
           : s.premiumEnds(_date(end, settings.lang));
@@ -146,6 +151,10 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 style: const TextStyle(fontSize: 14),
               ),
             ],
+            if (sub.source == 'razorpay' && sub.autoRenewing) ...[
+              const SizedBox(height: 12),
+              const CancelAutopayButton(),
+            ],
             if (sub.provider == 'fake') ...[
               const SizedBox(height: 12),
               Wrap(
@@ -181,13 +190,14 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       final plan = all.byId(_selected) ?? all.plans.firstOrNull;
       final google = all.provider == 'google';
       final offersProvider = storeOffersProvider(all.provider);
-      final offers = google ? ref.watch(offersProvider) : null;
+      final razorpay = all.provider == 'razorpay';
+      final offers = google || razorpay ? ref.watch(offersProvider) : null;
       final pricesLoading = offers?.isLoading == true;
       final playOffers = pricesLoading ? null : offers?.asData?.value;
       PaywallPrice? priceOf(Plan? plan) {
         if (plan == null) return null;
         return switch (all.provider) {
-          'google' => PaywallPrice.fromPlay(playOffers?[plan.id]),
+          'google' || 'razorpay' => PaywallPrice.fromPlay(playOffers?[plan.id]),
           'fake' => PaywallPrice.fake(plan.priceInr),
           _ => null,
         };
@@ -197,11 +207,12 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
       final yearlyPrice = priceOf(yearly);
       final price = priceOf(plan);
       final missingPrices =
-          google &&
+          (google || razorpay) &&
           !pricesLoading &&
           ((monthly != null && monthlyPrice == null) ||
               (yearly != null && yearlyPrice == null));
       final trialDays = price == null ? null : playOffers?[plan?.id]?.trialDays;
+      final trialPrice = trialDays == null ? null : playOffers?[plan?.id]?.trialPrice;
       final enabled = available && !_busy && plan != null && price != null;
       pinned = Container(
         padding: const EdgeInsets.fromLTRB(20, Gap.s, 20, Gap.m),
@@ -254,7 +265,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                             )
                           : Text(
                               trialDays != null
-                                  ? s.startFreeTrial
+                                  ? (trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice))
                                   : plan == null || price == null
                                   ? s.continueLabel
                                   : s.continueWith(
@@ -277,12 +288,18 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             const SizedBox(height: Gap.s),
             if (trialDays != null && price != null)
               Text(
-                s.trialPrice(trialDays, price.text),
+                trialPrice == null
+                    ? s.trialPrice(trialDays, price.text)
+                    : s.paidTrialThen(trialDays, trialPrice, price.text),
                 textAlign: TextAlign.center,
                 style: TodayType.caption,
               ),
             Text(
-              available ? s.renewNote : s.subsUnavailable,
+              !available
+                  ? s.subsUnavailable
+                  : razorpay
+                  ? s.autopayNote
+                  : s.renewNote,
               key: const ValueKey('buy-note'),
               textAlign: TextAlign.center,
               style: TodayType.caption,
@@ -306,7 +323,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             monthly: monthlyPrice,
             yearly: yearlyPrice,
             loading: pricesLoading,
-            showPriceError: google,
+            showPriceError: google || razorpay,
             onSelect: (id) {
               setState(() => _selected = id);
               _analytics.event(AnalyticsEvent.planSelected, {

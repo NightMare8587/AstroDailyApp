@@ -469,6 +469,7 @@ class _PremiumRow extends ConsumerWidget {
       } catch (_) {
         date = '${d.year}-${d.month}-${d.day}';
       }
+      if (sub.source == 'razorpay') return sub.autoRenewing ? (sub.trial ? s.paidTrialRenews(date) : s.premiumRenews(date)) : s.premiumEnds(date);
       return sub.trial ? s.premiumTrialEnds(date) : (sub.autoRenewing ? s.premiumRenews(date) : s.premiumEnds(date));
     }
 

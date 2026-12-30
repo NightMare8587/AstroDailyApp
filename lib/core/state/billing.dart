@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
 import '../api/billing.dart';
+import '../billing/razorpay_store.dart';
 import '../billing/store.dart';
 import '../sound/sounds.dart';
 import 'auth.dart';
@@ -18,6 +19,7 @@ final plansProvider = FutureProvider.autoDispose<Plans>(retry: (_, _) => null, (
 final storeProvider = Provider.family<Store?, String>((ref, provider) => switch (provider) {
       'fake' => FakeStore(),
       'google' => GooglePlayStore(),
+      'razorpay' => RazorpayStore(ref.watch(apiClientProvider)),
       _ => null,
     });
 
@@ -89,6 +91,8 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
       if (!left && owed(prefs, who)) await prefs.remove(_owedKey);
     } catch (_) {}
   }
+
+  Future<void> cancelAutopay() async => state = AsyncData(await ref.read(apiClientProvider).cancelAutopay());
 
   Future<void> fakeCancel() async => state = AsyncData(await ref.read(apiClientProvider).fakeCancel());
 

@@ -12,12 +12,14 @@ class StoreOffer {
     this.trialDays,
     this.amount,
     this.currencyCode,
+    this.trialPrice,
   });
 
   final String price;
   final int? trialDays;
   final double? amount;
   final String? currencyCode;
+  final String? trialPrice; // what the trial costs, e.g. "₹1"; null: the trial is free
 }
 
 /// Where a purchase is made. Google Play is the real one; the fake store stands in for testing. It hands back the

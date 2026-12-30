@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../auth/session.dart';
 import '../config.dart';
+import '../billing/store.dart';
 import 'billing.dart';
 import 'calendar.dart';
 import 'kundli.dart';
@@ -221,7 +222,11 @@ class ApiClient {
 
   /// The plans on sale and which store is in use. No sign-in needed.
   Future<Plans> plans() async {
-    final j = await _getJson(Uri.parse('$_base/v1/plans'));
+    // gateways: what this app can open besides Play. Sent signed in when possible: test users are offered more.
+    final s = session;
+    final j = s != null && s.hasTokens
+        ? await _json(await s.send('GET', '/v1/plans', query: {'gateways': 'razorpay'}))
+        : await _getJson(Uri.parse('$_base/v1/plans?gateways=razorpay'));
     try {
       return Plans.fromJson(j, base: _base);
     } catch (_) {
@@ -254,6 +259,43 @@ class ApiClient {
   /// Hands the store's purchase token to the server, which checks it with the store.
   Future<Subscription> buy(String? productId, String purchaseToken) async =>
       _subscription(await _session.send('POST', '/v1/me/subscription', body: {'product_id': ?productId, 'purchase_token': purchaseToken}));
+
+  /// What Razorpay would sell this account, by plan id.
+  Future<Map<String, StoreOffer>> razorpayOffers() async {
+    final j = await _json(await _session.send('GET', '/v1/me/razorpay/offer'));
+    try {
+      return (j['plans'] as Map<String, dynamic>).map((id, value) {
+        final o = value as Map<String, dynamic>;
+        final price = o['price_inr'] as int;
+        final trial = o['trial_price_inr'] as int?;
+        return MapEntry(
+          id,
+          StoreOffer(
+            price: '₹$price',
+            amount: price.toDouble(),
+            currencyCode: 'INR',
+            trialDays: o['trial_days'] as int?,
+            trialPrice: trial == null ? null : '₹$trial',
+          ),
+        );
+      });
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Makes the subscription the checkout will pay for.
+  Future<({String keyId, String subscriptionId, String email})> razorpayCheckout(String productId, {required bool trial}) async {
+    final j = await _json(await _session.send('POST', '/v1/me/razorpay/checkout', body: {'product_id': productId, 'trial': trial}));
+    try {
+      return (keyId: j['key_id'] as String, subscriptionId: j['subscription_id'] as String, email: j['email'] as String);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// Stops Razorpay auto-pay; access runs to the end of what was paid for.
+  Future<Subscription> cancelAutopay() async => _subscription(await _session.send('POST', '/v1/me/subscription/cancel'));
 
   /// Test store only: stop renewing / end now.
   Future<Subscription> fakeCancel() async => _subscription(await _session.send('POST', '/v1/me/subscription/fake/cancel'));

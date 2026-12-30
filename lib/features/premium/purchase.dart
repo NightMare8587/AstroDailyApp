@@ -71,7 +71,7 @@ Future<bool> purchasePlan(
     if (trial) {
       analytics.event(AnalyticsEvent.trialStart, params);
       // Only real trials: the test store must not teach Meta's ads anything. Without a currency the price means nothing.
-      if (plans.provider == 'google') {
+      if (plans.provider != 'fake') {
         final known = price.amount != null && price.currency != null;
         analytics.metaTrialStarted(price: known ? price.amount : null, currency: known ? price.currency : null);
       }
@@ -103,8 +103,9 @@ Future<void> _recover(WidgetRef ref, Future<Plans> Function() load, {bool evenIf
   try {
     final plans = await load();
     if (!ref.context.mounted) return;
-    final store = ref.read(storeProvider(plans.provider));
-    if (plans.provider != 'google' || store == null) return;
+    // With Razorpay on sale, a purchase made on Play before the switch must still reach the server.
+    final store = ref.read(storeProvider('google'));
+    if ((plans.provider != 'google' && plans.provider != 'razorpay') || store == null) return;
     if (!evenIfPremium && (ref.read(subscriptionProvider).value?.premium ?? false)) return;
     await ref.read(subscriptionProvider.notifier).recover(store);
   } catch (_) {}

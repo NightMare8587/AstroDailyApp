@@ -163,7 +163,7 @@ void main() {
       expect(jsonDecode(reqs.last.body), {'extras_enabled': false});
     });
 
-    test('plans are public; subscription and buy read the server answer; a refused purchase is an ApiException', () async {
+    test('plans are asked for signed in; subscription and buy read the server answer; a refused purchase is an ApiException', () async {
       final sub = {'premium': true, 'plan': 'yearly', 'expires_at': '2027-11-29T10:00:00+00:00', 'auto_renewing': true, 'trial': true, 'provider': 'fake'};
       final (api, reqs, _) = await signedIn((req) {
         if (req.url.path == '/v1/plans') return http.Response(jsonEncode({'provider': 'fake', 'plans': [{'id': 'monthly', 'period_days': 30, 'price_inr': 49, 'trial_days': 7}]}), 200);
@@ -172,7 +172,8 @@ void main() {
       });
       final plans = await api.plans();
       expect((plans.provider, plans.byId('monthly')!.priceInr, plans.byId('yearly')), ('fake', 49, null));
-      expect(reqs.last.headers.containsKey('Authorization'), isFalse); // no sign-in needed
+      expect(reqs.last.headers['Authorization'], 'Bearer A1'); // signed in: the server can tell a test user
+      expect(reqs.last.url.queryParameters['gateways'], 'razorpay');
       final got = await api.subscription();
       expect((got.premium, got.plan, got.trial, got.autoRenewing), (true, 'yearly', true, true));
       expect(got.expiresAt, isNotNull);

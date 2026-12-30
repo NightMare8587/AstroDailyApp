@@ -84,18 +84,19 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
     final plans = plansNow.value;
     final plan = plans?.byId('monthly');
     final clip = _clipFailed ? null : plans?.clip;
-    final google = plans?.provider == 'google';
-    final offers = google ? ref.watch(storeOffersProvider('google')) : null;
+    final razorpay = plans?.provider == 'razorpay';
+    final offers = razorpay || plans?.provider == 'google' ? ref.watch(storeOffersProvider(plans!.provider)) : null;
     final loading = plansNow.isLoading || (offers?.isLoading ?? false);
     final offer = offers?.value?['monthly'];
     final price = plan == null || loading
         ? null
         : switch (plans!.provider) {
-            'google' => PaywallPrice.fromPlay(offer),
+            'google' || 'razorpay' => PaywallPrice.fromPlay(offer),
             'fake' => PaywallPrice.fake(plan.priceInr),
             _ => null,
           };
     final days = price == null ? null : offer?.trialDays;
+    final trialPrice = days == null ? null : offer?.trialPrice; // null: the trial is free
     final closed = plans != null && (plan == null || ref.watch(storeProvider(plans.provider)) == null);
     // The already large lines grow less with the phone's text size, which leaves the clip and the button room.
     final large = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
@@ -121,7 +122,7 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
       ]);
     } else if (days != null) {
       offerText = Column(children: [
-        Text(s.hardFree(days), key: const ValueKey('hard-free'), textScaler: large, textAlign: TextAlign.center, style: big.copyWith(fontSize: 36)),
+        Text(trialPrice == null ? s.hardFree(days) : s.hardPaidTrial(days, trialPrice), key: const ValueKey('hard-free'), textScaler: large, textAlign: TextAlign.center, style: big.copyWith(fontSize: 36)),
         // Small, but it stays readable and right above the button: Google Play requires the price after the trial.
         Text(s.hardThen(price.text), key: const ValueKey('hard-then'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Night.muted.withValues(alpha: .75))),
       ]);
@@ -192,13 +193,13 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
                               const SizedBox(height: 22),
                               PaywallButton(
                                 key: const ValueKey('hard-buy'),
-                                label: days != null ? s.startFreeTrial : s.hardSubscribe,
+                                label: days == null ? s.hardSubscribe : trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice),
                                 busy: _busy,
                                 onTap: price == null || closed ? null : () => _buy(plans!, plan!, price, trial: days != null),
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                s.hardRenews,
+                                razorpay ? s.autopayNote : s.hardRenews,
                                 key: const ValueKey('hard-renews'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(fontSize: 10.5, color: Night.muted.withValues(alpha: .6)),
