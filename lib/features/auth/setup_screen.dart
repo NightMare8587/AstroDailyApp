@@ -116,6 +116,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   int _placeRequest = 0; // answers from older searches are ignored
   bool _placeLoading = false, _placeError = false;
   List<Place> _placeResults = const [];
+  bool _placeSimilar = false; // the results are only spelled like the text
 
   @override
   void initState() {
@@ -175,7 +176,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         final found = await ref.read(apiClientProvider).searchPlaces(q, limit: 4);
         if (!mounted || mine != _placeRequest) return;
         setState(() {
-          _placeResults = found;
+          _placeResults = found.places;
+          _placeSimilar = found.similar;
           _placeLoading = false;
           _placeError = false;
         });
@@ -423,7 +425,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     trailing: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.search_rounded, size: 18, color: Color(0xFF8B88B8))),
                   ),
                   if (_place == null && _placeText.text.trim().length >= 2)
-                    _PlaceResults(loading: _placeLoading, error: _placeError, results: _placeResults, lang: ref.watch(settingsProvider).lang, noCity: s.noCity, searchError: s.searchError, onPick: _pickPlace),
+                    _PlaceResults(loading: _placeLoading, error: _placeError, results: _placeResults, lang: ref.watch(settingsProvider).lang, noCity: s.noBirthCity, similar: _placeSimilar ? s.didYouMean : null, searchError: s.searchError, onPick: _pickPlace),
                   const SizedBox(height: 11),
                   _label(s.gender),
                   Wrap(spacing: 6, runSpacing: 6, children: [
@@ -679,10 +681,11 @@ class _Know extends StatelessWidget {
 
 /// The matching places while typing the place of birth.
 class _PlaceResults extends StatelessWidget {
-  const _PlaceResults({required this.loading, required this.error, required this.results, required this.lang, required this.noCity, required this.searchError, required this.onPick});
+  const _PlaceResults({required this.loading, required this.error, required this.results, required this.lang, required this.noCity, required this.similar, required this.searchError, required this.onPick});
   final bool loading, error;
   final List<Place> results;
   final String lang, noCity, searchError;
+  final String? similar; // the line above results that are only spelled like the text
   final ValueChanged<Place> onPick;
 
   @override
@@ -694,7 +697,12 @@ class _PlaceResults extends StatelessWidget {
             ? message(searchError, const ValueKey('place-error'))
             : results.isEmpty
                 ? message(noCity, const ValueKey('place-none'))
-                : Column(children: [
+                : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (similar != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                        child: Text(similar!, key: const ValueKey('place-similar'), style: const TextStyle(fontSize: 12.5, color: Night.muted)),
+                      ),
                     for (var i = 0; i < results.length; i++)
                       InkWell(
                         key: ValueKey('place-${results[i].id}'),

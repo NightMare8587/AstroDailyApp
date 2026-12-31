@@ -10,7 +10,38 @@ import 'store.dart';
 /// What Razorpay's checkout hands back after a payment.
 typedef RazorpayPaid = ({String paymentId, String signature});
 
-/// Shows Razorpay's checkout. Null when the person closed it; throws when the payment failed.
+/// An attempt to pay was refused and no payment was made, so it is safe to suggest another try.
+class RazorpayPaymentRefused implements Exception {
+  const RazorpayPaymentRefused();
+}
+
+/// Reasons from Razorpay that say the payment was refused. Technical errors, timeouts and pending payments are left out:
+/// the money may still have moved.
+const _refusals = {
+  'payment_failed',
+  'payment_declined',
+  'payment_risk_check_failed',
+  'declined_by_bank',
+  'insufficient_funds',
+  'insufficient_balance',
+  'incorrect_pin',
+  'pin_attempts_exceeded',
+  'transaction_limit_exceeded',
+  'transaction_amount_limit_exceeded',
+  'transaction_daily_limit_exceeded',
+  'transaction_daily_count_exceeded',
+};
+
+/// Only Razorpay's own error about a payment it had started counts. A checkout that is simply closed has the reason
+/// `payment_cancelled`, and so has one closed while the UPI app's answer is still on its way.
+bool _refused(PaymentFailureResponse r) {
+  final error = r.error, metadata = error?['metadata'];
+  final id = metadata is Map ? metadata['payment_id'] : null;
+  return id is String && id.startsWith('pay_') && error?['action'] != 'PENDING' && _refusals.contains(error?['reason']);
+}
+
+/// Shows Razorpay's checkout. Null when the person closed it; throws when the payment failed, [RazorpayPaymentRefused]
+/// if it was certainly refused.
 typedef RazorpayCheckout =
     Future<RazorpayPaid?> Function(Map<String, Object> options);
 
@@ -29,7 +60,9 @@ Future<RazorpayPaid?> openRazorpayCheckout(Map<String, Object> options) async {
     })
     ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
       if (done.isCompleted) return;
-      if (r.code == Razorpay.PAYMENT_CANCELLED) {
+      if (_refused(r)) {
+        done.completeError(const RazorpayPaymentRefused());
+      } else if (r.code == Razorpay.PAYMENT_CANCELLED) {
         done.complete(null);
       } else {
         done.completeError(StateError('Razorpay payment failed: ${r.code}'));

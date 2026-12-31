@@ -224,7 +224,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            UpiReceiverNote(provider: all.provider),
+            UpiReceiverNote(name: all.upiReceiver),
             Opacity(
               opacity: enabled || pricesLoading ? 1 : .45,
               child: Material(

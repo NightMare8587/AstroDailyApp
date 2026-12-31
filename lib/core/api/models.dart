@@ -67,6 +67,9 @@ class Place {
       };
 }
 
+/// What a place search found. [similar]: nothing starts with what was typed, these are only spelled like it.
+typedef PlaceMatches = ({List<Place> places, bool similar});
+
 class AppUser {
   const AppUser({
     required this.id,

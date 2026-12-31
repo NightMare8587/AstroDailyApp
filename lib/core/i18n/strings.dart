@@ -282,6 +282,8 @@ class Strings {
   String get searchCity => _t('searchCity');
   String get typeMore => _t('typeMore');
   String get noCity => _t('noCity');
+  String get noBirthCity => _t('noBirthCity');
+  String get didYouMean => _t('didYouMean');
   String get searchError => _t('searchError');
   String get useDefaultCity => _t('useDefaultCity');
   String get defaultCity => _t('defaultCity');
@@ -666,6 +668,7 @@ class Strings {
   String get lockedDay => _t('lockedDay');
   String get seePremium => _t('seePremium');
   String get purchaseFailed => _t('purchaseFailed');
+  String get paymentRefused => _t('paymentRefused');
   String get premiumActive => _t('premiumActive');
   String get skyTitle => _t('skyTitle');
   String get skyAhead => _t('skyAhead');
@@ -1145,6 +1148,8 @@ class Strings {
       'searchCity': 'Search your city',
       'typeMore': 'Type at least two letters.',
       'noCity': 'No city found. Try another spelling, or the nearest big city.',
+      'noBirthCity': "Can't find it? Choose the nearest big city. Your result will be almost the same.",
+      'didYouMean': 'Did you mean?',
       'searchError': 'Could not search. Check your connection and try again.',
       'useDefaultCity': 'Use New Delhi instead',
       'defaultCity': 'New Delhi',
@@ -1665,6 +1670,8 @@ class Strings {
       'seePremium': 'See Premium',
       'purchaseFailed':
           'The purchase could not be completed. Please try again.',
+      'paymentRefused':
+          "The payment didn't go through. Try again with another UPI app, like Paytm or PhonePe.",
       'premiumActive': 'Premium is now active.',
       'skyTitle': 'Sky',
       'skyAhead': 'The sky ahead',
@@ -2052,6 +2059,8 @@ class Strings {
       'searchCity': 'अपना शहर खोजें',
       'typeMore': 'कम से कम दो अक्षर लिखें।',
       'noCity': 'कोई शहर नहीं मिला। दूसरी वर्तनी या पास का बड़ा शहर आज़माएँ।',
+      'noBirthCity': 'शहर नहीं मिला? सबसे नज़दीकी बड़ा शहर चुनें। नतीजा लगभग वही रहेगा।',
+      'didYouMean': 'क्या आप यह ढूँढ रहे हैं?',
       'searchError': 'खोज नहीं हो सकी। कनेक्शन जाँचकर फिर कोशिश करें।',
       'useDefaultCity': 'नई दिल्ली ही रखें',
       'defaultCity': 'नई दिल्ली',
@@ -2573,6 +2582,8 @@ class Strings {
       'lockedDay': 'कल के बाद के दिन प्रीमियम का हिस्सा हैं।',
       'seePremium': 'प्रीमियम देखें',
       'purchaseFailed': 'खरीदारी पूरी नहीं हो सकी। कृपया फिर कोशिश करें।',
+      'paymentRefused':
+          'पेमेंट नहीं हो पाया। किसी दूसरे UPI ऐप से फिर कोशिश करें, जैसे Paytm या PhonePe।',
       'premiumActive': 'प्रीमियम अब चालू है।',
       'skyTitle': 'आकाश',
       'skyAhead': 'आगे का आसमान',

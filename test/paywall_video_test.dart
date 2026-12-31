@@ -297,16 +297,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(player.playing, isTrue);
 
-    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
+    Future<void> goes(AppLifecycleState to, {required bool playing}) async {
+      tester.binding.handleAppLifecycleStateChanged(to);
       await tester.pump();
-      expect(player.playing, isFalse);
+      expect(player.playing, playing, reason: '$to');
     }
-    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
-      tester.binding.handleAppLifecycleStateChanged(s);
-    }
-    await tester.pumpAndSettle();
-    expect(player.playing, isTrue);
+
+    // The notification panel, down and up.
+    await goes(AppLifecycleState.inactive, playing: true);
+    await goes(AppLifecycleState.resumed, playing: true);
+    // Out of the app, and back: not before it is really in front.
+    await goes(AppLifecycleState.inactive, playing: true);
+    await goes(AppLifecycleState.hidden, playing: false);
+    await goes(AppLifecycleState.paused, playing: false);
+    await goes(AppLifecycleState.hidden, playing: false);
+    await goes(AppLifecycleState.inactive, playing: false);
+    await goes(AppLifecycleState.resumed, playing: true);
 
     final nav = Navigator.of(tester.element(k('hard-buy')));
     unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));

@@ -969,16 +969,18 @@ class FakeApi extends ApiClient {
   // place search
   final searches = <String>[];
   bool searchFail = false;
+  final similarPlaces = <String, List<Place>>{}; // what is suggested for a misspelled query
   final held = <String,
       Completer<List<Place>>>{}; // queries answered only when the test says so
 
   @override
-  Future<List<Place>> searchPlaces(String query, {int limit = 8}) async {
+  Future<PlaceMatches> searchPlaces(String query, {int limit = 8}) async {
     searches.add(query);
-    if (held.containsKey(query)) return held[query]!.future;
+    if (held.containsKey(query)) return (places: await held[query]!.future, similar: false);
     if (searchFail) throw ApiException('network');
     final q = query.toLowerCase();
-    return allPlaces.where((p) => p.name.toLowerCase().startsWith(q) || (p.nameHi ?? '').startsWith(query)).toList();
+    if (similarPlaces[query] case final places?) return (places: places, similar: true);
+    return (places: allPlaces.where((p) => p.name.toLowerCase().startsWith(q) || (p.nameHi ?? '').startsWith(query)).toList(), similar: false);
   }
 
   @override

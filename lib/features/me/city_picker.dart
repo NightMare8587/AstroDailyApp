@@ -12,11 +12,12 @@ enum _Phase { idle, loading, done, error }
 
 /// Search-as-you-type city picker. Used inline during onboarding and as a full page for "Change city".
 class CityPicker extends ConsumerStatefulWidget {
-  const CityPicker({super.key, required this.onPicked, this.onSkip, this.skipLabel, this.showTitle = true});
+  const CityPicker({super.key, required this.onPicked, this.onSkip, this.skipLabel, this.showTitle = true, this.birth = false});
   final ValueChanged<Place> onPicked;
   final VoidCallback? onSkip;
   final String? skipLabel;
   final bool showTitle;
+  final bool birth; // asks where someone was born, not where they live
 
   @override
   ConsumerState<CityPicker> createState() => _CityPickerState();
@@ -29,6 +30,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
   int _request = 0; // answers from older searches are ignored
   _Phase _phase = _Phase.idle;
   List<Place> _results = const [];
+  bool _similar = false; // the results are only spelled like the text
 
   @override
   void dispose() {
@@ -55,7 +57,8 @@ class _CityPickerState extends ConsumerState<CityPicker> {
         final found = await ref.read(apiClientProvider).searchPlaces(q);
         if (!mounted || mine != _request) return;
         setState(() {
-          _results = found;
+          _results = found.places;
+          _similar = found.similar;
           _phase = _Phase.done;
         });
       } catch (_) {
@@ -78,8 +81,13 @@ class _CityPickerState extends ConsumerState<CityPicker> {
       _Phase.idle => message(s.typeMore, key: const ValueKey('city-hint')),
       _Phase.loading => const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Center(child: CircularProgressIndicator())),
       _Phase.error => message(s.searchError, key: const ValueKey('city-error')),
-      _Phase.done when _results.isEmpty => message(s.noCity, key: const ValueKey('city-none')),
-      _Phase.done => Column(children: [
+      _Phase.done when _results.isEmpty => message(widget.birth ? s.noBirthCity : s.noCity, key: const ValueKey('city-none')),
+      _Phase.done => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_similar)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+              child: Text(s.didYouMean, key: const ValueKey('city-similar'), style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+            ),
           for (final p in _results)
             InkWell(
               key: ValueKey('city-${p.id}'),

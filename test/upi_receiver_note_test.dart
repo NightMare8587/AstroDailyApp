@@ -3,7 +3,9 @@ import 'package:astrodaily/core/billing/store.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/decision/hard_paywall_page.dart';
 import 'package:astrodaily/features/premium/paywall_page.dart';
+import 'package:astrodaily/features/premium/upi_receiver_note.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -23,8 +25,8 @@ class _Store implements Store {
 }
 
 const _texts = {
-  'en': 'Your UPI app will show Pulkit Loya, the maker of AstroDaily.',
-  'hi': 'आपके UPI ऐप में Pulkit Loya नाम दिखेगा, जिन्होंने AstroDaily बनाया है।',
+  'en': 'Your UPI app will show Asha Verma, the maker of AstroDaily.',
+  'hi': 'आपके UPI ऐप में Asha Verma नाम दिखेगा, जिन्होंने AstroDaily बनाया है।',
 };
 final _note = find.byKey(const ValueKey('upi-receiver'));
 
@@ -34,12 +36,12 @@ void main() {
     ('hard', const HardPaywallPage(choice: 'job'), const ValueKey('hard-buy')),
   ];
 
-  Future<void> open(WidgetTester tester, Widget page, String provider, {String lang = 'en', Size? size, double text = 1, bool premium = false}) async {
+  Future<FakeApi> open(WidgetTester tester, Widget page, String provider, {String lang = 'en', Size? size, double text = 1, bool premium = false, String? name = 'Asha Verma'}) async {
     await tester.pumpWidget(const SizedBox()); // a test may open it twice
     tester.platformDispatcher.clearTextScaleFactorTestValue();
     final api = FakeApi()
       ..sub = Subscription(premium: premium, plan: premium ? 'monthly' : null, provider: provider, source: premium ? provider : null)
-      ..plansResult = Plans(provider: provider, plans: const [
+      ..plansResult = Plans(provider: provider, sentUpiReceiver: name, plans: const [
         Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 1),
         Plan(id: 'yearly', periodDays: 365, priceInr: 399, trialDays: 0),
       ]);
@@ -54,6 +56,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
     }
+    return api;
   }
 
   for (final (name, page, button) in paywalls) {
@@ -67,12 +70,36 @@ void main() {
     }
 
     for (final provider in ['google', 'fake', 'none']) {
-      testWidgets('$name paywall: nothing with provider $provider', (tester) async {
+      testWidgets('$name paywall: nothing with provider $provider, even if a name is sent', (tester) async {
         await open(tester, page, provider);
         expect(find.byKey(button), findsOneWidget);
         expect(_note, findsNothing);
       });
     }
+
+    testWidgets('$name paywall: razorpay without a name has no line and no gap for it', (tester) async {
+      // On the hard paywall, the room between the price and the button; on the other one the line brings its own.
+      double room() => tester.getTopLeft(find.byKey(button)).dy - tester.getBottomLeft(find.byKey(const ValueKey('hard-then'))).dy;
+      await open(tester, page, 'google');
+      final before = name == 'hard' ? room() : 0;
+      for (final none in [null, '', '  ']) {
+        await open(tester, page, 'razorpay', name: none);
+        expect(_note, findsNothing);
+        expect(find.textContaining('UPI app'), findsNothing);
+        expect(tester.getSize(find.byType(UpiReceiverNote)).height, 0);
+        if (name == 'hard') expect(room(), before);
+      }
+    });
+
+    testWidgets('$name paywall: a name the server has cleared is gone after the next load', (tester) async {
+      final api = await open(tester, page, 'razorpay');
+      expect(_note, findsOneWidget);
+      api.plansResult = Plans(provider: 'razorpay', plans: api.plansResult.plans);
+      ProviderScope.containerOf(tester.element(find.byKey(button))).invalidate(plansProvider);
+      await tester.pumpAndSettle();
+      expect(find.byKey(button), findsOneWidget);
+      expect(_note, findsNothing);
+    });
 
     for (final (size, text) in [(const Size(320, 568), 1.0), (const Size(360, 640), 1.0), (const Size(360, 640), 1.3), (const Size(320, 640), 1.3), (const Size(360, 740), 1.6), (const Size(393, 851), 2.0), (const Size(320, 568), 1.6)]) {
       testWidgets('$name paywall, Hindi, ${size.width}x${size.height}, text $text: no less of the pay button shows than before', (tester) async {
@@ -86,6 +113,17 @@ void main() {
       });
     }
   }
+
+  test('the name from the server: only with razorpay, and nonsense never breaks the plans', () {
+    String? read(String provider, Map<String, dynamic> extra) => Plans.fromJson({'provider': provider, 'plans': <dynamic>[], ...extra}).upiReceiver;
+    expect(read('razorpay', {'upi_receiver': ' Asha Verma '}), 'Asha Verma');
+    for (final extra in <Map<String, dynamic>>[{}, {'upi_receiver': null}, {'upi_receiver': ''}, {'upi_receiver': '  '}, {'upi_receiver': 5}]) {
+      expect(read('razorpay', extra), isNull);
+    }
+    for (final provider in ['google', 'fake', 'none']) {
+      expect(read(provider, {'upi_receiver': 'Asha Verma'}), isNull);
+    }
+  });
 
   testWidgets('not shown to someone who is Premium', (tester) async {
     await open(tester, const PaywallPage(source: 'test'), 'razorpay', premium: true);

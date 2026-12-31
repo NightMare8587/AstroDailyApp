@@ -12,7 +12,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 
 /// The server's clip on the hard paywall, fading out at the bottom: loops with sound, captions over it, and a button for the sound. It plays only
-/// while the app is in front, its page is the one on screen and [hold] is off. [waiting] stands in until the first frame.
+/// while the app is open (also under the notification panel), its page is the one on screen and [hold] is off. [waiting] stands in until the first frame.
 class PaywallVideo extends ConsumerStatefulWidget {
   const PaywallVideo({super.key, required this.clip, required this.hold, required this.waiting, required this.onFailed, required this.report});
   final PaywallClip clip;
@@ -42,7 +42,7 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final now = WidgetsBinding.instance.lifecycleState;
-    _inFront = now == null || now == AppLifecycleState.resumed;
+    _inFront = now == null || now == AppLifecycleState.resumed; // inactive may be the way back from the background: wait
     unawaited(_start());
   }
 
@@ -129,6 +129,8 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Inactive changes nothing: it is the notification panel over a playing clip, or a step on the way out or back.
+    if (state == AppLifecycleState.inactive) return;
     _inFront = state == AppLifecycleState.resumed;
     _playOrPause();
   }

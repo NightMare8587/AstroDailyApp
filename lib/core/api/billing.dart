@@ -43,10 +43,17 @@ class PaywallClip {
 }
 
 class Plans {
-  const Plans({required this.provider, required this.plans, this.clip});
+  const Plans({required this.provider, required this.plans, this.clip, this.sentUpiReceiver});
   final String provider; // none | fake | google | razorpay
   final List<Plan> plans;
   final PaywallClip? clip; // null: the hard paywall shows no video
+  final String? sentUpiReceiver; // as the server sent it; what may be shown is [upiReceiver]
+
+  /// The name UPI apps show as the receiver. Null when there is none, and always when Razorpay does not take the money.
+  String? get upiReceiver {
+    final name = sentUpiReceiver?.trim() ?? '';
+    return provider == 'razorpay' && name.isNotEmpty ? name : null;
+  }
 
   Plan? byId(String id) {
     for (final p in plans) {
@@ -59,6 +66,7 @@ class Plans {
         provider: j['provider'] as String,
         plans: [for (final p in j['plans'] as List) Plan.fromJson(p as Map<String, dynamic>)],
         clip: PaywallClip.tryParse(j['paywall_video'], base),
+        sentUpiReceiver: switch (j['upi_receiver']) { final String name => name, _ => null },
       );
 }
 

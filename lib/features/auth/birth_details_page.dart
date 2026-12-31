@@ -464,7 +464,7 @@ class _BirthPlacePage extends ConsumerWidget {
       title: Text(s.birthPlace),
       body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: CityPicker(showTitle: false, onPicked: (p) => Navigator.of(context).pop(p)),
+          child: CityPicker(showTitle: false, birth: true, onPicked: (p) => Navigator.of(context).pop(p)),
         ),
     );
   }

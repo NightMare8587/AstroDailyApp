@@ -47,9 +47,15 @@ void main() {
         utf8.encode(jsonEncode({'results': [{'id': 1, 'name': 'Pune', 'name_hi': 'पुणे', 'state': 'Maharashtra', 'district': null}]})),
         200));
     final r = await api.searchPlaces('पुणे', limit: 5);
-    expect(r.single.nameHi, 'पुणे');
+    expect(r.places.single.nameHi, 'पुणे');
+    expect(r.similar, isFalse); // an older server does not say
     expect(seen.single.path, '/v1/places/search');
     expect(seen.single.queryParameters, {'q': 'पुणे', 'limit': '5'});
+  });
+
+  test('searchPlaces says when the results are only suggestions', () async {
+    final api = clientFor((_) => http.Response('{"results": [{"id": 1, "name": "Pune"}], "similar": true}', 200));
+    expect((await api.searchPlaces('Punne')).similar, isTrue);
   });
 
   test('server errors, bad bodies and network failures become ApiException', () async {

@@ -191,8 +191,8 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
                               ],
                               const SizedBox(height: 6),
                               offerText,
-                              SizedBox(height: razorpay ? 10 : 22), // the line takes most of its room from this gap
-                              UpiReceiverNote(provider: plans?.provider),
+                              SizedBox(height: plans?.upiReceiver != null ? 10 : 22), // the line takes most of its room from this gap
+                              UpiReceiverNote(name: plans?.upiReceiver),
                               PaywallButton(
                                 key: const ValueKey('hard-buy'),
                                 label: days == null ? s.hardSubscribe : trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice),

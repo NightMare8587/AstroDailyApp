@@ -85,12 +85,15 @@ class ApiClient {
   }
 
   /// Place search for the home-city picker. Needs at least two characters (the server enforces it too).
-  Future<List<Place>> searchPlaces(String query, {int limit = 8}) async {
+  Future<PlaceMatches> searchPlaces(String query, {int limit = 8}) async {
     final json = await _getJson(
       Uri.parse('$_base/v1/places/search').replace(queryParameters: {'q': query, 'limit': '$limit'}),
     );
     try {
-      return (json['results'] as List).map((e) => Place.fromJson(e as Map<String, dynamic>)).toList();
+      return (
+        places: (json['results'] as List).map((e) => Place.fromJson(e as Map<String, dynamic>)).toList(),
+        similar: json['similar'] == true, // older servers do not send it
+      );
     } catch (_) {
       throw ApiException('bad response');
     }

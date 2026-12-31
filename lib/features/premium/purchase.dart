@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/billing.dart';
 import '../../core/app_moments/app_moments.dart';
+import '../../core/billing/razorpay_store.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
@@ -76,8 +77,8 @@ Future<bool> purchasePlan(
     toaster.success(s.premiumActive);
     // The trial or purchase events are sent by [SubscriptionController], which also sees the ones that finish later.
     return true;
-  } catch (_) {
-    toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
+  } catch (e) {
+    toaster.error(e is RazorpayPaymentRefused ? s.paymentRefused : s.purchaseFailed, key: const ValueKey('purchase-failed'));
     if (context.mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
     analytics.event(AnalyticsEvent.purchaseFailed, params);
     return false;
