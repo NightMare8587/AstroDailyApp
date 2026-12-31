@@ -20,12 +20,14 @@ class PlanCards extends StatelessWidget {
     required this.yearly,
     required this.loading,
     required this.showPriceError,
+    this.abroad = false,
   });
 
   final Strings s;
   final String selected;
   final ValueChanged<String> onSelect;
   final bool hasMonthly, hasYearly, loading, showPriceError;
+  final bool abroad; // the phone is known to be outside India
   final PaywallPrice? monthly, yearly;
 
   @override
@@ -40,6 +42,8 @@ class PlanCards extends StatelessWidget {
         ? (100 - (yearlyAmount * 100 / (monthlyAmount * 12))).round()
         : 0;
     final perMonth = yearly?.perMonth(s.lang);
+    final currency = monthly?.currency ?? yearly?.currency;
+    final rupees = !abroad && (currency == null || currency == 'INR');
     final missingPrice = !loading && showPriceError
         ? s.pricesUnavailable
         : null;
@@ -54,7 +58,7 @@ class PlanCards extends StatelessWidget {
               child: _Card(
                 key: const ValueKey('plan-free'),
                 name: s.planFree,
-                price: '₹0',
+                price: rupees ? '₹0' : s.planFree,
                 unit: s.planForever,
               ),
             ),

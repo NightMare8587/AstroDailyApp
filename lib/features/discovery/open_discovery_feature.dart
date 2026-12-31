@@ -7,6 +7,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/toast.dart';
+import '../auth/birth_city_page.dart';
 import '../auth/birth_details_page.dart';
 import '../auth/setup_screen.dart' show BirthTimePage;
 import '../calendar/calendar_page.dart';
@@ -68,6 +69,10 @@ Future<void> openDiscoveredFeature(
     }
     if (!me.timeKnown) {
       await nav.push(MaterialPageRoute<void>(builder: (_) => BirthTimePage(profileId: me.id)));
+      return;
+    }
+    if (me.placeApproximate) {
+      await nav.push(MaterialPageRoute<void>(builder: (_) => BirthCityPage(profile: me)));
       return;
     }
     if (feature == DiscoveryFeature.match) {

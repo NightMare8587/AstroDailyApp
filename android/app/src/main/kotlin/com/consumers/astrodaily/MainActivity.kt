@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
+import android.telephony.TelephonyManager
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -107,6 +108,18 @@ class MainActivity : AudioServiceActivity() {
             val voice = DhruvVoice(this, channel)
             dhruvVoice = voice
             channel.setMethodCallHandler { call, result -> voice.onMethodCall(call, result) }
+        }
+        // The countries of the network the phone is on and of its SIM, in small letters, null or empty when unknown. No permission needed.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/phone_country").setMethodCallHandler { call, result ->
+            if (call.method == "get") {
+                val phone = getSystemService(TELEPHONY_SERVICE) as? TelephonyManager
+                // A device without a SIM slot may refuse to answer.
+                val network = runCatching { phone?.networkCountryIso }.getOrNull()
+                val sim = runCatching { phone?.simCountryIso }.getOrNull()
+                result.success(listOf(network, sim))
+            } else {
+                result.notImplemented()
+            }
         }
         // "Add the widget to the home screen" from inside the app: the system asks the person where to put it.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/widget_pin").setMethodCallHandler { call, result ->

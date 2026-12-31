@@ -150,7 +150,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
     String? lifePeriodPlanet;
     final profiles = ref.read(profilesProvider).value ?? const [];
     final me = primaryProfile(profiles);
-    if (me != null && me.timeKnown) {
+    if (me != null && me.exact) {
       final kundli = ref.read(kundliProvider(me.id)).value;
       if (kundli != null) {
         for (final p in [kundli.dasha.mahadasha, kundli.dasha.antardasha]) {

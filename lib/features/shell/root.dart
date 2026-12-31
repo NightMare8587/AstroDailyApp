@@ -9,6 +9,7 @@ import '../../core/reminders/local_reminders.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/decision.dart';
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/state/purchase_note.dart';
 import '../../core/theme/starry_background.dart';
@@ -53,6 +54,8 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     // Profiles that could not load (opened offline) are tried again; ones that loaded stay as they are.
     final auth = ref.read(authProvider);
     if (auth.signedIn && !auth.locked && !auth.needsSetup && ref.read(profilesProvider).hasError) ref.invalidate(profilesProvider);
+    // Unknown at launch (no signal yet, say): it may be known now.
+    if (ref.read(phoneCountryProvider) case AsyncData(value: null)) ref.invalidate(phoneCountryProvider);
     _finishPurchase();
     _countPurchase();
   }

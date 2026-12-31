@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../me/city_picker.dart' show homeCityLabel;
 import '../today/today_screen.dart' show DayCardBody;
 
 /// One day from the Calendar: its tithi and any special day, then the same card Today shows.
@@ -58,7 +59,7 @@ class _DayPageState extends ConsumerState<DayPage> {
                   TextButton(key: const ValueKey('day-retry'), onPressed: () => setState(() => _card = _load()), child: Text(s.retry)),
                 ]);
               }
-              return DayCardBody(card: snap.data!, lang: lang, cityLabel: settings.homePlace?.label(lang) ?? s.defaultCity, personal: true, showHoroscopeText: false);
+              return DayCardBody(card: snap.data!, lang: lang, cityLabel: homeCityLabel(ref), personal: true, showHoroscopeText: false);
             },
           ),
         ]),

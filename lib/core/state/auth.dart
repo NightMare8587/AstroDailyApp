@@ -157,11 +157,11 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Asks the server which Moon sign the birth details give (null on failure; [problem] is then set).
-  Future<MoonSignCheck?> checkMoonSign({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
+  Future<MoonSignCheck?> checkMoonSign({required String birthDate, String? birthTime, required Place place, String? firstName}) async {
     if (state.busy || !state.signedIn) return null;
     state = state.copyWith(busy: true, problem: AuthProblem.none);
     try {
-      final check = await _api.moonSignCheck(birthDate: birthDate, birthTime: birthTime, placeId: placeId, firstName: firstName);
+      final check = await _api.moonSignCheck(birthDate: birthDate, birthTime: birthTime, placeId: place.id, placeApproximate: place.approximate, firstName: firstName);
       state = state.copyWith(busy: false);
       return check;
     } catch (_) {
@@ -179,7 +179,8 @@ class AuthController extends Notifier<AuthState> {
     required String dateOfBirth,
     String? gender,
     String? birthTime,
-    required int birthPlaceId,
+    required Place birthPlace,
+    AstrologyKnown? astrologyKnown,
     int? moonSign,
     Set<String> deferredSteps = const {},
   }) async {
@@ -197,7 +198,9 @@ class AuthController extends Notifier<AuthState> {
         dateOfBirth: dateOfBirth,
         gender: gender,
         birthTime: birthTime,
-        birthPlaceId: birthPlaceId,
+        birthPlaceId: birthPlace.id,
+        birthPlaceApproximate: birthPlace.approximate,
+        astrologyKnown: astrologyKnown,
         moonSign: moonSign,
       );
       state = AuthState(status: AuthStatus.signedIn, user: user);

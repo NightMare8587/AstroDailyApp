@@ -84,8 +84,7 @@ class TodayHeader extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        settings.homePlace?.label(settings.lang) ??
-                            s.defaultCity,
+                        homeCityLabel(ref),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TodayType.caption,

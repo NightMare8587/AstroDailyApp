@@ -8,6 +8,7 @@ import '../../core/api/billing.dart';
 import '../../core/state/billing.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
@@ -326,6 +327,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
             yearly: yearlyPrice,
             loading: pricesLoading,
             showPriceError: google || razorpay,
+            abroad: ref.watch(abroadProvider),
             onSelect: (id) {
               setState(() => _selected = id);
               _analytics.event(AnalyticsEvent.planSelected, {

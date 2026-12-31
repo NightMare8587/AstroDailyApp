@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart';
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
@@ -54,7 +55,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
       if (!mounted) return;
       setState(() => _phase = _Phase.loading);
       try {
-        final found = await ref.read(apiClientProvider).searchPlaces(q);
+        final found = await ref.read(apiClientProvider).searchPlaces(q, country: ref.read(searchCountryProvider));
         if (!mounted || mine != _request) return;
         setState(() {
           _results = found.places;
@@ -73,6 +74,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
+    ref.watch(searchCountryProvider); // known by the time of the first search
 
     Widget message(String text, {Key? key}) =>
         Padding(key: key, padding: const EdgeInsets.symmetric(vertical: 18), child: Text(text, style: const TextStyle(color: Night.muted, height: 1.5)));
@@ -101,7 +103,7 @@ class _CityPickerState extends ConsumerState<CityPicker> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(p.label(lang), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                      if (lang != 'hi' && p.detail() != null) Text(p.detail()!, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
+                      if ((lang != 'hi' || p.abroad) && p.detail() != null) Text(p.detail()!, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
                     ]),
                   ),
                 ]),
@@ -146,6 +148,13 @@ class _CityPickerState extends ConsumerState<CityPicker> {
   }
 }
 
+/// The home city to show: the chosen one, else New Delhi, which the server uses. Outside India that would be wrong, so
+/// there it asks for the city instead.
+String homeCityLabel(WidgetRef ref) {
+  final settings = ref.watch(settingsProvider);
+  return settings.homePlace?.label(settings.lang) ?? (ref.watch(abroadProvider) ? settings.s.pickCityHint : settings.s.defaultCity);
+}
+
 /// Full-page version, opened from Today and from Me. Closes itself once a city is chosen.
 class CityPickerPage extends ConsumerWidget {
   const CityPickerPage({super.key});
@@ -164,7 +173,7 @@ class CityPickerPage extends ConsumerWidget {
               await ref.read(settingsProvider.notifier).setHomePlace(p);
               if (context.mounted) Navigator.of(context).pop();
             },
-            onSkip: settings.homePlace == null
+            onSkip: settings.homePlace == null || ref.watch(abroadProvider) // New Delhi is no default outside India
                 ? null
                 : () async {
                     await ref.read(settingsProvider.notifier).useDefaultCity();

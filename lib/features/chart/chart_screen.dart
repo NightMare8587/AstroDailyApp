@@ -11,6 +11,7 @@ import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
+import '../auth/birth_city_page.dart';
 import '../auth/birth_details_page.dart';
 import '../today/today_style.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
@@ -68,8 +69,8 @@ class ChartScreen extends ConsumerWidget {
     }
 
     final name = isMe ? auth.user!.displayName : profile.label;
-    if (!profile.timeKnown) {
-      // No birth time: no lagna, houses or periods. Only the Moon sign is known.
+    if (!profile.exact) {
+      // No birth time or no birth city: no lagna, houses or periods. Only the Moon sign is known.
       final sign = profile.moonSign;
       final lang = ref.watch(settingsProvider).lang;
       return page(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -90,15 +91,30 @@ class ChartScreen extends ConsumerWidget {
           ),
         const SizedBox(height: 12),
         card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.chartNeedsTime, key: const ValueKey('chart-needs-time'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          const SizedBox(height: 6),
-          Text(s.chartNeedsTimeBody, style: const TextStyle(color: Night.muted, height: 1.5, fontSize: 13)),
-          const SizedBox(height: 14),
-          FilledButton(
-            key: const ValueKey('chart-add-time'),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BirthTimePage(profileId: profile.id))),
-            child: Text(s.addBirthTime),
+          Text(
+            profile.timeKnown ? s.chartNeedsCity : (profile.placeApproximate ? s.chartNeedsBoth : s.chartNeedsTime),
+            key: ValueKey(profile.timeKnown ? 'chart-needs-city' : (profile.placeApproximate ? 'chart-needs-both' : 'chart-needs-time')),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
           ),
+          const SizedBox(height: 6),
+          Text(
+            profile.timeKnown ? s.chartNeedsCityBody : (profile.placeApproximate ? s.chartNeedsBothBody : s.chartNeedsTimeBody),
+            style: const TextStyle(color: Night.muted, height: 1.5, fontSize: 13),
+          ),
+          const SizedBox(height: 14),
+          if (!profile.timeKnown)
+            FilledButton(
+              key: const ValueKey('chart-add-time'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BirthTimePage(profileId: profile.id))),
+              child: Text(s.addBirthTime),
+            ),
+          if (!profile.timeKnown && profile.placeApproximate) const SizedBox(height: 8),
+          if (profile.placeApproximate)
+            FilledButton(
+              key: const ValueKey('chart-add-city'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BirthCityPage(profile: profile))),
+              child: Text(s.addBirthCity),
+            ),
         ])),
       ]));
     }

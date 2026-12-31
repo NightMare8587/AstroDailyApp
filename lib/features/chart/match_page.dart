@@ -37,7 +37,7 @@ class MatchPage extends ConsumerWidget {
     final me = primaryProfile(profiles);
     final others = [for (final p in profiles) if (p.id != me?.id) p];
     final int? rawSign = me?.moonSign ??
-        (me != null && me.timeKnown
+        (me != null && me.exact
             ? ref.watch(kundliProvider(me.id)).value?.planet('Moon').sign.number
             : null) ??
         settings.rashi;
@@ -181,7 +181,7 @@ class MatchPage extends ConsumerWidget {
                         child: InkWell(
                           key: ValueKey('match-person-${p.id}'),
                           borderRadius: BorderRadius.circular(18),
-                          onTap: p.timeKnown ? () => _open(context, p) : null,
+                          onTap: p.exact ? () => _open(context, p) : null,
                           child: Padding(
                             padding: const EdgeInsets.all(14),
                             child: Row(children: [
@@ -190,10 +190,10 @@ class MatchPage extends ConsumerWidget {
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(p.label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
-                                  Text(p.timeKnown ? p.birthDate : s.matchNeedsTime, style: const TextStyle(fontSize: 12, color: Night.muted)),
+                                  Text(p.exact ? p.birthDate : (p.timeKnown ? s.matchNeedsCity : s.matchNeedsTime), style: const TextStyle(fontSize: 12, color: Night.muted)),
                                 ]),
                               ),
-                              if (p.timeKnown) const Icon(Icons.chevron_right_rounded, color: Night.muted),
+                              if (p.exact) const Icon(Icons.chevron_right_rounded, color: Night.muted),
                             ]),
                           ),
                         ),

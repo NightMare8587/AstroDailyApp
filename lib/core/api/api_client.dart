@@ -85,15 +85,36 @@ class ApiClient {
   }
 
   /// Place search for the home-city picker. Needs at least two characters (the server enforces it too).
-  Future<PlaceMatches> searchPlaces(String query, {int limit = 8}) async {
+  /// [country] (two letters) searches the whole world, that country's places first; without it only India.
+  Future<PlaceMatches> searchPlaces(String query, {int limit = 8, String? country}) async {
     final json = await _getJson(
-      Uri.parse('$_base/v1/places/search').replace(queryParameters: {'q': query, 'limit': '$limit'}),
+      Uri.parse('$_base/v1/places/search').replace(queryParameters: {'q': query, 'limit': '$limit', 'country': ?country}),
     );
     try {
       return (
         places: (json['results'] as List).map((e) => Place.fromJson(e as Map<String, dynamic>)).toList(),
         similar: json['similar'] == true, // older servers do not send it
       );
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The countries someone who does not know their birth place can choose from.
+  Future<List<PlaceCountry>> placeCountries() async {
+    final json = await _getJson(Uri.parse('$_base/v1/places/countries'));
+    try {
+      return [for (final c in json['results'] as List) PlaceCountry.fromJson(c as Map<String, dynamic>)];
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The states of a [country] (two letters). Empty when it has none.
+  Future<List<PlaceState>> placeStates(String country) async {
+    final json = await _getJson(Uri.parse('$_base/v1/places/states').replace(queryParameters: {'country': country}));
+    try {
+      return [for (final x in json['results'] as List) PlaceState.fromJson(x as Map<String, dynamic>)];
     } catch (_) {
       throw ApiException('bad response');
     }
@@ -486,11 +507,12 @@ class ApiClient {
   }
 
   /// Asks which Moon sign the birth details give. Saves nothing.
-  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
+  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, bool placeApproximate = false, String? firstName}) async {
     final r = await _session.send('POST', '/v1/moon-sign', body: {
       'birth_date': birthDate,
       'birth_time': birthTime,
       'place_id': placeId,
+      if (placeApproximate) 'birth_place_approximate': true,
       'first_name': firstName,
     });
     try {
@@ -514,6 +536,8 @@ class ApiClient {
     String? gender,
     String? birthTime, // HH:MM, null when not known
     required int birthPlaceId,
+    bool birthPlaceApproximate = false, // the place only stands in for a country or state
+    AstrologyKnown? astrologyKnown, // asked outside India only
     int? moonSign, // only when the time is unknown and the Moon changed sign that day
   }) async {
     final body = <String, Object?>{
@@ -526,6 +550,8 @@ class ApiClient {
       'gender': gender,
       'birth_time': birthTime,
       'birth_place_id': birthPlaceId,
+      if (birthPlaceApproximate) 'birth_place_approximate': true,
+      'astrology_known': ?astrologyKnown?.wire,
       'moon_sign': ?moonSign,
     };
     final j = await _json(await _session.send('POST', '/v1/me/setup', body: body));
@@ -577,6 +603,12 @@ class ApiClient {
   /// Sets the birth time of a saved profile (the server works the Moon sign out again).
   Future<BirthProfile> setBirthTime(String profileId, String birthTime) async {
     final j = await _json(await _session.send('PATCH', '/v1/profiles/$profileId', body: {'birth_time': birthTime}));
+    return BirthProfile.fromJson(j);
+  }
+
+  /// Sets the birth city of a profile saved with only a country or state.
+  Future<BirthProfile> setBirthPlace(String profileId, int placeId, {int? moonSign}) async {
+    final j = await _json(await _session.send('PATCH', '/v1/profiles/$profileId', body: {'place_id': placeId, 'birth_place_approximate': false, 'moon_sign': ?moonSign}));
     return BirthProfile.fromJson(j);
   }
 

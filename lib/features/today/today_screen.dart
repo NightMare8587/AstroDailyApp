@@ -8,6 +8,7 @@ import '../../core/i18n/friendly_date.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart' show isPremiumProvider;
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
@@ -48,7 +49,12 @@ class TodayScreen extends ConsumerWidget {
       );
     }
 
-    if (settings.homePlace == null && !settings.cityAsked) {
+    // Not a card for New Delhi first and the question after it. Only the first time: reading the country again when the
+    // app comes back must not take the page away.
+    if (settings.homePlace == null && !ref.watch(phoneCountryProvider.select((c) => c.hasValue))) {
+      return const SafeArea(child: Center(child: CircularProgressIndicator()));
+    }
+    if (ref.watch(needsCityProvider)) {
       // The city is needed (sunrise, sunset and the good and avoid times come from it), so there is no way to skip it.
       return SafeArea(
         child: CustomScrollView(

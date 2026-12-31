@@ -9,9 +9,24 @@ class Named {
   factory Named.fromJson(Map<String, dynamic> j) => Named(j['en'] as String, (j['hi'] ?? '') as String);
 }
 
+/// The country the app started in: its places are shown with their state, everyone else's with their country.
+const homeCountry = 'IN';
+
 /// A place from the server's search (GeoNames). Only what the app needs is kept.
 class Place {
-  const Place({required this.id, required this.name, this.nameHi, this.state, this.district, this.latitude, this.longitude});
+  const Place({
+    required this.id,
+    required this.name,
+    this.nameHi,
+    this.state,
+    this.district,
+    this.latitude,
+    this.longitude,
+    this.countryCode,
+    this.countryName,
+    this.countryNameHi,
+    this.approximate = false,
+  });
   final int id;
   final String name;
   final String? nameHi;
@@ -19,6 +34,14 @@ class Place {
   final String? district;
   final double? latitude;
   final double? longitude;
+  final String? countryCode; // two letters; null when saved by an older app (then it is in India)
+  final String? countryName; // null from an older server
+  final String? countryNameHi;
+  final bool approximate; // only stands in for the country or state someone was born in
+
+  bool get abroad => countryCode != null && countryCode != homeCountry;
+
+  String? countryIn(String lang) => lang == 'hi' && (countryNameHi ?? '').isNotEmpty ? countryNameHi : countryName;
 
   String nameIn(String lang) => lang == 'hi' && (nameHi ?? '').isNotEmpty ? nameHi! : name;
 
@@ -41,14 +64,18 @@ class Place {
     return lang == 'hi' ? (_stateHi[state!] ?? state) : state;
   }
 
-  /// "Pune, Maharashtra" (the state helps tell the many places that share a name apart).
+  /// "Pune, Maharashtra" (the state helps tell the many places that share a name apart), or "London, United Kingdom".
   String label(String lang) {
-    final st = stateName(lang);
-    return st == null ? nameIn(lang) : '${nameIn(lang)}, $st';
+    final name = nameIn(lang);
+    final area = (abroad ? countryIn(lang) : null) ?? stateName(lang);
+    return area == null || (abroad && area == name) ? name : '$name, $area';
   }
 
-  /// Second line in a list: the district, when it adds something.
-  String? detail() => (district == null || district!.isEmpty || district == name) ? null : district;
+  /// Second line in a list, when it adds something: the district, or the state outside India.
+  String? detail() {
+    final d = abroad && countryName != null ? state : district;
+    return (d == null || d.isEmpty || d == name) ? null : d;
+  }
 
   factory Place.fromJson(Map<String, dynamic> j) => Place(
         id: j['id'] as int,
@@ -58,13 +85,67 @@ class Place {
         district: j['district'] as String?,
         latitude: (j['latitude'] as num?)?.toDouble(),
         longitude: (j['longitude'] as num?)?.toDouble(),
+        countryCode: j['country_code'] as String?,
+        countryName: j['country_name'] as String?,
+        countryNameHi: j['country_name_hi'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'name_hi': nameHi, 'state': state, 'district': district,
         if (latitude != null) 'latitude': latitude,
         if (longitude != null) 'longitude': longitude,
+        'country_code': ?countryCode,
+        'country_name': ?countryName,
+        'country_name_hi': ?countryNameHi,
       };
+}
+
+/// A country to choose for someone who does not know their birth place. [placeId] is the place that stands in for it.
+class PlaceCountry {
+  const PlaceCountry({required this.code, required this.name, this.nameHi, required this.placeId});
+  final String code;
+  final String name;
+  final String? nameHi;
+  final int placeId;
+
+  String nameIn(String lang) => lang == 'hi' && (nameHi ?? '').isNotEmpty ? nameHi! : name;
+
+  factory PlaceCountry.fromJson(Map<String, dynamic> j) =>
+      PlaceCountry(code: j['code'] as String, name: j['name'] as String, nameHi: j['name_hi'] as String?, placeId: j['place_id'] as int);
+}
+
+/// A state (or province) of a country, with the place that stands in for it.
+class PlaceState {
+  const PlaceState({required this.name, required this.placeId});
+  final String name;
+  final int placeId;
+
+  String nameIn(String lang) => lang == 'hi' ? (Place._stateHi[name] ?? name) : name;
+
+  factory PlaceState.fromJson(Map<String, dynamic> j) => PlaceState(name: j['name'] as String, placeId: j['place_id'] as int);
+}
+
+/// The birth place of someone who knows only the country, or the country and the state.
+Place approximatePlace(PlaceCountry country, PlaceState? state) => state == null
+    ? Place(id: country.placeId, name: country.name, nameHi: country.nameHi, countryCode: country.code, approximate: true)
+    : Place(
+        id: state.placeId,
+        name: state.name,
+        nameHi: state.nameIn('hi'),
+        countryCode: country.code,
+        countryName: country.name,
+        countryNameHi: country.nameHi,
+        approximate: true,
+      );
+
+/// The answer to "Which astrology do you follow?", asked at sign-up outside India. [wire] is what the server calls it.
+enum AstrologyKnown {
+  vedic('vedic'),
+  western('western'),
+  notSure('not_sure');
+
+  const AstrologyKnown(this.wire);
+  final String wire;
 }
 
 /// What a place search found. [similar]: nothing starts with what was typed, these are only spelled like it.
@@ -154,6 +235,7 @@ class BirthProfile {
     this.moonSign,
     this.nakshatra,
     this.pada,
+    this.placeApproximate = false,
   });
   final String id;
   final String label;
@@ -163,8 +245,12 @@ class BirthProfile {
   final int? moonSign; // 1..12
   final int? nakshatra; // 1..27, only with a birth time
   final int? pada;
+  final bool placeApproximate; // only the country or state of birth is known
 
   bool get timeKnown => birthTime != null;
+
+  /// The rising sign, the houses and what depends on them need both the time and the city of birth.
+  bool get exact => timeKnown && !placeApproximate;
 
   factory BirthProfile.fromJson(Map<String, dynamic> j) => BirthProfile(
         id: j['id'] as String,
@@ -175,6 +261,7 @@ class BirthProfile {
         moonSign: j['moon_sign'] as int?,
         nakshatra: j['nakshatra'] as int?,
         pada: j['pada'] as int?,
+        placeApproximate: j['birth_place_approximate'] == true, // older servers do not send it
       );
 }
 

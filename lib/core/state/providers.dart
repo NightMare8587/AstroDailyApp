@@ -13,6 +13,7 @@ import '../api/inbox.dart';
 import '../push/push_service.dart';
 import 'auth.dart';
 import 'billing.dart' show isPremiumProvider;
+import 'phone_country.dart';
 import '../api/models.dart';
 import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
@@ -132,6 +133,13 @@ class SettingsController extends Notifier<Settings> {
 final settingsProvider = NotifierProvider<SettingsController, Settings>(
   SettingsController.new,
 );
+
+/// Whether Today starts by asking for the home city: when it was never asked, and outside India for as long as there is
+/// none, because the server would then use New Delhi.
+final needsCityProvider = Provider<bool>((ref) {
+  final settings = ref.watch(settingsProvider);
+  return settings.homePlace == null && (!settings.cityAsked || ref.watch(abroadProvider));
+});
 
 /// 0 = today, 1 = tomorrow, up to 4 = four days ahead (the days after tomorrow are Premium).
 class DayOffset extends Notifier<int> {

@@ -7,6 +7,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
+import '../me/city_picker.dart' show homeCityLabel;
 import '../today/today_style.dart';
 
 const _fastOrder = ['ekadashi', 'pradosh', 'sankashti', 'purnima'];
@@ -115,7 +116,7 @@ class _FastsPageState extends ConsumerState<FastsPage> {
     }
 
     final data = _data;
-    final cityLabel = data?.place?.label(lang) ?? settings.homePlace?.label(lang) ?? s.defaultCity;
+    final cityLabel = data?.place?.label(lang) ?? homeCityLabel(ref);
 
     Widget timingLine(FastDay f) {
       if (f.parana case final p?) {

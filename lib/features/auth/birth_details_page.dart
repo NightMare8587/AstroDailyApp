@@ -205,7 +205,7 @@ class _BirthDetailsPageState extends ConsumerState<BirthDetailsPage> {
     final profiles = ref.watch(profilesProvider).value ?? const <BirthProfile>[];
     final me = primaryProfile(profiles);
     final int? rawSign = me?.moonSign ??
-        (me != null && me.timeKnown
+        (me != null && me.exact
             ? ref.watch(kundliProvider(me.id)).value?.planet('Moon').sign.number
             : null) ??
         settings.rashi;

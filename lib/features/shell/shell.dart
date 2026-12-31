@@ -146,8 +146,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (ref.read(appMomentsProvider).updateReady) return false;
     final mode = ref.read(todayModeProvider);
     if (mode != TodayMode.personal && mode != TodayMode.rashi) return false;
-    final settings = ref.read(settingsProvider);
-    if (settings.homePlace == null && !settings.cityAsked) return false;
+    if (ref.read(needsCityProvider)) return false;
     if (MediaQuery.viewInsetsOf(context).bottom > 0) return false;
     if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) return false;
     final route = ModalRoute.of(context);

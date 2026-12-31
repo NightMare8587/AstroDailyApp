@@ -58,11 +58,20 @@ class PaywallPrice {
     final amount = this.amount;
     final currency = this.currency;
     if (amount == null || currency == null) return null;
-    return NumberFormat.simpleCurrency(
+    if (currency == 'INR') {
+      return NumberFormat.simpleCurrency(
+        locale: lang,
+        name: currency,
+        decimalDigits: 0,
+      ).format(amount / 12);
+    }
+    // With the decimals the currency uses, and the store's own way of writing it ("CA$", "AED ").
+    final digits = NumberFormat.simpleCurrency(name: currency).decimalDigits ?? 2;
+    final number = NumberFormat.decimalPatternDigits(
       locale: lang,
-      name: currency,
-      decimalDigits: 0,
+      decimalDigits: digits,
     ).format(amount / 12);
+    return text.replaceFirst(_priceNumber, number);
   }
 }
 

@@ -103,7 +103,7 @@ class MeScreen extends ConsumerWidget {
                 key: const ValueKey('me-city'),
                 icon: Icons.place_outlined,
                 title: s.homeCity,
-                value: settings.homePlace?.label(settings.lang) ?? s.defaultCity,
+                value: homeCityLabel(ref),
                 chevron: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
               ),

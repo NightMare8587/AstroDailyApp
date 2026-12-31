@@ -8,6 +8,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../me/city_picker.dart' show homeCityLabel;
 import '../premium/paywall_page.dart';
 import 'all_times_sheet.dart';
 import 'today_style.dart';
@@ -123,6 +124,8 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
         clock.millisecondsSinceEpoch;
     final setAt = ref.read(reminderBookProvider)[id];
 
+    final cityLabel = homeCityLabel(ref);
+
     return TodayCard(
       key: const ValueKey('best-time-card'),
       child: Column(
@@ -139,8 +142,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
                   day: day,
                   now: clock,
                   s: s,
-                  cityLabel:
-                      settings.homePlace?.label(settings.lang) ?? s.defaultCity,
+                  cityLabel: cityLabel,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),

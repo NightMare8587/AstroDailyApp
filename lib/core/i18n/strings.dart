@@ -439,6 +439,29 @@ class Strings {
   String get pm => _t('pm');
   String get phPlace => _t('phPlace');
   String get placeHint => _t('placeHint');
+  String get astroKnowTitle => _t('astroKnowTitle');
+  String get astroKnowSub => _t('astroKnowSub');
+  String get astroVedic => _t('astroVedic');
+  String get astroVedicSub => _t('astroVedicSub');
+  String get astroWestern => _t('astroWestern');
+  String get astroWesternSub => _t('astroWesternSub');
+  String get astroNotSure => _t('astroNotSure');
+  String get astroNote => _t('astroNote');
+  String get unknownPlace => _t('unknownPlace');
+  String get unknownPlaceHint => _t('unknownPlaceHint');
+  String get birthCountry => _t('birthCountry');
+  String get chooseCountry => _t('chooseCountry');
+  String get birthState => _t('birthState');
+  String get chooseState => _t('chooseState');
+  String get stateUnknown => _t('stateUnknown');
+  String get searchList => _t('searchList');
+  String get nothingFound => _t('nothingFound');
+  String get addBirthCity => _t('addBirthCity');
+  String get chartNeedsCity => _t('chartNeedsCity');
+  String get chartNeedsCityBody => _t('chartNeedsCityBody');
+  String get chartNeedsBoth => _t('chartNeedsBoth');
+  String get chartNeedsBothBody => _t('chartNeedsBothBody');
+  String get matchNeedsCity => _t('matchNeedsCity');
   String get unknownTimeHint => _t('unknownTimeHint');
   String get errTime => _t('errTime');
   String get whichMoonTitle => _t('whichMoonTitle');
@@ -1326,6 +1349,31 @@ class Strings {
       'pm': 'PM',
       'phPlace': 'Search city or town',
       'placeHint': 'Used for your ascendant and time zone.',
+      'astroKnowTitle': 'Which astrology do you follow?',
+      'astroKnowSub': 'AstroDaily uses Vedic astrology from India, based on your Moon sign.',
+      'astroVedic': 'Vedic (Indian)',
+      'astroVedicSub': 'By your Moon sign',
+      'astroWestern': 'Western',
+      'astroWesternSub': 'By your Sun sign',
+      'astroNotSure': "I'm not sure",
+      'astroNote': 'Your sign here may differ from the one you know. Both are normal.',
+      'unknownPlace': "I don't know my birth place",
+      'unknownPlaceHint': 'Without the city we cannot show your rising sign or houses. You can add it later.',
+      'birthCountry': 'Country of birth',
+      'chooseCountry': 'Choose country',
+      'birthState': 'State, if you know it',
+      'chooseState': 'Choose state',
+      'stateUnknown': "I don't know",
+      'searchList': 'Search',
+      'nothingFound': 'Nothing found.',
+      'addBirthCity': 'Add your birth city',
+      'chartNeedsCity': 'The full chart needs your birth city',
+      'chartNeedsCityBody':
+          'Without the city we cannot place your lagna, houses or running period.',
+      'chartNeedsBoth': 'The full chart needs your birth time and city',
+      'chartNeedsBothBody':
+          'Without them we cannot place your lagna, houses or running period.',
+      'matchNeedsCity': 'Needs birth city',
       'unknownTimeHint':
           'We will suggest your Moon sign from your birth date and name.',
       'errTime': 'Enter a valid time, for example 07 : 45.',
@@ -2236,6 +2284,31 @@ class Strings {
       'pm': 'PM',
       'phPlace': 'शहर या कस्बा खोजें',
       'placeHint': 'आपके लग्न और समय क्षेत्र के लिए।',
+      'astroKnowTitle': 'आप कौन सा ज्योतिष मानते हैं?',
+      'astroKnowSub': 'AstroDaily भारत के वैदिक ज्योतिष पर चलता है, जो आपकी चंद्र राशि पर आधारित है।',
+      'astroVedic': 'वैदिक (भारतीय)',
+      'astroVedicSub': 'चंद्र राशि से',
+      'astroWestern': 'पश्चिमी',
+      'astroWesternSub': 'सूर्य राशि से',
+      'astroNotSure': 'पक्का नहीं पता',
+      'astroNote': 'यहाँ आपकी राशि उस राशि से अलग हो सकती है जिसे आप जानते हैं। दोनों सामान्य हैं।',
+      'unknownPlace': 'मुझे अपना जन्म स्थान नहीं पता',
+      'unknownPlaceHint': 'शहर के बिना हम आपका लग्न और भाव नहीं दिखा सकते। शहर आप बाद में जोड़ सकते हैं।',
+      'birthCountry': 'जन्म का देश',
+      'chooseCountry': 'देश चुनें',
+      'birthState': 'राज्य, अगर पता हो',
+      'chooseState': 'राज्य चुनें',
+      'stateUnknown': 'मुझे नहीं पता',
+      'searchList': 'खोजें',
+      'nothingFound': 'कुछ नहीं मिला।',
+      'addBirthCity': 'अपना जन्म का शहर जोड़ें',
+      'chartNeedsCity': 'पूरी कुंडली के लिए जन्म का शहर चाहिए',
+      'chartNeedsCityBody':
+          'शहर के बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
+      'chartNeedsBoth': 'पूरी कुंडली के लिए जन्म का समय और शहर चाहिए',
+      'chartNeedsBothBody':
+          'इनके बिना हम आपका लग्न, भाव या चल रही दशा नहीं बता सकते।',
+      'matchNeedsCity': 'जन्म का शहर चाहिए',
       'unknownTimeHint':
           'हम आपकी जन्म तिथि और नाम से आपकी चंद्र राशि सुझाएँगे।',
       'errTime': 'सही समय लिखिए, जैसे 07 : 45।',

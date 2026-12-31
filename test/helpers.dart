@@ -31,6 +31,7 @@ import 'package:astrodaily/core/api/muhurta.dart';
 import 'package:astrodaily/core/auth/google_auth.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/state/auth.dart';
+import 'package:astrodaily/core/state/phone_country.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/features/auth/launch_screen.dart';
 import 'package:flutter/material.dart';
@@ -55,7 +56,16 @@ class Call {
 const pune = Place(id: 1259229, name: 'Pune', nameHi: 'पुणे', state: 'Maharashtra', district: 'Pune Division', latitude: 18.51957, longitude: 73.85535);
 const punaura = Place(id: 2, name: 'Punaura', state: 'Bihar', district: 'Gaya');
 const delhi = Place(id: 1273294, name: 'Delhi', nameHi: 'दिल्ली', state: 'Delhi', district: 'Central Delhi', latitude: 28.65195, longitude: 77.23149);
-const allPlaces = [pune, punaura, delhi];
+const london = Place(id: 2643743, name: 'London', nameHi: 'लंदन', state: 'England', latitude: 51.50853, longitude: -0.12574, countryCode: 'GB', countryName: 'United Kingdom', countryNameHi: 'यूनाइटेड किंगडम');
+const allPlaces = [pune, punaura, delhi, london];
+const countries = [
+  PlaceCountry(code: 'CA', name: 'Canada', nameHi: 'कनाडा', placeId: 6167865),
+  PlaceCountry(code: 'IN', name: 'India', nameHi: 'भारत', placeId: 1275339),
+  PlaceCountry(code: 'SG', name: 'Singapore', nameHi: 'सिंगापुर', placeId: 1880252),
+];
+
+/// The phone is in [code] (two letters), or in an unknown country (null).
+Override phoneIn(String? code) => phoneCountryProvider.overrideWith((ref) async => code);
 
 /// Google without Google: returns a token, null (the person closed the picker), or throws.
 class FakeGoogle implements GoogleAuth {
@@ -189,8 +199,8 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, String? firstName}) async {
-    checks.add({'date': birthDate, 'time': birthTime, 'place': placeId, 'name': firstName});
+  Future<MoonSignCheck> moonSignCheck({required String birthDate, String? birthTime, required int placeId, bool placeApproximate = false, String? firstName}) async {
+    checks.add({'date': birthDate, 'time': birthTime, 'place': placeId, 'name': firstName, if (placeApproximate) 'approximate': true});
     log.add('check');
     if (checkFails) throw ApiException('network');
     return checkResult;
@@ -207,6 +217,8 @@ class FakeApi extends ApiClient {
     String? gender,
     String? birthTime,
     required int birthPlaceId,
+    bool birthPlaceApproximate = false,
+    AstrologyKnown? astrologyKnown,
     int? moonSign,
   }) async {
     log.add('setup');
@@ -215,6 +227,8 @@ class FakeApi extends ApiClient {
     lastSetup = {
       'consent': consentVersion, 'language': language, 'home': homePlaceId, 'first': firstName, 'last': lastName,
       'dob': dateOfBirth, 'gender': gender, 'time': birthTime, 'place': birthPlaceId, 'moon': moonSign,
+      if (birthPlaceApproximate) 'approximate': true,
+      if (astrologyKnown != null) 'astrology': astrologyKnown.wire,
     };
     final a = account!;
     account = AppUser(
@@ -224,7 +238,7 @@ class FakeApi extends ApiClient {
     );
     profiles
       ..clear()
-      ..add(BirthProfile(id: 'p1', label: 'Me', birthDate: dateOfBirth, birthTime: birthTime, placeName: 'Pune, Maharashtra', moonSign: moonSign ?? 4));
+      ..add(BirthProfile(id: 'p1', label: 'Me', birthDate: dateOfBirth, birthTime: birthTime, placeName: 'Pune, Maharashtra', moonSign: moonSign ?? 4, placeApproximate: birthPlaceApproximate));
     return account!;
   }
 
@@ -673,6 +687,35 @@ class FakeApi extends ApiClient {
     return p;
   }
 
+  bool placeFails = false;
+  Map<String, Object?>? lastSetPlace;
+
+  @override
+  Future<BirthProfile> setBirthPlace(String profileId, int placeId, {int? moonSign}) async {
+    lastSetPlace = {'id': profileId, 'place': placeId, 'moon': moonSign};
+    if (placeFails) throw ApiException('status', status: 500);
+    final i = profiles.indexWhere((p) => p.id == profileId);
+    final old = profiles[i];
+    return profiles[i] = BirthProfile(id: old.id, label: old.label, birthDate: old.birthDate, birthTime: old.birthTime, placeName: 'London', moonSign: moonSign ?? old.moonSign);
+  }
+
+  bool countriesFail = false; // an older server answers 404
+  Map<String, List<PlaceState>> states = const {
+    'CA': [PlaceState(name: 'British Columbia', placeId: 6173331), PlaceState(name: 'Ontario', placeId: 6167865)],
+  };
+
+  @override
+  Future<List<PlaceCountry>> placeCountries() async {
+    if (countriesFail) throw ApiException('status', status: 404);
+    return countries;
+  }
+
+  @override
+  Future<List<PlaceState>> placeStates(String country) async {
+    if (countriesFail) throw ApiException('status', status: 404);
+    return states[country] ?? const [];
+  }
+
   bool timeFails = false;
   Map<String, String>? lastSetTime;
 
@@ -682,7 +725,7 @@ class FakeApi extends ApiClient {
     if (timeFails) throw ApiException('status', status: 500);
     final i = profiles.indexWhere((p) => p.id == profileId);
     final old = profiles[i];
-    final p = BirthProfile(id: old.id, label: old.label, birthDate: old.birthDate, birthTime: birthTime, placeName: old.placeName, moonSign: old.moonSign);
+    final p = BirthProfile(id: old.id, label: old.label, birthDate: old.birthDate, birthTime: birthTime, placeName: old.placeName, moonSign: old.moonSign, placeApproximate: old.placeApproximate);
     profiles[i] = p;
     return p;
   }
@@ -968,14 +1011,16 @@ class FakeApi extends ApiClient {
 
   // place search
   final searches = <String>[];
+  final searchCountries = <String?>[]; // the country sent with each search
   bool searchFail = false;
   final similarPlaces = <String, List<Place>>{}; // what is suggested for a misspelled query
   final held = <String,
       Completer<List<Place>>>{}; // queries answered only when the test says so
 
   @override
-  Future<PlaceMatches> searchPlaces(String query, {int limit = 8}) async {
+  Future<PlaceMatches> searchPlaces(String query, {int limit = 8, String? country}) async {
     searches.add(query);
+    searchCountries.add(country);
     if (held.containsKey(query)) return (places: await held[query]!.future, similar: false);
     if (searchFail) throw ApiException('network');
     final q = query.toLowerCase();

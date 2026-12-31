@@ -10,8 +10,8 @@ import '../../core/theme/tokens.dart';
 import 'planet_story_page.dart';
 import 'today_style.dart';
 
-/// The way into the day's swipeable planet cards, with the planets' own pictures. Only with a birth time: the planets'
-/// houses need it.
+/// The way into the day's swipeable planet cards, with the planets' own pictures. Only with a birth time and city:
+/// the planets' houses need them.
 class PlanetsEntry extends ConsumerWidget {
   const PlanetsEntry({super.key});
 
@@ -20,7 +20,7 @@ class PlanetsEntry extends ConsumerWidget {
     final s = ref.watch(settingsProvider).s;
     final offset = ref.watch(dayOffsetProvider);
     final me = primaryProfile(ref.watch(profilesProvider).value ?? const []);
-    if (me == null || !me.timeKnown) return const SizedBox.shrink();
+    if (me == null || !me.exact) return const SizedBox.shrink();
     return TodayCard(
       key: const ValueKey('planets-entry'),
       onTap: () => openFeature(context, 'planet_story', (_) => const PlanetStoryPage()),

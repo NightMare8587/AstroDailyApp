@@ -3,16 +3,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/api/models.dart';
 
 import '../../core/state/auth.dart';
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import 'astrology_choice_page.dart';
 import 'data_use_page.dart';
 import 'moon_sign_choice_page.dart';
+import 'unknown_place.dart';
 
 const _faint = Color(0xFF6F6C99);
 const _err = Color(0xFFFF7A93);
@@ -118,6 +122,18 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   List<Place> _placeResults = const [];
   bool _placeSimilar = false; // the results are only spelled like the text
 
+  // "I don't know my birth place": the country and perhaps the state instead
+  bool _unknownPlace = false;
+  PlaceCountry? _country;
+  PlaceState? _state;
+
+  AstrologyKnown? _astrology; // what is picked on the astrology page, kept when they come back from it
+  bool _astrologyAnswered = false; // they continued from there: not asked again when saving is retried
+  bool _astrologyRecorded = false; // the analytics step counts once
+  bool _submitting = false;
+
+  Place? get _birthPlace => _unknownPlace ? (_country == null ? null : approximatePlace(_country!, _state)) : _place;
+
   @override
   void initState() {
     super.initState();
@@ -155,7 +171,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   DobResult get _dobResult => parseDob(_dob.text);
   String? get _time24 => parseTime12(_time.text, pm: _pm);
   bool get _timeOk => _unknownTime || _time24 != null;
-  bool get _ready => _firstOk && _lastOk && _dobResult.date != null && _timeOk && _place != null;
+  bool get _ready => _firstOk && _lastOk && _dobResult.date != null && _timeOk && _birthPlace != null;
 
   void _placeChanged(String text) {
     _placeTimer?.cancel();
@@ -173,7 +189,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     setState(() => _placeLoading = true);
     _placeTimer = Timer(const Duration(milliseconds: 350), () async {
       try {
-        final found = await ref.read(apiClientProvider).searchPlaces(q, limit: 4);
+        final found = await ref.read(apiClientProvider).searchPlaces(q, limit: 4, country: ref.read(searchCountryProvider));
         if (!mounted || mine != _placeRequest) return;
         setState(() {
           _placeResults = found.places;
@@ -233,7 +249,26 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
 
   Future<void> _submit() async {
     setState(() => _tried = true);
-    if (!_ready) return;
+    if (!_ready || _submitting) return;
+    _submitting = true;
+    try {
+      await _save();
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  Future<void> _save() async {
+    final place = _birthPlace!;
+    // Only for someone born outside India, wherever their phone is.
+    final askAstrology = place.abroad;
+    if (askAstrology && !_astrologyAnswered) {
+      if (!_astrologyRecorded) _recordStep('astrology');
+      _astrologyRecorded = true;
+      final known = await Navigator.of(context).push<AstrologyKnown>(MaterialPageRoute(builder: (_) => AstrologyChoicePage(initial: _astrology, onPicked: (v) => _astrology = v)));
+      if (known == null || !mounted) return; // they went back: nothing is saved
+      _astrologyAnswered = true;
+    }
     final auth = ref.read(authProvider.notifier);
     final dob = isoDate(_dobResult.date!);
     final first = _first.text.trim();
@@ -241,12 +276,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     if (_unknownTime) {
       // Without a time the Moon may have been in either of two signs that day. Ask the server, and if it is not
       // certain let the person choose (their name's first syllable points to one of them).
-      final check = await auth.checkMoonSign(birthDate: dob, placeId: _place!.id, firstName: first);
+      final check = await auth.checkMoonSign(birthDate: dob, place: place, firstName: first);
       if (check == null || !mounted) return; // a failure is shown on this page
       if (check.needsChoice) {
         _recordStep('moon_sign');
         chosenSign = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => MoonSignChoicePage(check: check, birthDate: dob)));
-        if (chosenSign == null || !mounted) return; // they went back: nothing is saved
+        if (chosenSign == null || !mounted) {
+          _astrologyAnswered = false; // they went back: nothing is saved, and that answer can be changed too
+          return;
+        }
       }
     }
     await auth.saveSetup(
@@ -255,17 +293,30 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       dateOfBirth: dob,
       gender: _gender,
       birthTime: _unknownTime ? null : _time24,
-      birthPlaceId: _place!.id,
+      birthPlace: place,
+      astrologyKnown: askAstrology ? _astrology : null,
       moonSign: chosenSign,
       deferredSteps: _deferredSteps,
     );
     // On success the app moves on by itself (the account is now set up).
   }
 
+  /// "14 March 1996": outside India the typed date could be read as month first.
+  String? _dobInWords(String lang) {
+    final d = _dobResult.date;
+    if (d == null) return null;
+    try {
+      return DateFormat('d MMMM y', lang).format(d);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
+    final abroad = ref.watch(abroadProvider);
     final auth = ref.watch(authProvider);
     final busy = auth.busy;
     final failed = !busy && _tried && auth.problem == AuthProblem.failed;
@@ -385,6 +436,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                         focus: _fDob,
                         enabled: !busy,
                         error: dobErr,
+                        note: abroad ? _dobInWords(settings.lang) : null,
                         keyboard: TextInputType.number,
                         formatters: [DobFormatter()],
                         trailing: GestureDetector(
@@ -409,7 +461,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     if (MediaQuery.sizeOf(context).width < 340) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [dobField, const SizedBox(height: 11), timeField]);
                     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: dobField), const SizedBox(width: 10), Expanded(child: timeField)]);
                   }),
-                  _Know(label: s.unknownTime, on: _unknownTime, enabled: !busy, onTap: () => setState(() => _unknownTime = !_unknownTime)),
+                  _Know(boxKey: const ValueKey('setup-time-unknown'), label: s.unknownTime, on: _unknownTime, enabled: !busy, onTap: () => setState(() => _unknownTime = !_unknownTime)),
                   if (_unknownTime)
                     Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 0), child: Text(s.unknownTimeHint, key: const ValueKey('setup-unknown-hint'), style: const TextStyle(fontSize: 12.5, height: 1.4, color: _faint))),
                   const SizedBox(height: 11),
@@ -419,13 +471,28 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                     hint: s.phPlace,
                     controller: _placeText,
                     focus: _fPlace,
-                    enabled: !busy,
-                    note: _placeResults.isEmpty && !_placeLoading && !_placeError && !(_placeText.text.trim().length >= 2 && _place == null) ? s.placeHint : null,
+                    enabled: !busy && !_unknownPlace,
+                    note: !_unknownPlace && _placeResults.isEmpty && !_placeLoading && !_placeError && !(_placeText.text.trim().length >= 2 && _place == null) ? s.placeHint : null,
                     onChanged: _placeChanged,
                     trailing: const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.search_rounded, size: 18, color: Color(0xFF8B88B8))),
                   ),
-                  if (_place == null && _placeText.text.trim().length >= 2)
+                  if (!_unknownPlace && _place == null && _placeText.text.trim().length >= 2)
                     _PlaceResults(loading: _placeLoading, error: _placeError, results: _placeResults, lang: ref.watch(settingsProvider).lang, noCity: s.noBirthCity, similar: _placeSimilar ? s.didYouMean : null, searchError: s.searchError, onPick: _pickPlace),
+                  // People in India keep the page they know. Someone who ticked it can always untick it.
+                  if (abroad || _unknownPlace)
+                    _Know(boxKey: const ValueKey('setup-place-unknown'), label: s.unknownPlace, on: _unknownPlace, enabled: !busy, onTap: () => setState(() => _unknownPlace = !_unknownPlace)),
+                  if (_unknownPlace) ...[
+                    Padding(padding: const EdgeInsets.fromLTRB(2, 8, 2, 11), child: Text(s.unknownPlaceHint, key: const ValueKey('setup-unknown-place-hint'), style: const TextStyle(fontSize: 12.5, height: 1.4, color: _faint))),
+                    UnknownPlaceFields(
+                      country: _country,
+                      state: _state,
+                      enabled: !busy,
+                      onChanged: (country, state) => setState(() {
+                        _country = country;
+                        _state = state;
+                      }),
+                    ),
+                  ],
                   const SizedBox(height: 11),
                   _label(s.gender),
                   Wrap(spacing: 6, runSpacing: 6, children: [
@@ -646,9 +713,10 @@ class _AmPm extends StatelessWidget {
   }
 }
 
-/// The "I don't know my birth time" box.
+/// The "I don't know my birth time" and "I don't know my birth place" boxes.
 class _Know extends StatelessWidget {
-  const _Know({required this.label, required this.on, required this.enabled, required this.onTap});
+  const _Know({required this.boxKey, required this.label, required this.on, required this.enabled, required this.onTap});
+  final Key boxKey;
   final String label;
   final bool on, enabled;
   final VoidCallback onTap;
@@ -658,7 +726,7 @@ class _Know extends StatelessWidget {
         checked: on,
         label: label,
         child: GestureDetector(
-          key: const ValueKey('setup-time-unknown'),
+          key: boxKey,
           behavior: HitTestBehavior.opaque,
           onTap: enabled ? onTap : null,
           child: Padding(
@@ -711,9 +779,19 @@ class _PlaceResults extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                           decoration: BoxDecoration(border: i == results.length - 1 ? null : const Border(bottom: BorderSide(color: Night.line))),
                           child: Row(children: [
-                            Expanded(child: Text(results[i].nameIn(lang), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                            const SizedBox(width: 8),
-                            Flexible(flex: 0, child: Text(results[i].stateName(lang) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _faint))),
+                            if (results[i].abroad)
+                              // The country is part of the name, and the state below tells namesakes apart. Both may be long.
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(results[i].label(lang), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                                  if (results[i].detail() case final detail?) Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _faint)),
+                                ]),
+                              )
+                            else ...[
+                              Expanded(child: Text(results[i].nameIn(lang), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                              const SizedBox(width: 8),
+                              Flexible(flex: 0, child: Text(results[i].stateName(lang) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _faint))),
+                            ],
                           ]),
                         ),
                       ),
