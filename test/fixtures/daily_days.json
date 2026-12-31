@@ -1,0 +1,533 @@
+{
+ "days": [
+  {
+   "date": "2026-12-31",
+   "cards": [
+    {
+     "kind": "colour",
+     "title": {
+      "en": "Wear yellow",
+      "hi": "पीला पहनें"
+     },
+     "note": {
+      "en": "Gold works too",
+      "hi": "सुनहरा भी चलेगा"
+     },
+     "value": {
+      "en": "Yellow",
+      "hi": "पीला"
+     },
+     "swatch": "yellow",
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 07:13–08:31",
+      "hi": "शुभ समय 07:13–08:31"
+     },
+     "note": {
+      "en": "Go easy from 13:41 to 14:59",
+      "hi": "13:41 से 14:59 तक संभलकर"
+     },
+     "value": {
+      "en": "07:13–08:31",
+      "hi": "07:13–08:31"
+     },
+     "swatch": null,
+     "start": "07:13",
+     "end": "08:31"
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 16:16–17:34",
+      "hi": "शुभ समय 16:16–17:34"
+     },
+     "note": {
+      "en": "Go easy from 13:41 to 14:59",
+      "hi": "13:41 से 14:59 तक संभलकर"
+     },
+     "value": {
+      "en": "16:16–17:34",
+      "hi": "16:16–17:34"
+     },
+     "swatch": null,
+     "start": "16:16",
+     "end": "17:34"
+    },
+    {
+     "kind": "food",
+     "title": {
+      "en": "Skip coconut",
+      "hi": "नारियल न खाएँ"
+     },
+     "note": {
+      "en": "Today is Ashtami",
+      "hi": "आज अष्टमी है"
+     },
+     "value": {
+      "en": "Coconut",
+      "hi": "नारियल"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "travel",
+     "title": {
+      "en": "Avoid going south",
+      "hi": "दक्षिण की यात्रा से बचें"
+     },
+     "note": {
+      "en": "If you must, eat curd first",
+      "hi": "जाना हो तो दही खाकर जाएँ"
+     },
+     "value": {
+      "en": "Avoid south",
+      "hi": "दक्षिण से बचें"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "hair",
+     "title": {
+      "en": "No haircut today",
+      "hi": "आज बाल न कटवाएँ"
+     },
+     "note": {
+      "en": "Friday next week is a good day for it",
+      "hi": "अगले हफ़्ते का शुक्रवार इसके लिए अच्छा है"
+     },
+     "value": {
+      "en": "Not today",
+      "hi": "आज नहीं"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    }
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "cards": [
+    {
+     "kind": "colour",
+     "title": {
+      "en": "Wear white",
+      "hi": "सफ़ेद पहनें"
+     },
+     "note": {
+      "en": "Light pink works too",
+      "hi": "हल्का गुलाबी भी चलेगा"
+     },
+     "value": {
+      "en": "White",
+      "hi": "सफ़ेद"
+     },
+     "swatch": "white",
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 09:49–11:06",
+      "hi": "शुभ समय 09:49–11:06"
+     },
+     "note": {
+      "en": "Go easy from 11:06 to 12:24",
+      "hi": "11:06 से 12:24 तक संभलकर"
+     },
+     "value": {
+      "en": "09:49–11:06",
+      "hi": "09:49–11:06"
+     },
+     "swatch": null,
+     "start": "09:49",
+     "end": "11:06"
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 12:24–13:42",
+      "hi": "शुभ समय 12:24–13:42"
+     },
+     "note": {
+      "en": "Go easy from 11:06 to 12:24",
+      "hi": "11:06 से 12:24 तक संभलकर"
+     },
+     "value": {
+      "en": "12:24–13:42",
+      "hi": "12:24–13:42"
+     },
+     "swatch": null,
+     "start": "12:24",
+     "end": "13:42"
+    },
+    {
+     "kind": "food",
+     "title": {
+      "en": "Skip bottle gourd (lauki)",
+      "hi": "लौकी न खाएँ"
+     },
+     "note": {
+      "en": "Today is Navami",
+      "hi": "आज नवमी है"
+     },
+     "value": {
+      "en": "Lauki",
+      "hi": "लौकी"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "travel",
+     "title": {
+      "en": "Avoid going west",
+      "hi": "पश्चिम की यात्रा से बचें"
+     },
+     "note": {
+      "en": "If you must, have barley or curd first",
+      "hi": "जाना हो तो जौ या दही खाकर जाएँ"
+     },
+     "value": {
+      "en": "Avoid west",
+      "hi": "पश्चिम से बचें"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    }
+   ]
+  },
+  {
+   "date": "2027-01-02",
+   "cards": [
+    {
+     "kind": "colour",
+     "title": {
+      "en": "Wear dark blue",
+      "hi": "गहरा नीला पहनें"
+     },
+     "note": {
+      "en": "Black works too",
+      "hi": "काला भी चलेगा"
+     },
+     "value": {
+      "en": "Dark blue",
+      "hi": "गहरा नीला"
+     },
+     "swatch": "dark_blue",
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 08:31–09:49",
+      "hi": "शुभ समय 08:31–09:49"
+     },
+     "note": {
+      "en": "Go easy from 09:49 to 11:07",
+      "hi": "09:49 से 11:07 तक संभलकर"
+     },
+     "value": {
+      "en": "08:31–09:49",
+      "hi": "08:31–09:49"
+     },
+     "swatch": null,
+     "start": "08:31",
+     "end": "09:49"
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 15:00–16:18",
+      "hi": "शुभ समय 15:00–16:18"
+     },
+     "note": {
+      "en": "Go easy from 09:49 to 11:07",
+      "hi": "09:49 से 11:07 तक संभलकर"
+     },
+     "value": {
+      "en": "15:00–16:18",
+      "hi": "15:00–16:18"
+     },
+     "swatch": null,
+     "start": "15:00",
+     "end": "16:18"
+    },
+    {
+     "kind": "food",
+     "title": {
+      "en": "Skip water spinach (kalmi)",
+      "hi": "कलमी साग न खाएँ"
+     },
+     "note": {
+      "en": "Today is Dashami",
+      "hi": "आज दशमी है"
+     },
+     "value": {
+      "en": "Kalmi saag",
+      "hi": "कलमी साग"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "travel",
+     "title": {
+      "en": "Avoid going east",
+      "hi": "पूर्व की यात्रा से बचें"
+     },
+     "note": {
+      "en": "If you must, have a little ginger first",
+      "hi": "जाना हो तो थोड़ा अदरक खाकर जाएँ"
+     },
+     "value": {
+      "en": "Avoid east",
+      "hi": "पूर्व से बचें"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "hair",
+     "title": {
+      "en": "No haircut today",
+      "hi": "आज बाल न कटवाएँ"
+     },
+     "note": {
+      "en": "Friday is a good day for it",
+      "hi": "शुक्रवार इसके लिए अच्छा दिन है"
+     },
+     "value": {
+      "en": "Not today",
+      "hi": "आज नहीं"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    }
+   ]
+  },
+  {
+   "date": "2027-01-03",
+   "cards": [
+    {
+     "kind": "colour",
+     "title": {
+      "en": "Wear orange",
+      "hi": "नारंगी पहनें"
+     },
+     "note": {
+      "en": "Red works too",
+      "hi": "लाल भी चलेगा"
+     },
+     "value": {
+      "en": "Orange",
+      "hi": "नारंगी"
+     },
+     "swatch": "orange",
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 09:49–11:07",
+      "hi": "शुभ समय 09:49–11:07"
+     },
+     "note": {
+      "en": "Go easy from 16:18 to 17:36",
+      "hi": "16:18 से 17:36 तक संभलकर"
+     },
+     "value": {
+      "en": "09:49–11:07",
+      "hi": "09:49–11:07"
+     },
+     "swatch": null,
+     "start": "09:49",
+     "end": "11:07"
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 13:43–15:01",
+      "hi": "शुभ समय 13:43–15:01"
+     },
+     "note": {
+      "en": "Go easy from 16:18 to 17:36",
+      "hi": "16:18 से 17:36 तक संभलकर"
+     },
+     "value": {
+      "en": "13:43–15:01",
+      "hi": "13:43–15:01"
+     },
+     "swatch": null,
+     "start": "13:43",
+     "end": "15:01"
+    },
+    {
+     "kind": "food",
+     "title": {
+      "en": "Skip sem beans",
+      "hi": "सेम न खाएँ"
+     },
+     "note": {
+      "en": "Today is Ekadashi",
+      "hi": "आज एकादशी है"
+     },
+     "value": {
+      "en": "Sem beans",
+      "hi": "सेम"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "travel",
+     "title": {
+      "en": "Avoid going west",
+      "hi": "पश्चिम की यात्रा से बचें"
+     },
+     "note": {
+      "en": "If you must, have a little ghee or paan first",
+      "hi": "जाना हो तो थोड़ा घी या पान खाकर जाएँ"
+     },
+     "value": {
+      "en": "Avoid west",
+      "hi": "पश्चिम से बचें"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "hair",
+     "title": {
+      "en": "No haircut today",
+      "hi": "आज बाल न कटवाएँ"
+     },
+     "note": {
+      "en": "Friday is a good day for it",
+      "hi": "शुक्रवार इसके लिए अच्छा दिन है"
+     },
+     "value": {
+      "en": "Not today",
+      "hi": "आज नहीं"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    }
+   ]
+  },
+  {
+   "date": "2027-01-04",
+   "cards": [
+    {
+     "kind": "colour",
+     "title": {
+      "en": "Wear white",
+      "hi": "सफ़ेद पहनें"
+     },
+     "note": {
+      "en": "Cream or silver works too",
+      "hi": "क्रीम या सिल्वर भी चलेगा"
+     },
+     "value": {
+      "en": "White",
+      "hi": "सफ़ेद"
+     },
+     "swatch": "white",
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 07:14–08:32",
+      "hi": "शुभ समय 07:14–08:32"
+     },
+     "note": {
+      "en": "Go easy from 08:32 to 09:50",
+      "hi": "08:32 से 09:50 तक संभलकर"
+     },
+     "value": {
+      "en": "07:14–08:32",
+      "hi": "07:14–08:32"
+     },
+     "swatch": null,
+     "start": "07:14",
+     "end": "08:32"
+    },
+    {
+     "kind": "good_time",
+     "title": {
+      "en": "Good time 16:19–17:37",
+      "hi": "शुभ समय 16:19–17:37"
+     },
+     "note": {
+      "en": "Go easy from 08:32 to 09:50",
+      "hi": "08:32 से 09:50 तक संभलकर"
+     },
+     "value": {
+      "en": "16:19–17:37",
+      "hi": "16:19–17:37"
+     },
+     "swatch": null,
+     "start": "16:19",
+     "end": "17:37"
+    },
+    {
+     "kind": "food",
+     "title": {
+      "en": "Skip Malabar spinach (poi)",
+      "hi": "पोई साग न खाएँ"
+     },
+     "note": {
+      "en": "Today is Dwadashi",
+      "hi": "आज द्वादशी है"
+     },
+     "value": {
+      "en": "Poi saag",
+      "hi": "पोई साग"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    },
+    {
+     "kind": "travel",
+     "title": {
+      "en": "Avoid going east",
+      "hi": "पूर्व की यात्रा से बचें"
+     },
+     "note": {
+      "en": "If you must, look in a mirror or have milk first",
+      "hi": "जाना हो तो दर्पण देखकर या दूध पीकर जाएँ"
+     },
+     "value": {
+      "en": "Avoid east",
+      "hi": "पूर्व से बचें"
+     },
+     "swatch": null,
+     "start": null,
+     "end": null
+    }
+   ]
+  }
+ ]
+}

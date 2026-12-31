@@ -11,6 +11,7 @@ import 'billing.dart';
 import 'calendar.dart';
 import 'kundli.dart';
 import 'chat.dart';
+import 'daily_cards.dart';
 import 'fasts.dart';
 import 'followups.dart';
 import 'inbox.dart';
@@ -653,6 +654,16 @@ class ApiClient {
     final j = await _json(await _session.send('GET', '/v1/me/horoscope', query: q));
     try {
       return DayCard.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
+
+  /// The "For today" cards for the coming days, for the home-screen widget.
+  Future<List<DailyDay>> dailyDays({int? placeId}) async {
+    final j = await _json(await _session.send('GET', '/v1/me/horoscope/daily-cards', query: {if (placeId != null) 'place_id': '$placeId'}));
+    try {
+      return DailyDay.listFrom(j);
     } catch (_) {
       throw ApiException('bad response');
     }

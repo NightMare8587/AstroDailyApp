@@ -23,7 +23,7 @@ DayCard card() => DayCard.fromJson(Map<String, dynamic>.from(fixtureJson())
 void main() {
   group('what the widget shows', () {
     test('in English: the date, the sign, the score, the paragraph and the good time', () {
-      final d = buildWidgetCardData(card: card(), paragraph: '  A steady day.  ', lang: 'en');
+      final d = buildWidgetCardData(card: card(), paragraph: '  A steady day.  ', lang: 'en', now: DateTime.parse(card().date));
       expect(d.sign, 'Virgo');
       expect(d.score, card().score);
       expect(d.line, 'A steady day.');
@@ -224,7 +224,7 @@ void main() {
       final pinner = await openMe(tester);
       expect(find.text('Home-screen widget'), findsOneWidget);
       await addFromSheet(tester);
-      expect(pinner.asked, ['day']);
+      expect(pinner.asked, ['colour']);
       expect(find.text('Your day on your home screen'), findsNothing);
       expect(find.byKey(const ValueKey('widget-manual')), findsNothing);
     });

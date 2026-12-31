@@ -220,6 +220,9 @@ void main() {
     expect(find.text('Your day on your home screen'), findsOneWidget);
     expect(find.text('See it without opening the app.'), findsOneWidget);
     expect(k('widget-option-day'), findsOneWidget);
+    // "Colour and more" is first and already picked.
+    expect(find.descendant(of: k('widget-option-colour'), matching: find.byIcon(Icons.check_circle_rounded)), findsOneWidget);
+    expect(tester.getTopLeft(k('widget-option-colour')).dx, lessThan(tester.getTopLeft(k('widget-option-day')).dx));
     await tester.ensureVisible(k('widget-option-planets')); // swiped into view
     await tester.pumpAndSettle();
     await tester.tap(k('widget-option-planets'));
@@ -344,17 +347,39 @@ void main() {
     ProviderScope.containerOf(tester.element(find.byType(AddWidgetSheet))).read(premium.notifier).off();
     await tester.pumpAndSettle();
     expect(k('widget-option-planets'), findsNothing);
-    expect(find.descendant(of: k('widget-option-day'), matching: find.byIcon(Icons.check_circle_rounded)), findsOneWidget);
+    expect(find.descendant(of: k('widget-option-colour'), matching: find.byIcon(Icons.check_circle_rounded)), findsOneWidget);
     await tester.tap(k('widget-add'));
     await tester.pumpAndSettle();
-    expect(pinner.asked, ['day']);
+    expect(pinner.asked, ['colour']);
   });
 
-  testWidgets('without Premium or a birth time only the day widget is offered', (tester) async {
+  testWidgets('adding "Colour and more" draws its days at once', (tester) async {
+    final (_, pinner, bridge) = await open(tester);
+    await wait(tester);
+    await tester.tap(k('widget-add'));
+    await tester.pumpAndSettle();
+    expect(pinner.asked, ['colour']);
+    expect(bridge.colourUpdates, isNotEmpty);
+  });
+
+  testWidgets('without birth details, "Colour and more" is not offered from Me', (tester) async {
+    await open(tester, profile: false);
+    await tester.tap(k('tab-4'));
+    await tester.pumpAndSettle();
+    await tapKey(tester, const ValueKey('me-add-widget'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddWidgetSheet), findsOneWidget);
+    expect(k('widget-option-colour'), findsNothing);
+    expect(k('widget-option-day'), findsOneWidget);
+  });
+
+  testWidgets('without Premium or a birth time the planet widget is not offered', (tester) async {
     final api = FakeApi()..sub = const Subscription(premium: false, provider: 'google');
     await open(tester, api: api);
     await wait(tester);
+    expect(k('widget-option-colour'), findsOneWidget);
     expect(k('widget-option-day'), findsOneWidget);
+    expect(k('widget-option-planets'), findsNothing);
   });
 
   for (final lang in ['en', 'hi']) {
@@ -366,7 +391,7 @@ void main() {
         if (shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile(Uri.file('/tmp/astrodaily-choices-shots/$name.png')));
         await tester.tap(k('widget-add'));
         await tester.pumpAndSettle();
-        expect(pinner.asked, ['day']);
+        expect(pinner.asked, ['colour']);
         expect(k('widget-manual'), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile(Uri.file('/tmp/astrodaily-choices-shots/${name}_manual.png')));

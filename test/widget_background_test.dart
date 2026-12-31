@@ -50,7 +50,7 @@ void main() {
         store: store,
         present: () async => present,
         fetch: (t, l) async => answer(),
-        draw: (cards, iso) async => drawn.add(cards),
+        draw: (cards, iso) async => () async => drawn.add(cards),
         clear: () async => cleared++,
       );
       return (drawn, cleared);
@@ -107,7 +107,7 @@ void main() {
 
   group('reading the server card', () {
     test('paragraph, sign, score and the good time', () {
-      final d = widgetCardDataFromServer(card, 'en');
+      final d = widgetCardDataFromServer(card, 'en', now: DateTime(2026, 11, 29, 6));
       expect(d.isoDate, '2026-11-29');
       expect(d.line, 'A steady day. Take one thing at a time.');
       expect(d.sign, 'Virgo');
@@ -150,7 +150,7 @@ void main() {
     });
 
     Future<RefreshOutcome> run(Future<http.Response> Function(String, String) fetch) =>
-        refreshWidgetOnce(store: store, fetch: fetch, draw: (d) async => drawn.add(d), clearWidget: () async => cleared++);
+        refreshWidgetOnce(store: store, fetch: fetch, draw: (d) async => () async => drawn.add(d), clearWidget: () async => cleared++);
 
     test('a good answer is drawn, using the widget token and the saved language', () async {
       String? token, lang;

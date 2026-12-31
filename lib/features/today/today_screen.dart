@@ -23,6 +23,7 @@ import 'today_body.dart';
 import 'today_header.dart';
 import 'today_style.dart';
 import 'widgets.dart';
+import 'window_clock.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -156,7 +157,7 @@ class _ErrorBox extends StatelessWidget {
 }
 
 /// The day's card: score, areas, times, suggestions and panchang. The Calendar opens the same body for any day.
-class DayCardBody extends StatelessWidget {
+class DayCardBody extends ConsumerWidget {
   const DayCardBody({
     super.key,
     required this.card,
@@ -196,10 +197,13 @@ class DayCardBody extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings(lang);
     final sign = card.rashiName?.of(lang) ?? '';
-    final best = card.best.isEmpty ? null : card.best.first;
+    // The same one as "Best time today": for today the next that has not ended, for another date its first.
+    final date = DateTime.tryParse(card.date);
+    final now = ref.watch(nowProvider)();
+    final best = date == null ? card.best.firstOrNull : bestTimeAt(card.best, date, DateUtils.isSameDay(date, now) ? now : date);
     final avoid = card.rahuKaal;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -18,6 +18,7 @@ import '../api/models.dart';
 import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
 import '../widget/widget_card.dart';
+import '../../features/today/window_clock.dart' show nowProvider;
 import '../widget/widget_pin.dart';
 
 /// Overridden in main() with the real instance (and in tests with a fake one).
@@ -222,13 +223,38 @@ final widgetBridgeProvider = Provider<WidgetBridge?>(
 class _PushedKey {
   String?
   key; // the day and language the planet cards were last handed to the widget for
+  String? colour; // and whose days the "Colour and more" widget was last given
 }
 
+/// Whose "Colour and more" pictures these are, and from which day: a change of any of it means drawing them again.
+String colourOwner(String? userId, DayCard card, Settings settings) =>
+    '$userId|${settings.lang}|${settings.homePlace?.id}|${card.rashi}|${card.windowsLocked}';
+
+class SwipedOnce {
+  bool done = false;
+}
+
+/// Whether the "For today" row has been swiped this visit (for analytics). Made new when the app comes back.
+final dailyCardsSwipedProvider = Provider<SwipedOnce>((ref) => SwipedOnce());
+
 final _planetPushed = Provider<_PushedKey>((ref) => _PushedKey());
+
+/// Blanks the widgets and stops their refresh (sign-out, or the paywall lock), and forgets what was handed to them, so
+/// that they are filled again when the person is back, also on the same day.
+void stopWidgets(WidgetRef ref) {
+  final bridge = ref.read(widgetBridgeProvider);
+  if (bridge == null) return;
+  ref.invalidate(_planetPushed);
+  ref.invalidate(widgetSyncProvider);
+  unawaited(bridge.stop());
+}
 
 final widgetSyncProvider = Provider<void>((ref) {
   final bridge = ref.watch(widgetBridgeProvider);
   if (bridge == null) return;
+  // Nothing is drawn for someone signed out or locked; a change of either runs this again.
+  final (user, locked) = ref.watch(authProvider.select((a) => (a.user?.id, a.locked)));
+  if (user == null || locked) return;
   if (ref.watch(todayModeProvider) != TodayMode.personal ||
       ref.watch(dayOffsetProvider) != 0) {
     return;
@@ -242,13 +268,31 @@ final widgetSyncProvider = Provider<void>((ref) {
   final lang = ref.watch(settingsProvider).lang;
   unawaited(
     bridge.update(
-      buildWidgetCardData(card: card, paragraph: paragraph, lang: lang),
+      buildWidgetCardData(card: card, paragraph: paragraph, lang: lang, now: ref.read(nowProvider)()),
     ),
   );
   // The widget then refreshes itself in the background (with its own narrow token, not the session).
   unawaited(
     bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang),
   );
+  // The "Colour and more" widget, when there is one. An older server sends no cards, and then there is nothing to ask.
+  final colourOf = colourOwner(ref.read(authProvider).user?.id, card, ref.read(settingsProvider));
+  final colourKey = '${card.date}|$colourOf';
+  final sent = ref.read(_planetPushed);
+  if (card.dailyCards.isNotEmpty && sent.colour != colourKey) {
+    sent.colour = colourKey;
+    final api = ref.read(apiClientProvider);
+    final placeId = ref.read(settingsProvider).homePlace?.id;
+    unawaited(() async {
+      try {
+        if (await bridge.colourWidgetPresent() &&
+            await bridge.updateColour(owner: colourOf, lang: lang, fetch: () => api.dailyDays(placeId: placeId))) {
+          return;
+        }
+      } catch (_) {} // a nicety: never break the app for it
+      if (sent.colour == colourKey) sent.colour = null; // try again the next time this runs
+    }());
+  }
   // The "Planet card" widget too, when one is on the home screen: nothing is fetched for a widget nobody has.
   final key = '${card.date}|$lang';
   final pushed = ref.read(_planetPushed);

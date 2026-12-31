@@ -5,11 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../api/daily_cards.dart';
+import '../api/day_window.dart';
 import '../api/models.dart';
 import '../api/planet_cards.dart';
 import '../i18n/strings.dart';
 import '../theme/ring_gradient.dart';
 import '../theme/tokens.dart';
+import 'colour_widget_card.dart';
 import 'planet_widget_card.dart';
 import 'widget_background.dart';
 import 'widget_store.dart';
@@ -17,7 +20,7 @@ import 'widget_store.dart';
 /// Everything the home-screen widget shows, already in the person's language.
 @immutable
 class WidgetCardData {
-  const WidgetCardData({required this.isoDate, required this.weekday, required this.dateText, required this.sign, required this.score, required this.outOf, required this.line, required this.goodLabel, required this.goodRange, required this.lang});
+  const WidgetCardData({required this.isoDate, required this.weekday, required this.dateText, required this.sign, required this.score, required this.outOf, required this.line, required this.goodLabel, required this.goodRange, required this.lang, this.best = const []});
   final String isoDate; // yyyy-MM-dd, the day the card is for
   final String weekday; // Saturday
   final String dateText; // 28 Nov
@@ -27,14 +30,20 @@ class WidgetCardData {
   final String line; // a sentence or two for the day
   final String goodLabel; // "Good time"
   final String? goodRange; // "14:46–16:05"
+  final List<TimeWindow> best; // all of the day's good times, for the pictures that follow when one ends
   final String lang;
+
+  /// The same card as it reads at [moment]: only the good time can differ.
+  WidgetCardData at(DateTime moment) => WidgetCardData(isoDate: isoDate, weekday: weekday, dateText: dateText, sign: sign, score: score, outOf: outOf, line: line, goodLabel: goodLabel, goodRange: bestTimeAt(best, DateTime.parse(isoDate), moment)?.range, lang: lang, best: best);
+
+  String get _times => [for (final w in best) w.range].join();
 
   @override
   bool operator ==(Object other) =>
-      other is WidgetCardData && other.isoDate == isoDate && other.weekday == weekday && other.dateText == dateText && other.sign == sign && other.score == score && other.line == line && other.goodRange == goodRange && other.lang == lang;
+      other is WidgetCardData && other.isoDate == isoDate && other.weekday == weekday && other.dateText == dateText && other.sign == sign && other.score == score && other.line == line && other.goodRange == goodRange && other.lang == lang && other._times == _times;
 
   @override
-  int get hashCode => Object.hash(isoDate, weekday, dateText, sign, score, line, goodRange, lang);
+  int get hashCode => Object.hash(isoDate, weekday, dateText, sign, score, line, goodRange, lang, _times);
 }
 
 String _fmt(String pattern, DateTime d, String lang) {
@@ -46,7 +55,7 @@ String _fmt(String pattern, DateTime d, String lang) {
 }
 
 /// The widget's content from today's card and, when it has arrived, the written paragraph.
-WidgetCardData buildWidgetCardData({required DayCard card, required String? paragraph, required String lang}) {
+WidgetCardData buildWidgetCardData({required DayCard card, required String? paragraph, required String lang, DateTime? now}) {
   final s = Strings(lang);
   final d = DateTime.tryParse(card.date) ?? DateTime.now();
   final fallback = card.dos.isEmpty ? '' : card.dos.first.display;
@@ -59,18 +68,22 @@ WidgetCardData buildWidgetCardData({required DayCard card, required String? para
     outOf: s.outOf5,
     line: (paragraph != null && paragraph.trim().isNotEmpty ? paragraph.trim() : fallback),
     goodLabel: s.goodTime,
-    goodRange: card.best.isEmpty ? null : card.best.first.range,
+    goodRange: bestTimeAt(card.best, d, now ?? DateTime.now())?.range,
     lang: lang,
+    best: card.best,
   );
 }
 
 /// The widget's content from the server's widget card (what the background job gets with the widget token).
-WidgetCardData widgetCardDataFromServer(Map<String, dynamic> j, String lang) {
+WidgetCardData widgetCardDataFromServer(Map<String, dynamic> j, String lang, {DateTime? now}) {
   final s = Strings(lang);
   final iso = j['date'] as String;
   final d = DateTime.tryParse(iso) ?? DateTime.now();
   final sign = j['sign'];
-  final best = j['best_window'];
+  // All of the day's good times, so the same one is picked as in the app; an older server sends only its first.
+  final all = j['best_windows'] as List? ?? [if (j['best_window'] != null) j['best_window']];
+  final windows = [for (final w in all) TimeWindow.fromJson(w as Map<String, dynamic>)];
+  final best = bestTimeAt(windows, d, now ?? DateTime.now());
   final paragraph = (j['paragraph'] as String?)?.trim();
   return WidgetCardData(
     isoDate: iso,
@@ -81,10 +94,20 @@ WidgetCardData widgetCardDataFromServer(Map<String, dynamic> j, String lang) {
     outOf: s.outOf5,
     line: paragraph != null && paragraph.isNotEmpty ? paragraph : ((j['headline'] as String?) ?? ''),
     goodLabel: s.goodTime,
-    goodRange: best is Map<String, dynamic> ? TimeWindow.fromJson(best).range : null,
+    goodRange: best?.range,
     lang: lang,
+    best: windows,
   );
 }
+
+/// The "your day" card for each part of its date, by the HHmm from which it holds: when a good time ends the widget
+/// moves on to the next by itself.
+Map<String, WidgetCardData> dayWidgetPictures(WidgetCardData d) {
+  if (d.best.isEmpty) return {'0000': d};
+  return {for (final at in changeMoments(d.best, DateTime.parse(d.isoDate))) slotName(at): d.at(at)};
+}
+
+Future<Map<String, Uint8List>> renderDayWidget(WidgetCardData d) async => {for (final MapEntry(:key, :value) in dayWidgetPictures(d).entries) key: await renderWidgetCard(value)};
 
 /// Draws the day card as a PNG (the Android widget shows this picture). Size is 380 x 200 logical pixels, drawn at
 /// [scale] times that.
@@ -176,6 +199,14 @@ abstract class WidgetBridge {
   /// Draws the day's five planet cards for the "Planet card" widget.
   Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang);
 
+  /// Whether a "Colour and more" widget is on the home screen.
+  Future<bool> colourWidgetPresent();
+
+  /// Draws the coming days for the "Colour and more" widget. [owner] says whose pictures they are (person, language,
+  /// city, sign): when it differs from what is saved, the old ones are removed before [fetch] is waited for. False when
+  /// nothing was saved, so it can be tried again.
+  Future<bool> updateColour({required String? owner, required String lang, required Future<List<DailyDay>> Function() fetch});
+
   /// Keeps the widget fresh in the background: gets the widget token when needed and schedules the repeating job.
   Future<void> start({required Future<String> Function() newToken, required String lang});
 
@@ -186,11 +217,20 @@ abstract class WidgetBridge {
 class AndroidWidgetBridge implements WidgetBridge {
   AndroidWidgetBridge({WidgetBackground? background}) : _background = background ?? WidgetBackground();
   final WidgetBackground _background;
+  // Drawing takes a while. These stop a late one being saved after a sign-out, or over a newer one.
+  var _signOuts = 0;
+  var _owners = 0; // how often the "Colour and more" pictures changed hands
+  String? _owner;
+  var _asked = 0, _saved = 0;
 
   @override
   Future<void> update(WidgetCardData data) async {
     try {
-      await WidgetStore.save(await renderWidgetCard(data), data.isoDate);
+      final signedIn = _signOuts;
+      final pictures = await renderDayWidget(data);
+      if (signedIn != _signOuts) return;
+      await WidgetStore.save(pictures, data.isoDate);
+      if (signedIn != _signOuts) await WidgetStore.clear();
     } catch (e) {
       debugPrint('widget update failed: $e'); // the widget is a nicety: never break the app for it
     }
@@ -208,9 +248,50 @@ class AndroidWidgetBridge implements WidgetBridge {
   @override
   Future<void> updatePlanets(List<PlanetCard> cards, String isoDate, String lang) async {
     try {
-      await WidgetStore.savePlanets([for (final c in cards) await renderPlanetWidgetCard(planetWidgetCard(c, lang))], isoDate);
+      final signedIn = _signOuts;
+      final pictures = [for (final c in cards) await renderPlanetWidgetCard(planetWidgetCard(c, lang))];
+      if (signedIn != _signOuts) return;
+      await WidgetStore.savePlanets(pictures, isoDate);
+      if (signedIn != _signOuts) await WidgetStore.clearPlanets();
     } catch (e) {
       debugPrint('planet widget update failed: $e');
+    }
+  }
+
+  @override
+  Future<bool> colourWidgetPresent() async {
+    try {
+      return await WidgetStore.colourWidgetPresent();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> updateColour({required String? owner, required String lang, required Future<List<DailyDay>> Function() fetch}) async {
+    if (owner != null && owner != _owner) {
+      _owner = owner;
+      _owners++;
+    }
+    final mine = ++_asked;
+    final signedIn = _signOuts, owners = _owners;
+    try {
+      if (owner != null) await WidgetStore.claimColour(owner);
+      final pictures = <String, Uint8List>{
+        for (final d in colourWidgetDays(await fetch(), lang)) d.name: await renderColourWidgetCard(d),
+      };
+      // A newer request that failed, or is still on its way, does not throw this one away.
+      if (signedIn != _signOuts || owners != _owners || mine < _saved || pictures.isEmpty) return false;
+      _saved = mine;
+      await WidgetStore.saveColour(pictures);
+      if (signedIn != _signOuts || (owners != _owners && _saved == mine)) {
+        await WidgetStore.clearColour();
+        return false;
+      }
+      return true;
+    } catch (e) {
+      debugPrint('colour widget update failed: $e');
+      return false;
     }
   }
 
@@ -225,6 +306,7 @@ class AndroidWidgetBridge implements WidgetBridge {
 
   @override
   Future<void> stop() async {
+    _signOuts++;
     try {
       await _background.stop();
     } catch (e) {

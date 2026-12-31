@@ -5,4 +5,6 @@
     <string name="widget_open_app">आज देखने के लिए AstroDaily खोलें</string>
     <string name="planet_widget_name">AstroDaily: ग्रह कार्ड</string>
     <string name="planet_widget_description">आज के आपके ग्रह, एक बार में एक कार्ड। अगला देखने के लिए टैप करें।</string>
+    <string name="colour_widget_name">AstroDaily: रंग और बाकी</string>
+    <string name="colour_widget_description">पहनने का रंग, शुभ समय, क्या न खाएँ, यात्रा और बाल कटवाना।</string>
 </resources>

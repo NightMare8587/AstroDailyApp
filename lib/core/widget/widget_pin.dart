@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Our home-screen widgets on the Android side. A widget is named by its id: 'day' or 'planets'. Android only.
+/// Our home-screen widgets on the Android side. A widget is named by its id: 'colour', 'day' or 'planets'. Android only.
 abstract class WidgetPinner {
   /// Asks Android to put this widget on the home screen (the system shows its own "add" prompt). Some launchers do not
   /// support it, and then this returns false.

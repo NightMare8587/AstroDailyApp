@@ -60,6 +60,11 @@ class Strings {
   String get widgetSheetAdd => _t('widgetSheetAdd');
   String get widgetDayName => _t('widgetDayName');
   String get widgetPlanetsName => _t('widgetPlanetsName');
+  String get widgetColourName => _t('widgetColourName');
+  String get widgetSkip => _t('widgetSkip');
+  String get widgetTravel => _t('widgetTravel');
+  String get widgetHair => _t('widgetHair');
+  String get forToday => _t('forToday');
   String get today => _t('today');
   String get calendar => _t('calendar');
   String get worshipToday => _t('worshipToday');
@@ -1032,6 +1037,11 @@ class Strings {
       'widgetSheetAdd': 'Add to home screen',
       'widgetDayName': 'Your day',
       'widgetPlanetsName': 'Planets',
+      'widgetColourName': 'Colour and more',
+      'widgetSkip': 'Skip today',
+      'widgetTravel': 'Travel',
+      'widgetHair': 'Hair and nails',
+      'forToday': 'For today',
       'widgetManual':
           'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
@@ -2039,6 +2049,11 @@ class Strings {
       'widgetSheetAdd': 'होम स्क्रीन पर जोड़ें',
       'widgetDayName': 'आपका दिन',
       'widgetPlanetsName': 'ग्रह',
+      'widgetColourName': 'रंग और बाकी',
+      'widgetSkip': 'आज न खाएँ',
+      'widgetTravel': 'यात्रा',
+      'widgetHair': 'बाल और नाखून',
+      'forToday': 'आज के लिए',
       'widgetManual':
           'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',

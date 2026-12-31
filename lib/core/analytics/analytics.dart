@@ -58,8 +58,9 @@ class AnalyticsEvent {
   static const dhruvBubbleShown = 'dhruv_bubble_shown'; // feature, group
   static const dhruvBubbleDismissed = 'dhruv_bubble_dismissed'; // feature, group
   static const remindersToggled = 'reminders_toggled'; // on
+  static const dailyCardsSwiped = 'daily_cards_swiped'; // the "For today" row, at most once per visit
   static const widgetOfferView = 'widget_offer_view'; // source: auto | me
-  static const widgetAddRequested = 'widget_add_requested'; // widget: day | planets, source
+  static const widgetAddRequested = 'widget_add_requested'; // widget: colour | day | planets, source
   static const languageChanged = 'language_changed'; // lang
   static const skyOpen = 'sky_open';
   static const skyEventOpen = 'sky_event_open'; // kind

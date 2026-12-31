@@ -1,3 +1,4 @@
+import 'daily_cards.dart';
 /// Plain data classes for the part of the API the app reads. Parsing is strict about what the screens
 /// need and relaxed about the rest, so a new field on the server never breaks an old app.
 class Named {
@@ -376,9 +377,11 @@ class DayCard {
     required this.textLanguage,
     required this.disclaimer,
     this.windowsLocked = false,
+    this.dailyCards = const [],
   });
 
   final String date;
+  final List<DailyCard> dailyCards; // empty from an older server
   final bool windowsLocked; // the good and go-easy times are for paying users
   final int? rashi;
   final Named? rashiName;
@@ -415,6 +418,7 @@ class DayCard {
       translated: j['translated'] as bool,
       textLanguage: j['text_language'] as String,
       disclaimer: Named.fromJson(j['disclaimer'] as Map<String, dynamic>),
+      dailyCards: DailyCard.listFrom(j['daily_cards']),
     );
   }
 

@@ -17,6 +17,7 @@ import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/reminders/local_reminders.dart';
 import 'package:astrodaily/features/today/window_clock.dart' show nowProvider;
 import 'package:astrodaily/core/api/chat.dart';
+import 'package:astrodaily/core/api/daily_cards.dart';
 import 'package:astrodaily/core/api/decision.dart';
 import 'package:astrodaily/core/api/fasts.dart';
 import 'package:astrodaily/core/api/followups.dart';
@@ -1012,6 +1013,15 @@ class FakeApi extends ApiClient {
     return dailyTextLocked ? DailyText('${dailyText.split('.').first}.', locked: true) : DailyText(dailyText);
   }
 
+  List<DailyDay> days = []; // the "For today" cards for the widget
+  final dayRequests = <int?>[]; // the place each was asked for
+
+  @override
+  Future<List<DailyDay>> dailyDays({int? placeId}) async {
+    dayRequests.add(placeId);
+    return days;
+  }
+
   @override
   Future<DayCard> myCard({required String lang, DateTime? date, int? placeId}) async {
     log.add('myCard');
@@ -1280,6 +1290,18 @@ class FakeWidgetBridge implements WidgetBridge {
 
   @override
   Future<bool> planetWidgetPresent() async => planetWidget;
+
+  var colourWidget = false; // is a "Colour and more" widget on the home screen
+  final colourUpdates = <(List<DailyDay>, String?, String)>[];
+
+  @override
+  Future<bool> colourWidgetPresent() async => colourWidget;
+
+  @override
+  Future<bool> updateColour({required String? owner, required String lang, required Future<List<DailyDay>> Function() fetch}) async {
+    colourUpdates.add((await fetch(), owner, lang));
+    return true;
+  }
 
   @override
   Future<void> updatePlanets(

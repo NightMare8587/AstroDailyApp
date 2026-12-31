@@ -7,7 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../api/daily_cards.dart';
 import '../config.dart';
+import 'colour_widget_card.dart';
 import 'planet_widget_card.dart';
 import 'widget_card.dart';
 import 'widget_store.dart';
@@ -70,12 +72,26 @@ bool needsNewWidgetToken(WidgetConfig? c, DateTime now) => c == null || now.toUt
 /// What the background job does with the server's answer.
 enum RefreshOutcome { drawn, signedOut, retry }
 
+/// Puts what was drawn where the widget reads it.
+typedef SaveWidget = Future<void> Function();
+
+/// Saves only while the same sign-in is there: asking and drawing take a while, and a sign-out in the meantime, or
+/// during the save itself, must leave none of the person's pictures behind.
+Future<bool> _saveForSameSignIn(WidgetConfigStore store, WidgetConfig config, SaveWidget save, Future<void> Function() clear) async {
+  Future<bool> same() async => (await store.read())?.token == config.token;
+  if (!await same()) return false;
+  await save();
+  if (await same()) return true;
+  await clear();
+  return false;
+}
+
 /// One background refresh: ask for today's card with the widget token, draw it, hand it to the widget. [fetch] and
 /// [draw] are parameters so this can be tested without a phone.
 Future<RefreshOutcome> refreshWidgetOnce({
   required WidgetConfigStore store,
   required Future<http.Response> Function(String token, String lang) fetch,
-  required Future<void> Function(WidgetCardData data) draw,
+  required Future<SaveWidget> Function(WidgetCardData data) draw,
   required Future<void> Function() clearWidget,
 }) async {
   final config = await store.read();
@@ -99,8 +115,8 @@ Future<RefreshOutcome> refreshWidgetOnce({
   } catch (_) {
     return RefreshOutcome.retry;
   }
-  await draw(data);
-  return RefreshOutcome.drawn;
+  if (await _saveForSameSignIn(store, config, await draw(data), clearWidget)) return RefreshOutcome.drawn;
+  return await store.read() == null ? RefreshOutcome.signedOut : RefreshOutcome.retry;
 }
 
 /// One background refresh of the "Planet card" widget, only when there is one on the home screen. Anything but a good
@@ -110,7 +126,7 @@ Future<void> refreshPlanetWidgetOnce({
   required WidgetConfigStore store,
   required Future<bool> Function() present,
   required Future<http.Response> Function(String token, String lang) fetch,
-  required Future<void> Function(List<PlanetWidgetCard> cards, String isoDate) draw,
+  required Future<SaveWidget> Function(List<PlanetWidgetCard> cards, String isoDate) draw,
   required Future<void> Function() clear,
 }) async {
   final config = await store.read();
@@ -125,7 +141,28 @@ Future<void> refreshPlanetWidgetOnce({
   if (r.statusCode != 200) return;
   try {
     final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-    await draw(planetWidgetCardsFromServer(j, config.lang), j['date'] as String);
+    await _saveForSameSignIn(store, config, await draw(planetWidgetCardsFromServer(j, config.lang), j['date'] as String), clear);
+  } catch (_) {
+    return;
+  }
+}
+
+/// One background refresh of the "Colour and more" widget, only when there is one on the home screen. Anything but a
+/// good answer leaves what is there: each picture has its date, so an old one is never shown as today's.
+Future<void> refreshColourWidgetOnce({
+  required WidgetConfigStore store,
+  required Future<bool> Function() present,
+  required Future<http.Response> Function(String token) fetch,
+  required Future<SaveWidget> Function(List<ColourWidgetData> days) draw,
+  required Future<void> Function() clear,
+}) async {
+  final config = await store.read();
+  if (config == null || !await present()) return;
+  try {
+    final r = await fetch(config.token);
+    if (r.statusCode != 200) return;
+    final days = colourWidgetDays(DailyDay.listFrom(jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>), config.lang);
+    await _saveForSameSignIn(store, config, await draw(days), clear);
   } catch (_) {
     return;
   }
@@ -154,7 +191,10 @@ void widgetCallbackDispatcher() {
       final outcome = await refreshWidgetOnce(
         store: SecureWidgetConfigStore(),
         fetch: (token, lang) => http.get(Uri.parse('${AppConfig.apiBaseUrl}/v1/widget/card?lang=$lang'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60)),
-        draw: (data) async => WidgetStore.save(await renderWidgetCard(data), data.isoDate),
+        draw: (data) async {
+          final pictures = await renderDayWidget(data);
+          return () => WidgetStore.save(pictures, data.isoDate);
+        },
         clearWidget: WidgetStore.clear,
       );
       if (outcome == RefreshOutcome.drawn) {
@@ -162,8 +202,21 @@ void widgetCallbackDispatcher() {
           store: SecureWidgetConfigStore(),
           present: WidgetStore.planetWidgetPresent,
           fetch: (token, lang) => http.get(Uri.parse('${AppConfig.apiBaseUrl}/v1/widget/planets?lang=$lang'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 90)),
-          draw: (cards, iso) async => WidgetStore.savePlanets([for (final c in cards) await renderPlanetWidgetCard(c)], iso),
+          draw: (cards, iso) async {
+            final pictures = [for (final c in cards) await renderPlanetWidgetCard(c)];
+            return () => WidgetStore.savePlanets(pictures, iso);
+          },
           clear: WidgetStore.clearPlanets,
+        );
+        await refreshColourWidgetOnce(
+          store: SecureWidgetConfigStore(),
+          present: WidgetStore.colourWidgetPresent,
+          fetch: (token) => http.get(Uri.parse('${AppConfig.apiBaseUrl}/v1/widget/daily'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 60)),
+          draw: (days) async {
+            final pictures = {for (final d in days) d.name: await renderColourWidgetCard(d)};
+            return () => WidgetStore.saveColour(pictures);
+          },
+          clear: WidgetStore.clearColour,
         );
       }
       if (outcome == RefreshOutcome.signedOut) await Workmanager().cancelByUniqueName(_task);

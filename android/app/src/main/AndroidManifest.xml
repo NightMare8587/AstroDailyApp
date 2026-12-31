@@ -108,6 +108,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/planet_widget_info"/>
         </receiver>
+        <!-- The home-screen "Colour and more" widget: the day's colour, good time, food, travel and hair. -->
+        <receiver
+            android:name=".ColourWidgetProvider"
+            android:exported="false"
+            android:label="@string/colour_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/colour_widget_info"/>
+        </receiver>
         <!-- Analytics and crash reports stay off until the app turns them on, after sign-in (see core/analytics). -->
         <!-- Meta (Facebook) SDK: everything is off until the person has signed in and agreed to the terms;
              the app then turns it on (see lib/core/analytics/analytics.dart). -->

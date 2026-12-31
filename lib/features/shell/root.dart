@@ -51,6 +51,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     unawaited(ref.read(authProvider.notifier).refreshAccess());
+    ref.invalidate(dailyCardsSwipedProvider); // a new visit
     // Profiles that could not load (opened offline) are tried again; ones that loaded stay as they are.
     final auth = ref.read(authProvider);
     if (auth.signedIn && !auth.locked && !auth.needsSetup && ref.read(profilesProvider).hasError) ref.invalidate(profilesProvider);
@@ -83,8 +84,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     // What the phone knew is out of date either way: a trial may have ended, or a payment may have reached the server.
     ref.invalidate(subscriptionProvider);
     if (now.locked) {
-      final bridge = ref.read(widgetBridgeProvider);
-      if (bridge != null) unawaited(bridge.stop());
+      stopWidgets(ref);
     }
     ref.read(showDatesProvider.notifier).set(
       now.signedIn && !now.locked && now.user!.hardPaywall && ref.read(decisionProvider).value?.answer != null,
@@ -101,8 +101,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     ref.listen(authProvider.select((a) => a.status), (prev, next) {
       if (next == AuthStatus.signedOut && prev == AuthStatus.signedIn) unawaited(ref.read(purchaseNotesProvider).clear());
       if (next == AuthStatus.signedOut && prev != AuthStatus.signedOut && prev != null) {
-        final bridge = ref.read(widgetBridgeProvider);
-        if (bridge != null) unawaited(bridge.stop());
+        stopWidgets(ref);
       }
     });
     ref.listen(authProvider, _lockChanged);

@@ -1,54 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/api/models.dart';
+import '../../core/api/day_window.dart';
 import '../../core/i18n/strings.dart';
+
+export '../../core/api/day_window.dart';
 
 /// The current moment. One place to ask, so a test can fix the time of day.
 final nowProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 enum WindowPhase { done, now, next, later }
-
-/// A card's good or go-easy time as real moments on [day]. The card's clock digits are the place's own; the phone is
-/// assumed to be in that same place (the default for someone using the app at home).
-class DayWindow {
-  DayWindow(this.window, DateTime day)
-    : start = _at(window.start, day),
-      end = _endAt(window, day);
-
-  final TimeWindow window;
-  final DateTime start;
-  final DateTime end;
-
-  static DateTime _at(String hhmm, DateTime day) {
-    final p = hhmm.split(':');
-    return DateTime(
-      day.year,
-      day.month,
-      day.day,
-      int.tryParse(p.first) ?? 0,
-      int.tryParse(p.last) ?? 0,
-    );
-  }
-
-  static DateTime _endAt(TimeWindow w, DateTime day) {
-    final e = _at(w.end, day);
-    return e.isAfter(_at(w.start, day))
-        ? e
-        : e.add(const Duration(days: 1)); // a window that runs past midnight
-  }
-
-  String get range => '${window.start} – ${window.end}';
-  String get label => window.label;
-}
-
-/// The first window that has not ended yet, or null when the day's windows are all over.
-DayWindow? nextWindow(List<DayWindow> windows, DateTime now) {
-  final sorted = [...windows]..sort((a, b) => a.start.compareTo(b.start));
-  for (final w in sorted) {
-    if (w.end.isAfter(now)) return w;
-  }
-  return null;
-}
 
 WindowPhase phaseOf(DayWindow w, DateTime now, DayWindow? next) {
   if (!w.end.isAfter(now)) return WindowPhase.done;

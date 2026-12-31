@@ -8,6 +8,7 @@ import '../worship/worship_page.dart';
 import 'area_tiles.dart';
 import 'best_time_card.dart';
 import 'explore_grid.dart';
+import 'for_today_row.dart';
 import 'horoscope_card.dart';
 import 'planets_entry.dart';
 import 'sky_entry.dart';
@@ -41,6 +42,10 @@ class TodayBody extends StatelessWidget {
         const SizedBox(height: Gap.l),
         AreaTiles(card: card),
         const SizedBox(height: Gap.l),
+        if (offset == 0 && card.dailyCards.isNotEmpty) ...[
+          ForTodayRow(cards: card.dailyCards, lang: lang),
+          const SizedBox(height: Gap.l),
+        ],
         if (offset == 0) ...[
           const ExploreGrid(),
           const SizedBox(height: Gap.l),

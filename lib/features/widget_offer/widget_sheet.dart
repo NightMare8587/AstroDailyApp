@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/app_moments/app_moments.dart';
-import '../../core/state/auth.dart' show profilesProvider;
+import '../../core/state/auth.dart' show authProvider, profilesProvider;
 import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/chart.dart' show primaryProfile;
 import '../../core/state/providers.dart';
@@ -63,6 +63,17 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
     } catch (_) {} // the app fills it the next time it shows today
   }
 
+  /// The same for the "Colour and more" widget.
+  Future<void> _fillColour() async {
+    final bridge = ref.read(widgetBridgeProvider);
+    if (bridge == null) return;
+    final settings = ref.read(settingsProvider);
+    final api = ref.read(apiClientProvider);
+    final card = ref.read(cardProvider).value;
+    final owner = card == null ? null : colourOwner(ref.read(authProvider).user?.id, card, settings);
+    await bridge.updateColour(owner: owner, lang: settings.lang, fetch: () => api.dailyDays(placeId: settings.homePlace?.id));
+  }
+
   Future<void> _add(String chosen) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -72,6 +83,7 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
     if (!mounted) return;
     final pinner = ref.read(widgetPinnerProvider);
     if (chosen == 'planets') unawaited(_fillPlanets());
+    if (chosen == 'colour') unawaited(_fillColour());
     final added = await pinner?.request(chosen) ?? false;
     if (!mounted) return;
     if (added) {
@@ -89,7 +101,7 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
     final s = ref.watch(settingsProvider).s;
     final me = primaryProfile(ref.watch(profilesProvider).value ?? const []);
     final chart = (me?.exact ?? false) && ref.watch(isPremiumProvider) != false;
-    final widgets = [for (final w in homeWidgets) if (chart || !w.needsChart) w];
+    final widgets = [for (final w in homeWidgets) if ((chart || !w.needsChart) && (me != null || !w.needsProfile)) w];
     // The one picked can leave the list while the sheet is up (Premium ran out, say).
     final chosen = widgets.any((w) => w.id == _chosen) ? _chosen : widgets.first.id;
 
@@ -120,7 +132,7 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
                           key: ValueKey('widget-option-${w.id}'),
                           width: width,
                           name: w.name(s),
-                          preview: w.preview,
+                          preview: w.previewFor(s.lang),
                           selected: w.id == chosen,
                           onTap: () => setState(() {
                             _chosen = w.id;

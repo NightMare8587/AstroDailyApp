@@ -122,7 +122,7 @@ class MainActivity : AudioServiceActivity() {
             }
         }
         // The home-screen widgets, by id: which are placed, and "add this one", where the system asks where to put it.
-        val widgets = mapOf("day" to DayWidgetProvider::class.java, "planets" to PlanetWidgetProvider::class.java)
+        val widgets = mapOf("colour" to ColourWidgetProvider::class.java, "day" to DayWidgetProvider::class.java, "planets" to PlanetWidgetProvider::class.java)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/widget_pin").setMethodCallHandler { call, result ->
             val manager = AppWidgetManager.getInstance(applicationContext)
             val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported
