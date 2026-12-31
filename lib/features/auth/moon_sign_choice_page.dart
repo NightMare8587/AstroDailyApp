@@ -17,9 +17,11 @@ class MoonSignChoicePage extends ConsumerStatefulWidget {
     super.key,
     required this.check,
     required this.birthDate,
+    this.personName,
   });
   final MoonSignCheck check;
   final String birthDate; // YYYY-MM-DD
+  final String? personName; // someone else's sign: the words name them instead of "your"
 
   @override
   ConsumerState<MoonSignChoicePage> createState() => _MoonSignChoicePageState();
@@ -97,7 +99,7 @@ class _MoonSignChoicePageState extends ConsumerState<MoonSignChoicePage> {
                   if (fits) ...[
                     const SizedBox(height: 8),
                     Text(
-                      s.nameFits.replaceAll('{s}', syl),
+                      (widget.personName == null ? s.nameFits : s.nameFitsTheirs).replaceAll('{s}', syl),
                       key: const ValueKey('moon-choice-fits'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
@@ -130,7 +132,7 @@ class _MoonSignChoicePageState extends ConsumerState<MoonSignChoicePage> {
                     children: [
                       const Spacer(),
                       Text(
-                        s.whichMoonTitle,
+                        widget.personName == null ? s.whichMoonTitle : s.whichMoonTheirTitle.replaceAll('{name}', widget.personName!),
                         key: const ValueKey('moon-choice-title'),
                         style: const TextStyle(
                           fontSize: 21,
@@ -141,7 +143,7 @@ class _MoonSignChoicePageState extends ConsumerState<MoonSignChoicePage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        s.whichMoonSub.replaceAll('{date}', _date(lang)),
+                        (widget.personName == null ? s.whichMoonSub : s.whichMoonTheirSub.replaceAll('{name}', widget.personName!)).replaceAll('{date}', _date(lang)),
                         style: const TextStyle(
                           fontSize: 13.5,
                           height: 1.55,

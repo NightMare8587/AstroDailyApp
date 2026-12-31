@@ -678,13 +678,39 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<BirthProfile> createProfile({required String label, required String birthDate, required String birthTime, required int placeId}) async {
+  Future<BirthProfile> createProfile({required String label, required String birthDate, required String? birthTime, required int placeId, String? relation, int? moonSign}) async {
     log.add('create');
-    lastCreate = {'label': label, 'date': birthDate, 'time': birthTime, 'place': placeId};
+    lastCreate = {'label': label, 'date': birthDate, 'time': birthTime, 'place': placeId, 'relation': ?relation, 'moon': ?moonSign};
     if (createFails) throw ApiException('status', status: 422);
-    final p = BirthProfile(id: 'p${profiles.length + 1}', label: label, birthDate: birthDate, birthTime: birthTime, placeName: 'Pune, Maharashtra');
+    if (createOverLimit) throw ApiException('Profile limit reached. Delete one first.', status: 409);
+    final p = BirthProfile(id: 'p${profiles.length + 1}', label: label, birthDate: birthDate, birthTime: birthTime, placeName: 'Pune, Maharashtra',
+        placeId: placeId, relation: relation, moonSign: moonSign);
     profiles.add(p);
     return p;
+  }
+
+  bool createOverLimit = false;
+  final updates = <(String, Map<String, Object?>)>[];
+
+  @override
+  Future<BirthProfile> updateProfile(String profileId, Map<String, Object?> changes) async {
+    log.add('updateProfile');
+    updates.add((profileId, changes));
+    final i = profiles.indexWhere((p) => p.id == profileId);
+    final old = profiles[i];
+    T pick<T>(String key, T before) => changes.containsKey(key) ? changes[key] as T : before;
+    return profiles[i] = BirthProfile(id: old.id, label: pick('label', old.label), birthDate: pick('birth_date', old.birthDate),
+        birthTime: pick<String?>('birth_time', old.birthTime), placeName: old.placeName, placeId: pick<int?>('place_id', old.placeId),
+        moonSign: pick<int?>('moon_sign', old.moonSign), relation: pick<String?>('relation', old.relation));
+  }
+
+  bool deleteProfileFails = false;
+
+  @override
+  Future<void> deleteProfile(String profileId) async {
+    log.add('deleteProfile:$profileId');
+    if (deleteProfileFails) throw ApiException('status', status: 500);
+    profiles.removeWhere((p) => p.id == profileId);
   }
 
   bool placeFails = false;

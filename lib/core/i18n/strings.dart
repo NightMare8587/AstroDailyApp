@@ -383,6 +383,43 @@ class Strings {
   String get matchYou => _t('matchYou');
   String get matchPoints => _t('matchPoints');
   String get personTitle => _t('personTitle');
+  String get familyTitle => _t('familyTitle');
+  String get familyAdd => _t('familyAdd');
+  String get familyOwnFirst => _t('familyOwnFirst');
+  String get familyEmptyTitle => _t('familyEmptyTitle');
+  String get familyEmptyBody => _t('familyEmptyBody');
+  String get familyNoTime => _t('familyNoTime');
+  String get familyNoCity => _t('familyNoCity');
+  String get familyLoadFailed => _t('familyLoadFailed');
+  String get familyEdit => _t('familyEdit');
+  String get familyDelete => _t('familyDelete');
+  String get familyDeleteTitle => _t('familyDeleteTitle');
+  String get familyDeleteBody => _t('familyDeleteBody');
+  String get familyDeleted => _t('familyDeleted');
+  String get familyDeleteFailed => _t('familyDeleteFailed');
+  String get familyLimit => _t('familyLimit');
+  String get familyAddLead => _t('familyAddLead');
+  String get familyRelationAsk => _t('familyRelationAsk');
+  String get familyRelationChoose => _t('familyRelationChoose');
+  String get familyRelationOptional => _t('familyRelationOptional');
+  String get familyRelationMissing => _t('familyRelationMissing');
+  String get familyNoTimeBox => _t('familyNoTimeBox');
+  String get familyTimeNotKnown => _t('familyTimeNotKnown');
+  String get familyNoTimeHint => _t('familyNoTimeHint');
+  String get familyPickPlaceAgain => _t('familyPickPlaceAgain');
+  String get whichMoonTheirTitle => _t('whichMoonTheirTitle');
+  String get whichMoonTheirSub => _t('whichMoonTheirSub');
+  String get nameFitsTheirs => _t('nameFitsTheirs');
+  String get relationSpouse => _t('relationSpouse');
+  String get relationMother => _t('relationMother');
+  String get relationFather => _t('relationFather');
+  String get relationSon => _t('relationSon');
+  String get relationDaughter => _t('relationDaughter');
+  String get relationBrother => _t('relationBrother');
+  String get relationSister => _t('relationSister');
+  String get relationGrandparent => _t('relationGrandparent');
+  String get relationFriend => _t('relationFriend');
+  String get relationOther => _t('relationOther');
   String get personName => _t('personName');
   String get personNameMissing => _t('personNameMissing');
   String get personNameMe => _t('personNameMe');
@@ -1292,6 +1329,43 @@ class Strings {
       'matchYou': 'You',
       'matchPoints': '{p} of {m}',
       'personTitle': 'Add a person',
+      'familyTitle': 'My family',
+      'familyAdd': 'Add',
+      'familyOwnFirst': 'First add your own birth details. Then add your family.',
+      'familyEmptyTitle': 'No one added yet',
+      'familyEmptyBody': 'Add your family and keep their birth details in one place, for charts and matching.',
+      'familyNoTime': 'Birth time not added',
+      'familyNoCity': 'Birth city not added',
+      'familyLoadFailed': 'Could not load your family. Check your connection and try again.',
+      'familyEdit': 'Edit details',
+      'familyDelete': 'Delete',
+      'familyDeleteTitle': 'Delete {name}?',
+      'familyDeleteBody': 'Their birth details, chart and match results will be deleted. Your chats with Dhruv stay.',
+      'familyDeleted': '{name} deleted',
+      'familyDeleteFailed': 'Could not delete. Try again.',
+      'familyLimit': 'You can save up to {n} people, including you. Delete someone to add another.',
+      'familyAddLead': 'Add their birth details',
+      'familyRelationAsk': 'How are they related to you?',
+      'familyRelationChoose': 'Choose',
+      'familyRelationOptional': 'Optional',
+      'familyRelationMissing': 'Choose how they are related to you.',
+      'familyNoTimeBox': 'I don\'t know the birth time',
+      'familyTimeNotKnown': 'Not known',
+      'familyNoTimeHint': 'Their Moon sign will come from the birth date. A full chart and matching need the time.',
+      'familyPickPlaceAgain': 'Pick the birth place again.',
+      'whichMoonTheirTitle': 'Which is {name}\'s Moon sign?',
+      'whichMoonTheirSub': 'On {date} the Moon moved from one sign to the next, and without a birth time we cannot tell which {name} was born under.',
+      'nameFitsTheirs': 'Fits their name “{s}”',
+      'relationSpouse': 'Spouse',
+      'relationMother': 'Mother',
+      'relationFather': 'Father',
+      'relationSon': 'Son',
+      'relationDaughter': 'Daughter',
+      'relationBrother': 'Brother',
+      'relationSister': 'Sister',
+      'relationGrandparent': 'Grandparent',
+      'relationFriend': 'Friend',
+      'relationOther': 'Other',
       'personName': 'Name',
       'personNameMissing': 'Enter a name.',
       'personNameMe': 'Choose a name other than Me.',
@@ -2227,6 +2301,43 @@ class Strings {
       'matchYou': 'आप',
       'matchPoints': '{m} में से {p}',
       'personTitle': 'व्यक्ति जोड़ें',
+      'familyTitle': 'मेरा परिवार',
+      'familyAdd': 'जोड़ें',
+      'familyOwnFirst': 'पहले अपना जन्म विवरण जोड़ें। फिर अपने परिवार को जोड़ें।',
+      'familyEmptyTitle': 'अभी कोई नहीं जोड़ा',
+      'familyEmptyBody': 'अपने परिवार का जन्म विवरण एक जगह रखें, कुंडली और मिलान के लिए।',
+      'familyNoTime': 'जन्म का समय नहीं जोड़ा',
+      'familyNoCity': 'जन्म का शहर नहीं जोड़ा',
+      'familyLoadFailed': 'आपका परिवार लोड नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें।',
+      'familyEdit': 'विवरण बदलें',
+      'familyDelete': 'हटाएँ',
+      'familyDeleteTitle': '{name} को हटाएँ?',
+      'familyDeleteBody': 'उनका जन्म विवरण, कुंडली और मिलान के नतीजे हट जाएँगे। ध्रुव से आपकी चैट बनी रहेंगी।',
+      'familyDeleted': '{name} को हटा दिया',
+      'familyDeleteFailed': 'हटाया नहीं जा सका। फिर कोशिश करें।',
+      'familyLimit': 'आप अपने समेत {n} लोग तक सहेज सकते हैं। नया जोड़ने के लिए किसी को हटाएँ।',
+      'familyAddLead': 'उनका जन्म विवरण जोड़ें',
+      'familyRelationAsk': 'वे आपके क्या लगते हैं?',
+      'familyRelationChoose': 'चुनें',
+      'familyRelationOptional': 'ज़रूरी नहीं',
+      'familyRelationMissing': 'चुनें कि वे आपके क्या लगते हैं।',
+      'familyNoTimeBox': 'जन्म का समय नहीं पता',
+      'familyTimeNotKnown': 'पता नहीं',
+      'familyNoTimeHint': 'उनकी चंद्र राशि जन्म तिथि से निकलेगी। पूरी कुंडली और मिलान के लिए समय चाहिए।',
+      'familyPickPlaceAgain': 'जन्म का स्थान फिर से चुनें।',
+      'whichMoonTheirTitle': '{name} की चंद्र राशि कौन सी है?',
+      'whichMoonTheirSub': '{date} को चंद्रमा एक राशि से दूसरी राशि में गया था, और जन्म का समय न होने से हम नहीं बता सकते कि {name} का जन्म किस राशि में हुआ।',
+      'nameFitsTheirs': 'उनके नाम “{s}” से मेल खाता है',
+      'relationSpouse': 'पति/पत्नी',
+      'relationMother': 'माँ',
+      'relationFather': 'पिता',
+      'relationSon': 'बेटा',
+      'relationDaughter': 'बेटी',
+      'relationBrother': 'भाई',
+      'relationSister': 'बहन',
+      'relationGrandparent': 'दादा-दादी/नाना-नानी',
+      'relationFriend': 'दोस्त',
+      'relationOther': 'अन्य',
       'personName': 'नाम',
       'personNameMissing': 'नाम लिखें।',
       'personNameMe': '"मैं" के अलावा कोई और नाम चुनें।',

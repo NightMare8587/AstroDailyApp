@@ -210,6 +210,6 @@ class _HeldCreateApi extends FakeApi {
   final Completer<BirthProfile> _completer;
 
   @override
-  Future<BirthProfile> createProfile({required String label, required String birthDate, required String birthTime, required int placeId}) =>
+  Future<BirthProfile> createProfile({required String label, required String birthDate, required String? birthTime, required int placeId, String? relation, int? moonSign}) =>
       _completer.future;
 }

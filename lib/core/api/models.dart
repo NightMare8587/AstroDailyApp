@@ -236,6 +236,8 @@ class BirthProfile {
     this.nakshatra,
     this.pada,
     this.placeApproximate = false,
+    this.placeId,
+    this.relation,
   });
   final String id;
   final String label;
@@ -246,6 +248,8 @@ class BirthProfile {
   final int? nakshatra; // 1..27, only with a birth time
   final int? pada;
   final bool placeApproximate; // only the country or state of birth is known
+  final int? placeId; // null when the place is no longer in the server's list
+  final String? relation; // "mother", "friend"…: null when not said; a newer server may send one this app does not know
 
   bool get timeKnown => birthTime != null;
 
@@ -262,6 +266,8 @@ class BirthProfile {
         nakshatra: j['nakshatra'] as int?,
         pada: j['pada'] as int?,
         placeApproximate: j['birth_place_approximate'] == true, // older servers do not send it
+        placeId: j['place_id'] as int?,
+        relation: j['relation'] is String ? j['relation'] as String : null, // older servers do not send it
       );
 }
 

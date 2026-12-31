@@ -591,13 +591,30 @@ class ApiClient {
     }
   }
 
-  Future<BirthProfile> createProfile({required String label, required String birthDate, required String birthTime, required int placeId}) async {
+  /// Saves a person. [birthTime] is null when it is not known; then [moonSign] is needed if the Moon changed sign that
+  /// day. Status 409 when no more people can be saved.
+  Future<BirthProfile> createProfile({required String label, required String birthDate, required String? birthTime, required int placeId,
+      String? relation, int? moonSign}) async {
     final j = await _json(
-      await _session.send('POST', '/v1/profiles',
-          body: {'label': label, 'birth_date': birthDate, 'birth_time': birthTime, 'place_id': placeId}),
+      await _session.send('POST', '/v1/profiles', body: {
+        'label': label, 'birth_date': birthDate, 'birth_time': birthTime, 'place_id': placeId,
+        'relation': ?relation, 'moon_sign': ?moonSign,
+      }),
       ok: 201,
     );
     return BirthProfile.fromJson(j);
+  }
+
+  /// Changes only the fields in [changes]; a null value clears one (birth_time: not known).
+  Future<BirthProfile> updateProfile(String profileId, Map<String, Object?> changes) async {
+    final j = await _json(await _session.send('PATCH', '/v1/profiles/$profileId', body: changes));
+    return BirthProfile.fromJson(j);
+  }
+
+  /// Removes a saved person. One that is already gone counts as removed.
+  Future<void> deleteProfile(String profileId) async {
+    final r = await _session.send('DELETE', '/v1/profiles/$profileId');
+    if (r.statusCode != 204 && r.statusCode != 404) throw ApiException('status', status: r.statusCode);
   }
 
   /// Sets the birth time of a saved profile (the server works the Moon sign out again).

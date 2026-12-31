@@ -344,7 +344,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('delete-cancel')));
       await tester.pumpAndSettle();
       expect(h.api.log, isNot(contains('delete')));
-      expect(find.byKey(const ValueKey('account-name')), findsOneWidget);
+      expect(find.byKey(const ValueKey('account-name'), skipOffstage: false), findsOneWidget); // scrolled above the fold
     });
 
     testWidgets('confirming delete removes the account and signs out', (tester) async {
@@ -368,7 +368,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('delete-confirm')));
       await tester.pumpAndSettle();
       expect(find.text('Could not delete the account. Please try again.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('account-name')), findsOneWidget);
+      expect(find.byKey(const ValueKey('account-name'), skipOffstage: false), findsOneWidget); // scrolled above the fold
       expect(h.store.value, isNotNull);
     });
 

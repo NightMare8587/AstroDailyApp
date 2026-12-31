@@ -11,6 +11,7 @@ import '../../core/state/billing.dart';
 import '../../core/state/decision.dart';
 import '../../core/state/dhruv_frequency.dart';
 import '../../core/state/followups.dart';
+import '../../core/state/people.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
 import '../../core/toast.dart';
@@ -18,6 +19,7 @@ import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/followups_page.dart';
 import '../decision/answer_screen.dart';
+import '../family/family_page.dart';
 import '../premium/paywall_page.dart';
 import 'city_picker.dart';
 import 'dhruv_frequency_row.dart';
@@ -107,6 +109,7 @@ class MeScreen extends ConsumerWidget {
                 chevron: true,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CityPickerPage())),
               ),
+              if (signedIn && (ref.watch(authProvider).user?.consented ?? false)) const _FamilyRow(),
               if (ref.watch(pushServiceProvider) != null) ...[
                 _DailyReminderRow(s: s),
                 if (ref.watch(dailyReminderProvider).value?.on ?? false) _ReminderTimeRow(s: s),
@@ -186,6 +189,26 @@ class MeScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "My family", with how many people are saved besides the user.
+class _FamilyRow extends ConsumerWidget {
+  const _FamilyRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    final profiles = ref.watch(profilesProvider).value;
+    final count = profiles == null ? null : familyOf(profiles).length;
+    return _SettingRow(
+      key: const ValueKey('me-family'),
+      icon: Icons.group_outlined,
+      title: s.familyTitle,
+      value: count == null ? null : (count == 0 ? s.familyAdd : '$count'),
+      chevron: true,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const FamilyPage())),
     );
   }
 }

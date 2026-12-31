@@ -19,6 +19,12 @@ Future<FakeApi> openMe(WidgetTester tester, {FakeApi? api, FakePush? push, Map<S
 
 bool switchOn(WidgetTester tester) => tester.widget<Switch>(k('me-transit-alerts')).value;
 
+/// Scrolls a row to the middle of the Me page, clear of the bars at the bottom.
+Future<void> centre(WidgetTester tester, Finder finder) async {
+  await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('without push on this phone the switch is not shown', (tester) async {
     await openMe(tester);
@@ -50,7 +56,7 @@ void main() {
   testWidgets('turning it on asks the phone, registers the token and tells the server', (tester) async {
     final push = FakePush();
     final api = await openMe(tester, push: push);
-    await tester.ensureVisible(k('me-transit-alerts'));
+    await centre(tester, k('me-transit-alerts'));
     expect(find.text('Planet change alerts'), findsOneWidget);
     expect(switchOn(tester), isFalse);
     await tester.tap(k('me-transit-alerts'));
@@ -73,7 +79,7 @@ void main() {
   testWidgets('refusing the permission leaves it off, says why, and tells the server nothing', (tester) async {
     final push = FakePush(allowed: false);
     final api = await openMe(tester, push: push);
-    await tester.ensureVisible(k('me-transit-alerts'));
+    await centre(tester, k('me-transit-alerts'));
     await tester.tap(k('me-transit-alerts'));
     await tester.pumpAndSettle();
     expect(k('alerts-denied'), findsOneWidget);
@@ -88,7 +94,7 @@ void main() {
   testWidgets('a server failure leaves the switch as it was and says so', (tester) async {
     final api = FakeApi()..alertsFail = true;
     await openMe(tester, api: api, push: FakePush());
-    await tester.ensureVisible(k('me-transit-alerts'));
+    await centre(tester, k('me-transit-alerts'));
     await tester.tap(k('me-transit-alerts'));
     await tester.pumpAndSettle();
     expect(k('alerts-error'), findsOneWidget);
