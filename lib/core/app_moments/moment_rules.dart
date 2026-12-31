@@ -6,6 +6,9 @@ enum ReviewTrigger { dayLiked, dhruvReplyRead, japaDone, solarReturn }
 /// What kind of Play in-app update should be offered, if any.
 enum UpdateOffer { none, flexible, immediate }
 
+/// What the server says about this build: nothing special, offer the update soon, or it must update.
+enum UpdateMode { none, soft, hard }
+
 /// Small persistence contract so the rules stay pure and tests can inject memory storage.
 abstract class MomentStorage {
   Future<String?> read();
@@ -124,13 +127,14 @@ class MomentRules {
     required bool immediateAllowed,
     required bool flexibleAllowed,
     required int priority,
+    bool soft = false, // the server asked for it: no waiting days, and always the flexible kind
   }) async {
     if (!available) return UpdateOffer.none;
-    if (stalenessDays == null || stalenessDays < updateMinStalenessDays) return UpdateOffer.none;
+    if (!soft && (stalenessDays == null || stalenessDays < updateMinStalenessDays)) return UpdateOffer.none;
     final s = await _load();
     final last = s.lastUpdateOfferAt;
     if (last != null && _clock().difference(last) < updateCooldown) return UpdateOffer.none;
-    if (priority == 5 && immediateAllowed) return UpdateOffer.immediate;
+    if (!soft && priority == 5 && immediateAllowed) return UpdateOffer.immediate;
     if (flexibleAllowed) return UpdateOffer.flexible;
     return UpdateOffer.none;
   }

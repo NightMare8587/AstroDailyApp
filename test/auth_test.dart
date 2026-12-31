@@ -424,7 +424,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(h.api.chatSent, ['How is my day today?']);
       expect(find.text('A calm answer to: How is my day today?'), findsOneWidget);
-      expect(find.text('29 messages left today'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ask-left')), findsNothing); // Premium with plenty left is not counted down to
       expect(find.byKey(const ValueKey('ask-suggestion-0')), findsNothing);
     });
 

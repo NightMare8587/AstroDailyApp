@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:astrodaily/app.dart';
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/billing.dart';
+import 'package:astrodaily/core/app_moments/moment_rules.dart';
 import 'package:astrodaily/core/api/calendar.dart';
 import 'package:astrodaily/core/api/inbox.dart';
 import 'package:astrodaily/core/push/push_service.dart';
@@ -294,6 +295,7 @@ class FakeApi extends ApiClient {
   bool dailyTextLocked = false; // a free account: only the opening of the paragraph, marked locked
   bool planetsLocked = false; // a free account: only the relationships card has its words
   bool buyFails = false;
+  bool storeTrial = false; // the store says it was a trial (a real server asks Google)
 
   List<SoundTrack> soundTracks = const [];
   SkyEvents skyResult = SkyEvents(moonSign: 2, events: _skyEvents);
@@ -341,6 +343,17 @@ class FakeApi extends ApiClient {
   @override
   Future<Plans> plans() async => plansResult;
 
+  UpdateMode updateAnswer = UpdateMode.none; // what the server says about this build
+  final updateAsks = <int>[];
+  Completer<void>? holdUpdateAnswer;
+
+  @override
+  Future<UpdateMode> updateMode(int build) async {
+    updateAsks.add(build);
+    if (holdUpdateAnswer != null) await holdUpdateAnswer!.future;
+    return updateAnswer;
+  }
+
   @override
   Future<Subscription> subscription() async => sub;
 
@@ -349,7 +362,7 @@ class FakeApi extends ApiClient {
     if (buyFails) throw ApiException('status', status: 503);
     bought.add(purchaseToken);
     if (account?.hardPaywall ?? false) account = account!.withAccess(hardPaywall: true, locked: false);
-    final trial = purchaseToken.contains(':trial:');
+    final trial = storeTrial || purchaseToken.contains(':trial:');
     return sub = Subscription(
         premium: true, plan: productId, expiresAt: DateTime.now().add(Duration(days: trial ? 7 : 30)), autoRenewing: true, trial: trial, provider: 'fake');
   }

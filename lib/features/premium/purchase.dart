@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
 import '../../core/api/billing.dart';
+import '../../core/app_moments/app_moments.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
@@ -13,7 +14,7 @@ import 'paywall_price.dart';
 String planName(Strings s, String id) => id == 'monthly' ? s.planMonthly : s.planYearly;
 
 /// The one way anything is bought, for every paywall: opens the store, hands the purchase to the server and says how it
-/// went. True only when it was bought; a closed payment sheet is quiet. [extra] goes with the analytics events.
+/// went. True when Premium is bought, or turns out to be paid for already; a closed payment sheet is quiet. [extra] goes with the analytics events.
 Future<bool> purchasePlan(
   BuildContext context,
   WidgetRef ref, {
@@ -31,13 +32,18 @@ Future<bool> purchasePlan(
   final analytics = ref.read(analyticsProvider);
   final params = {'plan': plan.id, 'source': source, ...extra};
   analytics.event(AnalyticsEvent.purchaseStarted, params);
+  final updates = ref.read(appMomentsProvider.notifier)..purchaseStarted(); // no hard update over a payment
   try {
-    final bought = await ref
+    final result = await ref
         .read(subscriptionProvider.notifier)
         .buy(
           plan,
           store,
           trial: trial,
+          provider: plans.provider,
+          amount: price.amount,
+          currency: price.currency,
+          params: params,
           confirm: () async {
             if (plans.provider != 'fake' || !context.mounted) return false;
             return await showDialog<bool>(
@@ -63,27 +69,20 @@ Future<bool> purchasePlan(
                 false;
           },
         );
-    if (!bought) {
+    if (result == BuyResult.cancelled) {
       analytics.event(AnalyticsEvent.purchaseCancelled, params);
       return false;
     }
     toaster.success(s.premiumActive);
-    if (trial) {
-      analytics.event(AnalyticsEvent.trialStart, params);
-      // Only real trials: the test store must not teach Meta's ads anything. Without a currency the price means nothing.
-      if (plans.provider != 'fake') {
-        final known = price.amount != null && price.currency != null;
-        analytics.metaTrialStarted(price: known ? price.amount : null, currency: known ? price.currency : null);
-      }
-    } else {
-      analytics.event(AnalyticsEvent.purchase, {...params, ...price.analytics});
-    }
+    // The trial or purchase events are sent by [SubscriptionController], which also sees the ones that finish later.
     return true;
   } catch (_) {
     toaster.error(s.purchaseFailed, key: const ValueKey('purchase-failed'));
     if (context.mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
     analytics.event(AnalyticsEvent.purchaseFailed, params);
     return false;
+  } finally {
+    updates.purchaseEnded();
   }
 }
 

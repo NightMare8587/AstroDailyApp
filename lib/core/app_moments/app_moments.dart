@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:in_app_update/in_app_update.dart' as play;
@@ -51,6 +52,7 @@ class AppUpdateInfoData {
     required this.stalenessDays,
     required this.priority,
     required this.installStatus,
+    this.inProgress = false,
   });
   final bool available;
   final bool flexibleAllowed;
@@ -58,6 +60,7 @@ class AppUpdateInfoData {
   final int? stalenessDays;
   final int priority;
   final AppUpdateInstallStatus installStatus;
+  final bool inProgress; // an update the app itself started earlier has not finished
 }
 
 class AppUpdatePlatform {
@@ -91,6 +94,7 @@ class PlayUpdatePlatform extends AppUpdatePlatform {
         stalenessDays: info.clientVersionStalenessDays,
         priority: info.updatePriority,
         installStatus: _status(info.installStatus),
+        inProgress: info.updateAvailability == play.UpdateAvailability.developerTriggeredUpdateInProgress,
       );
     } catch (_) {
       return null; // sideloaded build, no Play Store, or any Play failure: stay silent
@@ -160,14 +164,33 @@ final appUpdatePlatformProvider = Provider<AppUpdatePlatform>((_) => PlayUpdateP
 final appVersionProvider = Provider<String>((_) => AppConfig.appVersion);
 
 class AppMomentsState {
-  const AppMomentsState({this.updateReady = false});
+  const AppMomentsState({this.updateReady = false, this.updateRequired = false});
   final bool updateReady;
-  AppMomentsState copyWith({bool? updateReady}) => AppMomentsState(updateReady: updateReady ?? this.updateReady);
+  final bool updateRequired; // a hard update was backed out of or failed: the app is covered until it is done
+  AppMomentsState copyWith({bool? updateReady, bool? updateRequired}) => AppMomentsState(
+        updateReady: updateReady ?? this.updateReady,
+        updateRequired: updateRequired ?? this.updateRequired,
+      );
 }
 
 class AppMomentsController extends Notifier<AppMomentsState> {
+  /// Coming back to the app asks the server again only this often, unless a hard update is already waiting.
+  static const hardRecheck = Duration(minutes: 10);
+
+  /// Play's own screen closing also "resumes" the app: that must not start the same update again at once.
+  static const _justEnded = Duration(seconds: 10);
+
   StreamSubscription<AppUpdateInstallStatus>? _installSub;
   bool _installedLogged = false;
+  String? _flexibleType; // set when the server asked for the downloading update
+
+  Future<UpdateMode>? _mode; // the server's latest answer
+  DateTime? _askedAt, _flowEndedAt;
+  bool _hardBusy = false; // checking, or Play's immediate screen is up
+  bool _hardDue = false; // found while a purchase was running
+  bool _hardOffered = false;
+  bool _resumedInPurchase = false;
+  int _purchases = 0;
 
   MomentRules get _rules => ref.read(momentRulesProvider);
   AppReviewPlatform get _review => ref.read(appReviewPlatformProvider);
@@ -202,13 +225,121 @@ class AppMomentsController extends Notifier<AppMomentsState> {
     } catch (_) {}
   }
 
+  /// The build number, the part after `+` in the version. Null: the server cannot be asked.
+  int? get _buildNumber {
+    final parts = ref.read(appVersionProvider).split('+');
+    return parts.length == 2 ? int.tryParse(parts[1]) : null;
+  }
+
+  Future<UpdateMode> _askMode() => _mode = () async {
+        try {
+          final build = _buildNumber;
+          if (build == null || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return UpdateMode.none;
+          _askedAt = ref.read(momentClockProvider)();
+          return await ref.read(apiClientProvider).updateMode(build);
+        } catch (_) {
+          return UpdateMode.none;
+        }
+      }();
+
+  static bool _canForce(AppUpdateInfoData? info) => info != null && (info.available || info.inProgress) && info.immediateAllowed;
+
+  /// Called at launch and on every resume. Acts only when the server says hard and Play can update this phone right
+  /// away; in every other case the app is left open.
+  Future<void> checkHardUpdate({bool resume = false}) async {
+    if (_purchases > 0) {
+      _resumedInPurchase = true; // the app resumes when a payment sheet closes
+      return;
+    }
+    if (_hardBusy) return;
+    final asked = _askedAt;
+    if (resume && !state.updateRequired && !_hardDue && asked != null && ref.read(momentClockProvider)().difference(asked) < hardRecheck) {
+      return;
+    }
+    _hardBusy = true;
+    try {
+      final mode = await _askMode();
+      final info = mode == UpdateMode.hard ? await _update.checkForUpdate() : null;
+      if (!_canForce(info)) {
+        _clearHard();
+        return;
+      }
+      if (_purchases > 0) {
+        _hardDue = true;
+        return;
+      }
+      _hardDue = false;
+      if (!_hardOffered) {
+        _hardOffered = true;
+        ref.read(analyticsProvider).event(AnalyticsEvent.updateOffered, {'type': UpdateMode.hard.name});
+      }
+      // With the page up only its button tries again, except to resume an update that was interrupted.
+      final ended = _flowEndedAt;
+      if (state.updateRequired && (!info!.inProgress || (ended != null && ref.read(momentClockProvider)().difference(ended) < _justEnded))) {
+        return;
+      }
+      await _runImmediate();
+    } catch (_) {
+    } finally {
+      _hardBusy = false;
+    }
+  }
+
+  /// The button on the covering page.
+  Future<void> retryHardUpdate() async {
+    if (_hardBusy || _purchases > 0) return;
+    _hardBusy = true;
+    try {
+      if (_canForce(await _update.checkForUpdate())) {
+        await _runImmediate();
+      } else {
+        _clearHard();
+      }
+    } catch (_) {
+    } finally {
+      _hardBusy = false;
+    }
+  }
+
+  Future<void> _runImmediate() async {
+    final accepted = await _update.performImmediateUpdate();
+    _flowEndedAt = ref.read(momentClockProvider)();
+    if (accepted) {
+      ref.read(analyticsProvider).event(AnalyticsEvent.updateAccepted, {'type': UpdateMode.hard.name});
+      _logInstalled(UpdateMode.hard.name);
+      _clearHard();
+    } else if (_purchases > 0) {
+      _hardDue = true;
+    } else {
+      state = state.copyWith(updateRequired: true);
+    }
+  }
+
+  void _clearHard() {
+    _hardDue = false;
+    if (state.updateRequired) state = state.copyWith(updateRequired: false);
+  }
+
+  /// From tapping Buy until the purchase is over nothing may cover the payment: a hard update waits.
+  void purchaseStarted() => _purchases++;
+
+  void purchaseEnded() {
+    if (--_purchases > 0) return;
+    if (!_hardDue && !_resumedInPurchase) return;
+    _resumedInPurchase = false;
+    unawaited(checkHardUpdate(resume: true));
+  }
+
   /// Quiet Play update check. The caller gates this to about 30 seconds of use or a tab change, never while typing,
   /// in chat/sounds, or over another route.
   Future<void> checkForUpdate({required bool Function() canOffer}) async {
     try {
       if (!canOffer()) return;
+      final mode = await (_mode ?? _askMode());
+      if (!canOffer()) return;
       final info = await _update.checkForUpdate();
       if (info == null) return;
+      if (mode == UpdateMode.hard && _canForce(info)) return; // [checkHardUpdate] has this one
       if (info.installStatus == AppUpdateInstallStatus.downloaded) {
         _markUpdateReady();
         return;
@@ -219,21 +350,24 @@ class AppMomentsController extends Notifier<AppMomentsState> {
         immediateAllowed: info.immediateAllowed,
         flexibleAllowed: info.flexibleAllowed,
         priority: info.priority,
+        soft: mode == UpdateMode.soft,
       );
       if (offer == UpdateOffer.none || !canOffer()) return;
       await _rules.markUpdateOffered();
       final analytics = ref.read(analyticsProvider);
-      analytics.event(AnalyticsEvent.updateOffered, {'type': offer.name});
+      final type = mode == UpdateMode.soft ? mode.name : offer.name;
+      analytics.event(AnalyticsEvent.updateOffered, {'type': type});
       if (offer == UpdateOffer.immediate) {
         final accepted = await _update.performImmediateUpdate();
         if (accepted) {
-          analytics.event(AnalyticsEvent.updateAccepted, {'type': offer.name});
+          analytics.event(AnalyticsEvent.updateAccepted, {'type': type});
           _logInstalled();
         }
       } else {
         final accepted = await _update.startFlexibleUpdate();
         if (accepted) {
-          analytics.event(AnalyticsEvent.updateAccepted, {'type': offer.name});
+          analytics.event(AnalyticsEvent.updateAccepted, {'type': type});
+          if (mode == UpdateMode.soft) _flexibleType = type;
           _listenInstall();
           // The plugin only reports success once the download has finished, so the listener above can be too late.
           _markUpdateReady();
@@ -257,14 +391,14 @@ class AppMomentsController extends Notifier<AppMomentsState> {
     if (!state.updateReady) state = state.copyWith(updateReady: true);
   }
 
-  void _logInstalled() {
+  void _logInstalled([String? type]) {
     if (_installedLogged) return;
     _installedLogged = true;
-    ref.read(analyticsProvider).event(AnalyticsEvent.updateInstalled);
+    ref.read(analyticsProvider).event(AnalyticsEvent.updateInstalled, type == null ? null : {'type': type});
   }
 
   Future<void> restartForUpdate() async {
-    _logInstalled(); // the download alone is not an install; restarting is what installs it
+    _logInstalled(_flexibleType); // the download alone is not an install; restarting is what installs it
     try {
       await _update.completeFlexibleUpdate();
     } catch (_) {}

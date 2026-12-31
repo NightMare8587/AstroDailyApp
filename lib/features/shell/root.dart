@@ -10,6 +10,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/decision.dart';
 import '../../core/state/providers.dart';
+import '../../core/state/purchase_note.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart';
@@ -33,6 +34,15 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _countPurchase());
+  }
+
+  /// A payment made here may have gone through without the app hearing of it (it was restarted, or only the server was
+  /// told). Asks only while such a purchase is pending.
+  void _countPurchase() {
+    if (!mounted) return;
+    final id = ref.read(authProvider).user?.id;
+    if (id != null && ref.read(purchaseNotesProvider).pendingFor(id)) unawaited(ref.read(subscriptionProvider.notifier).checkPending());
   }
 
   /// A trial can end, or be bought, while the app is away. Does nothing for accounts without the hard paywall.
@@ -44,6 +54,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     final auth = ref.read(authProvider);
     if (auth.signedIn && !auth.locked && !auth.needsSetup && ref.read(profilesProvider).hasError) ref.invalidate(profilesProvider);
     _finishPurchase();
+    _countPurchase();
   }
 
   /// Google may refund a purchase it was never told is finished, so one that failed last time is tried again.
@@ -66,8 +77,9 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     if (was == now.locked) return;
     // Nothing opened on the other side of the lock may stay on screen.
     Navigator.of(context).popUntil((route) => route.isFirst);
+    // What the phone knew is out of date either way: a trial may have ended, or a payment may have reached the server.
+    ref.invalidate(subscriptionProvider);
     if (now.locked) {
-      ref.invalidate(subscriptionProvider); // what the phone knew may be a trial that has ended
       final bridge = ref.read(widgetBridgeProvider);
       if (bridge != null) unawaited(bridge.stop());
     }
@@ -84,6 +96,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     final needsSetup = ref.watch(authProvider.select((a) => a.needsSetup));
     // Signing out (or deleting the account) also stops the widget and blanks it, so it never shows the next person.
     ref.listen(authProvider.select((a) => a.status), (prev, next) {
+      if (next == AuthStatus.signedOut && prev == AuthStatus.signedIn) unawaited(ref.read(purchaseNotesProvider).clear());
       if (next == AuthStatus.signedOut && prev != AuthStatus.signedOut && prev != null) {
         final bridge = ref.read(widgetBridgeProvider);
         if (bridge != null) unawaited(bridge.stop());
@@ -91,7 +104,10 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     });
     ref.listen(authProvider, _lockChanged);
     ref.listen(authProvider.select((a) => a.user?.id), (_, id) {
-      if (id != null) _finishPurchase();
+      if (id != null) {
+        _finishPurchase();
+        _countPurchase();
+      }
     });
     final locked = ref.watch(authProvider.select((a) => a.locked));
     if (status == AuthStatus.loading) {

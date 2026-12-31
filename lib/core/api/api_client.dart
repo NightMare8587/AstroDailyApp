@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../app_moments/moment_rules.dart';
 import '../auth/session.dart';
 import '../config.dart';
 import '../billing/store.dart';
@@ -39,12 +41,14 @@ class DailyText {
 }
 
 class ApiClient {
-  ApiClient({http.Client? client, String? baseUrl, this.session})
+  ApiClient({http.Client? client, String? baseUrl, this.session, Future<void> Function(Duration)? wait})
       : _http = client ?? http.Client(),
-        _base = baseUrl ?? AppConfig.apiBaseUrl;
+        _base = baseUrl ?? AppConfig.apiBaseUrl,
+        _wait = wait ?? Future<void>.delayed;
 
   final http.Client _http;
   final String _base;
+  final Future<void> Function(Duration) _wait; // tests pass one that returns at once
 
   /// Present in the real app; the signed-in calls below need it.
   final Session? session;
@@ -62,6 +66,20 @@ class ApiClient {
       return DayCard.fromJson(json);
     } catch (_) {
       throw ApiException('bad response');
+    }
+  }
+
+  /// Whether this Android [build] should update itself. Works signed out. Any failure or unknown answer is
+  /// [UpdateMode.none], so an unreachable server never keeps anyone out.
+  Future<UpdateMode> updateMode(int build) async {
+    try {
+      final uri = Uri.parse('$_base/v1/app/update').replace(queryParameters: {'platform': 'android', 'build': '$build'});
+      final r = await _http.get(uri).timeout(const Duration(seconds: 5));
+      if (r.statusCode != 200) return UpdateMode.none;
+      final mode = (jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>)['mode'];
+      return UpdateMode.values.asNameMap()[mode] ?? UpdateMode.none;
+    } catch (_) {
+      return UpdateMode.none;
     }
   }
 
@@ -100,16 +118,29 @@ class ApiClient {
     return s;
   }
 
+  /// The sign-in request. A server that is briefly away (502, 503, 504, or a connection that fails) is tried twice more,
+  /// after 2 and 4 seconds, with the same Google token. A timeout or any other answer is final.
+  Future<http.Response> _postSignIn(String idToken) async {
+    const pauses = [Duration(seconds: 2), Duration(seconds: 4)];
+    for (var attempt = 0;; attempt++) {
+      final last = attempt == pauses.length;
+      try {
+        final r = await _http
+            .post(Uri.parse('$_base/v1/auth/google'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'id_token': idToken}))
+            .timeout(const Duration(seconds: 30));
+        if (last || !const {502, 503, 504}.contains(r.statusCode)) return r;
+      } on TimeoutException {
+        throw ApiException('network');
+      } catch (_) {
+        if (last) throw ApiException('network');
+      }
+      await _wait(pauses[attempt]);
+    }
+  }
+
   /// Trades a Google ID token for our own tokens. The server checks the token with Google.
   Future<AppUser> loginWithGoogle(String idToken) async {
-    final http.Response r;
-    try {
-      r = await _http
-          .post(Uri.parse('$_base/v1/auth/google'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'id_token': idToken}))
-          .timeout(const Duration(seconds: 30));
-    } catch (_) {
-      throw ApiException('network');
-    }
+    final r = await _postSignIn(idToken);
     if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
     try {
       final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;

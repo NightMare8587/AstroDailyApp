@@ -280,6 +280,7 @@ void main() {
 
   testWidgets('a purchase shows the real dates first, then the app', (tester) async {
     final api = await open(tester, answered: 'job');
+    api.storeTrial = true;
     await tapKey(tester, const ValueKey('see-dates'));
     await tapKey(tester, const ValueKey('hard-buy'));
     expect(api.bought, ['play-token-for-monthly']);
@@ -359,6 +360,7 @@ void main() {
       ..trialDays = const {'monthly': 3}
       ..completeFails = true;
     final api = await open(tester, answered: 'job', store: store);
+    api.storeTrial = true;
     await tapKey(tester, const ValueKey('see-dates'));
     await tapKey(tester, const ValueKey('hard-buy'));
     expect(container(tester).read(authProvider).locked, isFalse);

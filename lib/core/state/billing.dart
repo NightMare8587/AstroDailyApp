@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../api/billing.dart';
 import '../billing/razorpay_store.dart';
@@ -11,6 +12,7 @@ import '../sound/sounds.dart';
 import 'auth.dart';
 import 'chart.dart';
 import 'providers.dart';
+import 'purchase_note.dart';
 
 /// The plans on sale and which store is in use.
 final plansProvider = FutureProvider.autoDispose<Plans>(retry: (_, _) => null, (ref) => ref.watch(apiClientProvider).plans());
@@ -34,29 +36,103 @@ final storeOffersProvider = FutureProvider.autoDispose.family<Map<String, StoreO
   }
 });
 
+/// How a purchase ended. [alreadyPremium]: nothing was bought now, an earlier payment had already gone through.
+enum BuyResult { bought, cancelled, alreadyPremium }
+
 /// What the server says this person has. Free until the server says otherwise.
 class SubscriptionController extends AsyncNotifier<Subscription> {
   @override
   Future<Subscription> build() async {
-    if (!ref.watch(authProvider).signedIn) return Subscription.free;
-    return ref.read(apiClientProvider).subscription();
+    final auth = ref.watch(authProvider);
+    if (!auth.signedIn) return Subscription.free;
+    final sub = await ref.read(apiClientProvider).subscription();
+    await _count(sub, auth.user?.id);
+    return sub;
   }
 
-  /// Buys [plan] through [store]. Returns false if the person backed out. Throws if the server refuses.
-  Future<bool> buy(Plan plan, Store store, {required bool trial, required Future<bool> Function() confirm}) async {
+  /// Every answer from the server comes through here: a purchase begun on this phone is counted the first time its
+  /// Premium is seen, however that happens.
+  Future<void> _count(Subscription sub, String? userId) async {
+    try {
+      final user = ref.read(authProvider).user;
+      if (userId == null || user == null || user.id != userId || !user.consented) return;
+      final analytics = ref.read(analyticsProvider);
+      final note = await ref.read(purchaseNotesProvider).take(userId, sub);
+      if (note == null) return;
+      final amount = note.amount, currency = note.currency;
+      final known = amount != null && currency != null; // without a currency the price means nothing
+      if (note.trial) {
+        analytics.event(AnalyticsEvent.trialStart, note.params);
+        // Only real trials: the test store must not teach Meta's ads anything.
+        if (note.provider != 'fake') analytics.metaTrialStarted(price: known ? amount : null, currency: known ? currency : null);
+      } else {
+        analytics.event(AnalyticsEvent.purchase, {...note.params, if (known) ...{'value': amount, 'currency': currency}});
+      }
+    } catch (_) {} // counting must never get in the way of a purchase
+  }
+
+  /// Asks the server again while a purchase begun here is still uncounted: the payment may have gone through without
+  /// the app hearing of it.
+  Future<void> checkPending() async {
+    try {
+      final who = ref.read(authProvider).user?.id;
+      if (who == null || !ref.read(purchaseNotesProvider).pendingFor(who)) return;
+      final sub = await ref.read(apiClientProvider).subscription();
+      if (ref.read(authProvider).user?.id != who) return;
+      final opened = sub.premium && !(state.value?.premium ?? false);
+      state = AsyncData(sub);
+      await _count(sub, who);
+      if (opened) _unlocked();
+    } catch (_) {} // offline: the next resume or launch asks again
+  }
+
+  /// Buys [plan] through [store]. Throws if the server refuses.
+  /// [provider], [amount], [currency] and [params] are kept with the purchase so it can be counted later.
+  Future<BuyResult> buy(
+    Plan plan,
+    Store store, {
+    required bool trial,
+    required Future<bool> Function() confirm,
+    required String provider,
+    double? amount,
+    String? currency,
+    Map<String, Object> params = const {},
+  }) async {
+    final who = ref.read(authProvider).user?.id;
+    final notes = ref.read(purchaseNotesProvider);
+    PurchaseNote? note;
+    // Someone known to be Premium already is not starting a purchase that could be counted.
+    if (who != null && !(state.hasValue && !state.isLoading && state.requireValue.premium)) {
+      note = PurchaseNote(
+          userId: who, plan: plan.id, trial: trial, provider: provider, amount: amount, currency: currency, params: params,
+          startedAt: ref.read(purchaseClockProvider)());
+      await notes.add(note);
+    }
     final String? answer;
     try {
       answer = await store.purchase(plan, trial: trial, confirm: confirm);
     } on ApiException catch (e) {
+      if (note != null) {
+        // 409: nothing was paid by this try. An earlier one, if there was one, still has its own note.
+        await (e.status == 409 ? notes.discard(note.id) : notes.markClosed(note.id));
+      }
       // An earlier payment went through and only this phone never heard (the connection dropped): open Premium.
-      if (e.status == 409 && await _alreadyPremium()) return true;
+      if (e.status == 409 && await _alreadyPremium()) return BuyResult.alreadyPremium;
+      rethrow;
+    } catch (_) {
+      if (note != null) await notes.markClosed(note.id);
       rethrow;
     }
-    if (answer == null) return false;
+    if (answer == null) {
+      if (note != null) await notes.markClosed(note.id);
+      return BuyResult.cancelled;
+    }
     final token = answer;
     final prefs = ref.read(sharedPreferencesProvider);
     prefs.setString(_owedKey, ref.read(authProvider).user?.id ?? '').ignore();
-    state = AsyncData(await ref.read(apiClientProvider).buy(plan.id, token));
+    final paid = await ref.read(apiClientProvider).buy(plan.id, token);
+    state = AsyncData(paid);
+    await _count(paid, who);
     _unlocked(); // the server has it, and that alone decides: the store is told next and cannot undo it
     unawaited(() async {
       try {
@@ -64,12 +140,14 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
         await prefs.remove(_owedKey);
       } catch (_) {} // [recover] finishes it the next time the app opens
     }());
-    return true;
+    return BuyResult.bought;
   }
 
   Future<bool> _alreadyPremium() async {
+    final who = ref.read(authProvider).user?.id;
     final sub = await ref.read(apiClientProvider).subscription();
     state = AsyncData(sub);
+    await _count(sub, who);
     if (sub.premium) _unlocked();
     return sub.premium;
   }
@@ -105,6 +183,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
           final sub = await ref.read(apiClientProvider).buy(null, token);
           if (ref.read(authProvider).user?.id != who) return;
           state = AsyncData(sub);
+          await _count(sub, who);
           _unlocked();
           await store.complete(token);
         } catch (e) {

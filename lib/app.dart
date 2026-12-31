@@ -7,6 +7,7 @@ import 'core/state/providers.dart';
 import 'core/toast.dart';
 import 'core/theme/theme.dart';
 import 'features/shell/root.dart';
+import 'features/shell/update_gate.dart';
 
 class AstroDailyApp extends ConsumerWidget {
   const AstroDailyApp({super.key});
@@ -17,7 +18,7 @@ class AstroDailyApp extends ConsumerWidget {
     // Analytics and crash reports run only for someone who has signed in and agreed to the terms.
     ref.watch(analyticsSessionProvider);
     ref.watch(analyticsUserPropertiesProvider);
-    return MaterialApp(
+    return UpdateGate(child: MaterialApp(
       title: 'AstroDaily',
       scaffoldMessengerKey: ref.watch(toasterProvider).messengerKey,
       debugShowCheckedModeBanner: false,
@@ -31,7 +32,8 @@ class AstroDailyApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) => UpdateCover(child: child!),
       home: const Root(),
-    );
+    ));
   }
 }

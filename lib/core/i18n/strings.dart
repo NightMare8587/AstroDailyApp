@@ -565,6 +565,9 @@ class Strings {
   String get pressBackAgain => _t('pressBackAgain');
   String get rateApp => _t('rateApp');
   String get updateReadyRestart => _t('updateReadyRestart');
+  String get updateRequiredTitle => _t('updateRequiredTitle');
+  String get updateRequiredBody => _t('updateRequiredBody');
+  String get updateRequiredButton => _t('updateRequiredButton');
   String askLeft(int n) => _t('askLeft').replaceAll('{n}', '$n');
   String get askAbout => _t('askAbout');
   String get askTry => _t('askTry');
@@ -1435,6 +1438,9 @@ class Strings {
       'pressBackAgain': 'Press back again to exit',
       'rateApp': 'Rate AstroDaily',
       'updateReadyRestart': 'Update ready — Restart',
+      'updateRequiredTitle': 'Update AstroDaily',
+      'updateRequiredBody': 'Get the new version to keep using the app.',
+      'updateRequiredButton': 'Update',
       'askLeft': '{n} messages left today',
       'askAbout': 'Ask about this',
       'askAboutChip': 'About: {label}',
@@ -1575,13 +1581,13 @@ class Strings {
       'rowTimes': 'Best times & times to avoid',
       'rowHoroscope': 'Full daily horoscope',
       'rowReminders': 'Reminders for good times',
-      'rowAsk': 'Ask Dhruv',
+      'rowAsk': 'Messages with Dhruv',
       'rowCalendar': 'Calendar days ahead',
       'rowPlanets': 'Planet stories',
       'rowMore': 'Date check & all Sounds',
       'valTeaser': 'teaser',
       'valLimit': 'daily limit',
-      'valMore': 'more',
+      'valMore': '30 a day',
       'valSome': 'some',
       'valAll': 'all',
       'peekTimes': 'Best time today',
@@ -2318,6 +2324,9 @@ class Strings {
       'pressBackAgain': 'बाहर निकलने के लिए दोबारा बैक दबाएँ',
       'rateApp': 'AstroDaily को रेट करें',
       'updateReadyRestart': 'अपडेट तैयार है — रीस्टार्ट करें',
+      'updateRequiredTitle': 'AstroDaily अपडेट करें',
+      'updateRequiredBody': 'ऐप आगे चलाने के लिए नया वर्शन डालें।',
+      'updateRequiredButton': 'अपडेट करें',
       'askLeft': 'आज {n} संदेश बचे हैं',
       'askAbout': 'इस बारे में पूछें',
       'askAboutChip': 'विषय: {label}',
@@ -2457,13 +2466,13 @@ class Strings {
       'rowTimes': 'शुभ और बचने के समय',
       'rowHoroscope': 'पूरा दैनिक राशिफल',
       'rowReminders': 'शुभ समय की याद',
-      'rowAsk': 'ध्रुव से पूछें',
+      'rowAsk': 'ध्रुव से बातचीत के संदेश',
       'rowCalendar': 'आगे के दिनों का कैलेंडर',
       'rowPlanets': 'ग्रहों की कहानियाँ',
       'rowMore': 'तिथि जाँच और सभी साउंड',
       'valTeaser': 'झलक',
       'valLimit': 'रोज़ की सीमा',
-      'valMore': 'ज़्यादा',
+      'valMore': 'रोज़ 30',
       'valSome': 'कुछ',
       'valAll': 'सभी',
       'peekTimes': 'आज का शुभ समय',

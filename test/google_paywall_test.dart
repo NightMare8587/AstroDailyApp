@@ -239,6 +239,7 @@ void main() {
   ) async {
     final store = FakeGoogleStore()..trialDays = const {'monthly': 14};
     final api = FakeApi()
+      ..storeTrial = true
       ..plansResult = plans
       ..sub = const Subscription(premium: false, provider: 'google');
     await pumpApp(

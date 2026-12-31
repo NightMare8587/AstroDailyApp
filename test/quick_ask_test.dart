@@ -370,9 +370,10 @@ void main() {
             api.plansResult.plans.first,
             FakeStore(),
             trial: false,
+            provider: 'fake',
             confirm: () async => true,
           );
-      expect(bought, isTrue);
+      expect(bought, BuyResult.bought);
       await tester.pumpAndSettle();
       final purchase = calls.singleWhere((c) => c.method == 'prepare');
       expect(purchase.arguments, containsPair('reopen', false));

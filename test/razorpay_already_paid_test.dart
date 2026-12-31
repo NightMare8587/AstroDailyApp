@@ -2,6 +2,9 @@ import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/billing/store.dart';
 import 'package:astrodaily/core/state/billing.dart';
+import 'package:astrodaily/features/premium/paywall_price.dart';
+import 'package:astrodaily/features/premium/purchase.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,8 +86,40 @@ void main() {
       );
       expect(k('purchase-failed'), findsNothing);
       expect(find.text('Premium is now active.'), findsOneWidget);
+      // It was paid for earlier: counting it again would double the trial.
+      expect(analyticsLog.events.where((e) => e.startsWith('trial_start') || e.startsWith('purchase ') || e == 'purchase'), isEmpty);
+      expect(analyticsLog.metaTrials, isEmpty);
     },
   );
+
+  testWidgets('purchasePlan still returns true when Premium was paid for already', (tester) async {
+    final api = FakeApi()
+      ..sub = free
+      ..plansResult = const Plans(provider: 'razorpay', plans: [Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 1)]);
+    late BuildContext context;
+    late WidgetRef ref;
+    await pumpApp(tester, api: api, overrides: [
+      storeProvider('razorpay').overrideWithValue(_RefusingStore(() => api.sub = const Subscription(premium: true, provider: 'razorpay'))),
+    ]);
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(
+          builder: (_) => Consumer(builder: (c, r, _) {
+            context = c;
+            ref = r;
+            return const Scaffold();
+          }),
+        ));
+    await tester.pumpAndSettle();
+    final ok = await purchasePlan(context, ref,
+        plans: api.plansResult,
+        plan: api.plansResult.plans.single,
+        price: PaywallPrice.fake(49),
+        trial: true,
+        source: 'test');
+    await tester.pumpAndSettle();
+    expect(ok, isTrue);
+    expect(analyticsLog.events.where((e) => e.startsWith('trial_start')), isEmpty);
+    expect(analyticsLog.metaTrials, isEmpty);
+  });
 
   testWidgets('a refusal without Premium still says the purchase failed', (
     tester,
