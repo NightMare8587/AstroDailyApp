@@ -19,7 +19,7 @@ final plansProvider = FutureProvider.autoDispose<Plans>(retry: (_, _) => null, (
 final storeProvider = Provider.family<Store?, String>((ref, provider) => switch (provider) {
       'fake' => FakeStore(),
       'google' => GooglePlayStore(),
-      'razorpay' => RazorpayStore(ref.watch(apiClientProvider)),
+      'razorpay' => RazorpayStore(ref.watch(apiClientProvider), ref.watch(sharedPreferencesProvider)),
       _ => null,
     });
 
@@ -44,8 +44,16 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
 
   /// Buys [plan] through [store]. Returns false if the person backed out. Throws if the server refuses.
   Future<bool> buy(Plan plan, Store store, {required bool trial, required Future<bool> Function() confirm}) async {
-    final token = await store.purchase(plan, trial: trial, confirm: confirm);
-    if (token == null) return false;
+    final String? answer;
+    try {
+      answer = await store.purchase(plan, trial: trial, confirm: confirm);
+    } on ApiException catch (e) {
+      // An earlier payment went through and only this phone never heard (the connection dropped): open Premium.
+      if (e.status == 409 && await _alreadyPremium()) return true;
+      rethrow;
+    }
+    if (answer == null) return false;
+    final token = answer;
     final prefs = ref.read(sharedPreferencesProvider);
     prefs.setString(_owedKey, ref.read(authProvider).user?.id ?? '').ignore();
     state = AsyncData(await ref.read(apiClientProvider).buy(plan.id, token));
@@ -59,6 +67,13 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     return true;
   }
 
+  Future<bool> _alreadyPremium() async {
+    final sub = await ref.read(apiClientProvider).subscription();
+    state = AsyncData(sub);
+    if (sub.premium) _unlocked();
+    return sub.premium;
+  }
+
   static const _owedKey = 'purchase_unfinished'; // whose purchase the server or the store has yet to be told about
 
   /// This person's last purchase was not finished: hand it over again even though they may already have Premium.
@@ -68,13 +83,23 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
 
   /// Hands the server any purchase the store has that it may not know about (the app closed right after paying).
   /// Quiet: a person who is not owed anything sees nothing.
-  Future<void> recover(Store store) => _recovering ??= _recover(store).whenComplete(() => _recovering = null);
+  Future<void> recover(List<Store> stores) => _recovering ??= _recover(stores).whenComplete(() => _recovering = null);
 
-  Future<void> _recover(Store store) async {
+  Future<void> _recover(List<Store> stores) async {
     final who = ref.read(authProvider).user?.id;
     try {
       var left = false;
-      for (final token in await store.unfinished()) {
+      final unfinished = <(Store, String)>[];
+      for (final store in stores) {
+        try {
+          for (final token in await store.unfinished()) {
+            unfinished.add((store, token));
+          }
+        } catch (_) {
+          left = true; // one store not answering must not hide what another one has
+        }
+      }
+      for (final (store, token) in unfinished) {
         if (ref.read(authProvider).user?.id != who) return; // signed out, or someone else, while the store answered
         try {
           final sub = await ref.read(apiClientProvider).buy(null, token);

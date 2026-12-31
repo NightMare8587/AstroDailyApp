@@ -104,9 +104,9 @@ Future<void> _recover(WidgetRef ref, Future<Plans> Function() load, {bool evenIf
     final plans = await load();
     if (!ref.context.mounted) return;
     // With Razorpay on sale, a purchase made on Play before the switch must still reach the server.
-    final store = ref.read(storeProvider('google'));
-    if ((plans.provider != 'google' && plans.provider != 'razorpay') || store == null) return;
+    if (plans.provider != 'google' && plans.provider != 'razorpay') return;
+    final stores = [ref.read(storeProvider('google')), if (plans.provider == 'razorpay') ref.read(storeProvider('razorpay'))].nonNulls.toList();
     if (!evenIfPremium && (ref.read(subscriptionProvider).value?.premium ?? false)) return;
-    await ref.read(subscriptionProvider.notifier).recover(store);
+    await ref.read(subscriptionProvider.notifier).recover(stores);
   } catch (_) {}
 }

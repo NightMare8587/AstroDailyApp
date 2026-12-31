@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
 import '../api/billing.dart';
@@ -43,12 +44,16 @@ Future<RazorpayPaid?> openRazorpayCheckout(Map<String, Object> options) async {
 }
 
 /// Razorpay auto-pay. The server creates the subscription and says what is on offer; checkout only takes the payment,
-/// and the server checks the result. Nothing is left for the phone to finish: Razorpay tells the server itself.
+/// and the server checks the result. The proof of payment is kept on the phone until the server has it: Razorpay tells
+/// the server itself too, but that can be late.
 class RazorpayStore implements Store {
-  RazorpayStore(this._api, [this._checkout = openRazorpayCheckout]);
+  RazorpayStore(this._api, this._prefs, [this._checkout = openRazorpayCheckout]);
 
   final ApiClient _api;
+  final SharedPreferences _prefs;
   final RazorpayCheckout _checkout;
+
+  static const _unsentKey = 'razorpay_unsent';
 
   @override
   Future<Map<String, StoreOffer>> offers() => _api.razorpayOffers();
@@ -69,12 +74,17 @@ class RazorpayStore implements Store {
       'theme': {'color': '#6D4AFF'},
     });
     if (paid == null) return null;
-    return 'rzp:${paid.paymentId}:${paid.signature}:${order.subscriptionId}';
+    final token =
+        'rzp:${paid.paymentId}:${paid.signature}:${order.subscriptionId}';
+    await _prefs.setString(_unsentKey, token);
+    return token;
   }
 
   @override
-  Future<void> complete(String token) async {}
+  Future<void> complete(String token) async {
+    if (_prefs.getString(_unsentKey) == token) await _prefs.remove(_unsentKey);
+  }
 
   @override
-  Future<List<String>> unfinished() async => const [];
+  Future<List<String>> unfinished() async => [?_prefs.getString(_unsentKey)];
 }
