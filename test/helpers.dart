@@ -19,6 +19,7 @@ import 'package:astrodaily/features/today/window_clock.dart' show nowProvider;
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/api/decision.dart';
 import 'package:astrodaily/core/api/fasts.dart';
+import 'package:astrodaily/core/api/followups.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/widget/widget_pin.dart';
 import 'package:astrodaily/core/api/kundli.dart';
@@ -804,6 +805,40 @@ class FakeApi extends ApiClient {
   Future<void> deleteChat(String conversationId) async {
     chatDeletes++;
     chatSaved = [];
+  }
+
+  // ---- Dhruv starts chats: null plays today's server, which knows none of this
+  List<DhruvFollowup>? followupItems;
+  DhruvFrequency? frequency;
+  bool frequencyFails = false;
+  Completer<void>? holdFrequency;
+  int followupLoads = 0, seenCalls = 0;
+  int? seenStatus;
+
+  @override
+  Future<List<DhruvFollowup>> followups() async {
+    followupLoads++;
+    return List.of(followupItems ?? (throw ApiException('status', status: 404)));
+  }
+
+  @override
+  Future<void> dhruvSeen() async {
+    seenCalls++;
+    if (seenStatus case final status?) throw ApiException('status', status: status);
+  }
+
+  @override
+  Future<DhruvFrequency?> dhruvFrequency() async {
+    if (holdFrequency != null) await holdFrequency!.future;
+    if (frequencyFails) throw ApiException('network');
+    return frequency;
+  }
+
+  @override
+  Future<void> setDhruvFrequency(DhruvFrequency value) async {
+    log.add('frequency:${value.name}');
+    if (frequencyFails) throw ApiException('network');
+    frequency = value;
   }
 
   final chatReports = <Map<String, String?>>[];

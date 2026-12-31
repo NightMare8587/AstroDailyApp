@@ -9,14 +9,18 @@ import '../../core/notifications/quick_ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/decision.dart';
+import '../../core/state/dhruv_frequency.dart';
+import '../../core/state/followups.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/state/providers.dart';
 import '../../core/toast.dart';
 import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
+import '../ask/followups_page.dart';
 import '../decision/answer_screen.dart';
 import '../premium/paywall_page.dart';
 import 'city_picker.dart';
+import 'dhruv_frequency_row.dart';
 
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
@@ -113,6 +117,15 @@ class MeScreen extends ConsumerWidget {
                 _PushSwitchRow(s: s, title: s.worshipReminder, note: s.worshipReminderNote, provider: worshipReminderProvider,
                     switchKey: 'me-worship', errorKey: 'worship', icon: Icons.self_improvement_rounded),
               ],
+              if (ref.watch(dhruvFrequencyProvider.select((f) => f != null))) const DhruvFrequencyRow(),
+              if (signedIn && ref.watch(followupsProvider.select((f) => f.hasAny)))
+                _SettingRow(
+                  key: const ValueKey('me-followups'),
+                  icon: Icons.event_note_outlined,
+                  title: s.followupsTitle,
+                  chevron: true,
+                  onTap: () => FollowupsPage.open(context),
+                ),
               if (signedIn)
                 _PushSwitchRow(s: s, title: s.offers, note: s.offersNote, provider: offersProvider,
                     switchKey: 'me-offers', errorKey: 'offers', icon: Icons.local_offer_outlined),

@@ -15,6 +15,7 @@ import '../../core/push/dhruv_push.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
+import '../../core/state/followups.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
@@ -24,6 +25,8 @@ import '../chart/match_page.dart';
 import '../premium/paywall_page.dart';
 import 'dhruv_avatar.dart';
 import 'dhruv_chat_widgets.dart';
+import 'followup_offer_card.dart';
+import 'followups_page.dart';
 import 'open_dhruv.dart';
 
 class AskScreen extends ConsumerWidget {
@@ -56,6 +59,13 @@ class AskScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (signedIn && ref.watch(followupsProvider.select((f) => f.hasAny)))
+                IconButton(
+                  key: const ValueKey('ask-followups'),
+                  tooltip: s.followupsTitle,
+                  icon: const Icon(Icons.event_note_outlined, color: Night.muted, size: 20),
+                  onPressed: () => FollowupsPage.open(context),
+                ),
               if (signedIn && ref.watch(askProvider.select((a) => a.messages.isNotEmpty && !a.sending && !a.welcomePending)))
                 IconButton(
                   key: const ValueKey('ask-clear'),
@@ -122,6 +132,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   ChatPhoto? _photo;
   bool _photoNotice = false;
   bool _topicSent = false;
+  bool _chipSending = false;
   bool _listening = false;
   int _listenSession = 0;
   String _dictationPrefix = '';
@@ -301,9 +312,21 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_openedMessage.currentContext case final target?) {
         Scrollable.ensureVisible(target, alignment: .2);
-      } else if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      } else {
+        _jumpToEnd();
       }
+    });
+  }
+
+  /// The length of a long chat is only estimated until its last rows are built, so one jump can stop short of the end.
+  void _jumpToEnd([int more = 8]) {
+    if (!_scroll.hasClients) return;
+    final end = _scroll.position.maxScrollExtent;
+    if (_scroll.position.pixels == end) return;
+    _scroll.jumpTo(end);
+    if (more == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients && _scroll.position.pixels == end) _jumpToEnd(more - 1);
     });
   }
 
@@ -403,6 +426,26 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     }
   }
 
+  /// The tapped answer goes out as a normal message, never about a screen: only then is it a reply to what Dhruv asked.
+  /// A draft or a photo waiting in the composer stays there.
+  Future<void> _sendReplyChip(String chip) async {
+    final st = ref.read(askProvider);
+    if (_chipSending || st.sending || st.welcomePending) return;
+    _chipSending = true;
+    try {
+      final push = widget.openedPush;
+      final type = push != null && push.body == st.messages.lastOrNull?.text ? push.type : null;
+      ref.read(analyticsProvider).event(AnalyticsEvent.dhruvReplyChipTap, type == null ? null : {'type': type});
+      if (widget.topic != null) widget.onDismissTopic?.call();
+      if (_focusedPush != null) setState(() => _focusedPush = null);
+      await _cancelListening();
+      if (!mounted) return;
+      if (await ref.read(askProvider.notifier).send(chip) && mounted) _askForReviewLater();
+    } finally {
+      _chipSending = false;
+    }
+  }
+
   String _displayText(String raw, Strings s) =>
       raw.startsWith('[photo]') ? '${s.photoSent}${raw.substring(7)}' : raw;
 
@@ -412,6 +455,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     final st = ref.watch(askProvider);
     final voice = _voice = ref.watch(dhruvVoiceProvider);
     ref.listen(askProvider.select((a) => (a.messages, a.sending, a.welcomePending, a.remaining, a.problem, a.topicRemaining, a.topicProblem, a.resetTimes, a.messages.isEmpty ? 0 : a.messages.last.text.length)), (_, _) => _positionChat());
+    ref.listen(followupsProvider.select((f) => (f.chatOffer?.id, f.problem)), (_, _) => _positionChat());
     if (st.loading) {
       return const Center(child: CircularProgressIndicator(key: ValueKey('ask-loading')));
     }
@@ -445,12 +489,17 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     final remaining = topic == null ? st.remaining : st.topicRemaining;
     final activeProblem = topic == null ? st.problem : st.topicProblem;
     final resetAt = topic == null ? st.resetTimes.main : st.resetTimes.topic;
-    final capped = resetAt != null || activeProblem == AskProblem.limit || remaining == 0;
+    // An answer to a message Dhruv started may be free whatever was left before. While it is on its way, too.
+    final mayReply = st.sending || st.mayReplyFree(ref.read(askClockProvider)());
+    final mainCapped = !mayReply && (st.resetTimes.main != null || st.problem == AskProblem.limit || st.remaining == 0);
+    final capped = topic == null ? mainCapped : resetAt != null || activeProblem == AskProblem.limit || remaining == 0;
+    final newest = st.messages.lastOrNull;
+    final replyChips = newest == null || newest.mine || st.sending || st.welcomePending || mainCapped ? const <String>[] : newest.chips;
     final dhruvFreeCap = capped && ref.watch(isPremiumProvider) == false;
     final retryTime = formatDhruvReset(s, resetAt, ref.read(askClockProvider)());
     final limitLine = capped ? (retryTime == null ? s.dhruvLater : s.dhruvAfter(retryTime)) : null;
     final welcome = st.welcome;
-    final showChips = topic == null && welcome != null &&
+    final showChips = topic == null && welcome != null && replyChips.isEmpty &&
         welcome != _attemptedWelcome &&
         !st.welcomePending &&
         !st.sending &&
@@ -468,7 +517,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       Expanded(
         child: topic == null && st.messages.isEmpty && !st.sending && !capped
             ? _Suggestions(onPick: _send)
-            : _messages(st, limitLine: limitLine),
+            : _messages(st, limitLine: limitLine, replyChips: replyChips),
       ),
       if (problem != null && !capped)
         Padding(
@@ -476,7 +525,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
           child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13)),
         ),
       // Premium only hears about its limit when it is close.
-      if (remaining != null && !capped && (remaining <= 5 || ref.watch(isPremiumProvider) != true))
+      if (remaining != null && remaining > 0 && !capped && (remaining <= 5 || ref.watch(isPremiumProvider) != true))
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(s.askLeft(remaining), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
@@ -640,8 +689,17 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
         ),
     ]);
   }
-  Widget _messages(AskState st, {required String? limitLine}) {
+
+  Widget _messages(AskState st, {required String? limitLine, required List<String> replyChips}) {
     final s = ref.watch(settingsProvider).s;
+    // Dhruv's own question comes first: an open offer waits while the newest message has answers to tap.
+    final asking = st.messages.lastOrNull?.chips.isNotEmpty ?? false;
+    final offer = asking || st.sending || st.welcomePending ? null : ref.watch(followupsProvider.select((f) => f.chatOffer));
+    if (offer != null && widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(followupsProvider.notifier).shown(offer.id);
+      });
+    }
     final welcome = st.welcome;
     final welcomeIndex = st.messages.indexWhere((m) => !m.mine && m.text == welcome?.message);
     final push = _focusedPush;
@@ -677,6 +735,8 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       if (st.welcomePending && widget.active)
         DhruvTyping(label: s.askThinking, onEnd: () => ref.read(askProvider.notifier).revealWelcome()),
       if (st.sending && (st.messages.isEmpty || st.messages.last.mine)) const _Typing(),
+      if (replyChips.isNotEmpty) DhruvReplyChips(chips: replyChips, onPick: _sendReplyChip),
+      if (offer != null) FollowupOfferCard(offer, key: ValueKey('chat-offer-${offer.id}'), onSeeList: () => FollowupsPage.open(context)),
       if (limitLine != null) _Bubble(key: const ValueKey('ask-problem'), text: limitLine, mine: false),
     ];
     return ListView(

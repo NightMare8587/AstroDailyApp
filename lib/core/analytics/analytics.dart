@@ -45,6 +45,12 @@ class AnalyticsEvent {
   static const askLimit = 'ask_limit_reached';
   static const dhruvWelcomeSeen = 'dhruv_welcome_seen';
   static const dhruvChipTap = 'dhruv_chip_tap';
+  static const dhruvReplyChipTap = 'dhruv_reply_chip_tap'; // type of the message, when known; never the text
+  // "Shall I ask how it went?": nothing about the event
+  static const dhruvOfferShown = 'dhruv_offer_shown';
+  static const dhruvOfferYes = 'dhruv_offer_yes';
+  static const dhruvOfferNo = 'dhruv_offer_no';
+  static const dhruvFrequencyChanged = 'dhruv_frequency_changed'; // frequency: daily | important | off
   static const dhruvMessageOpen = 'dhruv_message_open';
   static const dhruvMicTap = 'dhruv_mic_tap'; // lang
   static const dhruvMicPermission = 'dhruv_mic_permission'; // granted: 1 | 0

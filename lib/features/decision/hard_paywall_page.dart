@@ -15,6 +15,7 @@ import '../ask/dhruv_avatar.dart';
 import '../premium/paywall_price.dart';
 import '../premium/price_shimmer.dart';
 import '../premium/purchase.dart';
+import '../premium/upi_receiver_note.dart';
 import 'account_button.dart';
 import 'paywall_button.dart';
 import 'paywall_video.dart';
@@ -190,7 +191,8 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
                               ],
                               const SizedBox(height: 6),
                               offerText,
-                              const SizedBox(height: 22),
+                              SizedBox(height: razorpay ? 10 : 22), // the line takes most of its room from this gap
+                              UpiReceiverNote(provider: plans?.provider),
                               PaywallButton(
                                 key: const ValueKey('hard-buy'),
                                 label: days == null ? s.hardSubscribe : trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice),

@@ -289,10 +289,12 @@ final analyticsProvider = Provider<Analytics>((ref) {
   );
 });
 
-final pushTapsProvider = StreamProvider<PushTap>(
-  (ref) =>
-      ref.watch(pushServiceProvider)?.taps() ?? const Stream<PushTap>.empty(),
-);
+/// Numbered, because two taps in a row can be equal and the second must be heard too.
+final pushTapsProvider = StreamProvider<(int, PushTap)>((ref) {
+  var count = 0;
+  final taps = ref.watch(pushServiceProvider)?.taps();
+  return taps == null ? const Stream.empty() : taps.map((tap) => (count++, tap));
+});
 
 /// The bell: what was sent to this account. Empty when signed out or when the server cannot be reached.
 final inboxProvider = FutureProvider.autoDispose<Inbox>((ref) async {

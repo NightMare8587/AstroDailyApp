@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'followups.dart';
+
 /// One photo chosen in the Dhruv chat: already downscaled to a JPEG (max 1280 px) with EXIF/location metadata removed.
 class ChatPhoto {
   const ChatPhoto({required this.bytes, this.mimeType = 'image/jpeg'});
@@ -9,13 +11,29 @@ class ChatPhoto {
 
 /// One message in the chat with the guide. [role] is `user` or `assistant`.
 class ChatMessage {
-  const ChatMessage({required this.role, required this.text});
+  const ChatMessage({required this.role, required this.text, this.source, this.createdAt, this.chips = const []});
   final String role;
   final String text;
+  final String? source; // 'reminder' on a message Dhruv started; null from an older server
+  final DateTime? createdAt;
+  final List<String> chips; // one-tap answers to a message Dhruv started
 
   bool get mine => role == 'user';
 
-  factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(role: j['role'] as String, text: j['text'] as String);
+  factory ChatMessage.fromJson(Map<String, dynamic> j) {
+    final source = j['source'], createdAt = j['created_at'], chips = j['chips'];
+    return ChatMessage(
+      role: j['role'] as String,
+      text: j['text'] as String,
+      source: source is String ? source : null,
+      createdAt: createdAt is String ? DateTime.tryParse(createdAt) : null,
+      chips: [
+        if (chips is List)
+          for (final c in chips)
+            if (c is String && c.trim().isNotEmpty) c,
+      ],
+    );
+  }
 }
 
 /// The ongoing chat: its id on the server and what has been said so far.
@@ -64,12 +82,13 @@ class ChatReplace extends ChatEvent {
 }
 
 /// The answer is complete and saved; [remaining] messages are left today. [action] is an optional app action
-/// (for example "open_match") that older app versions safely ignore.
+/// (for example "open_match") that older app versions safely ignore. [followup] is an event Dhruv offers to ask about.
 class ChatDone extends ChatEvent {
-  const ChatDone(this.remaining, {this.retryAfterSeconds, this.action});
+  const ChatDone(this.remaining, {this.retryAfterSeconds, this.action, this.followup});
   final int remaining;
   final int? retryAfterSeconds;
   final String? action;
+  final DhruvFollowup? followup;
 }
 
 /// Screen context attached to a message in Dhruv ("Ask about this"). [source] is one of the server's topics (planet, today,

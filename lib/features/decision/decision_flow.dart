@@ -87,7 +87,7 @@ class _DecisionFlowState extends ConsumerState<DecisionFlow> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) => unawaited(_fromPush(tap.action, tap.campaign))));
+    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) => unawaited(_fromPush(tap.$2.action, tap.$2.campaign))));
     final s = ref.watch(settingsProvider).s;
     final locked = ref.watch(authProvider.select((a) => a.locked));
     final decision = ref.watch(decisionProvider);

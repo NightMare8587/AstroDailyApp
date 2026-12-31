@@ -200,6 +200,48 @@ class DhruvSuggestions extends StatelessWidget {
   }
 }
 
+/// One-tap answers under a message Dhruv started. They wrap, so all of them show on a small screen or with large text.
+class DhruvReplyChips extends StatelessWidget {
+  const DhruvReplyChips({super.key, required this.chips, required this.onPick});
+
+  final List<String> chips;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelMedium;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (i, chip) in chips.indexed)
+            MergeSemantics(child: Semantics(
+              button: true,
+              child: Material(
+                color: Night.surface,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Night.line)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: ValueKey('reply-chip-$i'),
+                  onTap: () => onPick(chip),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      child: Center(widthFactor: 1, heightFactor: 1, child: Text(chip, style: style)),
+                    ),
+                  ),
+                ),
+              ),
+            )),
+        ],
+      ),
+    );
+  }
+}
+
 class DhruvEarlierChatDivider extends StatelessWidget {
   const DhruvEarlierChatDivider({super.key, required this.label});
 

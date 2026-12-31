@@ -35,6 +35,7 @@ DhruvPush? parseDhruvPush(Map<String, dynamic> data) {
     'sleep',
     'tomorrow',
     'fast',
+    'followup', // its body is not the chat text, and it never says what the event is
   };
   final type = data['type'];
   return (

@@ -12,6 +12,7 @@ import 'calendar.dart';
 import 'kundli.dart';
 import 'chat.dart';
 import 'fasts.dart';
+import 'followups.dart';
 import 'inbox.dart';
 import 'love.dart';
 import 'match.dart';
@@ -421,6 +422,16 @@ class ApiClient {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'worship_enabled': on}));
   }
 
+  /// How often Dhruv may start a chat. Null when the server does not know this setting.
+  Future<DhruvFrequency?> dhruvFrequency() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return DhruvFrequency.values.asNameMap()[j['dhruv_frequency']];
+  }
+
+  Future<void> setDhruvFrequency(DhruvFrequency value) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'dhruv_frequency': value.name}));
+  }
+
   /// The daily reminder: on or off, and the local time as "07:30".
   Future<({bool on, String time})> dailyReminder() async {
     final j = await _json(await _session.send('GET', '/v1/me/notifications'));
@@ -753,7 +764,7 @@ class ApiClient {
             finished = true;
             final rawAction = j['action'];
             final action = rawAction is Map && rawAction['type'] is String ? rawAction['type'] as String : null;
-            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j), action: action);
+            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j), action: action, followup: DhruvFollowup.tryParse(j['followup']));
             return;
           } else if (e == 'error') {
             throw _chatError(j['status'] as int?, j);
@@ -766,6 +777,31 @@ class ApiClient {
       throw ApiException('network');
     }
     if (!finished) throw ApiException('network'); // the connection ended before the answer did
+  }
+
+  /// The events Dhruv follows and the offers still waiting for an answer, soonest first.
+  Future<List<DhruvFollowup>> followups() async {
+    final j = await _json(await _session.send('GET', '/v1/me/dhruv/followups'));
+    final items = j['items'];
+    if (items is! List) throw ApiException('bad response');
+    return [for (final i in items) ?DhruvFollowup.tryParse(i)];
+  }
+
+  /// "Yes, ask me how it went." Status 404 when the offer is gone, 409 when ten are kept already.
+  Future<void> acceptFollowup(String id) async {
+    await _json(await _session.send('POST', '/v1/me/dhruv/followups/${Uri.encodeComponent(id)}/accept'));
+  }
+
+  /// "No", or "not any more". Status 404 when it is already gone.
+  Future<void> deleteFollowup(String id) async {
+    final r = await _session.send('DELETE', '/v1/me/dhruv/followups/${Uri.encodeComponent(id)}');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
+  }
+
+  /// Tells the server that the person has Dhruv in front of them.
+  Future<void> dhruvSeen() async {
+    final r = await _session.send('POST', '/v1/me/dhruv/seen');
+    if (r.statusCode != 204) throw ApiException('status', status: r.statusCode);
   }
 
   /// Deletes the chat with the guide, so the next one starts empty.

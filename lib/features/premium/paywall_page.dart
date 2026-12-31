@@ -17,6 +17,7 @@ import 'paywall_parts.dart';
 import 'paywall_price.dart';
 import 'price_shimmer.dart';
 import 'purchase.dart';
+import 'upi_receiver_note.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
 /// renews or ends.
@@ -223,6 +224,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            UpiReceiverNote(provider: all.provider),
             Opacity(
               opacity: enabled || pricesLoading ? 1 : .45,
               child: Material(

@@ -543,6 +543,28 @@ class Strings {
   String get dhruvReportNoteHint => _t('dhruvReportNoteHint');
   String get dhruvReportThanks => _t('dhruvReportThanks');
   String get dhruvReportFailed => _t('dhruvReportFailed');
+  String get offerTitle => _t('offerTitle');
+  String get yes => _t('yes');
+  String get no => _t('no');
+  String get offerDone => _t('offerDone');
+  String get offerFull => _t('offerFull');
+  String get offerSeeList => _t('offerSeeList');
+  String get offerFailed => _t('offerFailed');
+  String get followupsTitle => _t('followupsTitle');
+  String get followupsNote => _t('followupsNote');
+  String get followupsOffers => _t('followupsOffers');
+  String get followupsKept => _t('followupsKept');
+  String get followupsEmpty => _t('followupsEmpty');
+  String get followupsRemove => _t('followupsRemove');
+  String get followupsRemoveTitle => _t('followupsRemoveTitle');
+  String get followupsRemoveBody => _t('followupsRemoveBody');
+  String get followupsRemoveFailed => _t('followupsRemoveFailed');
+  String get dhruvOften => _t('dhruvOften');
+  String get dhruvOftenNote => _t('dhruvOftenNote');
+  String get dhruvOftenDaily => _t('dhruvOftenDaily');
+  String get dhruvOftenImportant => _t('dhruvOftenImportant');
+  String get dhruvOftenOff => _t('dhruvOftenOff');
+  String get dhruvOftenFailed => _t('dhruvOftenFailed');
   String get voiceMic => _t('voiceMic');
   String get voiceMicStop => _t('voiceMicStop');
   String get voiceListening => _t('voiceListening');
@@ -882,6 +904,7 @@ class Strings {
   String hardThenShort(String price) => _t('thenPrice').replaceAll('{price}', price);
   String paidTrialRenews(String d) => _t('paidTrialRenews').replaceAll('{d}', d);
   String get autopayNote => _t('autopayNote');
+  String upiReceiver(String name) => _t('upiReceiver').replaceAll('{name}', name);
   String get cancelAutopay => _t('cancelAutopay');
   String get cancelAutopayTitle => _t('cancelAutopayTitle');
   String get cancelAutopayBody => _t('cancelAutopayBody');
@@ -1404,6 +1427,28 @@ class Strings {
       'dhruvReportNoteHint': 'Add details (optional)',
       'dhruvReportThanks': 'Thank you. Your report has been sent.',
       'dhruvReportFailed': 'Could not send the report. Please try again.',
+      'offerTitle': 'Shall I ask how it went?',
+      'yes': 'Yes',
+      'no': 'No',
+      'offerDone': 'Okay, I will ask you how it went.',
+      'offerFull': 'I already have 10 events to ask about. Remove one, then tap Yes.',
+      'offerSeeList': 'See my events',
+      'offerFailed': 'That did not save. Please try again.',
+      'followupsTitle': 'Events you told Dhruv',
+      'followupsNote': 'Dhruv can ask you how these went. Remove any you do not want.',
+      'followupsOffers': 'Waiting for your answer',
+      'followupsKept': 'You said yes to these',
+      'followupsEmpty': 'Nothing here now. When you tell Dhruv about an important day, he can ask you later how it went.',
+      'followupsRemove': 'Remove',
+      'followupsRemoveTitle': 'Remove this event?',
+      'followupsRemoveBody': 'Dhruv will not ask you about it.',
+      'followupsRemoveFailed': 'It could not be removed. Please try again.',
+      'dhruvOften': 'How often Dhruv starts a chat',
+      'dhruvOftenNote': 'Worship and fast reminders keep their own switches.',
+      'dhruvOftenDaily': 'Daily',
+      'dhruvOftenImportant': 'Only important',
+      'dhruvOftenOff': 'Off',
+      'dhruvOftenFailed': 'That did not save, so your earlier choice is back. Please try again.',
       'voiceMic': 'Voice input',
       'voiceMicStop': 'Stop listening',
       'voiceListening': 'Listening…',
@@ -1777,6 +1822,7 @@ class Strings {
       'startPaidTrial': 'Start {cost} trial',
       'thenPrice': 'then {price}',
       'paidTrialRenews': 'Trial. First auto-pay on {d}',
+      'upiReceiver': 'Your UPI app will show {name}, the maker of AstroDaily.',
       'autopayNote': 'Renews by auto-pay. Cancel any time in the app.',
       'cancelAutopay': 'Cancel auto-pay',
       'cancelAutopayTitle': 'Cancel auto-pay?',
@@ -2290,6 +2336,28 @@ class Strings {
       'dhruvReportNoteHint': 'अतिरिक्त जानकारी (वैकल्पिक)',
       'dhruvReportThanks': 'धन्यवाद। आपकी रिपोर्ट भेज दी गई है।',
       'dhruvReportFailed': 'रिपोर्ट नहीं भेजी जा सकी। कृपया फिर कोशिश करें।',
+      'offerTitle': 'बाद में पूछूँ कि कैसा रहा?',
+      'yes': 'हाँ',
+      'no': 'नहीं',
+      'offerDone': 'ठीक है, मैं पूछूँगा कि कैसा रहा।',
+      'offerFull': 'मेरे पास पूछने के लिए पहले से 10 बातें हैं। एक हटाएँ, फिर “हाँ” दबाएँ।',
+      'offerSeeList': 'मेरी सूची देखें',
+      'offerFailed': 'सेव नहीं हो पाया। फिर कोशिश करें।',
+      'followupsTitle': 'ध्रुव को बताई बातें',
+      'followupsNote': 'ध्रुव इनके बारे में पूछ सकता है कि कैसा रहा। जो न चाहें, उसे हटा दें।',
+      'followupsOffers': 'आपके जवाब का इंतज़ार है',
+      'followupsKept': 'इनके लिए आपने हाँ कहा है',
+      'followupsEmpty': 'अभी यहाँ कुछ नहीं है। जब आप ध्रुव को किसी ख़ास दिन के बारे में बताएँगे, तो वह बाद में पूछ सकता है कि कैसा रहा।',
+      'followupsRemove': 'हटाएँ',
+      'followupsRemoveTitle': 'इसे हटाना है?',
+      'followupsRemoveBody': 'ध्रुव इसके बारे में नहीं पूछेगा।',
+      'followupsRemoveFailed': 'हट नहीं पाया। फिर कोशिश करें।',
+      'dhruvOften': 'ध्रुव ख़ुद कितनी बार बात शुरू करे',
+      'dhruvOftenNote': 'उपासना और व्रत के रिमाइंडर की सेटिंग अलग है।',
+      'dhruvOftenDaily': 'रोज़',
+      'dhruvOftenImportant': 'सिर्फ़ ज़रूरी बातें',
+      'dhruvOftenOff': 'बंद',
+      'dhruvOftenFailed': 'सेव नहीं हो पाया, इसलिए पहले वाली सेटिंग ही चालू है। फिर कोशिश करें।',
       'voiceMic': 'बोलकर लिखें',
       'voiceMicStop': 'सुनना रोकें',
       'voiceListening': 'सुन रहा हूँ…',
@@ -2660,6 +2728,7 @@ class Strings {
       'startPaidTrial': '{cost} में ट्रायल शुरू करें',
       'thenPrice': 'फिर {price}',
       'paidTrialRenews': 'ट्रायल। पहला ऑटो-पे {d} को',
+      'upiReceiver': 'आपके UPI ऐप में {name} नाम दिखेगा, जिन्होंने AstroDaily बनाया है।',
       'autopayNote': 'ऑटो-पे से अपने आप नवीनीकृत होता है। ऐप में कभी भी रद्द करें।',
       'cancelAutopay': 'ऑटो-पे रद्द करें',
       'cancelAutopayTitle': 'ऑटो-पे रद्द करें?',

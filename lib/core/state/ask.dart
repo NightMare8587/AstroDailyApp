@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../api/chat.dart';
 import 'auth.dart';
 import 'billing.dart';
+import 'followups.dart';
 import 'providers.dart';
 
 enum AskProblem { limit, rate, down, other }
@@ -32,6 +33,7 @@ class AskState {
     this.conversationId,
     this.welcomePending = false,
     this.action,
+    this.refusedReminder,
   });
 
   final bool loading, loadFailed, needsBirth, sending, welcomePending;
@@ -43,6 +45,17 @@ class AskState {
   final DhruvWelcome? welcome;
   final String? conversationId;
   final String? action; // optional action from the latest reply, e.g. "open_match"
+  final DateTime? refusedReminder; // when the message was written whose reply the server did not take for free
+
+  static const _freeReplyFor = Duration(hours: 48);
+
+  /// The first reply to a message Dhruv started does not use the allowance. The server decides, so until it has refused
+  /// this one, a limit remembered from before must not stand in the way.
+  bool mayReplyFree(DateTime now) {
+    final newest = messages.lastOrNull;
+    final at = newest?.createdAt;
+    return newest?.source == 'reminder' && at != null && at != refusedReminder && now.difference(at) < _freeReplyFor;
+  }
 
   AskState copyWith({
     bool? loading,
@@ -66,6 +79,7 @@ class AskState {
     String? conversationId,
     String? action,
     bool clearAction = false,
+    DateTime? refusedReminder,
   }) => AskState(
     loading: loading ?? this.loading,
     loadFailed: loadFailed ?? this.loadFailed,
@@ -86,6 +100,7 @@ class AskState {
     welcomePending: welcomePending ?? this.welcomePending,
     conversationId: conversationId ?? this.conversationId,
     action: clearAction ? null : (action ?? this.action),
+    refusedReminder: refusedReminder ?? this.refusedReminder,
   );
 }
 
@@ -445,6 +460,7 @@ class AskController extends Notifier<AskState> {
               clearWelcome: true,
               action: e.action,
             );
+            if (e.followup case final offer?) ref.read(followupsProvider.notifier).offered(offer);
         }
       }
       if (!_current(generation)) return false;
@@ -473,6 +489,7 @@ class AskController extends Notifier<AskState> {
         sending: false,
         problem: contextual ? null : problem,
         topicProblem: contextual ? problem : null,
+        refusedReminder: problem == AskProblem.limit && !contextual ? before.lastOrNull?.createdAt : null,
       );
       return false;
     } catch (_) {
@@ -521,6 +538,7 @@ class AskController extends Notifier<AskState> {
     if (!_current(generation)) return;
     _id = null;
     state = AskState(resetTimes: state.resetTimes);
+    unawaited(ref.read(followupsProvider.notifier).refresh()); // the server forgets this chat's events with it
     await load();
   }
 }

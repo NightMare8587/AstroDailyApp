@@ -16,6 +16,9 @@ import '../../core/push/dhruv_push.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
+import '../../core/state/dhruv_frequency.dart';
+import '../../core/state/dhruv_seen.dart';
+import '../../core/state/followups.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/toast.dart';
@@ -56,6 +59,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   Timer? _bubbleTimer;
   StreamSubscription<String>? _reminderSub;
   String? _recordedInboxExtraDay;
+  bool _dhruvVisible = false, _meVisible = false; // the tab is chosen and nothing covers it
 
   @override
   void initState() {
@@ -104,6 +108,32 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _quickAsk?.setMethodCallHandler(null);
     _dhruvPush?.setMethodCallHandler(null);
     super.dispose();
+  }
+
+  /// Dhruv is in front of the person: he came into view, the app came back to him, or his notification was opened.
+  void _dhruvOpened() {
+    ref.read(dhruvSeenProvider).opened();
+    unawaited(ref.read(followupsProvider.notifier).refresh()); // an offer not answered yet is shown again
+  }
+
+  /// Two rows on Me show only when the server has something for them, so they are asked for each time it comes into view.
+  void _meOpened() {
+    unawaited(ref.read(followupsProvider.notifier).refresh());
+    unawaited(ref.read(dhruvFrequencyProvider.notifier).refresh());
+  }
+
+  /// Every way of reaching Dhruv ends in his tab being chosen with nothing over it, so it is noticed here, once for all.
+  void _noticeVisibleTab(bool isCurrentRoute) {
+    final dhruv = isCurrentRoute && _tab == 2, me = isCurrentRoute && _tab == 4;
+    final dhruvCame = dhruv && !_dhruvVisible, meCame = me && !_meVisible;
+    _dhruvVisible = dhruv;
+    _meVisible = me;
+    if (!dhruvCame && !meCame) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (dhruvCame) _dhruvOpened();
+      if (meCame) _meOpened();
+    });
   }
 
   void _scheduleBubbleCheck() {
@@ -212,6 +242,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
     unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
     _wasAway = false;
+    if (_dhruvVisible) _dhruvOpened();
+    if (_meVisible) _meOpened();
     if (_askOpened) {
       final chat = ref.read(askProvider.notifier);
       chat.expireReplyLimits();
@@ -245,7 +277,9 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     setState(() => _openedPush = push);
     ref.read(analyticsProvider).event(AnalyticsEvent.dhruvMessageOpen, {'type': push.type});
     _openFromPush('dhruv');
-    await ref.read(askProvider.notifier).reload(conversationId: push.conversationId);
+    final chat = ref.read(askProvider.notifier);
+    if (ref.read(askProvider).loadFailed) unawaited(chat.load());
+    await chat.reload(conversationId: push.conversationId);
   }
 
   Future<void> _flushQuickAskAnalytics() async {
@@ -308,7 +342,11 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (i == 3 && source != null) {
       recordFeatureOpen(context, DiscoveryFeature.sounds, source: source);
     }
-    setState(() => _selectTab(i));
+    setState(() {
+      _selectTab(i);
+      if (i == 2) _askTopic = null; // an answer to Dhruv's message is not about a screen
+    });
+    if (i == 2) _dhruvOpened(); // also when he was already on screen
   }
 
   Future<void> _acceptBubble() async {
@@ -338,7 +376,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         _selectTab(2);
       });
     });
-    ref.listen(pushTapsProvider, (_, next) => next.whenData((tap) {
+    ref.listen(pushTapsProvider, (_, next) => next.whenData((numbered) {
+          final (_, tap) = numbered;
           if (tap.campaign == null && isExtraPushAction(tap.action)) {
             unawaited(ref.read(discoveryProvider.notifier).recordExtraPush());
           }
@@ -357,6 +396,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           }
           if (m.dhruv case final push?) {
             unawaited(ref.read(askProvider.notifier).reload(conversationId: push.conversationId));
+            if (_dhruvVisible) ref.read(dhruvSeenProvider).opened(); // it appears in front of the person
             return; // The native service posts the Android notification.
           }
           final a = m.action;
@@ -387,6 +427,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     final updateReady = ref.watch(appMomentsProvider.select((m) => m.updateReady));
     final bubble = ref.watch(discoveryProvider.select((d) => d.activeBubble));
     final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
+    _noticeVisibleTab(isCurrentRoute);
     final showBubble = _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
     final s = ref.watch(settingsProvider).s;
     final items = [

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/chat.dart';
+import 'package:astrodaily/core/api/followups.dart';
 import 'package:astrodaily/core/auth/session.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,6 +257,55 @@ void main() {
       expect((events[3] as ChatDone).remaining, 27);
       expect((reqs.single.method, reqs.single.url.path), ('POST', '/v1/chat/conversations/c1/messages/stream'));
       expect(jsonDecode(reqs.single.body), {'text': 'Hi', 'lang': 'en', 'dhruv': true});
+    });
+
+    test('a reply can carry an event to ask about; an odd one never costs the reply', () async {
+      Future<DhruvFollowup?> offer(String followup) async {
+        final (api, _, _) = await signedIn((_) => http.Response.bytes(utf8.encode('event: done\ndata: {"remaining_today": 2, "followup": $followup}\n\n'), 200));
+        return (await api.sendChat('c1', 'Hi', lang: 'en').single as ChatDone).followup;
+      }
+
+      final f = await offer('{"id": "f1", "label": "job interview", "kind": "interview", "date": "2027-01-01"}');
+      expect((f!.id, f.label, f.date, f.accepted), ('f1', 'job interview', '2027-01-01', false));
+      for (final odd in ['null', '7', '{"id": "f1"}', '{"id": "f1", "label": "x", "date": "soon"}']) {
+        expect(await offer(odd), isNull, reason: odd);
+      }
+    });
+
+    test('messages carry chips, source and time, or none of them from an older server', () async {
+      const body = '{"kind": "dhruv", "messages": [{"role": "assistant", "text": "Old"}, {"role": "assistant", "text": "New", "source": "reminder",'
+          ' "created_at": "2026-12-31T06:10:00Z", "chips": ["Money", " ", 3, "Family"]}, {"role": "user", "text": "Me", "chips": null}]}';
+      final (api, _, _) = await signedIn((_) => http.Response(body, 200));
+      final m = (await api.chatConversation('c1')).messages;
+      expect((m[0].source, m[0].createdAt), (null, null));
+      expect(m[0].chips, isEmpty);
+      expect((m[1].source, m[1].createdAt), ('reminder', DateTime.utc(2026, 12, 31, 6, 10)));
+      expect(m[1].chips, ['Money', 'Family']);
+      expect(m[2].chips, isEmpty);
+    });
+
+    test('follow-ups, seen and frequency ask for the right things', () async {
+      final (api, reqs, _) = await signedIn((r) => switch ((r.method, r.url.path)) {
+            ('GET', '/v1/me/dhruv/followups') => http.Response(
+                '{"items": [{"id": "f1", "label": "exam", "kind": "exam", "date": "2027-01-01", "status": "accepted"}, {"id": 4}]}', 200),
+            ('POST', '/v1/me/dhruv/followups/f1/accept') => http.Response('{"id": "f1"}', 200),
+            ('DELETE', _) || ('POST', '/v1/me/dhruv/seen') => http.Response('', 204),
+            _ => http.Response('{"dhruv_frequency": "important"}', 200),
+          });
+      expect((await api.followups()).single.accepted, isTrue);
+      await api.acceptFollowup('f1');
+      await api.deleteFollowup('f1');
+      await api.dhruvSeen();
+      expect(await api.dhruvFrequency(), DhruvFrequency.important);
+      await api.setDhruvFrequency(DhruvFrequency.off);
+      expect([for (final r in reqs) '${r.method} ${r.url.path}'].sublist(1, 4),
+          ['POST /v1/me/dhruv/followups/f1/accept', 'DELETE /v1/me/dhruv/followups/f1', 'POST /v1/me/dhruv/seen']);
+      expect(jsonDecode(reqs.last.body), {'dhruv_frequency': 'off'});
+
+      final (old, _, _) = await signedIn((r) => r.method == 'GET' && r.url.path.endsWith('notifications') ? http.Response('{}', 200) : http.Response('{}', 404));
+      expect(await old.dhruvFrequency(), isNull);
+      await expectLater(old.followups(), throwsA(isA<ApiException>().having((e) => e.status, 'status', 404)));
+      await expectLater(old.dhruvSeen(), throwsA(isA<ApiException>()));
     });
 
     test('sendChat attaches bounded screen context to the Dhruv message', () async {
