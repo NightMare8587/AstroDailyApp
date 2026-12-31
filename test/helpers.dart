@@ -348,11 +348,23 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task}) async {
+  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task, String? topic}) async {
     log.add('ask-decision');
-    asked.add({'choice': choice, 'partner': partnerProfileId, 'date': date, 'task': task});
+    asked.add({'choice': choice, 'partner': partnerProfileId, 'date': date, 'task': task, 'topic': ?topic});
     if (!decisionFails) decisionAnswer ??= sampleAnswer(choice);
     return _decisionNow();
+  }
+
+  TopicGuess guess = const TopicGuess(kind: 'topic', topic: 'travel', line: 'You’re asking about working abroad. Did I get that right?');
+  Object? understandError; // thrown by the next calls
+  final understood = <(String, String)>[]; // (text, lang)
+
+  @override
+  Future<TopicGuess> understandDecision(String text, String lang) async {
+    log.add('understand');
+    understood.add((text, lang));
+    if (understandError case final e?) throw e;
+    return guess;
   }
 
   @override
@@ -1295,11 +1307,17 @@ class FakeWidgetPinner implements WidgetPinner {
   FakeWidgetPinner({this.supported = true});
   final bool supported;
   var requests = 0;
+  final asked = <String>[];
+  Set<String>? onHome = {}; // null: the phone cannot say
   @override
-  Future<bool> request() async {
+  Future<bool> request(String widget) async {
     requests++;
+    asked.add(widget);
     return supported;
   }
+
+  @override
+  Future<Set<String>?> placed() async => onHome;
 }
 
 /// A phone whose notification permission answer is set by the test.

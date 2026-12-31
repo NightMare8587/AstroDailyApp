@@ -361,13 +361,27 @@ class ApiClient {
   Future<Decision> decision() async => _decision(await _session.send('GET', '/v1/me/decision'));
 
   /// Asks for it. Once per account: asking again returns the first answer.
-  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task}) async =>
+  Future<Decision> askDecision({required String choice, String? partnerProfileId, DateTime? date, String? task, String? topic}) async =>
       _decision(await _session.send('POST', '/v1/me/decision', body: {
         'choice': choice,
         'partner_profile_id': ?partnerProfileId,
         'date': ?date?.toIso8601String().substring(0, 10),
         'task': ?task,
+        'topic': ?topic,
       }));
+
+  /// What a typed question is about, to confirm before asking. The server does not keep the words.
+  Future<TopicGuess> understandDecision(String text, String lang) async {
+    final r = await _session.send('POST', '/v1/me/decision/understand', body: {'text': text, 'lang': lang});
+    // Only the status: a refusal's detail can repeat what was typed, and errors end up in crash reports.
+    if (r.statusCode != 200) throw ApiException('status', status: r.statusCode);
+    final j = await _json(r);
+    try {
+      return TopicGuess.fromJson(j);
+    } catch (_) {
+      throw ApiException('bad response');
+    }
+  }
 
   Future<Decision> _decision(http.Response r) async {
     final j = await _json(r);

@@ -15,7 +15,7 @@ abstract class MomentStorage {
   Future<void> write(String value);
 }
 
-/// All timing/eligibility rules for in-app rating and in-app updates. No Flutter or plugin imports.
+/// All timing/eligibility rules for in-app rating, in-app updates and the home-screen widget offer. No Flutter or plugin imports.
 class MomentRules {
   MomentRules(this._clock, this._storage);
 
@@ -31,6 +31,9 @@ class MomentRules {
   static const updateCooldown = Duration(days: 3);
   static const solarMinStay = Duration(seconds: 5);
   static const updateMinUse = Duration(seconds: 30);
+  static const widgetOfferOpens = 3; // or the second open, on a later day than the first
+  static const widgetOfferWait = Duration(days: 14);
+  static const widgetOfferRefusals = 2; // after this many, never again
 
   Future<_MomentState> _load() async {
     final raw = await _storage.read();
@@ -53,6 +56,9 @@ class MomentRules {
         lastReviewAt: date(j['last_review_at']),
         lastReviewVersion: j['last_review_version'] is String ? j['last_review_version'] as String : null,
         lastUpdateOfferAt: date(j['last_update_offer_at']),
+        lastWidgetOfferAt: date(j['last_widget_offer_at']),
+        widgetRefusals: (j['widget_refusals'] as num?)?.toInt() ?? 0,
+        widgetAddPending: j['widget_add_pending'] == true,
       );
     } catch (_) {
       return _MomentState();
@@ -67,6 +73,9 @@ class MomentRules {
         'last_review_at': s.lastReviewAt?.toIso8601String(),
         'last_review_version': s.lastReviewVersion,
         'last_update_offer_at': s.lastUpdateOfferAt?.toIso8601String(),
+        'last_widget_offer_at': s.lastWidgetOfferAt?.toIso8601String(),
+        'widget_refusals': s.widgetRefusals,
+        'widget_add_pending': s.widgetAddPending,
       }));
 
   static String _dayKey(DateTime t) =>
@@ -119,6 +128,62 @@ class MomentRules {
     await _save(s);
   }
 
+  /// Whether the app may bring up the widget offer by itself now. Where the widgets already are on the home screen is
+  /// the caller's to check. People who opened the app many times before this existed qualify at once.
+  Future<bool> canOfferWidget() async {
+    final s = await _load();
+    final now = _clock();
+    final first = s.firstOpen;
+    if (first == null) return false;
+    final laterDay = _day(now).isAfter(_day(first));
+    if (s.opens < widgetOfferOpens && !(s.opens == widgetOfferOpens - 1 && laterDay)) return false;
+    if (s.widgetRefusals >= widgetOfferRefusals) return false;
+    final last = s.lastWidgetOfferAt;
+    return last == null || now.difference(last) >= widgetOfferWait;
+  }
+
+  /// The offer is on screen: whatever happens next, it is not shown again for a while.
+  Future<void> markWidgetOffered() async {
+    final s = await _load();
+    s.lastWidgetOfferAt = _clock();
+    await _save(s);
+  }
+
+  /// "Not now", or the sheet was closed.
+  Future<void> markWidgetRefused() async {
+    final s = await _load();
+    s.lastWidgetOfferAt = _clock();
+    s.widgetRefusals += 1;
+    await _save(s);
+  }
+
+  /// "Add" was tapped on the sheet the app brought up. Whether a widget really landed is seen later: Android's own
+  /// prompt can be cancelled.
+  Future<void> markWidgetAsked() async {
+    final s = await _load();
+    s.widgetAddPending = true;
+    await _save(s);
+  }
+
+  /// One of our widgets is on the home screen: nothing is owed for that "Add".
+  Future<void> markWidgetPlaced() async {
+    final s = await _load();
+    if (!s.widgetAddPending) return;
+    s.widgetAddPending = false;
+    await _save(s);
+  }
+
+  /// At the next time the offer is due and no widget is there: that "Add" counts as one refusal, once. The wait already
+  /// ran from the offer, so it does not start again. True when it changed anything.
+  Future<bool> settleWidgetAdd() async {
+    final s = await _load();
+    if (!s.widgetAddPending) return false;
+    s.widgetAddPending = false;
+    s.widgetRefusals += 1;
+    await _save(s);
+    return true;
+  }
+
   /// Decides whether an update found by a quiet Play check should be offered now. Does not consume the 3-day offer
   /// cooldown; call [markUpdateOffered] when the offer is actually shown.
   Future<UpdateOffer> decideUpdate({
@@ -155,6 +220,9 @@ class _MomentState {
     this.lastReviewAt,
     this.lastReviewVersion,
     this.lastUpdateOfferAt,
+    this.lastWidgetOfferAt,
+    this.widgetRefusals = 0,
+    this.widgetAddPending = false,
   }) : days = days ?? <String>{};
 
   DateTime? firstOpen;
@@ -164,4 +232,7 @@ class _MomentState {
   DateTime? lastReviewAt;
   String? lastReviewVersion;
   DateTime? lastUpdateOfferAt;
+  DateTime? lastWidgetOfferAt;
+  int widgetRefusals;
+  bool widgetAddPending;
 }

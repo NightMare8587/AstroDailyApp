@@ -484,7 +484,6 @@ void main() {
   testWidgets('a date asks for the day and what it is for', (tester) async {
     final api = await open(tester);
     await tapKey(tester, const ValueKey('choice-date'));
-    await tapKey(tester, const ValueKey('get-answer'));
     await tapKey(tester, const ValueKey('plan-travel'));
     await tapKey(tester, const ValueKey('plan-date'));
     final day = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
@@ -500,13 +499,14 @@ void main() {
 
   testWidgets('marriage asks for the other person, and leaving that page asks nothing', (tester) async {
     final api = await open(tester);
-    await tapKey(tester, const ValueKey('choice-marriage'));
+    await tapKey(tester, const ValueKey('choice-love'));
+    await tapKey(tester, const ValueKey('love-marriage'));
     await tapKey(tester, const ValueKey('get-answer'));
     expect(k('person-name').evaluate().isNotEmpty || find.byType(TextField).evaluate().isNotEmpty, isTrue);
     expect(find.text('See our match'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(k('decision-title'), findsOneWidget);
+    expect(k('love-marriage'), findsOneWidget); // back on the question they left
     expect(api.asked, isEmpty);
   });
 

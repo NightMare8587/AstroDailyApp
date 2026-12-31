@@ -55,6 +55,11 @@ class Strings {
   String get homeWidget => _t('homeWidget');
   String get addWidget => _t('addWidget');
   String get widgetManual => _t('widgetManual');
+  String get widgetSheetTitle => _t('widgetSheetTitle');
+  String get widgetSheetLine => _t('widgetSheetLine');
+  String get widgetSheetAdd => _t('widgetSheetAdd');
+  String get widgetDayName => _t('widgetDayName');
+  String get widgetPlanetsName => _t('widgetPlanetsName');
   String get today => _t('today');
   String get calendar => _t('calendar');
   String get worshipToday => _t('worshipToday');
@@ -943,14 +948,39 @@ class Strings {
   String get seeOurMatch => _t('seeOurMatch');
   String get decTitle => _t('decTitle');
   String get decSub => _t('decSub');
-  String get decMarriage => _t('decMarriage');
-  String get decMarriageLine => _t('decMarriageLine');
+  String get decLove => _t('decLove');
+  String get decLoveLine => _t('decLoveLine');
   String get decJob => _t('decJob');
   String get decJobLine => _t('decJobLine');
   String get decMoney => _t('decMoney');
   String get decMoneyLine => _t('decMoneyLine');
+  String get decFamily => _t('decFamily');
+  String get decFamilyLine => _t('decFamilyLine');
+  String get decStudies => _t('decStudies');
+  String get decStudiesLine => _t('decStudiesLine');
+  String get decOther => _t('decOther');
+  String get decOtherLine => _t('decOtherLine');
   String get decDate => _t('decDate');
-  String get decDateLine => _t('decDateLine');
+  String get decDateLink => _t('decDateLink');
+  String get decOtherTitle => _t('decOtherTitle');
+  String get decOtherHint => _t('decOtherHint');
+  String get decOtherNote => _t('decOtherNote');
+  String get decOtherIdeas => _t('decOtherIdeas');
+  String get decIdeaAbroad => _t('decIdeaAbroad');
+  String get decIdeaHome => _t('decIdeaHome');
+  String get decIdeaChart => _t('decIdeaChart');
+  String get decAsk => _t('decAsk');
+  String get decChange => _t('decChange');
+  String get decYes => _t('decYes');
+  String get decRewrite => _t('decRewrite');
+  String get decUnreached => _t('decUnreached');
+  String get decLoveTitle => _t('decLoveTitle');
+  String get decSomeone => _t('decSomeone');
+  String get decSomeoneLine => _t('decSomeoneLine');
+  String get decSingle => _t('decSingle');
+  String get decSingleLine => _t('decSingleLine');
+  String get decTrouble => _t('decTrouble');
+  String get decTroubleLine => _t('decTroubleLine');
   String get decGetAnswer => _t('decGetAnswer');
   String get decFailed => _t('decFailed');
   String get decWhen => _t('decWhen');
@@ -980,6 +1010,10 @@ class Strings {
         'marriage' => 'hardHeadMarriage',
         'job' => 'hardHeadJob',
         'money' => 'hardHeadMoney',
+        'single' => 'hardHeadSingle',
+        'trouble' => 'hardHeadTrouble',
+        'family' => 'hardHeadFamily',
+        'studies' => 'hardHeadStudies',
         _ => 'hardHeadDate',
       });
   String hardFree(int days) => _t(days == 1 ? 'hardFreeOne' : 'hardFree').replaceAll('{days}', '$days');
@@ -993,6 +1027,11 @@ class Strings {
       'today': 'Today',
       'homeWidget': 'Home-screen widget',
       'addWidget': 'Add',
+      'widgetSheetTitle': 'Your day on your home screen',
+      'widgetSheetLine': 'See it without opening the app.',
+      'widgetSheetAdd': 'Add to home screen',
+      'widgetDayName': 'Your day',
+      'widgetPlanetsName': 'Planets',
       'widgetManual':
           'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
       'calendar': 'Calendar',
@@ -1919,16 +1958,41 @@ class Strings {
       'timeBirthHint': 'Ask them, or check their birth certificate.',
       'savedPrivately': 'Saved privately to your account',
       'seeOurMatch': 'See our match',
-      'decTitle': 'What are you deciding?',
-      'decSub': 'Get a clear answer before you decide.',
-      'decMarriage': 'Marriage',
-      'decMarriageLine': 'Is this person right for me?',
+      'decTitle': 'What’s on your mind?',
+      'decSub': 'Pick the one closest to you.',
+      'decLove': 'Love & marriage',
+      'decLoveLine': 'Together or single',
       'decJob': 'Job or business',
-      'decJobLine': 'Should I take this step?',
+      'decJobLine': 'A step or a change',
       'decMoney': 'Money',
-      'decMoneyLine': 'Should I buy or invest now?',
+      'decMoneyLine': 'Buying, saving, debt',
+      'decFamily': 'Family',
+      'decFamilyLine': 'Parents, kids, home',
+      'decStudies': 'Studies',
+      'decStudiesLine': 'Exams and results',
+      'decOther': 'Something else',
+      'decOtherLine': 'Write it yourself',
       'decDate': 'A date',
-      'decDateLine': 'Which day is good?',
+      'decDateLink': 'Have a date in mind?',
+      'decOtherTitle': 'Tell Dhruv in your own words',
+      'decOtherHint': 'For example: Will I get to go abroad?',
+      'decOtherNote': 'Write it in Hindi or English.',
+      'decOtherIdeas': 'Not sure what to write?',
+      'decIdeaAbroad': 'Going abroad',
+      'decIdeaHome': 'Buying a home',
+      'decIdeaChart': 'Just curious about my chart',
+      'decAsk': 'Ask Dhruv',
+      'decChange': 'Change',
+      'decYes': 'Yes, that’s it',
+      'decRewrite': 'Let me change it',
+      'decUnreached': 'Could not reach Dhruv. Please try again.',
+      'decLoveTitle': 'Which is closest?',
+      'decSomeone': 'I have someone in mind',
+      'decSomeoneLine': 'Next: add their birth details',
+      'decSingle': 'I’m waiting to meet someone',
+      'decSingleLine': 'No other details needed',
+      'decTrouble': 'We’re having problems',
+      'decTroubleLine': 'Talk it through with Dhruv',
       'decGetAnswer': 'Get my answer',
       'decFailed': 'Could not get your answer. Please try again.',
       'decWhen': 'When',
@@ -1938,6 +2002,10 @@ class Strings {
       'hardHeadMarriage': 'See when to get married',
       'hardHeadJob': 'See when to take the job',
       'hardHeadMoney': 'See when to make your move',
+      'hardHeadSingle': 'See your good days to meet people',
+      'hardHeadTrouble': 'See your good days together',
+      'hardHeadFamily': 'See your good days for home',
+      'hardHeadStudies': 'See when to begin',
       'hardHeadDate': 'See your best dates and times',
       'hardSub': 'Your best dates, and ask Dhruv anything',
       'hardFree': '{days} days free',
@@ -1966,6 +2034,11 @@ class Strings {
       'today': 'आज',
       'homeWidget': 'होम-स्क्रीन विजेट',
       'addWidget': 'जोड़ें',
+      'widgetSheetTitle': 'आपका दिन, आपकी होम स्क्रीन पर',
+      'widgetSheetLine': 'ऐप खोले बिना देखें।',
+      'widgetSheetAdd': 'होम स्क्रीन पर जोड़ें',
+      'widgetDayName': 'आपका दिन',
+      'widgetPlanetsName': 'ग्रह',
       'widgetManual':
           'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
       'calendar': 'कैलेंडर',
@@ -2891,16 +2964,41 @@ class Strings {
       'timeBirthHint': 'उनसे पूछें, या जन्म प्रमाणपत्र देखें।',
       'savedPrivately': 'आपके खाते में निजी रूप से सहेजा गया',
       'seeOurMatch': 'हमारा मिलान देखें',
-      'decTitle': 'आप क्या तय कर रहे हैं?',
-      'decSub': 'फ़ैसला लेने से पहले साफ़ जवाब पाएँ।',
-      'decMarriage': 'शादी',
-      'decMarriageLine': 'क्या यह इंसान मेरे लिए सही है?',
+      'decTitle': 'आपके मन में क्या है?',
+      'decSub': 'जो सबसे करीब लगे, वह चुनें।',
+      'decLove': 'प्यार और शादी',
+      'decLoveLine': 'कोई है, या अभी नहीं',
       'decJob': 'नौकरी या व्यापार',
-      'decJobLine': 'क्या मुझे यह कदम उठाना चाहिए?',
+      'decJobLine': 'नया कदम या बदलाव',
       'decMoney': 'पैसा',
-      'decMoneyLine': 'क्या अभी खरीदना या निवेश करना चाहिए?',
+      'decMoneyLine': 'खरीदना, बचत, कर्ज़',
+      'decFamily': 'परिवार',
+      'decFamilyLine': 'माता-पिता, बच्चे, घर',
+      'decStudies': 'पढ़ाई',
+      'decStudiesLine': 'परीक्षा, रिज़ल्ट, कोर्स',
+      'decOther': 'कुछ और',
+      'decOtherLine': 'खुद लिखें',
       'decDate': 'कोई तारीख',
-      'decDateLine': 'कौन सा दिन अच्छा है?',
+      'decDateLink': 'कोई तारीख सोच रखी है?',
+      'decOtherTitle': 'अपने शब्दों में ध्रुव को बताएँ',
+      'decOtherHint': 'जैसे: क्या मेरा विदेश जाने का योग है?',
+      'decOtherNote': 'हिंदी या अंग्रेज़ी में लिखें।',
+      'decOtherIdeas': 'समझ नहीं आ रहा क्या लिखें?',
+      'decIdeaAbroad': 'विदेश जाना',
+      'decIdeaHome': 'घर खरीदना',
+      'decIdeaChart': 'बस अपनी कुंडली जानना है',
+      'decAsk': 'ध्रुव से पूछें',
+      'decChange': 'बदलें',
+      'decYes': 'हाँ, यही है',
+      'decRewrite': 'इसे बदलना है',
+      'decUnreached': 'ध्रुव तक बात नहीं पहुँची। कृपया फिर कोशिश करें।',
+      'decLoveTitle': 'सबसे करीब कौन सा है?',
+      'decSomeone': 'मेरे मन में कोई है',
+      'decSomeoneLine': 'आगे: उनकी जन्म जानकारी जोड़ें',
+      'decSingle': 'किसी से मिलने का इंतज़ार है',
+      'decSingleLine': 'और कोई जानकारी नहीं चाहिए',
+      'decTrouble': 'हमारे बीच परेशानी चल रही है',
+      'decTroubleLine': 'ध्रुव के साथ इस पर बात करें',
       'decGetAnswer': 'मेरा जवाब देखें',
       'decFailed': 'आपका जवाब नहीं मिल सका। कृपया फिर कोशिश करें।',
       'decWhen': 'कब',
@@ -2910,6 +3008,10 @@ class Strings {
       'hardHeadMarriage': 'देखें, शादी कब करें',
       'hardHeadJob': 'देखें, नौकरी कब लें',
       'hardHeadMoney': 'देखें, कदम कब उठाएँ',
+      'hardHeadSingle': 'लोगों से मिलने के अच्छे दिन देखें',
+      'hardHeadTrouble': 'साथ के अपने अच्छे दिन देखें',
+      'hardHeadFamily': 'घर के लिए अपने अच्छे दिन देखें',
+      'hardHeadStudies': 'देखें, कब शुरू करें',
       'hardHeadDate': 'अपनी सबसे अच्छी तारीखें और समय देखें',
       'hardSub': 'आपकी सबसे अच्छी तारीखें, और ध्रुव से कुछ भी पूछें',
       'hardFree': '{days} दिन मुफ़्त',

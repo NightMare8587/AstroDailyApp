@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +21,7 @@ import '../auth/account_section.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/followups_page.dart';
 import '../decision/answer_screen.dart';
+import '../widget_offer/widget_sheet.dart';
 import '../family/family_page.dart';
 import '../premium/paywall_page.dart';
 import 'city_picker.dart';
@@ -155,14 +158,7 @@ class MeScreen extends ConsumerWidget {
                   title: s.homeWidget,
                   value: s.addWidget,
                   chevron: true,
-                  onTap: () async {
-                    ref.read(analyticsProvider).event(AnalyticsEvent.widgetAddRequested);
-                    final added = await ref.read(widgetPinnerProvider)!.request();
-                    if (!added && context.mounted) {
-                      // This phone's launcher cannot be asked: say how to add it by hand.
-                      ref.read(toasterProvider).info(s.widgetManual, key: const ValueKey('widget-manual'), duration: const Duration(seconds: 6));
-                    }
-                  },
+                  onTap: () => unawaited(showWidgetSheet(context, source: 'me')),
                 ),
             ],
           ),

@@ -192,6 +192,9 @@ class AppMomentsController extends Notifier<AppMomentsState> {
   bool _resumedInPurchase = false;
   int _purchases = 0;
 
+  /// An update or a payment has the screen: nothing else should be brought up over it.
+  bool get busy => _hardBusy || _purchases > 0 || state.updateReady || state.updateRequired;
+
   MomentRules get _rules => ref.read(momentRulesProvider);
   AppReviewPlatform get _review => ref.read(appReviewPlatformProvider);
   AppUpdatePlatform get _update => ref.read(appUpdatePlatformProvider);

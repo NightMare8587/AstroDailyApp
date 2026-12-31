@@ -213,17 +213,25 @@ void main() {
       return pinner;
     }
 
-    testWidgets('the row asks Android to add it, and says nothing more when the system takes over', (tester) async {
+    Future<void> addFromSheet(WidgetTester tester) async {
+      await tapKey(tester, const ValueKey('me-add-widget'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('widget-add')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the row opens the sheet, which asks Android to add it and closes when the system takes over', (tester) async {
       final pinner = await openMe(tester);
       expect(find.text('Home-screen widget'), findsOneWidget);
-      await tapKey(tester, const ValueKey('me-add-widget'));
-      expect(pinner.requests, 1);
+      await addFromSheet(tester);
+      expect(pinner.asked, ['day']);
+      expect(find.text('Your day on your home screen'), findsNothing);
       expect(find.byKey(const ValueKey('widget-manual')), findsNothing);
     });
 
     testWidgets('on a phone whose launcher cannot be asked it says how to add it by hand', (tester) async {
       final pinner = await openMe(tester, supported: false);
-      await tapKey(tester, const ValueKey('me-add-widget'));
+      await addFromSheet(tester);
       expect(pinner.requests, 1);
       expect(find.byKey(const ValueKey('widget-manual')), findsOneWidget);
       expect(find.textContaining('Widgets'), findsOneWidget);
@@ -240,7 +248,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tab-4')));
       await tester.pumpAndSettle();
       expect(find.text('होम-स्क्रीन विजेट'), findsOneWidget);
-      await tapKey(tester, const ValueKey('me-add-widget'));
+      await addFromSheet(tester);
       expect(find.textContaining('विजेट चुनें'), findsOneWidget);
     });
   });

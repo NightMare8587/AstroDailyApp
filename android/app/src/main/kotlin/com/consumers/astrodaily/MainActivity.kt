@@ -121,20 +121,27 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
             }
         }
-        // "Add the widget to the home screen" from inside the app: the system asks the person where to put it.
+        // The home-screen widgets, by id: which are placed, and "add this one", where the system asks where to put it.
+        val widgets = mapOf("day" to DayWidgetProvider::class.java, "planets" to PlanetWidgetProvider::class.java)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "astrodaily/widget_pin").setMethodCallHandler { call, result ->
             val manager = AppWidgetManager.getInstance(applicationContext)
             val supported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported
             when (call.method) {
                 "isSupported" -> result.success(supported)
                 "request" -> {
-                    if (!supported) {
+                    val widget = widgets[call.argument<String>("widget")]
+                    if (!supported || widget == null) {
                         result.success(false)
                     } else {
-                        val provider = ComponentName(applicationContext, DayWidgetProvider::class.java)
-                        result.success(manager.requestPinAppWidget(provider, null, null))
+                        // Some launchers throw instead of saying no.
+                        result.success(runCatching {
+                            manager.requestPinAppWidget(ComponentName(applicationContext, widget), null, null)
+                        }.getOrDefault(false))
                     }
                 }
+                "placed" -> result.success(widgets.filterValues {
+                    manager.getAppWidgetIds(ComponentName(applicationContext, it)).isNotEmpty()
+                }.keys.toList())
                 else -> result.notImplemented()
             }
         }

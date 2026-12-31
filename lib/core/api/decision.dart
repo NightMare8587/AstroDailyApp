@@ -28,7 +28,7 @@ class DecisionWhen {
 /// Dhruv's one free answer, written by the server from the person's chart.
 class DecisionAnswer {
   const DecisionAnswer({required this.choice, this.task, required this.question, required this.messages, required this.whenLine, this.when});
-  final String choice; // marriage | job | money | date
+  final String choice; // marriage | single | trouble | job | money | family | studies | other | date
   final String? task; // choice "date": what it is for
   final Named question;
   final List<Named> messages;
@@ -43,6 +43,23 @@ class DecisionAnswer {
         whenLine: Named.fromJson(j['when_line'] as Map<String, dynamic>),
         when: j['when'] == null ? null : DecisionWhen.fromJson(j['when'] as Map<String, dynamic>),
       );
+}
+
+/// What the server understood of a question typed under "Something else".
+class TopicGuess {
+  const TopicGuess({required this.kind, this.topic, required this.line});
+  final String kind; // topic | general | crisis
+  final String? topic; // sent back with choice "other"; null for a crisis message
+  final String line; // what Dhruv says back, in the language asked for
+
+  /// Throws on anything that is not a whole answer: a typed question is never answered on a guess of our own.
+  factory TopicGuess.fromJson(Map<String, dynamic> j) {
+    final kind = j['kind'] as String, topic = j['topic'] as String?;
+    if (!const {'topic', 'general', 'crisis'}.contains(kind) || (kind != 'crisis' && topic == null)) {
+      throw const FormatException('topic guess');
+    }
+    return TopicGuess(kind: kind, topic: topic, line: j['line'] as String);
+  }
 }
 
 class Decision {

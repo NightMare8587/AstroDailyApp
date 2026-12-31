@@ -18,9 +18,9 @@ class DecisionController extends AsyncNotifier<Decision> {
   }
 
   /// Throws if the server could not answer.
-  Future<void> ask({required String choice, String? partnerProfileId, DateTime? date, String? task}) async {
+  Future<void> ask({required String choice, String? partnerProfileId, DateTime? date, String? task, String? topic}) async {
     final api = ref.read(apiClientProvider);
-    state = AsyncData(await _guard(() => api.askDecision(choice: choice, partnerProfileId: partnerProfileId, date: date, task: task)));
+    state = AsyncData(await _guard(() => api.askDecision(choice: choice, partnerProfileId: partnerProfileId, date: date, task: task, topic: topic)));
   }
 
   Future<Decision> _guard(Future<Decision> Function() call) async {

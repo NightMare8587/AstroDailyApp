@@ -19,6 +19,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/dhruv_frequency.dart';
 import '../../core/state/dhruv_seen.dart';
 import '../../core/state/followups.dart';
+import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/toast.dart';
@@ -37,6 +38,7 @@ import '../today/ask_bar.dart';
 import '../today/dhruv_bubble.dart';
 import '../today/today_screen.dart';
 import '../today/window_clock.dart' show nowProvider;
+import '../widget_offer/widget_sheet.dart';
 
 class Shell extends ConsumerStatefulWidget {
   const Shell({super.key});
@@ -57,6 +59,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   bool _backArmed = false;
   Timer? _updateTimer;
   Timer? _bubbleTimer;
+  Timer? _widgetTimer;
+  bool _widgetStep = false; // the launch's other questions are done, so the widget may be offered
   StreamSubscription<String>? _reminderSub;
   String? _recordedInboxExtraDay;
   bool _dhruvVisible = false, _meVisible = false; // the tab is chosen and nothing covers it
@@ -90,8 +94,12 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         _handleReminderPayload(launchPayload);
       }
       if (!mounted) return;
+      final asked = ref.read(sharedPreferencesProvider).getBool('push_prompted') == true;
       await askForPushOnce(ref, quickAsk: _quickAsk != null && ref.read(quickAskEnabledProvider));
       if (mounted) {
+        // One question a launch: not straight after the phone's notification question.
+        _widgetStep = asked || ref.read(sharedPreferencesProvider).getBool('push_prompted') != true;
+        _scheduleWidgetOffer();
         ref.read(quickAskSyncProvider)?.call();
         unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
       }
@@ -103,6 +111,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _backTimer?.cancel();
     _updateTimer?.cancel();
     _bubbleTimer?.cancel();
+    _widgetTimer?.cancel();
     _reminderSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _quickAsk?.setMethodCallHandler(null);
@@ -134,6 +143,50 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       if (dhruvCame) _dhruvOpened();
       if (meCame) _meOpened();
     });
+  }
+
+  /// A moment after Today has loaded, and before Dhruv's bubble would come. A slow connection gets a few more looks.
+  void _scheduleWidgetOffer([int looks = 10]) {
+    _widgetTimer?.cancel();
+    if (looks == 0 || !_widgetStep || ref.read(widgetPinnerProvider) == null) return;
+    _widgetTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      if (_canOfferWidget()) {
+        unawaited(_maybeOfferWidget());
+      } else {
+        _scheduleWidgetOffer(looks - 1);
+      }
+    });
+  }
+
+  /// Only over a loaded Today with nothing else asking for attention. The widgets draw the person's own day, so only
+  /// with their own chart.
+  bool _canOfferWidget() {
+    if (!mounted || _tab != 0 || !_canOfferUpdate()) return false;
+    if (WidgetsBinding.instance.lifecycleState case final state? when state != AppLifecycleState.resumed) return false;
+    if (ref.read(appMomentsProvider.notifier).busy) return false;
+    if (ref.read(discoveryProvider).activeBubble != null) return false;
+    if (ref.read(todayModeProvider) != TodayMode.personal || ref.read(needsCityProvider)) return false;
+    // As Today does: no card is asked for while the city may still have to be asked first.
+    if (ref.read(settingsProvider).homePlace == null && !ref.read(phoneCountryProvider).hasValue) return false;
+    return ref.read(dayOffsetProvider) == 0 && ref.read(cardProvider).value != null;
+  }
+
+  Future<void> _maybeOfferWidget() async {
+    final pinner = ref.read(widgetPinnerProvider);
+    if (pinner == null || !_canOfferWidget()) return;
+    final rules = ref.read(momentRulesProvider);
+    final placed = await pinner.placed();
+    if (placed == null) return;
+    if (placed.isNotEmpty) return rules.markWidgetPlaced();
+    if (!await rules.canOfferWidget()) return;
+    // An earlier "Add" that came to nothing may have been the last chance.
+    if (await rules.settleWidgetAdd() && !await rules.canOfferWidget()) return;
+    if (!_canOfferWidget()) return;
+    _widgetStep = false; // once a launch
+    await rules.markWidgetOffered();
+    if (!mounted) return;
+    if (!await showWidgetSheet(context, source: 'auto')) await rules.markWidgetRefused();
   }
 
   void _scheduleBubbleCheck() {

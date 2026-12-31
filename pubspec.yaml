@@ -123,6 +123,9 @@ flutter:
     - assets/planets/
     - assets/solar/
     - android/app/src/main/res/drawable-nodpi/dhruv_avatar.png
+    # The widget sheet shows the same previews Android's widget picker does.
+    - android/app/src/main/res/drawable-nodpi/day_widget_preview.png
+    - android/app/src/main/res/drawable-nodpi/planet_widget_preview.png
 
   # assets:
   #   - images/a_dot_burr.jpeg

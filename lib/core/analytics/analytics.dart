@@ -25,8 +25,8 @@ class AnalyticsEvent {
   static const offersToggled = 'offers_toggled';
   static const notificationPermission = 'notification_permission';
   static const paywallView = 'paywall_view';
-  static const decisionView = 'decision_view'; // "What are you deciding?" shown
-  static const decisionChoice = 'decision_choice'; // choice: marriage | job | money | date
+  static const decisionView = 'decision_view'; // "What's on your mind?" shown
+  static const decisionChoice = 'decision_choice'; // choice: marriage | single | trouble | job | money | family | studies | other | date
   static const decisionAnswer = 'decision_answer'; // choice, first (1 = just asked, 0 = opened again)
   static const decisionDatesTap = 'decision_dates_tap'; // choice: the button under the answer
   // The clip on the hard paywall, each at most once per visit; choice
@@ -58,7 +58,8 @@ class AnalyticsEvent {
   static const dhruvBubbleShown = 'dhruv_bubble_shown'; // feature, group
   static const dhruvBubbleDismissed = 'dhruv_bubble_dismissed'; // feature, group
   static const remindersToggled = 'reminders_toggled'; // on
-  static const widgetAddRequested = 'widget_add_requested';
+  static const widgetOfferView = 'widget_offer_view'; // source: auto | me
+  static const widgetAddRequested = 'widget_add_requested'; // widget: day | planets, source
   static const languageChanged = 'language_changed'; // lang
   static const skyOpen = 'sky_open';
   static const skyEventOpen = 'sky_event_open'; // kind
