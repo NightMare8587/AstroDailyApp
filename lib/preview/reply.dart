@@ -41,7 +41,7 @@ class _PreviewReplyState extends ConsumerState<PreviewReply> {
     _timer?.cancel();
     final session = ref.read(previewSessionProvider);
     await PreviewPaywallRoute.open(context, 'first');
-    if (session.stage == Stage.reply) session.go(session.trialAd && !session.premium ? Stage.locked : Stage.app);
+    if (session.stage == Stage.reply) session.go(Stage.app);
   }
 
   @override

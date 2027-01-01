@@ -18,13 +18,8 @@ class PreviewPremiumCard extends ConsumerWidget {
       builder: (context, _) {
         if (!session.premium) return const SizedBox.shrink();
         final w = W(Localizations.localeOf(context).languageCode);
-        final yearly = session.plan == 'yearly';
-        final title = !session.charged ? w.trialTitle : (yearly ? w.premiumYearly : w.premiumMonthly);
-        final line = session.cancelled
-            ? w.cancelled(session.until)
-            : yearly
-                ? w.nextYearly
-                : w.nextMonthly(session.until);
+        final title = !session.charged ? w.trialTitle : w.premiumMonthly;
+        final line = session.cancelled ? w.cancelled(session.until) : w.nextMonthly(session.until);
         return Container(
           key: const ValueKey('me-trial'),
           padding: const EdgeInsets.all(16),
@@ -72,7 +67,7 @@ Future<void> showPreviewPlay(BuildContext context, WidgetRef ref) {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(w.playSheet, style: const TextStyle(fontSize: 13, color: Night.gold, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text('AstroDaily Premium · ${session.plan == 'yearly' ? '${w.yearly} ₹1,299' : '${w.monthly} ₹299'}',
+          Text('AstroDaily Premium · ${w.monthly} ₹299',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           DecisionButton(

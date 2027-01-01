@@ -15,7 +15,6 @@ import 'chooser.dart';
 import 'fakes.dart';
 import 'first_answer.dart';
 import 'flags.dart';
-import 'main_chart.dart';
 import 'paywall_route.dart';
 import 'premium_card.dart';
 import 'question.dart';
@@ -206,7 +205,6 @@ class _Flow extends ConsumerWidget {
       listenable: session,
       builder: (context, _) {
         final lang = session.lang;
-        void paywall([String source = 'first']) => PreviewPaywallRoute.open(context, source);
         switch (session.stage) {
           case Stage.chooser:
             return PreviewChooser(onChoose: onChoose);
@@ -230,16 +228,6 @@ class _Flow extends ConsumerWidget {
             );
           case Stage.reply:
             return const PreviewReply();
-          case Stage.locked:
-            return PopScope(
-              canPop: false,
-              child: PreviewFirstAnswer(
-                lang: lang,
-                answer: previewAnswer(session.choice),
-                onTrial: () => paywall(),
-                onChart: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PreviewMainChart(lang: lang, onTrial: paywall))),
-              ),
-            );
           case Stage.app:
             return const Shell();
         }

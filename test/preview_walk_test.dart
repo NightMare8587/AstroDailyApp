@@ -112,18 +112,16 @@ void main() {
       final en = lang == 'en';
       await _start(tester, ad: false, lang: lang);
       await _firstVisit(tester, lang, answerShot: en ? '01-first-answer-en' : null, replyShot: '02-dhruv-live-reply-$lang');
-      expect(find.textContaining(W(lang).optionalLine), findsOneWidget); // the open version says so
-      await _save(tester, '03-paywall-first-$lang');
-      await _tap(tester, 'plan-yearly');
-      expect(find.text(W(lang).payYear), findsOneWidget);
-      await _save(tester, en ? '04-paywall-yearly-en' : null);
+      expect(find.text(W(lang).subscribe), findsOneWidget); // organic: no trial
+      expect(find.text(W(lang).startTrial), findsNothing);
+      await _save(tester, null);
       await _back(tester); // the Back gesture closes it, straight to Today
       expect(_k('tab-0'), findsOneWidget);
 
       await _save(tester, '05-today-free-$lang');
       await _tap(tester, 'best-time-locked');
       expect(find.text(W(lang).headBestTime), findsOneWidget);
-      await _save(tester, '06-paywall-best-time-$lang');
+      await _save(tester, null);
       await _tap(tester, 'paywall-close');
 
       // the rest of the free app
@@ -158,6 +156,26 @@ void main() {
       // buy, then the charge date, day 5 and cancelling
       await _pay(tester);
       await _tap(tester, 'tab-4');
+      expect(find.text(W(lang).nextMonthly(DateTime(2027, 2, 1))), findsOneWidget); // paid today
+      await _save(tester, en ? '09-me-trial-en' : null);
+      await _tap(tester, 'preview-strip');
+      await _tap(tester, 'menu-restart');
+      expect(_k('choose-ad-en'), findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets('trial ad walk $lang', (tester) async {
+      final en = lang == 'en';
+      await _start(tester, ad: true, lang: lang);
+      await _firstVisit(tester, lang);
+      expect(find.text(W(lang).startTrial), findsOneWidget);
+      expect(find.text(W(lang).subscribe), findsNothing);
+      await _tap(tester, 'paywall-close'); // the same open app as everyone
+      expect(_k('tab-0'), findsOneWidget);
+      await _tap(tester, 'best-time-locked');
+      expect(find.text(W(lang).startTrial), findsOneWidget);
+      await _pay(tester);
+      await _tap(tester, 'tab-4');
       expect(find.text(W(lang).nextMonthly(DateTime(2027, 1, 8))), findsOneWidget);
       await _save(tester, en ? '09-me-trial-en' : null);
       await _tap(tester, 'preview-strip');
@@ -167,49 +185,10 @@ void main() {
       await _tap(tester, 'manage-subscription');
       await _tap(tester, 'play-cancel');
       expect(find.text(W(lang).cancelled(DateTime(2027, 1, 8))), findsOneWidget);
-      await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
-      await _wait(tester);
-      await _save(tester, en ? '14-me-cancelled-en' : null);
       await _tap(tester, 'preview-strip');
       await _tap(tester, 'menu-skip');
-      expect(_k('me-trial'), findsNothing);
-      await _tap(tester, 'preview-strip');
-      await _tap(tester, 'menu-restart');
-      expect(_k('choose-ad-en'), findsOneWidget);
-      await _end(tester);
-    });
-
-    testWidgets('trial ad walk $lang', (tester) async {
-      await _start(tester, ad: true, lang: lang);
-      await _firstVisit(tester, lang);
-      expect(_k('continue-free'), findsNothing);
-      expect(find.textContaining(lang == 'en' ? 'free version' : 'मुफ़्त वर्शन'), findsNothing);
-      expect(find.textContaining(W(lang).optionalLine), findsNothing); // the locked version does not
-      await _save(tester, '11-ad-paywall-$lang');
-      await _tap(tester, 'paywall-close');
-
-      expect(_k('locked-trial'), findsOneWidget);
-      expect(_k('tab-0'), findsNothing);
-      await _save(tester, '12-ad-locked-$lang');
-      await _back(tester);
-      expect(_k('locked-trial'), findsOneWidget); // no way out
-      expect(_k('see-dates'), findsNothing);
-      await _tap(tester, 'locked-chart');
-      await _save(tester, '13-ad-chart-only-$lang');
-      await _tap(tester, 'chart-trial');
-      await _tap(tester, 'paywall-close');
-      await _back(tester);
-      await _tap(tester, 'locked-trial');
-      await _pay(tester);
-
-      expect(_k('tab-0'), findsOneWidget); // everything is open
-      await _tap(tester, 'tab-4');
-      expect(_k('me-trial'), findsOneWidget);
-      await _tap(tester, 'manage-subscription');
-      await _tap(tester, 'play-cancel');
-      await _tap(tester, 'preview-strip');
-      await _tap(tester, 'menu-skip');
-      expect(_k('locked-trial'), findsOneWidget); // cancelled and over: locked again
+      expect(_k('me-trial'), findsNothing); // cancelled and over: free again, and still open
+      expect(_k('tab-0'), findsOneWidget);
       await _end(tester);
     });
   }
@@ -222,26 +201,11 @@ void main() {
       await _save(tester, null);
       await _tap(tester, 'paywall-close');
       await _save(tester, null);
-      if (ad) {
-        await _tap(tester, 'locked-chart');
-        await _save(tester, null);
-      } else {
-        await _tap(tester, 'best-time-locked');
-        await _save(tester, null);
-      }
+      await _tap(tester, 'best-time-locked');
+      await _save(tester, null);
       await _end(tester);
     });
   }
-
-  testWidgets('yearly is charged today', (tester) async {
-    await _start(tester, ad: false, lang: 'en');
-    await _firstVisit(tester, 'en');
-    await _tap(tester, 'plan-yearly');
-    await _pay(tester);
-    await _tap(tester, 'tab-4');
-    expect(find.text(const W('en').nextYearly), findsOneWidget);
-    await _end(tester);
-  });
 
   testWidgets('another headline: more good dates', (tester) async {
     await _start(tester, ad: false, lang: 'en');
@@ -250,7 +214,7 @@ void main() {
     previewPaywall!(tester.element(_k('tab-0')), 'calendar');
     await _wait(tester);
     expect(find.text(const W('en').headDates), findsOneWidget);
-    await _save(tester, '08-paywall-good-dates-en');
+    await _save(tester, null);
     await _end(tester);
   });
 }

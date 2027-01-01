@@ -13,11 +13,11 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'screens_test.dart' show loadFonts;
 
-/// The chosen paywall, with the clip on top. A test has no video player, so these also check the still frame that
-/// stands in. SHOTS=/folder saves the pictures.
+/// The build 26 paywall: both offers, both corners. A test has no video player, so these also check the still frame
+/// that stands in. SHOTS=/folder saves the pictures.
 final _out = Platform.environment['SHOTS'] ?? '';
 
-Future<void> _pump(WidgetTester tester, String lang, Size size, {bool yearly = false, bool optional = false, double stillAt = 3, double text = 1, String source = '', PaywallLayout layout = PaywallLayout.one}) async {
+Future<void> _pump(WidgetTester tester, String lang, Size size, {bool trial = true, bool skip = true, double text = 1, String source = ''}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
   final pad = size.height > 700 ? const FakeViewPadding(top: 52, bottom: 24) : const FakeViewPadding(top: 48);
@@ -30,7 +30,7 @@ Future<void> _pump(WidgetTester tester, String lang, Size size, {bool yearly = f
     supportedLocales: const [Locale('en'), Locale('hi')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(text)), child: child!),
-    home: PreviewPaywall(lang: lang, layout: layout, source: source, headline: headlineFor(source), yearly: yearly, optional: optional, stillAt: stillAt, onPlan: (_) {}, onClose: () {}, onBuy: () {}),
+    home: PreviewPaywall(lang: lang, headline: headlineFor(source), trial: trial, skip: skip, onClose: () {}, onBuy: () {}),
   ));
   await tester.pump(const Duration(milliseconds: 300));
   for (final e in find.byType(Image).evaluate().toList()) {
@@ -39,54 +39,47 @@ Future<void> _pump(WidgetTester tester, String lang, Size size, {bool yearly = f
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-Future<void> _save(WidgetTester tester, String name) async {
-  if (_out.isEmpty) return;
-  await tester.runAsync(() async {
-    final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-    final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    File('$_out/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+double _scroll(WidgetTester tester) => tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
 
 void main() {
-  for (final (layout, lang) in [for (final l in [PaywallLayout.video, PaywallLayout.one]) for (final x in ['en', 'hi']) (l, x)]) {
-    testWidgets('paywall ${layout.name} $lang', (tester) async {
+  for (final lang in ['en', 'hi']) {
+    testWidgets('paywall $lang', (tester) async {
       await tester.runAsync(loadFonts);
       await initializeDateFormatting();
       debugDisableShadows = false;
       trialStart = DateTime(2027, 1, 1);
       addTearDown(tester.view.reset);
       for (final (size, suffix) in [(const Size(393, 852), ''), (const Size(360, 640), '-360x640')]) {
-        for (final (name, yearly, at, optional) in [
-          ('organic', false, 3.0, false),
-          ('organic-app', false, 9.9, false),
-          ('yearly', true, 3.0, false),
-          if (layout == PaywallLayout.one) ('optional', false, 3.0, true),
-        ]) {
-          await _pump(tester, lang, size, layout: layout, yearly: yearly, optional: optional, stillAt: at);
-          expect(tester.takeException(), isNull, reason: '$name $size');
-          // The only way out is the cross: there from the first frame and big enough.
-          final cross = tester.getSize(find.byKey(const ValueKey('paywall-close')));
-          expect(cross.shortestSide, greaterThanOrEqualTo(48));
-          expect(tester.getBottomLeft(find.byKey(const ValueKey('buy'))).dy, lessThanOrEqualTo(size.height));
-          final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent;
-          expect(scroll, 0, reason: '$name scrolls by $scroll at $size');
-          await _save(tester, optional ? '24-paywall-optional-line-$lang$suffix' : layout == PaywallLayout.one ? '23-paywall-one-offer-$lang${name == 'organic' ? '' : '-$name'}$suffix' : '22-paywall-video-$name-$lang$suffix');
+        for (final trial in [true, false]) {
+          for (final skip in [false, true]) {
+            await _pump(tester, lang, size, trial: trial, skip: skip);
+            expect(tester.takeException(), isNull);
+            expect(_scroll(tester), 0);
+            expect(tester.getSize(find.byKey(const ValueKey('paywall-close'))).shortestSide, greaterThanOrEqualTo(48));
+            expect(tester.getBottomLeft(find.byKey(const ValueKey('offer-line'))).dy, lessThanOrEqualTo(size.height));
+            if (_out.isNotEmpty) {
+              await tester.runAsync(() async {
+                final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+                final image = await layer.toImage(Offset.zero & tester.view.physicalSize);
+                final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+                File('$_out/25-paywall-${trial ? 'ad' : 'organic'}-${skip ? 'skip' : 'x'}-$lang$suffix.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+                image.dispose();
+              });
+            }
+          }
         }
       }
       // Every title has its own line under it, and that line is one line on a narrow phone.
       for (final source in ['', 'best_time', 'calendar', 'ask_limit', 'chart_premium', 'ask_voice']) {
-        await _pump(tester, lang, const Size(360, 640), layout: layout, source: source);
+        await _pump(tester, lang, const Size(360, 640), source: source);
         final line = tester.renderObject<RenderParagraph>(find.byKey(const ValueKey('paywall-sub')));
         final tops = line.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: line.text.toPlainText().length)).map((b) => b.top.round() ~/ 10).toSet();
         expect(tops.length, 1, reason: '"${line.text.toPlainText()}" wraps');
-        expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0, reason: source);
+        expect(_scroll(tester), 0, reason: source);
       }
-      await _pump(tester, lang, const Size(360, 640), layout: layout, optional: true, text: 1.3);
+      await _pump(tester, lang, const Size(360, 640), text: 1.3);
       expect(tester.takeException(), isNull, reason: 'large text');
-      for (final key in ['buy', 'paywall-close']) {
+      for (final key in ['buy', 'offer-line']) {
         expect(tester.getBottomLeft(find.byKey(ValueKey(key))).dy, lessThanOrEqualTo(640), reason: key);
       }
       debugDisableShadows = true;

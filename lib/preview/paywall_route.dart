@@ -30,8 +30,6 @@ class PreviewPaywallRoute extends ConsumerStatefulWidget {
 }
 
 class _PreviewPaywallRouteState extends ConsumerState<PreviewPaywallRoute> {
-  var _yearly = false;
-
   Future<void> _buy() async {
     final session = ref.read(previewSessionProvider);
     final w = W(session.lang);
@@ -40,7 +38,7 @@ class _PreviewPaywallRouteState extends ConsumerState<PreviewPaywallRoute> {
       builder: (dialog) => AlertDialog(
         backgroundColor: Night.surfaceRaised,
         title: Text(w.fakeTitle),
-        content: Text('${_yearly ? w.payYear : w.startTrial}\n\n${w.fakeBody}'),
+        content: Text('${session.trialAd ? w.startTrial : w.subscribe}\n\n${w.fakeBody}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(w.back)),
           FilledButton(key: const ValueKey('fake-pay'), onPressed: () => Navigator.pop(dialog, true), child: Text(w.continueWord)),
@@ -48,7 +46,7 @@ class _PreviewPaywallRouteState extends ConsumerState<PreviewPaywallRoute> {
       ),
     );
     if (yes != true || !mounted) return;
-    session.buy(_yearly ? 'yearly' : 'monthly');
+    session.buy();
     refreshAccess(ref);
     Navigator.of(context).pop();
     if (session.stage != Stage.app) session.go(Stage.app);
@@ -60,10 +58,7 @@ class _PreviewPaywallRouteState extends ConsumerState<PreviewPaywallRoute> {
     return PreviewPaywall(
       lang: session.lang,
       headline: headlineFor(widget.source),
-      source: widget.source,
-      optional: !session.trialAd,
-      yearly: _yearly,
-      onPlan: (yearly) => setState(() => _yearly = yearly),
+      trial: session.trialAd,
       onClose: () => Navigator.of(context).pop(),
       onBuy: _buy,
     );

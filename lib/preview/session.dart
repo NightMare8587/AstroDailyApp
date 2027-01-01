@@ -7,13 +7,13 @@ import 'api.dart';
 import 'words.dart';
 
 /// Where the dummy app is in the person's first visit.
-enum Stage { chooser, question, answer, reply, app, locked }
+enum Stage { chooser, question, answer, reply, app }
 
 /// PREVIEW ONLY. Who is trying the app and what they have "bought". Nothing leaves the phone.
 class PreviewSession extends ChangeNotifier {
   PreviewSession({required this.lang, required this.trialAd, this.stage = Stage.chooser}) : api = PreviewApi(lang: lang);
   final String lang;
-  final bool trialAd; // came from a trial ad: nothing but the first answer and chart without a trial
+  final bool trialAd; // came from a trial ad: the same app, and the offer starts with 7 free days
   final PreviewApi api;
   Stage stage;
   String choice = 'job';
@@ -29,9 +29,9 @@ class PreviewSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void buy(String id) {
-    plan = id;
-    charged = id == 'yearly';
+  void buy() {
+    plan = 'monthly';
+    charged = !trialAd; // organic users have no trial: they pay today
     cancelled = false;
     _apply();
   }
@@ -47,14 +47,13 @@ class PreviewSession extends ChangeNotifier {
     if (cancelled) {
       plan = null;
       cancelled = false;
-      if (trialAd) stage = Stage.locked;
     } else {
       charged = true;
     }
     _apply();
   }
 
-  DateTime get until => charged ? (plan == 'yearly' ? yearlyRenews : secondCharge) : chargeOn;
+  DateTime get until => !trialAd ? subscribeRenews : (charged ? secondCharge : chargeOn);
 
   void _apply() {
     api.setPremium(premium, plan: plan, until: until, trial: !charged, autoRenewing: !cancelled);
