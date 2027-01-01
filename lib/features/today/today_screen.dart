@@ -11,6 +11,7 @@ import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../ask/ask_screen.dart';
 import '../auth/birth_details_page.dart';
 import '../me/city_picker.dart';
@@ -87,9 +88,9 @@ class TodayScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(Gap.m, 12, Gap.m, Gap.l),
           children: [
             TodayHeader(personal: personal),
-            const SizedBox(height: Gap.m),
+            SizedBox(height: previewBuild26 ? 10 : Gap.m),
             DayStrip(personal: personal),
-            const SizedBox(height: Gap.l),
+            SizedBox(height: previewBuild26 && ref.watch(isPremiumProvider) == false ? 12 : Gap.l),
             if (mode == TodayMode.rashi) const _AddBirthBanner(),
             if (personal &&
                 offset >= 2 &&

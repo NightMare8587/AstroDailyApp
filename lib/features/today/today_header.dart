@@ -7,6 +7,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../calendar/calendar_page.dart';
 import '../inbox/inbox_page.dart';
 import '../me/city_picker.dart';
@@ -225,7 +226,7 @@ class _DayTile extends StatelessWidget {
                     Icon(
                       Icons.lock_outline_rounded,
                       size: 12,
-                      color: on ? const Color(0xFF4A4580) : Night.muted,
+                      color: on ? const Color(0xFF4A4580) : Night.muted.withValues(alpha: previewBuild26 ? .5 : 1),
                     ),
                   ],
                 ],

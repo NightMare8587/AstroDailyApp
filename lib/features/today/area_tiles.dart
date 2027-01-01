@@ -9,6 +9,7 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../ask/open_dhruv.dart';
 import '../premium/paywall_page.dart';
 import 'today_style.dart';
@@ -103,10 +104,11 @@ class _Tile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   locked
-                      ? const Icon(
+                      ? Icon(
                           Icons.lock_outline_rounded,
                           size: 16,
-                          color: Night.muted,
+                          // Preview: fainter, so the locked best time is the one lock that is seen.
+                          color: previewBuild26 ? Night.muted.withValues(alpha: .5) : Night.muted,
                         )
                       : Text('${area.score}', style: TodayType.title),
                 ],

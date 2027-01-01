@@ -8,6 +8,8 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
+import '../../preview/flags.dart';
+import '../../preview/limit_card.dart';
 import '../premium/paywall_page.dart';
 
 class DhruvTyping extends StatelessWidget {
@@ -71,6 +73,7 @@ class DhruvLimitBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
+    if (previewBuild26) return const PreviewLimitCard();
     return Card(
       key: const ValueKey('dhruv-premium-card'),
       color: Night.surfaceRaised,

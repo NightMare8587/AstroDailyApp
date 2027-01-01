@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../sky/solar_entry.dart';
 import '../worship/worship_page.dart';
 import 'area_tiles.dart';
+import 'for_you_line.dart';
 import 'best_time_card.dart';
 import 'explore_grid.dart';
 import 'for_today_row.dart';
@@ -35,16 +37,27 @@ class TodayBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings(lang);
     final p = card.panchang;
+    // Preview only: tighter on a free person's Today, so the locked best time is on the first screen.
+    final gap = previewBuild26 && card.windowsLocked ? 12.0 : Gap.l;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TodayHero(card: card, lang: lang, personal: personal),
-        const SizedBox(height: Gap.l),
+        SizedBox(height: gap),
+        // Preview: the person's own line sits directly under the day message, outside the locked card.
+        if (previewBuild26 && card.windowsLocked && card.forYou != null) ...[
+          ForYouLine(line: card.forYou!, s: s),
+          SizedBox(height: gap),
+        ],
         AreaTiles(card: card),
-        const SizedBox(height: Gap.l),
+        SizedBox(height: gap),
         if (offset == 0 && card.dailyCards.isNotEmpty) ...[
           ForTodayRow(cards: card.dailyCards, lang: lang),
-          const SizedBox(height: Gap.l),
+          SizedBox(height: gap),
+        ],
+        if (previewBuild26 && card.windowsLocked) ...[
+          BestTimeCard(card: card, offset: offset),
+          SizedBox(height: gap),
         ],
         if (offset == 0) ...[
           const ExploreGrid(),
@@ -54,7 +67,7 @@ class TodayBody extends StatelessWidget {
         ],
         SuggestionPair(card: card, lang: lang),
         const SizedBox(height: Gap.l),
-        BestTimeCard(card: card, offset: offset),
+        if (!(previewBuild26 && card.windowsLocked)) BestTimeCard(card: card, offset: offset),
         if (personal && offset < 2) ...[
           // the written paragraph, planets and sky are for today and tomorrow
           const SizedBox(height: Gap.m),

@@ -1,28 +1,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <!-- Release builds need this too: Flutter only adds it for debug and profile. Every API call depends on it. -->
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- Sky Explorer "Where to look": coarse location only, only while the app is in use, never background. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- PREVIEW BRANCH: no internet and nothing personal. "remove" also strips what the libraries would add. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove"/>
-    <!-- The Sounds tab keeps playing with the screen off, through a media-playback foreground service. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" tools:node="remove"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove"/>
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
+    <uses-permission android:name="com.android.vending.BILLING" tools:node="remove"/>
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" tools:node="remove"/>
+    <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" tools:node="remove"/>
+    <!-- The Sounds tab keeps playing with the screen off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- The advertising ID, for measuring Meta ads. Only Meta's SDK may read it, and only after sign-in and agreement
-         (see lib/core/analytics/analytics.dart). Google Analytics does not: its adid flag below stays false. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
-    <!-- The Privacy Sandbox version of the ID stays off: Meta's SDK reads the ID through Google Play services. -->
-    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
-    <!-- Voice input for Dhruv (requested only on first mic tap; no audio stored or sent to our server). -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-    <!-- Likely (not proven): OPPO/OnePlus, Xiaomi and vivo list their "home screen shortcuts" switch only for apps that declare this. No prompt. -->
-    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
     <application
-        android:label="AstroDaily"
+        android:label="AD Preview"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true">
@@ -64,66 +60,14 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON"/>
             </intent-filter>
         </receiver>
-        <!-- Keep FlutterFire's receiver for ordinary push events and extend its service for Dhruv reminders. -->
+        <!-- PREVIEW BRANCH: no push, widgets, reminders or boot receivers. -->
         <service android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingService" tools:node="remove"/>
-        <service android:name=".DhruvMessagingService" android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT"/>
-            </intent-filter>
-        </service>
-        <receiver android:name=".QuickAskReceiver" android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-            </intent-filter>
-        </receiver>
-        <!-- flutter_local_notifications: without these a scheduled reminder is saved and never shown. The boot one
-             schedules them again after a restart or an app update. -->
-        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
-        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED"/>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
-            </intent-filter>
-        </receiver>
-        <!-- The home-screen "your day" widget. -->
-        <receiver
-            android:name=".DayWidgetProvider"
-            android:exported="false"
-            android:label="@string/widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/day_widget_info"/>
-        </receiver>
-        <!-- The home-screen "planet card" widget: the day's five planet cards, turning over every 7 seconds. -->
-        <receiver
-            android:name=".PlanetWidgetProvider"
-            android:exported="false"
-            android:label="@string/planet_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/planet_widget_info"/>
-        </receiver>
-        <!-- The home-screen "Colour and more" widget: the day's colour, good time, food, travel and hair. -->
-        <receiver
-            android:name=".ColourWidgetProvider"
-            android:exported="false"
-            android:label="@string/colour_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/colour_widget_info"/>
-        </receiver>
+        <service android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingBackgroundService" tools:node="remove"/>
+        <service android:name="com.google.firebase.messaging.FirebaseMessagingService" tools:node="remove"/>
+        <receiver android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingReceiver" tools:node="remove"/>
+        <receiver android:name="com.google.firebase.iid.FirebaseInstanceIdReceiver" tools:node="remove"/>
+        <provider android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingInitProvider" android:authorities="${applicationId}.flutterfirebasemessaginginitprovider" tools:node="remove"/>
+        <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove"/>
         <!-- Analytics and crash reports stay off until the app turns them on, after sign-in (see core/analytics). -->
         <!-- Meta (Facebook) SDK: everything is off until the person has signed in and agreed to the terms;
              the app then turns it on (see lib/core/analytics/analytics.dart). -->

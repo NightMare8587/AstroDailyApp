@@ -12,6 +12,7 @@ import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../today/today_style.dart';
 import 'cancel_autopay_button.dart';
 import 'paywall_parts.dart';
@@ -27,9 +28,10 @@ class PaywallPage extends ConsumerStatefulWidget {
 
   final String source;
 
-  static void open(BuildContext context, String source) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+  static void open(BuildContext context, String source) {
+    if (previewBuild26 && previewPaywall != null) return previewPaywall!(context, source);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+  }
 
   static void openLocked(
     BuildContext context,

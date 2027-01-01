@@ -23,6 +23,8 @@ import '../ask/followups_page.dart';
 import '../decision/answer_screen.dart';
 import '../widget_offer/widget_sheet.dart';
 import '../family/family_page.dart';
+import '../../preview/flags.dart';
+import '../../preview/premium_card.dart';
 import '../premium/paywall_page.dart';
 import 'city_picker.dart';
 import 'dhruv_frequency_row.dart';
@@ -72,14 +74,15 @@ class MeScreen extends ConsumerWidget {
                 foregroundColor: Night.text,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                // The preview names the font, so the pictures do not show empty boxes here.
+                textStyle: TextStyle(fontFamily: previewBuild26 ? 'Manrope' : null, fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
             ),
           ]),
           const SizedBox(height: 18),
           const AccountSection(),
           const SizedBox(height: 14),
-          const _PremiumRow(),
+          if (previewBuild26 && (ref.watch(subscriptionProvider).value?.premium ?? false)) const PreviewPremiumCard() else const _PremiumRow(),
           if (hasAnswer) ...[
             const SizedBox(height: 14),
             _Group(children: [

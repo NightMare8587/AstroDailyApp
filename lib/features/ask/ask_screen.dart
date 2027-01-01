@@ -22,6 +22,7 @@ import '../../core/toast.dart';
 import '../../core/voice/dhruv_voice.dart';
 import '../auth/birth_details_page.dart';
 import '../chart/match_page.dart';
+import '../../preview/flags.dart';
 import '../premium/paywall_page.dart';
 import 'dhruv_avatar.dart';
 import 'dhruv_chat_widgets.dart';
@@ -497,7 +498,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     final replyChips = newest == null || newest.mine || st.sending || st.welcomePending || mainCapped ? const <String>[] : newest.chips;
     final dhruvFreeCap = capped && ref.watch(isPremiumProvider) == false;
     final retryTime = formatDhruvReset(s, resetAt, ref.read(askClockProvider)());
-    final limitLine = capped ? (retryTime == null ? s.dhruvLater : s.dhruvAfter(retryTime)) : null;
+    final limitLine = capped && !(previewBuild26 && dhruvFreeCap) ? (retryTime == null ? s.dhruvLater : s.dhruvAfter(retryTime)) : null;
     final welcome = st.welcome;
     final showChips = topic == null && welcome != null && replyChips.isEmpty &&
         welcome != _attemptedWelcome &&
@@ -828,8 +829,9 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          gradient: mine ? Night.glowDeep : null,
-          color: mine ? null : Night.surface,
+          // Preview: a quiet flat colour for your own words, so that only the button glows. Owner to approve.
+          gradient: mine && !previewBuild26 ? Night.glowDeep : null,
+          color: mine ? (previewBuild26 ? Night.violetGlow : null) : Night.surface,
           borderRadius: BorderRadius.circular(16),
           border: mine ? null : Border.all(color: highlighted ? Night.violet : Night.line),
         ),

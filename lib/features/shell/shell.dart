@@ -32,6 +32,7 @@ import '../chart/chart_screen.dart';
 import '../discovery/open_discovery_feature.dart';
 import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
+import '../../preview/flags.dart';
 import '../premium/paywall_page.dart';
 import '../today/planet_story_page.dart';
 import '../today/ask_bar.dart';
@@ -480,7 +481,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     final bubble = ref.watch(discoveryProvider.select((d) => d.activeBubble));
     final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
     _noticeVisibleTab(isCurrentRoute);
-    final showBubble = _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
+    final showBubble = !previewBuild26 && _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),

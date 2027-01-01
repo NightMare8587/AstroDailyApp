@@ -9,6 +9,8 @@ import '../../core/reminders/local_reminders.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart' show homeCityLabel;
+import '../../preview/flags.dart';
+import '../../preview/locked_best_time.dart';
 import '../premium/paywall_page.dart';
 import 'all_times_sheet.dart';
 import 'for_you_line.dart';
@@ -80,6 +82,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
         : widget.offset == 1
             ? s.bestTimeTomorrow
             : s.bestTimeThatDay;
+    if (card.windowsLocked && previewBuild26) return PreviewLockedBestTime(card: card, title: title);
     if (card.windowsLocked) {
       return TodayCard(
         key: const ValueKey('best-time-locked'),

@@ -122,6 +122,8 @@ flutter:
   assets:
     - assets/planets/
     - assets/solar/
+    - assets/preview/ # preview only: the trial clip and two of its frames
+    - android/app/src/main/res/drawable-xxhdpi/ic_notification.png # preview only: drawn in the day 5 picture
     - android/app/src/main/res/drawable-nodpi/dhruv_avatar.png
     # The widget sheet shows the same previews Android's widget picker does.
     - android/app/src/main/res/drawable-nodpi/colour_widget_preview.png

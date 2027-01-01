@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 
 /// The one big button at the bottom of the decision screens.
 class DecisionButton extends StatelessWidget {
@@ -15,7 +16,11 @@ class DecisionButton extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: Ink(
-            decoration: BoxDecoration(gradient: Night.glowDeep, borderRadius: BorderRadius.circular(99)),
+            // Preview: the paywall's flat colour, so every main button looks the same.
+            decoration: BoxDecoration(
+                gradient: previewBuild26 ? null : Night.glowDeep,
+                color: previewBuild26 ? const Color(0xFF6446E6) : null,
+                borderRadius: BorderRadius.circular(99)),
             child: InkWell(
               borderRadius: BorderRadius.circular(99),
               onTap: busy ? null : onTap,

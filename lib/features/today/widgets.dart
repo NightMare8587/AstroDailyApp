@@ -6,6 +6,7 @@ import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/ring_gradient.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import 'why_button.dart';
 
 class ScoreRing extends StatelessWidget {
@@ -47,7 +48,7 @@ class ScoreRing extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: labelSize ?? 9.5 * k,
-                  color: Night.muted,
+                  color: previewBuild26 ? const Color(0xFFD9D7F0) : Night.muted,
                   fontWeight: FontWeight.w700,
                   letterSpacing: .6 * k,
                 ),

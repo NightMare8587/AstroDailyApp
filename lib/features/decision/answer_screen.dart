@@ -11,6 +11,7 @@ import '../../core/state/decision.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import '../ask/dhruv_avatar.dart';
 import '../calendar/date_check_page.dart' show dateCheckTaskName;
 import '../calendar/muhurta_labels.dart';
@@ -196,7 +197,9 @@ class _Question extends StatelessWidget {
           key: const ValueKey('answer-question'),
           margin: const EdgeInsets.only(left: 36),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(gradient: Night.glowDeep, borderRadius: BorderRadius.circular(22)),
+          // Preview: a quiet flat colour for your own words (owner to approve).
+          decoration: BoxDecoration(
+              gradient: previewBuild26 ? null : Night.glowDeep, color: previewBuild26 ? Night.violetGlow : null, borderRadius: BorderRadius.circular(22)),
           child: Text(text, style: const TextStyle(fontSize: 15, color: Colors.white)),
         ),
       );

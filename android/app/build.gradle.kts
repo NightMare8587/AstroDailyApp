@@ -1,29 +1,9 @@
-import java.io.FileInputStream
-import java.util.Properties
-
+// PREVIEW BRANCH (preview/build-26): the "AD Preview" dummy app. NEVER merge this file.
+// It installs next to the real app, has no Firebase setup and is signed with the debug key only.
 plugins {
     id("com.android.application")
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-}
-
-// Release signing. The keystore and its passwords live OUTSIDE the repository: android/key.properties (git-ignored)
-// points at the keystore file. Without it the release build falls back to the debug key, which is fine for local
-// testing and must never be uploaded anywhere. See "Release signing" in the README.
-val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-val hasReleaseKey = keystorePropertiesFile.exists()
-if (hasReleaseKey) {
-    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
-}
-
-// A bundle is what gets uploaded to the Play Store, so it must never be debug-signed.
-gradle.taskGraph.whenReady {
-    if (!hasReleaseKey && allTasks.any { it.name == "bundleRelease" }) {
-        throw GradleException("Refusing to build a release bundle: android/key.properties is missing. See 'Release signing' in the README.")
-    }
 }
 
 android {
@@ -39,8 +19,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.consumers.astrodaily"
+        // Not the real app's id: it must never replace or touch com.consumers.astrodaily.
+        applicationId = "com.astrodaily.astro_preview"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -53,25 +33,9 @@ android {
         versionName = flutter.versionName
     }
 
-    signingConfigs {
-        if (hasReleaseKey) {
-            create("release") {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-            }
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                logger.warn("WARNING: android/key.properties not found, signing the release build with the DEBUG key. Do not distribute this build.")
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }

@@ -7,6 +7,7 @@ import '../../core/i18n/strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../preview/flags.dart';
 import 'today_style.dart';
 
 /// The person's own line inside "Best time today", and the sheet that says why. The words differ by level, so the
@@ -68,6 +69,8 @@ class ForYouLine extends ConsumerWidget {
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 8),
+              // Preview: light enough to read (the theme's violet is under 4.5 : 1 here).
+              foregroundColor: previewBuild26 ? const Color(0xFFC4AEFF) : null,
             ),
             onPressed: () => _why(context, ref),
             child: Text(
