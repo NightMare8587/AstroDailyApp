@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
+import 'for_you_test.dart' show cardWith, line;
 
 void main() {
   testWidgets('first launch asks for the Moon sign, then shows the card', (tester) async {
@@ -30,17 +31,70 @@ void main() {
     expect(find.textContaining('For reflection only'), findsOneWidget);
   });
 
-  testWidgets('best time follows the areas, and the suggestions remain side by side', (tester) async {
+  testWidgets('best time comes before the areas, and the suggestions remain side by side', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
-    final tiles = tester.getBottomLeft(find.byKey(const ValueKey('area-tile-mind'))).dy;
+    final tiles = tester.getTopLeft(find.byKey(const ValueKey('area-tile-mind'), skipOffstage: false)).dy;
     final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase())).dy;
     final goEasyOn = tester.getTopLeft(find.text('Go easy on'.toUpperCase())).dy;
     final best = tester.getTopLeft(find.byKey(const ValueKey('best-time-card'), skipOffstage: false)).dy;
-    expect(suits, greaterThan(tiles)); // under the area tiles
+    expect(best, lessThan(tiles));
+    expect(suits, greaterThan(tiles));
     expect(goEasyOn, suits); // side by side
-    expect(best, greaterThan(tiles));
-    expect(best, lessThan(suits));
     expect(find.text(fixtureCard().best.first.range.replaceAll('–', ' – ')), findsOneWidget);
+  });
+
+  testWidgets('Today orders the day line, personal line, daily cards, best time and locked areas', (tester) async {
+    final api = FakeApi(json: {
+      ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true),
+      'daily_cards': [
+        {
+          'kind': 'colour',
+          'title': {'en': 'Wear white', 'hi': 'सफ़ेद पहनें'},
+          'note': {'en': 'Cream works too', 'hi': 'क्रीम भी चलेगा'},
+          'value': {'en': 'White', 'hi': 'सफ़ेद'},
+          'swatch': 'white',
+        },
+      ],
+    });
+    await pumpApp(tester, api: api, prefs: {'rashi': 4});
+    final swatch = tester.widget<Container>(find.byKey(const ValueKey('daily-swatch-colour')));
+    final border = (swatch.decoration! as BoxDecoration).border! as Border;
+    expect(border.top.width, greaterThanOrEqualTo(1));
+    expect(border.top.color, isNot(const Color(0x40FFFFFF)));
+    double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key), skipOffstage: false)).dy;
+    final order = [
+      top('today-headline'),
+      top('for-you-line'),
+      top('for-today'),
+      top('best-time-locked'),
+      top('area-tile-mind'),
+    ];
+    expect(order, [...order]..sort());
+  });
+
+  testWidgets('at 200% text the score ring is inline, the day strip scrolls and areas wrap in two columns', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await pumpApp(tester, prefs: {'rashi': 4});
+    expect(find.byKey(const ValueKey('day-strip-scroll')), findsOneWidget);
+    expect(tester.getSize(find.byKey(const ValueKey('day-tile-0'))).width, greaterThanOrEqualTo(56));
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('today-headline')), 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(find.text('${fixtureCard().score}/5'), findsOneWidget);
+    final areas = fixtureCard().areas;
+    final first = find.byKey(ValueKey('area-tile-${areas[0].key}'));
+    final second = find.byKey(ValueKey('area-tile-${areas[1].key}'));
+    final third = find.byKey(ValueKey('area-tile-${areas[2].key}'));
+    await tester.scrollUntilVisible(third, 200, scrollable: list);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
+    expect(tester.getTopLeft(third).dy, greaterThan(tester.getTopLeft(first).dy));
+    expect(tester.getTopLeft(third).dx, tester.getTopLeft(first).dx);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the headline follows the score, and the five areas are five equal tiles', (tester) async {

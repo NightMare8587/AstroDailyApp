@@ -11,6 +11,7 @@ import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../feature_open.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_button.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import 'date_check_page.dart';
@@ -68,7 +69,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   /// Opens [d]: a locked day is the Premium page; one of the next five days is Today at that day; any other day has its own page.
   void _open(CalendarDay d) {
     if (d.locked) {
-      PaywallPage.openLocked(context, 'day', source: 'calendar_day');
+      PaywallPage.openLocked(context, 'day', source: 'calendar_day', date: d.date);
       return;
     }
     final now = DateTime.now();
@@ -463,10 +464,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           if (showUnlock)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: GlowButton(
-                key: const ValueKey('cal-unlock'),
+              child: PremiumButton(
+                actionKey: const ValueKey('cal-unlock'),
                 label: s.calUnlockScores,
-                fontWeight: FontWeight.w600,
                 onTap: () => PaywallPage.openLocked(context, 'calendar'),
               ),
             ),

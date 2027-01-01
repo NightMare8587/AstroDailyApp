@@ -16,7 +16,7 @@ class AskBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Gap.m, Gap.s, Gap.m, 0),
+      padding: const EdgeInsets.fromLTRB(Gap.m, Gap.m, Gap.m, 0),
       child: Material(
         color: Night.surfaceRaised,
         borderRadius: BorderRadius.circular(99),

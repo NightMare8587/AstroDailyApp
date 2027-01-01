@@ -1,45 +1,119 @@
 import 'strings.dart';
 
+const _weekdaysEn = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _weekdaysHi = [
+  'सोमवार',
+  'मंगलवार',
+  'बुधवार',
+  'गुरुवार',
+  'शुक्रवार',
+  'शनिवार',
+  'रविवार',
+];
+
 extension OpenStartStrings on Strings {
   String _pick(String en, String hi) => lang == 'hi' ? hi : en;
 
-  (String, String) offerHeadline(String source) => switch (source) {
+  String _weekday(DateTime date) =>
+      (lang == 'hi' ? _weekdaysHi : _weekdaysEn)[date.weekday - 1];
+
+  (String, String) offerHeadline(
+    String source, {
+    DateTime? date,
+    String? subject,
+  }) => switch (source) {
     'ask_limit' => (
-      _pick('Ask Dhruv more today', 'आज ध्रुव से और पूछें'),
-      _pick('Up to 30 questions a day.', 'दिन में 30 सवाल तक पूछें।'),
-    ),
-    'best_time' => (
-      _pick('See your best time today', 'आज का सही समय देखें'),
+      _pick('Ask Dhruv more today', 'आज ध्रुव से और सवाल पूछें'),
       _pick(
-        'Get a reminder before it starts.',
-        'शुरू होने से पहले रिमाइंडर पाएँ।',
+        'Up to 30 questions a day with Premium.',
+        'प्रीमियम में रोज़ 30 सवाल तक पूछ सकते हैं।',
       ),
     ),
-    'muhurta' ||
-    'calendar' ||
+    'best_time' => (
+      _pick('See your best time today', 'आज का शुभ समय देखें'),
+      _pick(
+        'Get a reminder before it begins.',
+        'शुभ समय शुरू होने से पहले याद दिलाएँगे।',
+      ),
+    ),
     'day' ||
     'calendar_day' ||
     'today_day' ||
-    'week_day' ||
-    'date_check' ||
-    'date_check_task' ||
-    'date_check_full' ||
+    'week_day' => (
+      _pick(
+        date == null ? 'See that day’s forecast' : '${_weekday(date)}’s forecast',
+        date == null ? 'उस दिन का राशिफल देखें' : '${_weekday(date)} का राशिफल देखें',
+      ),
+      _pick(
+        'Get the forecast and good times for your city.',
+        'अपने शहर का राशिफल और शुभ समय देखें।',
+      ),
+    ),
     'week' => (
-      _pick('See your good days ahead', 'आगे के अच्छे दिन देखें'),
-      _pick('From the calendar for your city.', 'आपके शहर के पंचांग से।'),
+      _pick('See your next seven days', 'अगले 7 दिनों की झलक देखें'),
+      _pick(
+        'See when to plan ahead or take it slow.',
+        'जानें, कब आगे की योजना बनाएँ और कब धीरे चलें।',
+      ),
+    ),
+    'muhurta' => (
+      _pick('Find a good time', 'शुभ मुहूर्त देखें'),
+      _pick(
+        'See timings for puja, travel or a purchase.',
+        'पूजा, यात्रा या खरीदारी के लिए शुभ समय देखें।',
+      ),
+    ),
+    'calendar' => (
+      _pick('See every day’s good score', 'हर दिन का शुभ स्कोर देखें'),
+      _pick(
+        'Get the full month’s scores and good times for your city.',
+        'अपने शहर के पूरे महीने का स्कोर और शुभ समय देखें।',
+      ),
+    ),
+    'date_check' => (
+      _pick(
+        'Check if a date suits your plan',
+        'देखें, तारीख आपके काम के लिए ठीक है क्या',
+      ),
+      _pick(
+        'See the verdict, best times and better days.',
+        'तारीख का फ़ैसला, शुभ समय और बेहतर दिन देखें।',
+      ),
+    ),
+    'date_check_task' => (
+      _pick('Check this date for your activity', 'इस काम के लिए यह तारीख जाँचें'),
+      _pick(
+        'See best times and better days for this task.',
+        'इस काम के लिए शुभ समय और बेहतर दिन देखें।',
+      ),
+    ),
+    'date_check_full' => (
+      _pick('See the full date check', 'पूरी तारीख जाँच देखें'),
+      _pick(
+        'Get all the reasons, best times and better days.',
+        'सारे कारण, शुभ समय और बेहतर दिन देखें।',
+      ),
     ),
     'horoscope' => (
-      _pick('Read your full horoscope for today', 'आज का पूरा राशिफल पढ़ें'),
+      _pick('Read today’s full horoscope', 'आज का पूरा राशिफल पढ़ें'),
       _pick(
-        'See the rest of your personal reading.',
-        'अपने राशिफल का बाकी हिस्सा पढ़ें।',
+        'Continue your reading for today.',
+        'आज का अपना राशिफल आगे पढ़ें।',
       ),
     ),
     'horoscope_tomorrow' => (
-      _pick('Read your full horoscope for tomorrow', 'कल का पूरा राशिफल पढ़ें'),
+      _pick('Read tomorrow’s full horoscope', 'कल का पूरा राशिफल पढ़ें'),
       _pick(
-        'See the rest of your personal reading.',
-        'अपने राशिफल का बाकी हिस्सा पढ़ें।',
+        'Continue your reading for tomorrow.',
+        'कल का अपना राशिफल आगे पढ़ें।',
       ),
     ),
     'planet_story' => (
@@ -50,61 +124,154 @@ extension OpenStartStrings on Strings {
       ),
     ),
     'area_relationships' => (
-      _pick('See your love score today', 'आज रिश्तों का स्कोर देखें'),
+      _pick('See today’s love outlook', 'आज प्रेम संबंधों के संकेत देखें'),
       _pick(
-        'Read what today looks like for your relationships.',
-        'जानें, रिश्तों के लिए आज का दिन कैसा है।',
+        'Get today’s reading for relationships.',
+        'आज रिश्तों के लिए संकेत पढ़ें।',
       ),
     ),
     'area_health' => (
-      _pick('See your health score today', 'आज सेहत का स्कोर देखें'),
+      _pick('See today’s wellbeing reading', 'आज अपनी सेहत से जुड़े संकेत देखें'),
       _pick(
-        'Read what today looks like for your wellbeing.',
-        'जानें, सेहत के लिहाज़ से आज का दिन कैसा है।',
+        'A reflection on rest and energy.',
+        'आराम और ऊर्जा पर आज का चिंतन।',
       ),
     ),
     'area_mind' => (
-      _pick('See your mind score today', 'आज मन का स्कोर देखें'),
+      _pick('See today’s mindset reading', 'आज मन से जुड़े संकेत देखें'),
       _pick(
-        'Read what today looks like for your mood and focus.',
-        'जानें, मन और एकाग्रता के लिए आज का दिन कैसा है।',
+        'A daily reflection on focus and mood.',
+        'मन और एकाग्रता पर आज का चिंतन।',
       ),
     ),
-    'area' || 'area_career' || 'area_money' => (
-      _pick('See all your scores today', 'आज के सभी स्कोर देखें'),
+    'area_career' => (
+      _pick('See today’s career reading', 'आज करियर से जुड़े संकेत देखें'),
       _pick(
-        'See how today looks across different areas of your life.',
-        'जानें, ज़िंदगी के अलग-अलग पहलुओं के लिए आज का दिन कैसा है।',
+        'Read today’s guidance for work.',
+        'काम के लिए आज का मार्गदर्शन पढ़ें।',
+      ),
+    ),
+    'area_money' => (
+      _pick('See today’s money reading', 'आज पैसों से जुड़े संकेत देखें'),
+      _pick(
+        'Read today’s guidance for money.',
+        'पैसों के लिए आज का मार्गदर्शन पढ़ें।',
+      ),
+    ),
+    'area' => (
+      _pick('See all five area readings', 'पाँचों क्षेत्रों के संकेत देखें'),
+      _pick(
+        'Get today’s reading for every area of life.',
+        'जीवन के हर क्षेत्र के लिए आज का राशिफल पढ़ें।',
       ),
     ),
     'chart_meaning' => (
-      _pick('Read what your chart means', 'समझें, आपकी कुंडली क्या कहती है'),
       _pick(
-        'See what this placement can mean for you.',
-        'जानें, कुंडली में इस स्थिति का आपके लिए क्या मतलब है।',
+        subject == null ? 'Read what your chart means' : 'What $subject means for you',
+        subject == null
+            ? 'समझें, आपकी कुंडली क्या कहती है'
+            : '$subject का आपके लिए क्या मतलब है?',
+      ),
+      _pick(
+        'See what this placement means in your birth chart.',
+        'जानें, आपकी कुंडली में इस स्थिति का क्या मतलब है।',
       ),
     ),
-    'chart_premium' ||
-    'chart_scheme' ||
-    'chart_profile' ||
-    'chart_navamsa' ||
-    'chart_saptamsa' ||
-    'chart_dashamsa' ||
-    'chart_readings' ||
-    'yogas' ||
-    'dasha' => (
-      _pick('Read your whole chart', 'अपनी पूरी कुंडली पढ़ें'),
-      _pick('All of it, in plain words.', 'पूरी कुंडली, आसान शब्दों में।'),
+    'chart_premium' => (
+      _pick('Read your full birth chart', 'अपनी पूरी जन्म कुंडली पढ़ें'),
+      _pick(
+        'See every planet, house and reading in your chart.',
+        'अपनी कुंडली के हर ग्रह, भाव और व्याख्या देखें।',
+      ),
     ),
-    'ask_voice' || 'sound_track' || 'solar' => (
-      _pick('This is part of Premium', 'यह प्रीमियम में है'),
-      _pick('Start Premium to open it.', 'इसे खोलने के लिए प्रीमियम लें।'),
+    'chart_profile' => (
+      _pick(
+        subject == null ? 'See this person’s full chart' : 'See $subject’s full chart',
+        subject == null ? 'इस व्यक्ति की पूरी कुंडली देखें' : '$subject की पूरी कुंडली देखें',
+      ),
+      _pick(
+        'Read every planet and house in this birth chart.',
+        'इस जन्म कुंडली के हर ग्रह और भाव पढ़ें।',
+      ),
+    ),
+    'chart_scheme' => (
+      _pick('See every chart style', 'कुंडली के सभी रूप देखें'),
+      _pick(
+        'Open all divisional charts and styles.',
+        'सभी वर्ग कुंडलियाँ और शैलियाँ खोलें।',
+      ),
+    ),
+    'chart_navamsa' => (
+      _pick('See your navamsa chart', 'अपनी नवांश कुंडली देखें'),
+      _pick(
+        'Read your D9 chart with every planet and house.',
+        'हर ग्रह और भाव के साथ अपनी D9 नवांश कुंडली पढ़ें।',
+      ),
+    ),
+    'chart_saptamsa' => (
+      _pick('See your saptamsa chart', 'अपनी सप्तांश कुंडली देखें'),
+      _pick(
+        'Read your D7 chart with every planet and house.',
+        'हर ग्रह और भाव के साथ अपनी D7 सप्तांश कुंडली पढ़ें।',
+      ),
+    ),
+    'chart_dashamsa' => (
+      _pick('See your dashamsa chart', 'अपनी दशांश कुंडली देखें'),
+      _pick(
+        'Read your D10 chart with every planet and house.',
+        'हर ग्रह और भाव के साथ अपनी D10 दशांश कुंडली पढ़ें।',
+      ),
+    ),
+    'chart_readings' => (
+      _pick('Read every planet’s placement', 'हर ग्रह की पूरी व्याख्या पढ़ें'),
+      _pick(
+        'See the full readings for all planets in this chart.',
+        'इस कुंडली के सभी ग्रहों की पूरी व्याख्या देखें।',
+      ),
+    ),
+    'yogas' => (
+      _pick('Read all your yogas', 'अपने सभी योग पढ़ें'),
+      _pick(
+        'See every yoga and dosha in your chart.',
+        'अपनी कुंडली के हर योग और दोष देखें।',
+      ),
+    ),
+    'dasha' => (
+      _pick(
+        subject == null ? 'Understand your dasha' : 'Understand your $subject dasha',
+        subject == null ? 'अपनी दशा को समझें' : 'अपनी $subject दशा को समझें',
+      ),
+      _pick(
+        'Read what this period means for you.',
+        'जानें, इस दशा का आपके लिए क्या मतलब है।',
+      ),
+    ),
+    'ask_voice' => (
+      _pick('Listen to Dhruv’s replies', 'ध्रुव के जवाब सुनें'),
+      _pick(
+        'Hear each reply read aloud with Premium.',
+        'प्रीमियम में हर जवाब आवाज़ में सुनें।',
+      ),
+    ),
+    'sound_track' => (
+      _pick('Play every calming sound', 'हर शांत धुन सुनें'),
+      _pick(
+        'Open all sleep, focus and calm tracks with Premium.',
+        'प्रीमियम में नींद, एकाग्रता और शांति की हर धुन खोलें।',
+      ),
+    ),
+    'solar' => (
+      _pick('See the sky on any date', 'किसी भी दिन का आकाश देखें'),
+      _pick(
+        'Open the 3D sky for any day with Premium.',
+        'प्रीमियम में किसी भी दिन का 3D आकाश देखें।',
+      ),
     ),
     _ => (
       _pick('Ask Dhruv every day', 'हर दिन ध्रुव से पूछें'),
       _pick(
         'Your chart, best time and good dates.',
-        'आपकी कुंडली, सही समय और अच्छी तारीखें।',
+        'आपकी कुंडली, शुभ समय और शुभ तारीखें।',
       ),
     ),
   };
@@ -113,12 +280,14 @@ extension OpenStartStrings on Strings {
   String get subscribeMonthly => _pick('Subscribe', 'सब्सक्राइब करें');
   String startFreeDays(int days) =>
       _pick('Start $days free days', '$days दिन मुफ़्त शुरू करें');
-  String monthlyOfferTerms(String price, {int? days}) {
+  String monthlyOfferTerms(String price, {int? days, bool yearly = false}) {
+    final periodEn = yearly ? 'every year' : 'every month';
+    final periodHi = yearly ? 'हर साल' : 'हर महीने';
     final cost = days == null
-        ? _pick('$price a month.', 'हर महीने $price।')
+        ? _pick('$price $periodEn.', '$periodHi $price।')
         : _pick(
-            '$days days free, then $price a month.',
-            '$days दिन मुफ़्त, फिर हर महीने $price।',
+            '$days days free, then $price $periodEn.',
+            '$days दिन मुफ़्त, फिर $periodHi $price।',
           );
     return '$cost ${_pick('Cancel anytime in Google Play.', 'Google Play में कभी भी रद्द करें।')}';
   }
@@ -128,6 +297,10 @@ extension OpenStartStrings on Strings {
       _pick('Manage subscription', 'सब्सक्रिप्शन मैनेज करें');
   String trialCharge(String price, String date) =>
       _pick('$price a month from $date', '$date से हर महीने $price');
+  String planStartsOn(String date) =>
+      _pick('Your plan starts on $date', 'आपका प्लान $date से शुरू होगा।');
+  String premiumUntil(String date) =>
+      _pick('Premium until $date', 'प्रीमियम $date तक चलेगा।');
   String get askDhruvNext => _pick('Ask Dhruv next', 'ध्रुव से आगे पूछें');
   String get skipToToday => _pick('Go to Today', 'आज पर जाएँ');
   String moreGoodDates(int count) => _pick(
@@ -158,23 +331,23 @@ extension OpenStartStrings on Strings {
   };
 
   String get seeBestTimeWithPremium =>
-      _pick('See it with Premium', 'प्रीमियम में देखें');
+      _pick('See it with Premium', 'प्रीमियम में शुभ समय देखें');
   String get rahuKaalLabel => _pick('Rahu Kaal', 'राहु काल');
   String get limitFirstDay => _pick(
-    'You have used your 3 free questions today',
-    'आज के आपके 3 मुफ़्त सवाल पूरे हो गए',
+    '3 free questions used today',
+    'आज के 3 मुफ़्त सवाल पूरे हुए।',
   );
   String get limitDaily => _pick(
-    'You have used today’s free question',
-    'आज का मुफ़्त सवाल पूरा हो गया',
+    'Today’s free question is used',
+    'आज का मुफ़्त सवाल पूरा हो गया।',
   );
   String nextFreeQuestion(String time) => _pick(
-    'Your next free question opens at $time.',
-    'अगला मुफ़्त सवाल $time से पूछ सकेंगे।',
+    'Ask again at $time.',
+    '$time के बाद फिर मुफ़्त सवाल पूछ सकते हैं।',
   );
   String get nextFreeQuestionTomorrow => _pick(
-    'Your next free question is tomorrow.',
-    'अगला मुफ़्त सवाल कल पूछ सकेंगे।',
+    'Ask again tomorrow.',
+    'कल फिर मुफ़्त सवाल पूछ सकते हैं।',
   );
   String get horoscopeHint =>
       _pick('Read the rest of today', 'आज का पूरा राशिफल पढ़ें');

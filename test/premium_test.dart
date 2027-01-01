@@ -66,8 +66,48 @@ void main() {
       expect(find.text('Save 32%'), findsOneWidget);
       expect(find.text('Continue with Yearly · ₹399'), findsOneWidget); // yearly is chosen at first
       expect(find.textContaining('trial'), findsNothing); // a direct payment: no trial wording
-      expect(find.textContaining('free'), findsNothing);
+      expect(find.textContaining('days free'), findsNothing);
+      expect(find.text('Renews automatically.'), findsOneWidget);
+      expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
+      expect(find.text('3 free a day', skipOffstage: false), findsOneWidget);
+      expect(find.text('30 a day', skipOffstage: false), findsOneWidget);
     });
+
+    testWidgets('the comparison table shows the new free limits for accounts with them', (tester) async {
+      await pump(
+        tester,
+        api: FakeApi()..sub = free,
+        prefs: {'dhruv_reply_reset:u1:kind': 'first_day'},
+      );
+      await openPremiumFromMe(tester);
+      expect(find.text('3 first day, then 1 a day', skipOffstage: false), findsOneWidget);
+      expect(find.text('3 free a day', skipOffstage: false), findsNothing);
+    });
+
+    testWidgets('the comparison table in Hindi shows the new free limits too', (tester) async {
+      await pump(
+        tester,
+        api: FakeApi()..sub = free,
+        prefs: {'lang': 'hi', 'dhruv_reply_reset:u1:kind': 'daily'},
+      );
+      await openPremiumFromMe(tester);
+      expect(find.text('पहले दिन 3, फिर रोज़ 1', skipOffstage: false), findsOneWidget);
+      expect(find.text('रोज़ 3 मुफ़्त', skipOffstage: false), findsNothing);
+    });
+
+    for (final (label, sub, line) in [
+      ('trial without a price', Subscription(premium: true, plan: 'monthly', trial: true, autoRenewing: true, provider: 'google', source: 'google', expiresAt: DateTime(2027, 1, 4)), 'Your plan starts on 4 Jan 2027'),
+      ('trial with a known price', Subscription(premium: true, plan: 'monthly', trial: true, autoRenewing: true, provider: 'google', source: 'google', expiresAt: DateTime(2027, 1, 4), renewalPrice: RenewalPrice(amountMicros: 299000000, currency: 'INR')), '₹299 a month from 4 Jan 2027'),
+      ('stopped renewal', Subscription(premium: true, plan: 'monthly', autoRenewing: false, provider: 'google', source: 'google', expiresAt: DateTime(2027, 1, 4)), 'Premium until 4 Jan 2027'),
+      ('old Razorpay trial', Subscription(premium: true, plan: 'monthly', trial: true, autoRenewing: true, provider: 'razorpay', source: 'razorpay', expiresAt: DateTime(2027, 1, 4)), 'Trial. First auto-pay on 4 Jan 2027'),
+    ]) {
+      testWidgets('the Me card never shows a bare date: $label', (tester) async {
+        await pump(tester, api: FakeApi()..sub = sub);
+        await tester.tap(k('tab-4'));
+        await tester.pumpAndSettle();
+        expect(find.text(line), findsOneWidget);
+      });
+    }
 
     testWidgets('buying the yearly plan (the one chosen at first) goes through the test store and unlocks', (tester) async {
       final api = await pump(tester, api: FakeApi()..sub = free);
@@ -179,6 +219,16 @@ void main() {
       expect(find.text('वार्षिक'), findsOneWidget);
       expect(k('plan-free'), findsOneWidget);
       expect(find.text('वार्षिक के साथ आगे बढ़ें · ₹399'), findsOneWidget);
+      expect(
+        find.text('अपने आप नवीनीकृत होता है।'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Google Play में कभी भी रद्द करें।'),
+        findsOneWidget,
+      );
+      expect(find.text('रोज़ 3 मुफ़्त', skipOffstage: false), findsOneWidget);
+      expect(find.text('रोज़ 30', skipOffstage: false), findsOneWidget);
     });
   });
 

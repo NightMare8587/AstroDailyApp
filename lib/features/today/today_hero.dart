@@ -43,7 +43,7 @@ class TodayHero extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Gap.m),
-        ScoreRing(score: card.score, label: s.outOf5, size: 88, labelSize: 10),
+        ScoreRing(score: card.score, label: s.outOf5, inlineLabel: s.scoreInline(card.score), size: 88, labelSize: 10),
       ],
     );
   }

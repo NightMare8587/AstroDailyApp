@@ -541,7 +541,7 @@ class _BestCard extends StatelessWidget {
               Expanded(child: Text(w.range, key: ValueKey('mu-window-${w.start}'), style: TodayType.hero.copyWith(color: color, fontFeatures: const [FontFeature.tabularFigures()]))),
               WhyButton(s: s, source: 'calendar', analyticsTopic: 'muhurta', label: '${w.range} · $label', reasons: w.reasons.map((r) => r.of(lang))),
             ]),
-            for (final r in w.reasons) Text('· ${r.of(lang)}', style: TodayType.caption),
+            for (final r in w.reasons) Text(r.of(lang), style: TodayType.caption),
             const SizedBox(height: Gap.s),
           ],
         if (nextIndex >= 0) ...[

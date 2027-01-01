@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/tokens.dart';
+import '../premium/premium_button.dart';
 import '../auth/launch_screen.dart' show zodiacAnimatedProvider;
 
 /// The hard paywall's buy button: taller than [DecisionButton], with a slow light passing over it every 5 seconds
@@ -47,37 +47,24 @@ class _PaywallButtonState extends ConsumerState<PaywallButton> with SingleTicker
   }
 
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: widget.onTap == null && !widget.busy ? .45 : 1,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: const BoxDecoration(gradient: Night.glowDeep),
-              child: InkWell(
-                onTap: widget.busy ? null : widget.onTap,
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned.fill(child: RepaintBoundary(child: CustomPaint(key: const ValueKey('hard-sheen'), painter: PaywallSheen(_sheen)))),
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 68),
-                    alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: widget.busy
-                        ? const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white))
-                        : Text(
-                            widget.label,
-                            // Already large, so it grows less with the phone's text size.
-                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
-                          ),
+  Widget build(BuildContext context) => Stack(
+        alignment: Alignment.center,
+        children: [
+          PremiumButton(label: widget.label, onTap: widget.onTap, busy: widget.busy),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(PremiumButton.radius),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    key: const ValueKey('hard-sheen'),
+                    painter: PaywallSheen(_sheen),
                   ),
-                ]),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       );
 }
 

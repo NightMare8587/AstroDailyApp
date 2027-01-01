@@ -60,25 +60,52 @@ class MeScreen extends ConsumerWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 48),
         children: [
-          Row(children: [
-            Expanded(child: Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
-            Flexible(
-              child: TextButton.icon(
-                key: const ValueKey('me-rate'),
-                onPressed: () => ref.read(appMomentsProvider.notifier).openStoreListing(),
-                icon: const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
-                label: Text(s.rateApp),
-                style: TextButton.styleFrom(
-                  foregroundColor: Night.text,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  visualDensity: VisualDensity.compact,
-                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+          () {
+            final rateStyle = TextButton.styleFrom(
+              foregroundColor: Night.text,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              visualDensity: VisualDensity.compact,
+              textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+            );
+            void onRate() =>
+                ref.read(appMomentsProvider.notifier).openStoreListing();
+            final large = MediaQuery.textScalerOf(context).scale(14) >= 21;
+            if (large) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22)),
+                  TextButton(
+                    key: const ValueKey('me-rate'),
+                    onPressed: onRate,
+                    style: rateStyle,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(s.rateApp)),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
+            return Row(children: [
+              Expanded(child: Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
+              Flexible(
+                child: TextButton.icon(
+                  key: const ValueKey('me-rate'),
+                  onPressed: onRate,
+                  icon: const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
+                  label: Text(s.rateApp),
+                  style: rateStyle,
                 ),
               ),
-            ),
-          ]),
+            ]);
+          }(),
           const SizedBox(height: 18),
           const AccountSection(),
           const SizedBox(height: 14),
@@ -104,7 +131,7 @@ class MeScreen extends ConsumerWidget {
                 trailing: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [langChoice('en', 'English'), langChoice('hi', 'हिन्दी')]),
+                  child: Wrap(children: [langChoice('en', 'English'), langChoice('hi', 'हिन्दी')]),
                 ),
               ),
               _SettingRow(
@@ -263,6 +290,47 @@ class _SettingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(14) >= 21 &&
+        (value != null || trailing != null);
+    const titleStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 15);
+    const valueStyle = TextStyle(color: Night.muted, fontSize: 14);
+    Widget? extra = trailing ?? (value == null ? null : Text(value!, style: valueStyle));
+    const chevronIcon = Padding(
+      padding: EdgeInsets.only(left: 6),
+      child: Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
+    );
+    if (stacked) {
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon, size: 22, color: Night.text),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text(title, style: titleStyle)),
+                  if (chevron) chevronIcon,
+                ],
+              ),
+              if (extra != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 36, top: 6),
+                  child: trailing != null
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: trailing,
+                        )
+                      : extra,
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -271,28 +339,15 @@ class _SettingRow extends StatelessWidget {
           children: [
             Icon(icon, size: 22, color: Night.text),
             const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-              ),
-            ),
+            Expanded(child: Text(title, style: titleStyle)),
             const SizedBox(width: 12),
             if (value != null)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 150),
-                child: Text(
-                  value!,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(color: Night.muted, fontSize: 14),
-                ),
+                child: Text(value!, textAlign: TextAlign.end, style: valueStyle),
               ),
             if (trailing != null) Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: trailing)),
-            if (chevron)
-              const Padding(
-                padding: EdgeInsets.only(left: 6),
-                child: Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
-              ),
+            if (chevron) chevronIcon,
           ],
         ),
       ),
@@ -320,11 +375,9 @@ class AccountActions extends ConsumerWidget {
               children: [
                 const Icon(Icons.delete_outline_rounded, size: 22, color: Night.rose),
                 const SizedBox(width: 14),
-                Flexible(
+                Expanded(
                   child: Text(
                     s.deleteAccount,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: Night.rose),
                   ),
                 ),

@@ -31,12 +31,30 @@ import 'followups_page.dart';
 import 'open_dhruv.dart';
 
 class AskScreen extends ConsumerWidget {
-  const AskScreen({super.key, this.active = true, this.openedPush, this.topic, this.onDismissTopic});
+  const AskScreen({
+    super.key,
+    this.active = true,
+    this.openedPush,
+    this.topic,
+    this.onDismissTopic,
+    this.liveReplyKey,
+    this.onActivity,
+    this.onPointer,
+    this.onScrolling,
+    this.onComposing,
+    this.onSelecting,
+  });
 
   final bool active;
   final DhruvPush? openedPush;
   final AskTopic? topic;
   final VoidCallback? onDismissTopic;
+  final GlobalKey? liveReplyKey;
+  final VoidCallback? onActivity;
+  final ValueChanged<bool>? onPointer;
+  final ValueChanged<bool>? onScrolling;
+  final ValueChanged<bool>? onComposing;
+  final ValueChanged<bool>? onSelecting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,7 +97,18 @@ class AskScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Expanded(
             child: signedIn
-                ? _Chat(active: active, openedPush: openedPush, topic: topic, onDismissTopic: onDismissTopic)
+                ? _Chat(
+                    active: active,
+                    openedPush: openedPush,
+                    topic: topic,
+                    onDismissTopic: onDismissTopic,
+                    liveReplyKey: liveReplyKey,
+                    onActivity: onActivity,
+                    onPointer: onPointer,
+                    onScrolling: onScrolling,
+                    onComposing: onComposing,
+                    onSelecting: onSelecting,
+                  )
                 : Align(
                     alignment: Alignment.topCenter,
                     child: Container(
@@ -114,11 +143,28 @@ Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
 }
 
 class _Chat extends ConsumerStatefulWidget {
-  const _Chat({this.topic, this.active = true, this.openedPush, this.onDismissTopic});
+  const _Chat({
+    this.topic,
+    this.active = true,
+    this.openedPush,
+    this.onDismissTopic,
+    this.liveReplyKey,
+    this.onActivity,
+    this.onPointer,
+    this.onScrolling,
+    this.onComposing,
+    this.onSelecting,
+  });
   final AskTopic? topic;
   final bool active;
   final DhruvPush? openedPush;
   final VoidCallback? onDismissTopic;
+  final GlobalKey? liveReplyKey;
+  final VoidCallback? onActivity;
+  final ValueChanged<bool>? onPointer;
+  final ValueChanged<bool>? onScrolling;
+  final ValueChanged<bool>? onComposing;
+  final ValueChanged<bool>? onSelecting;
 
   @override
   ConsumerState<_Chat> createState() => _ChatState();
@@ -126,6 +172,7 @@ class _Chat extends ConsumerStatefulWidget {
 
 class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   final _text = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   final _openedMessage = GlobalKey();
   final _limitCard = GlobalKey();
@@ -148,7 +195,20 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _focusedPush = widget.openedPush;
+    _text.addListener(_onComposingChanged);
+    _focus.addListener(_onComposingChanged);
     _positionChat();
+  }
+
+  bool _composing = false;
+
+  void _onComposingChanged() {
+    final composing = _focus.hasFocus || _text.text.isNotEmpty;
+    if (composing != _composing) {
+      _composing = composing;
+      widget.onComposing?.call(composing);
+    }
+    widget.onActivity?.call();
   }
 
   @override
@@ -187,7 +247,10 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     for (final t in _reviewTimers) {
       t.cancel();
     }
+    _text.removeListener(_onComposingChanged);
+    _focus.removeListener(_onComposingChanged);
     _text.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -550,7 +613,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       if (remaining != null && remaining > 0 && !capped && (remaining <= 5 || ref.watch(isPremiumProvider) != true))
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(s.askLeft(remaining), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
+          child: Text(s.askLeft(remaining, free: ref.watch(isPremiumProvider) != true), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),
         ),
       if (topic != null) ...[
         Padding(
@@ -653,6 +716,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
               child: TextField(
                 key: const ValueKey('ask-input'),
                 controller: _text,
+                focusNode: _focus,
                 style: Theme.of(context).textTheme.bodyMedium,
                 enabled: !st.welcomePending,
                 minLines: 1,
@@ -739,7 +803,11 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
             final speakId = 'reply-$i';
             final reportable = !st.sending || i < st.messages.length - 1;
             return _Bubble(
-              key: i == openedIndex ? _openedMessage : null,
+              key: widget.liveReplyKey != null &&
+                      i == st.messages.length - 1 &&
+                      !st.messages[i].mine
+                  ? widget.liveReplyKey
+                  : (i == openedIndex ? _openedMessage : null),
               highlighted: i == openedIndex,
               reportable: reportable,
               conversationId: st.conversationId,
@@ -751,6 +819,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
               onSpeak: _voice != null && !st.messages[i].mine && reportable
                   ? () => _toggleSpeak(speakId, replyText)
                   : null,
+              onSelecting: widget.onSelecting,
             );
           }(),
       ],
@@ -762,11 +831,41 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       if (limitLine != null) _Bubble(key: const ValueKey('ask-problem'), text: limitLine, mine: false),
       if (limitCard != null) KeyedSubtree(key: _limitCard, child: limitCard),
     ];
-    return ListView(
+    final list = ListView(
       controller: _scroll,
       padding: const EdgeInsets.only(bottom: 4),
       // Build all rows for an opened push so an older message can be scrolled into view.
       children: openedIndex < 0 ? rows : [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows)],
+    );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n is ScrollStartNotification) {
+          widget.onScrolling?.call(true);
+          widget.onActivity?.call();
+        } else if (n is ScrollUpdateNotification || n is OverscrollNotification) {
+          widget.onActivity?.call();
+        } else if (n is ScrollEndNotification) {
+          widget.onScrolling?.call(false);
+          widget.onActivity?.call();
+        }
+        return false;
+      },
+      child: Listener(
+        onPointerDown: (_) {
+          widget.onPointer?.call(true);
+          widget.onActivity?.call();
+        },
+        onPointerMove: (_) => widget.onActivity?.call(),
+        onPointerUp: (_) {
+          widget.onPointer?.call(false);
+          widget.onActivity?.call();
+        },
+        onPointerCancel: (_) {
+          widget.onPointer?.call(false);
+          widget.onActivity?.call();
+        },
+        child: list,
+      ),
     );
   }
 }
@@ -831,19 +930,30 @@ class _Bubble extends StatelessWidget {
     this.speakKey,
     this.speakTooltip,
     this.onSpeak,
+    this.onSelecting,
   });
   final String text;
   final bool mine, highlighted, reportable, speaking;
   final String? conversationId, speakTooltip;
   final Key? speakKey;
   final VoidCallback? onSpeak;
+  final ValueChanged<bool>? onSelecting;
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width * .78;
     final body = !mine && reportable
-        ? ReportableDhruvText(text, conversationId: conversationId)
-        : SelectableText(text, style: TextStyle(height: 1.5, color: mine ? Colors.white : null));
+        ? ReportableDhruvText(
+            text,
+            conversationId: conversationId,
+            onSelecting: onSelecting,
+          )
+        : SelectableText(
+            text,
+            style: TextStyle(height: 1.5, color: mine ? Colors.white : null),
+            onSelectionChanged: (selection, cause) =>
+                onSelecting?.call(!selection.isCollapsed),
+          );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

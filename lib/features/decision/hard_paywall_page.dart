@@ -15,6 +15,7 @@ import '../ask/dhruv_avatar.dart';
 import '../premium/paywall_price.dart';
 import '../premium/price_shimmer.dart';
 import '../premium/purchase.dart';
+import '../premium/terms_line.dart';
 import '../premium/upi_receiver_note.dart';
 import 'account_button.dart';
 import 'paywall_button.dart';
@@ -200,7 +201,7 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
                                 onTap: price == null || closed ? null : () => _buy(plans!, plan!, price, trial: days != null),
                               ),
                               const SizedBox(height: 12),
-                              Text(
+                              TermsLine(
                                 razorpay ? s.autopayNote : s.hardRenews,
                                 key: const ValueKey('hard-renews'),
                                 textAlign: TextAlign.center,

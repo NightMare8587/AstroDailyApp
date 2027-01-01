@@ -114,7 +114,8 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     // Someone known to be Premium already is not starting a purchase that could be counted.
     if (who != null && !(state.hasValue && !state.isLoading && state.requireValue.premium)) {
       note = PurchaseNote(
-          userId: who, plan: plan.id, trial: trial, provider: provider, amount: amount, currency: currency, formattedPrice: formattedPrice, params: params,
+          userId: who, plan: plan.id, trial: trial, provider: provider, amount: amount, currency: currency, formattedPrice: formattedPrice,
+          shownPrice: provider == 'google' ? shownPrice : null, params: params,
           startedAt: ref.read(purchaseClockProvider)());
       await notes.add(note);
     }
@@ -194,7 +195,14 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
       for (final (store, token) in unfinished) {
         if (ref.read(authProvider).user?.id != who) return; // signed out, or someone else, while the store answered
         try {
-          final sub = await ref.read(apiClientProvider).buy(null, token);
+          final shownPrice = ref
+              .read(purchaseNotesProvider)
+              .sharedShownPrice(who ?? '');
+          final sub = await ref.read(apiClientProvider).buy(
+            null,
+            token,
+            shownPrice: shownPrice,
+          );
           if (ref.read(authProvider).user?.id != who) return;
           state = AsyncData(sub);
           await _count(sub, who);

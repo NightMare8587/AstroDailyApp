@@ -117,7 +117,8 @@ class WeekPage extends ConsumerWidget {
     CalendarDay? best,
     CalendarDay? slow,
   ) {
-    void unlock() => PaywallPage.openLocked(context, 'day', source: 'week_day');
+    void unlock(DateTime date) =>
+        PaywallPage.openLocked(context, 'day', source: 'week_day', date: date);
     void openDay(CalendarDay day) =>
         openFeature(context, 'day', (_) => DayPage(day: day));
 
@@ -141,8 +142,8 @@ class WeekPage extends ConsumerWidget {
                 if (day != hero) day,
             ],
             lockedCount: locked,
-            onDay: (day) => day.locked ? unlock() : openDay(day),
-            onUnlock: unlock,
+            onDay: (day) => day.locked ? unlock(day.date) : openDay(day),
+            onUnlock: () => unlock(week.firstWhere((day) => day.locked).date),
           )
         else
           WeekDayList(days: week, best: best, slow: slow, onDay: openDay),

@@ -339,7 +339,7 @@ void main() {
       final card = find.byKey(const ValueKey('dhruv-premium-card'));
       expect(card, findsOneWidget);
       expect(tester.getSize(card).height, lessThanOrEqualTo(50));
-      expect(tester.widget<Text>(find.text('More daily replies')).maxLines, 1);
+      expect(tester.widget<Text>(find.text('More questions a day')).maxLines, 1);
       expect(find.byKey(const ValueKey('ask-input')), findsNothing);
       expect(find.byKey(const ValueKey('ask-send')), findsNothing);
       expect(find.byKey(const ValueKey('dhruv-suggestions')), findsNothing);
@@ -406,7 +406,7 @@ void main() {
     expect(find.byKey(const ValueKey('ask-premium')), findsNothing);
     await sendTopicStarter(tester, api);
     expect(api.destinations, ['dhruv-thread', 'dhruv-thread']);
-    expect(find.text('2 messages left today'), findsOneWidget);
+    expect(find.text('2 free questions left today'), findsOneWidget);
 
     api.chatTopicSendStatus = 429;
     api.chatTopicSendReason = 'daily_limit';
@@ -441,7 +441,7 @@ void main() {
       await tapKey(tester, tab);
       await tapKey(tester, const ValueKey('dhruv-chip-0'));
       expect(find.text(line).hitTestable(), findsOneWidget);
-      expect(find.text('Replies after 6:40 pm'), findsOneWidget);
+      expect(find.text('Questions after 6:40 pm'), findsOneWidget);
       expect(input, findsNothing);
       final prefs = ProviderScope.containerOf(
         tester.element(find.byKey(tab)),
@@ -506,7 +506,8 @@ void main() {
       final input = find.byKey(const ValueKey('ask-input'));
       await tester.enterText(input, 'आज क्या करूँ?');
       await tapKey(tester, const ValueKey('ask-send'));
-      expect(find.textContaining(RegExp(r'कल .*9:15')), findsNWidgets(2));
+      expect(find.textContaining(RegExp(r'कल 9:15')), findsNWidgets(2));
+      expect(find.textContaining('pm'), findsNothing);
       expect(input, findsNothing);
       await tapKey(tester, const ValueKey('ask-topic-dismiss'));
       expect(input, findsOneWidget);

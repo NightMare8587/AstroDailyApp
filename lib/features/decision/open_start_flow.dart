@@ -55,7 +55,61 @@ class _OpenStartFlowState extends ConsumerState<OpenStartFlow> {
   bool _replyFailed = false;
   bool _replied = false;
   bool _safetyReply = false;
-  Timer? _readTime;
+  final _replyKey = GlobalKey();
+  Timer? _readTimer;
+  bool _composing = false;
+  bool _selecting = false;
+  bool _pointerDown = false;
+  bool _scrolling = false;
+
+  void _cancelReadTimer() {
+    _readTimer?.cancel();
+    _readTimer = null;
+  }
+
+  void _noteActivity() {
+    _cancelReadTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _readTimer?.isActive != true) _armReadTimer();
+    });
+  }
+
+  bool get _readingBlocked =>
+      _composing || _selecting || _pointerDown || _scrolling;
+
+  bool _replyVisible() {
+    if (!_replied || _finishing) return false;
+    final replyContext = _replyKey.currentContext;
+    final reply = replyContext?.findRenderObject();
+    if (reply is! RenderBox || !reply.hasSize) return false;
+    final viewport = Scrollable.maybeOf(replyContext!)
+        ?.context
+        .findRenderObject();
+    if (viewport is! RenderBox || !viewport.hasSize) return false;
+    final top = reply.localToGlobal(Offset.zero).dy;
+    final bottom = top + reply.size.height;
+    final viewTop = viewport.localToGlobal(Offset.zero).dy;
+    final viewBottom = viewTop + viewport.size.height;
+    const tolerance = 1.0;
+    if (bottom > viewBottom + tolerance || bottom < viewTop - tolerance) {
+      return false;
+    }
+    final fits = reply.size.height <= viewport.size.height + tolerance;
+    return !fits || top >= viewTop - tolerance;
+  }
+
+  void _armReadTimer() {
+    if (!mounted || _finishing || _readTimer?.isActive == true) return;
+    if (!_replied || _safetyReply || _replyFailed || _readingBlocked) return;
+    final chat = ref.read(askProvider);
+    if (chat.sending || chat.welcomePending || !_replyVisible()) return;
+    _readTimer = Timer(const Duration(seconds: 8), () {
+      _readTimer = null;
+      if (!mounted || _finishing || _readingBlocked) return;
+      if (!_replyVisible()) return;
+      unawaited(_finish());
+    });
+  }
 
   void _sendWhenReady() {
     final followUp = _followUp;
@@ -92,17 +146,15 @@ class _OpenStartFlowState extends ConsumerState<OpenStartFlow> {
       _safetyReply = reply?.source == 'safety';
       _replyFailed = !gotReply;
     });
-    if (gotReply && !_safetyReply) {
-      _readTime = Timer(const Duration(seconds: 8), _finish);
-    }
+    if (gotReply && !_safetyReply) _noteActivity();
   }
 
   Future<void> _finish() async {
     if (!mounted || _finishing) return;
-    _finishing = true;
-    _readTime?.cancel();
     final user = ref.read(authProvider).user;
     if (user == null || user.id != widget.account.id) return;
+    _finishing = true;
+    _cancelReadTimer();
     final prefs = ref.read(sharedPreferencesProvider);
     final key = openStartDoneKey(user.id);
     final first = prefs.getBool(key) != true;
@@ -129,7 +181,7 @@ class _OpenStartFlowState extends ConsumerState<OpenStartFlow> {
 
   @override
   void dispose() {
-    _readTime?.cancel();
+    _cancelReadTimer();
     super.dispose();
   }
 
@@ -140,9 +192,20 @@ class _OpenStartFlowState extends ConsumerState<OpenStartFlow> {
     final answer = current.value?.answer;
     ref.watch(subscriptionProvider);
     if (_followUp != null) {
+      ref.listen(askProvider, (previous, next) {
+        if (!mounted) return;
+        _cancelReadTimer();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _armReadTimer();
+        });
+      });
+    }
+    if (_followUp != null) {
       final chat = ref.watch(askProvider);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _sendWhenReady();
+        if (!mounted) return;
+        _sendWhenReady();
+        if (_readTimer?.isActive != true) _armReadTimer();
       });
       return PopScope(
         canPop: false,
@@ -154,7 +217,28 @@ class _OpenStartFlowState extends ConsumerState<OpenStartFlow> {
             child: SafeArea(
               child: Column(
                 children: [
-                  const Expanded(child: AbsorbPointer(child: AskScreen())),
+                  Expanded(
+                    child: AskScreen(
+                      liveReplyKey: _replyKey,
+                      onActivity: _noteActivity,
+                      onPointer: (down) {
+                        _pointerDown = down;
+                        _noteActivity();
+                      },
+                      onScrolling: (scrolling) {
+                        _scrolling = scrolling;
+                        _noteActivity();
+                      },
+                      onComposing: (composing) {
+                        _composing = composing;
+                        _noteActivity();
+                      },
+                      onSelecting: (selecting) {
+                        _selecting = selecting;
+                        _noteActivity();
+                      },
+                    ),
+                  ),
                   if (_replyFailed || chat.loadFailed)
                     TextButton(
                       onPressed: () {

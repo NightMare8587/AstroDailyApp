@@ -133,7 +133,7 @@ void main() {
     // the task verdict with its reasons
     expect(find.textContaining('Best time for this: Journey'), findsOneWidget);
     expect(find.text('09:30–10:45'), findsOneWidget);
-    expect(find.text('· Thursday is a favourable day'), findsOneWidget);
+    expect(find.text('Thursday is a favourable day'), findsOneWidget);
     expect(k('mu-hours'), findsOneWidget);
     expect(k('mu-now'), findsOneWidget);
     expect(k('mu-panchang'), findsOneWidget);

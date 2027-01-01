@@ -15,6 +15,12 @@ class PaywallPrice {
   static PaywallPrice? fromPlay(StoreOffer? offer) {
     if (offer == null || offer.price.trim().isEmpty) return null;
     final label = offer.price.trim();
+    final number = _priceNumber.firstMatch(label);
+    final text = number == null
+        ? label
+        : '${label.substring(0, number.start)}${
+            number.group(0)!.replaceFirst(RegExp(r'[.,]0{1,2}$'), '')
+          }${label.substring(number.end)}';
     final amount = offer.amount;
     final code = offer.currencyCode;
     if (amount != null &&
@@ -23,11 +29,10 @@ class PaywallPrice {
         code != null &&
         _currencyCode.hasMatch(code)) {
       final micros = offer.amountMicros;
-      return PaywallPrice(label, amount, code,
+      return PaywallPrice(text, amount, code,
         shownPrice: micros != null && micros > 0 ? RenewalPrice(amountMicros: micros, currency: code) : null,
       );
     }
-    final number = _priceNumber.firstMatch(label);
     final currencyText = number == null
         ? ''
         : (label.substring(0, number.start) + label.substring(number.end))
@@ -43,7 +48,7 @@ class PaywallPrice {
       _ => null,
     };
     return PaywallPrice(
-      label,
+      text,
       priceNumber(label),
       code != null && _currencyCode.hasMatch(code) ? code : currency,
     );

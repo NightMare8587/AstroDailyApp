@@ -10,16 +10,24 @@ bool isFreeAccount(WidgetRef ref) => ref.watch(isPremiumProvider) == false;
 
 /// A reading that is for paying users: the first lines fade out, with a gold line that opens Premium.
 class PeekLock extends StatelessWidget {
-  const PeekLock({super.key, required this.text, required this.cta, required this.feature});
+  const PeekLock({
+    super.key,
+    required this.text,
+    required this.cta,
+    required this.feature,
+    this.subject,
+  });
   final String text;
   final String cta;
   final String feature;
+  final String? subject;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => PaywallPage.openLocked(context, feature),
+      onTap: () =>
+          PaywallPage.openLocked(context, feature, subject: subject),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         ShaderMask(
           blendMode: BlendMode.dstIn,

@@ -10,6 +10,7 @@ import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_button.dart';
 
 class DhruvTyping extends StatelessWidget {
   const DhruvTyping({super.key, required this.onEnd, required this.label});
@@ -57,7 +58,7 @@ String? formatDhruvReset(Strings s, DateTime? resetAt, DateTime now) {
   final local = resetAt.toLocal();
   final today = now.toLocal();
   final tomorrow = DateTime(today.year, today.month, today.day + 1);
-  final clock = DateFormat('h:mm a', s.lang).format(local);
+  final clock = DateFormat(s.lang == 'hi' ? 'H:mm' : 'h:mm a', s.lang).format(local);
   final time = s.lang == 'en' ? clock.toLowerCase() : clock;
   if (DateUtils.isSameDay(local, today)) return time;
   if (DateUtils.isSameDay(local, tomorrow)) return s.dhruvNextDay(time);
@@ -93,11 +94,10 @@ class DhruvLimitBar extends ConsumerWidget {
                 Text(time == null ? s.nextFreeQuestionTomorrow : s.nextFreeQuestion(time),
                     style: const TextStyle(color: Night.muted, fontSize: 13)),
                 const SizedBox(height: 10),
-                FilledButton(
-                  key: const ValueKey('ask-premium'),
-                  style: FilledButton.styleFrom(backgroundColor: Night.violet, foregroundColor: Night.text),
-                  onPressed: () => PaywallPage.open(context, 'ask_limit'),
-                  child: Text(s.seePremium),
+                PremiumButton(
+                  actionKey: const ValueKey('ask-premium'),
+                  label: s.seePremium,
+                  onTap: () => PaywallPage.open(context, 'ask_limit'),
                 ),
               ],
             ),
@@ -301,10 +301,11 @@ class DhruvEarlierChatDivider extends StatelessWidget {
 }
 
 class ReportableDhruvText extends ConsumerWidget {
-  const ReportableDhruvText(this.text, {super.key, this.conversationId});
+  const ReportableDhruvText(this.text, {super.key, this.conversationId, this.onSelecting});
 
   final String text;
   final String? conversationId;
+  final ValueChanged<bool>? onSelecting;
 
   Future<void> _report(BuildContext context, WidgetRef ref) async {
     final s = ref.read(settingsProvider).s;
@@ -334,6 +335,8 @@ class ReportableDhruvText extends ConsumerWidget {
       child: SelectableText(
         text,
         style: const TextStyle(height: 1.5),
+        onSelectionChanged: (selection, cause) =>
+            onSelecting?.call(!selection.isCollapsed),
         contextMenuBuilder: (menuContext, editable) =>
             AdaptiveTextSelectionToolbar.buttonItems(
               anchors: editable.contextMenuAnchors,

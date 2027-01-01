@@ -180,7 +180,7 @@ void main() {
     expect((account.left, account.top), (6, 24));
     expect(tester.getRect(k('hard-sound')).left, greaterThan(300));
     final button = tester.getRect(k('hard-buy'));
-    expect((button.left, button.right, button.height), (16, 344, 68));
+    expect((button.left, button.right, button.height), (16, 344, 54));
 
     await tester.tap(k('hard-sound'));
     await tester.pump();

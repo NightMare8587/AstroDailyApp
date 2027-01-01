@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/push/push_service.dart';
@@ -16,7 +17,7 @@ import 'package:astrodaily/core/theme/planet_icon.dart';
 import 'helpers.dart';
 import 'for_you_test.dart' show cardWith, line;
 import 'google_paywall_test.dart' show FakeGoogleStore;
-import 'open_start_test.dart' show OpenStartApi, pumpOpenStart, answerFirstQuestion;
+import 'open_start_test.dart' show OpenStartApi, openUser, pumpOpenStart, answerFirstQuestion;
 
 /// Renders the main screens to PNG files for a visual check:
 ///   SCREENSHOTS=1 flutter test test/screens_test.dart --update-goldens
@@ -42,6 +43,30 @@ Future<void> loadIcons() async {
   if (!f.existsSync()) return; // screenshots then show boxes for icons; nothing else changes
   final loader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
   await loader.load();
+}
+
+class ShotChatApi extends OpenStartApi {
+  ShotChatApi({super.json});
+
+  @override
+  Stream<ChatEvent> sendChat(
+    String conversationId,
+    String text, {
+    required String lang,
+    AskTopic? topic,
+    ChatPhoto? photo,
+  }) async* {
+    final answer = lang == 'hi'
+        ? 'शांति से सोचें और खुलकर बात करें। छोटी शुरुआत से भरोसा बनेगा।'
+        : 'Take time to think it through and talk openly. A small start builds trust.';
+    yield ChatDelta(answer);
+    chatSaved = [
+      ...chatSaved,
+      ChatMessage(role: 'user', text: text),
+      ChatMessage(role: 'assistant', text: answer),
+    ];
+    yield const ChatDone(0, retryAfterSeconds: 86400, limitKind: 'first_day');
+  }
 }
 
 void main() {
@@ -330,4 +355,160 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'chart_meaning');
   });
+
+  testWidgets(
+    'build 26 round 2 screenshots',
+    skip: Platform.environment['SCREENSHOTS'] != '1',
+    (tester) async {
+      await tester.runAsync(loadFonts);
+      final output = Directory('/tmp/b26-app-shots-3')..createSync(recursive: true);
+      Future<void> capture(String name) => expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile(Uri.file('${output.path}/$name.png')),
+      );
+      Future<void> images() async {
+        await tester.runAsync(() async {
+          await precacheImage(
+            const AssetImage('assets/paywall/intro.jpg'),
+            tester.element(find.byType(MaterialApp)),
+          );
+          await precacheImage(
+            const AssetImage('android/app/src/main/res/drawable-nodpi/dhruv_avatar.png'),
+            tester.element(find.byType(MaterialApp)),
+          );
+        });
+        await tester.pumpAndSettle();
+      }
+      void viewport(double w, double h, {double dpr = 2}) {
+        tester.view.devicePixelRatio = dpr;
+        tester.view.physicalSize = Size(w * dpr, h * dpr);
+        tester.view.padding = FakeViewPadding(top: 24 * dpr, bottom: 16 * dpr);
+      }
+      final clock = DateTime(2027, 1, 1, 6);
+      final todayJson = {
+        ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true, date: clock),
+        'rahu_kaal': {'start': '11:16', 'end': '12:39'},
+        'daily_cards': [
+          {'kind': 'colour', 'title': {'en': 'Wear white', 'hi': 'सफ़ेद पहनें'},
+            'note': {'en': 'Cream works too', 'hi': 'क्रीम भी चलेगा'},
+            'value': {'en': 'White', 'hi': 'सफ़ेद'}, 'swatch': 'white'},
+          {'kind': 'food', 'title': {'en': 'Eat light', 'hi': 'हल्का खाएँ'},
+            'note': {'en': 'Keep lunch simple', 'hi': 'दोपहर का खाना सादा रखें'},
+            'value': {'en': 'Light lunch', 'hi': 'हल्का खाना'}},
+        ],
+      };
+      for (final lang in ['en', 'hi']) {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.0;
+        final store = FakeGoogleStore()
+          ..trialDays = {'monthly': 3}
+          ..storePrices = {'monthly': '₹299.00', 'yearly': '₹1,299.00'};
+        final user = AppUser.fromJson({...openUser.toJson(), 'language': lang});
+        final extraUser = AppUser.fromJson({...readyUser.toJson(), 'language': lang});
+        final api = OpenStartApi();
+        api.chatLeft = 2;
+        await pumpOpenStart(tester, api, user: user, store: store, prefs: {'lang': lang});
+        viewport(393, 852);
+        await images();
+        await capture('question-$lang');
+        await answerFirstQuestion(tester);
+        await capture('first-answer-$lang');
+        await tapKey(tester, const ValueKey('follow-up-0'));
+        await tester.pumpAndSettle();
+        await capture('live-reply-$lang');
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        viewport(393, 852, dpr: 1);
+        await tester.pumpAndSettle();
+        await capture('paywall-trial-$lang');
+        await tapKey(tester, const ValueKey('paywall-close'));
+        await tester.pumpAndSettle();
+
+        Future<void> showPaywall(String name, String source, {String? subject}) async {
+          await images();
+          unawaited(
+            OfferPaywallPage.open(
+              tester.element(find.byKey(const ValueKey('today-headline'))),
+              source,
+              subject: subject,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await capture(name);
+          await tapKey(tester, const ValueKey('paywall-close'));
+          await tester.pumpAndSettle();
+        }
+
+        store.trialDays = const {};
+        await showPaywall('paywall-subscribe-$lang', 'best_time');
+        store.trialDays = {'monthly': 3};
+        await showPaywall('paywall-love-$lang', 'area_relationships');
+        await showPaywall('paywall-horoscope-$lang', 'horoscope');
+        await showPaywall(
+          'paywall-chart-$lang',
+          'chart_meaning',
+          subject: lang == 'hi' ? 'कर्क में सूर्य' : 'Sun in Cancer',
+        );
+        await tester.pumpWidget(const SizedBox());
+
+        // Normal-size limit card, with the shared gradient Premium button.
+        final normalLimitApi = ShotChatApi();
+        await pumpOpenStart(
+          tester,
+          normalLimitApi,
+          user: extraUser,
+          prefs: {'rashi': 4, 'lang': lang},
+        );
+        viewport(393, 852, dpr: 1);
+        await tester.tap(find.byKey(const ValueKey('tab-2')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('ask-input')),
+          lang == 'hi' ? 'आज क्या करूँ?' : 'What can I do today?',
+        );
+        await tapKey(tester, const ValueKey('ask-send'));
+        await tester.pumpAndSettle();
+        await capture('limit-$lang');
+        await tester.pumpWidget(const SizedBox());
+
+        // 200% text: Today, Me and the Dhruv limit card.
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        final todayApi = OpenStartApi(json: todayJson)..chatLeft = 2;
+        todayApi.profiles.add(
+          const BirthProfile(
+            id: 'p1',
+            label: 'Asha',
+            birthDate: '1990-01-02',
+            birthTime: '07:45',
+            placeName: 'Pune',
+            moonSign: 4,
+          ),
+        );
+        await pumpOpenStart(tester, todayApi, user: extraUser, prefs: {'rashi': 4, 'lang': lang}, now: clock);
+        viewport(360, 640);
+        await images();
+        await capture('today-200-$lang');
+        await tester.tap(find.byKey(const ValueKey('tab-4')));
+        await tester.pumpAndSettle();
+        await capture('me-200-$lang');
+        await tester.pumpWidget(const SizedBox());
+
+        final limitApi = ShotChatApi();
+        await pumpOpenStart(tester, limitApi, user: extraUser, prefs: {'rashi': 4, 'lang': lang});
+        viewport(360, 640);
+        await tester.tap(find.byKey(const ValueKey('tab-2')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('ask-input')),
+          lang == 'hi' ? 'आज क्या करूँ?' : 'What can I do today?',
+        );
+        await tapKey(tester, const ValueKey('ask-send'));
+        await tester.pumpAndSettle();
+        await capture('limit-200-$lang');
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+    },
+  );
+
 }

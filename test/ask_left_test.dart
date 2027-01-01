@@ -36,7 +36,12 @@ void main() {
       await tester.pumpAndSettle();
       await sendTopicStarter(tester, api);
       expect(find.byKey(left), shown ? findsOneWidget : findsNothing);
-      if (shown) expect(find.text('$count messages left today'), findsOneWidget);
+      if (shown) {
+        expect(
+          find.text('$count ${premium ? '' : 'free '}questions left today'),
+          findsOneWidget,
+        );
+      }
     });
   }
 }

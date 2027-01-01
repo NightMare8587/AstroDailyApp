@@ -13,11 +13,13 @@ class ScoreRing extends StatelessWidget {
     super.key,
     required this.score,
     required this.label,
+    this.inlineLabel,
     this.size = 108,
     this.labelSize,
   });
   final int score; // 1..5
   final String label;
+  final String? inlineLabel; // e.g. 4/5 at large text instead of a ring label
   final double size; // 108 on the day card; the Today hero uses a smaller one
   final double?
   labelSize; // the caption under the number; scales with the ring unless set
@@ -34,29 +36,40 @@ class ScoreRing extends StatelessWidget {
           padding: EdgeInsets.all(16 * k),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$score',
-                  style: TextStyle(
-                    fontSize: 32 * k,
-                    fontWeight: FontWeight.w800,
-                    height: 1,
+            child: MediaQuery.textScalerOf(context).scale(10) > 14 &&
+                    inlineLabel != null
+                ? Text(
+                    inlineLabel!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22 * k,
+                      fontWeight: FontWeight.w800,
+                      height: 1.05,
+                    ),
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$score',
+                        style: TextStyle(
+                          fontSize: 32 * k,
+                          fontWeight: FontWeight.w800,
+                          height: 1,
+                        ),
+                      ),
+                      SizedBox(height: 3 * k),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: labelSize ?? 9.5 * k,
+                          color: Night.muted,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .6 * k,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: 3 * k),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: labelSize ?? 9.5 * k,
-                    color: Night.muted,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .6 * k,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

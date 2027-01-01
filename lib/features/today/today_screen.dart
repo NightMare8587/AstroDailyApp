@@ -247,7 +247,7 @@ class DayCardBody extends ConsumerWidget {
                 ],
               ),
             ),
-            ScoreRing(score: card.score, label: s.outOf5),
+            ScoreRing(score: card.score, label: s.outOf5, inlineLabel: s.scoreInline(card.score)),
           ],
         ),
         const SizedBox(height: 18),

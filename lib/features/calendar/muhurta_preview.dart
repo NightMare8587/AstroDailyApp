@@ -88,11 +88,12 @@ class _FirstDaySection extends StatelessWidget {
     final date = formatMuhurtaDate('EEEE, d MMMM', day.date, lang);
     final time = window;
     final reason = time?.reasons.firstOrNull?.of(lang);
+    final period = time == null ? '' : s.muPeriodOfDay(time.startAt.hour);
     final subtitle = time == null
         ? null
         : (reason == null || reason.isEmpty)
-            ? s.muPeriodOfDay(time.startAt.hour)
-            : '${s.muPeriodOfDay(time.startAt.hour)} · $reason';
+            ? period
+            : (period.isEmpty ? reason : '$period · $reason');
 
     return Column(
       key: const ValueKey('muhurta-preview-first'),

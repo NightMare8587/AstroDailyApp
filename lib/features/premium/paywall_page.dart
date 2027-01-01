@@ -18,7 +18,9 @@ import 'offer_paywall_page.dart';
 import 'paywall_parts.dart';
 import 'paywall_price.dart';
 import 'price_shimmer.dart';
+import 'premium_button.dart';
 import 'purchase.dart';
+import 'terms_line.dart';
 import 'upi_receiver_note.dart';
 
 /// What Premium adds, the two plans side by side, and the buy button. For someone who already has it: when it
@@ -28,11 +30,16 @@ class PaywallPage extends ConsumerStatefulWidget {
 
   final String source;
 
-  static void open(BuildContext context, String source) {
+  static void open(
+    BuildContext context,
+    String source, {
+    DateTime? date,
+    String? subject,
+  }) {
     if (source == 'me') {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
     } else {
-      unawaited(OfferPaywallPage.open(context, source));
+      unawaited(OfferPaywallPage.open(context, source, date: date, subject: subject));
     }
   }
 
@@ -40,11 +47,13 @@ class PaywallPage extends ConsumerStatefulWidget {
     BuildContext context,
     String feature, {
     String? source,
+    DateTime? date,
+    String? subject,
   }) {
     ProviderScope.containerOf(context, listen: false)
         .read(analyticsProvider)
         .event(AnalyticsEvent.lockTap, {'feature': feature});
-    open(context, source ?? feature);
+    open(context, source ?? feature, date: date, subject: subject);
   }
 
   @override
@@ -102,6 +111,11 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final s = settings.s;
     final plans = ref.watch(plansProvider);
     final sub = ref.watch(subscriptionProvider).value ?? Subscription.free;
+    final account = ref.watch(authProvider).user;
+    final limitKind = ref
+        .watch(sharedPreferencesProvider)
+        .getString('dhruv_reply_reset:${account?.id}:kind');
+    final newLimits = account?.openStart == true || limitKind != null;
 
     Widget status() {
       final end = sub.expiresAt;
@@ -231,67 +245,25 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             UpiReceiverNote(name: all.upiReceiver),
-            Opacity(
-              opacity: enabled || pricesLoading ? 1 : .45,
-              child: Material(
-                color: Colors.transparent,
-                child: Ink(
-                  decoration: BoxDecoration(
-                    color: pricesLoading ? Night.surface : null,
-                    gradient: pricesLoading ? null : Night.glowDeep,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: InkWell(
-                    key: const ValueKey('buy'),
-                    borderRadius: BorderRadius.circular(99),
-                    onTap: enabled
-                        ? () => _buy(
-                            all,
-                            plan,
-                            price,
-                            trial: trialDays != null,
-                          )
-                        : null,
-                    child: Container(
-                      height: 54,
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: Gap.m),
-                      child: _busy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
-                              ),
-                            )
-                          : pricesLoading
-                          ? const PriceShimmer(
-                              key: ValueKey('buy-price-shimmer'),
-                              width: 150,
-                              height: 18,
-                            )
-                          : Text(
-                              trialDays != null
-                                  ? (trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice))
-                                  : plan == null || price == null
-                                  ? s.continueLabel
-                                  : s.continueWith(
-                                      planName(s, plan.id),
-                                      price.text,
-                                    ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
-              ),
+            PremiumButton(
+              actionKey: const ValueKey('buy'),
+              label: trialDays != null
+                  ? (trialPrice == null ? s.startFreeTrial : s.startPaidTrial(trialPrice))
+                  : plan == null || price == null
+                  ? s.continueLabel
+                  : s.continueWith(planName(s, plan.id), price.text),
+              busy: _busy,
+              loading: pricesLoading,
+              content: pricesLoading
+                  ? const PriceShimmer(
+                      key: ValueKey('buy-price-shimmer'),
+                      width: 150,
+                      height: 18,
+                    )
+                  : null,
+              onTap: enabled
+                  ? () => _buy(all, plan, price, trial: trialDays != null)
+                  : null,
             ),
             const SizedBox(height: Gap.s),
             if (trialDays != null && price != null)
@@ -302,7 +274,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
                 textAlign: TextAlign.center,
                 style: TodayType.caption,
               ),
-            Text(
+            TermsLine(
               !available
                   ? s.subsUnavailable
                   : razorpay
@@ -352,7 +324,7 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
           const SizedBox(height: Gap.l),
           Text(s.payWhat, style: TodayType.label.copyWith(color: Night.muted)),
           const SizedBox(height: Gap.s),
-          CompareTable(s: s),
+          CompareTable(s: s, newLimits: newLimits),
           const SizedBox(height: Gap.l),
           Text(s.payPeek, style: TodayType.label.copyWith(color: Night.muted)),
           const SizedBox(height: Gap.s),

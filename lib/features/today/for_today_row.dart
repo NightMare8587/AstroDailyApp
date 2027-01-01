@@ -100,12 +100,20 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = dailyIcons[card.kind];
     final picture = Container(
+      key: ValueKey('daily-swatch-${card.kind}'),
       width: 52,
       height: 52,
       decoration: BoxDecoration(
         color: look == null ? wearColours[card.swatch] ?? Night.surfaceRaised : look.$2.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(16),
-        border: look == null ? Border.all(color: card.swatch == 'white' ? Night.muted : swatchEdge) : null,
+        border: look == null
+            ? Border.all(
+                color: card.swatch == 'white'
+                    ? const Color(0xFF6B6890)
+                    : swatchEdge,
+                width: card.swatch == 'white' ? 1.5 : 1,
+              )
+            : null,
       ),
       child: look == null ? null : Icon(look.$1, color: look.$2, size: 25),
     );

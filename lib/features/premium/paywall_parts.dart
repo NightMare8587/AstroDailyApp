@@ -245,8 +245,9 @@ enum _V { yes, lock, text }
 
 /// Free against Premium, row by row, using what the app really gates.
 class CompareTable extends StatelessWidget {
-  const CompareTable({super.key, required this.s});
+  const CompareTable({super.key, required this.s, this.newLimits = false});
   final Strings s;
+  final bool newLimits;
 
   @override
   Widget build(BuildContext context) {
@@ -256,13 +257,13 @@ class CompareTable extends StatelessWidget {
       (s.rowTimes, _V.lock, '', _V.yes, ''),
       (s.rowHoroscope, _V.text, s.valTeaser, _V.yes, ''),
       (s.rowReminders, _V.lock, '', _V.yes, ''),
-      (s.rowAsk, _V.text, s.valLimit, _V.text, s.valMore),
+      (s.rowAsk, _V.text, newLimits ? s.valFirstDay : s.valLimit, _V.text, s.valMore),
       (s.rowCalendar, _V.text, s.valSome, _V.text, s.valAll),
       (s.rowPlanets, _V.lock, '', _V.yes, ''),
       (s.rowMore, _V.lock, '', _V.yes, ''),
     ];
     Widget cell(_V v, String text, {bool strong = false}) => SizedBox(
-      width: 64,
+      width: 72,
       child: Center(
         child: switch (v) {
           _V.yes => const Icon(
@@ -298,11 +299,11 @@ class CompareTable extends StatelessWidget {
             children: [
               const Expanded(child: SizedBox()),
               SizedBox(
-                width: 64,
+                width: 72,
                 child: Center(child: Text(s.colFree, style: TodayType.label)),
               ),
               SizedBox(
-                width: 64,
+                width: 72,
                 child: Center(
                   child: Text(
                     s.colPremium,

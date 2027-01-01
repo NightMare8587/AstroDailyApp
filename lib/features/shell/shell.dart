@@ -482,6 +482,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _noticeVisibleTab(isCurrentRoute);
     final showBubble = ref.watch(authProvider.select((a) => a.user?.openStart)) != true && _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
     final s = ref.watch(settingsProvider).s;
+    final largeTabText = MediaQuery.textScalerOf(context).scale(12) > 18;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
       (Icons.grid_view_rounded, s.chart),
@@ -569,11 +570,57 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                             Icon(items[i].$1, size: 22, color: _tab == i ? Night.text : Night.muted),
                           const SizedBox(height: 2),
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(items[i].$2, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Night.text : Night.muted)),
-                            ),
+                            padding: EdgeInsets.symmetric(horizontal: largeTabText ? 0 : 3),
+                            child: () {
+                              final style = TextStyle(fontSize: 12, height: 1.3, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Night.text : Night.muted);
+                              if (!largeTabText) {
+                                return FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(items[i].$2, style: style),
+                                );
+                              }
+                              return LayoutBuilder(
+                                builder: (context, labelBox) {
+                                  final scaler = MediaQuery.textScalerOf(context);
+                                  final dir = Directionality.of(context);
+                                  double widthOf(String value) => (TextPainter(
+                                    text: TextSpan(text: value, style: style),
+                                    textScaler: scaler,
+                                    textDirection: dir,
+                                    maxLines: 1,
+                                  )..layout()).width;
+                                  final label = items[i].$2;
+                                  if (widthOf(label) <= labelBox.maxWidth) {
+                                    return Text(
+                                      label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      style: style,
+                                    );
+                                  }
+                                  final chars = label.characters.toList();
+                                  for (var cut = 1; cut < chars.length; cut++) {
+                                    final first = chars.take(cut).join();
+                                    final second = chars.skip(cut).join();
+                                    if (widthOf(first) <= labelBox.maxWidth &&
+                                        widthOf(second) <= labelBox.maxWidth) {
+                                      final line = style.copyWith(height: 1.1);
+                                      return Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(first, textAlign: TextAlign.center, style: line),
+                                          Text(second, textAlign: TextAlign.center, style: line),
+                                        ],
+                                      );
+                                    }
+                                  }
+                                  return FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(label, style: style),
+                                  );
+                                },
+                              );
+                            }(),
                           ),
                           const SizedBox(height: 4),
                           Container(width: 16, height: 3, decoration: BoxDecoration(gradient: _tab == i ? Night.glow : null, borderRadius: BorderRadius.circular(2))),

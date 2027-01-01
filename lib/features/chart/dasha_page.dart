@@ -119,7 +119,7 @@ class DashaPeriodPage extends ConsumerWidget {
                 ),
               ),
             if (free && period.subs.any((sub) => !_running(sub)))
-              PremiumHint(label: s.dashaHint, source: 'dasha'),
+              PremiumHint(label: s.dashaHint, source: 'dasha', subject: period.lord.of(lang)),
           ]),
         ),
       ),

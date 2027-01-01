@@ -13,6 +13,7 @@ class FakeIap implements InAppPurchase {
   final completed = <String>[];
   bool available = true;
   bool trialAvailable = false;
+  bool yearlyTrialAvailable = false;
   String? boughtWithOfferToken;
   List<PurchaseDetails> onBuy = const [];
   List<PurchaseDetails> onRestore = const [];
@@ -44,6 +45,7 @@ class FakeIap implements InAppPurchase {
         offer('monthly', '₹49.00'),
         offer('yearly', '₹399.00'),
         if (trialAvailable) offer('monthly', '₹59.00', offerId: 'trial', freePeriod: 'P2W'),
+        if (yearlyTrialAvailable) offer('yearly', '₹699.00', offerId: 'trial', freePeriod: 'P2W'),
       ],
     );
     return ProductDetailsResponse(productDetails: GooglePlayProductDetails.fromProductDetails(wrapper), notFoundIDs: const []);
@@ -117,6 +119,23 @@ void main() {
     iap.boughtWithOfferToken = null;
     await expectLater(store.purchase(monthly, trial: true, confirm: yes), throwsStateError);
     expect(iap.boughtWithOfferToken, isNull);
+  });
+
+  test('a yearly trial is never offered; the normal yearly offer stays at its full price', () async {
+    const yearly = Plan(id: 'yearly', periodDays: 365, priceInr: 399, trialDays: 7);
+    final iap = FakeIap()
+      ..trialAvailable = true
+      ..yearlyTrialAvailable = true
+      ..onBuy = [purchase(PurchaseStatus.purchased)];
+    final store = GooglePlayStore(iap);
+    expect(details(await store.offers()), {
+      'monthly': ('₹59.00', 59.0, 'INR', 14),
+      'yearly': ('₹399.00', 399.0, 'INR', null),
+    });
+    await expectLater(store.purchase(yearly, trial: true, confirm: yes), throwsStateError);
+    expect(iap.boughtWithOfferToken, isNull);
+    expect(await store.purchase(yearly, trial: false, confirm: yes), 'play-token-123456');
+    expect(iap.boughtWithOfferToken, 'token-yearly');
   });
 
   test('buying starts the plain monthly offer and returns the purchase token; completing tells Google', () async {

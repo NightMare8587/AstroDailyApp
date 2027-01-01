@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:astrodaily/core/api/api_client.dart';
 import 'package:astrodaily/core/api/billing.dart';
@@ -26,10 +27,13 @@ class _Api extends FakeApi {
     sub = _free;
   }
 
+  final shownPrices = <RenewalPrice?>[];
+
   @override
   Future<Subscription> buy(String? productId, String purchaseToken, {RenewalPrice? shownPrice}) async {
     if (buyFails) throw ApiException('status', status: 503);
     bought.add(purchaseToken);
+    shownPrices.add(shownPrice);
     return sub = _premium();
   }
 }
@@ -101,6 +105,125 @@ void main() {
     expect(counted(), ['trial_start {plan: monthly, source: me}']);
     expect(analyticsLog.metaTrials, ['49.0 INR']);
   }
+
+  group('sharedShownPrice', () {
+    const price = RenewalPrice(amountMicros: 4990000, currency: 'USD');
+    const other = RenewalPrice(amountMicros: 9990000, currency: 'USD');
+    PurchaseNote note({
+      String plan = 'monthly',
+      RenewalPrice? shownPrice = price,
+      String provider = 'google',
+      int minute = 0,
+    }) =>
+        PurchaseNote(
+          userId: 'u1',
+          plan: plan,
+          trial: true,
+          provider: provider,
+          shownPrice: shownPrice,
+          params: const {'plan': 'monthly', 'source': 'me'},
+          startedAt: clock.add(Duration(minutes: minute)),
+        );
+
+    Future<PurchaseNotes> sheets(List<PurchaseNote> notes) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final out = PurchaseNotes(prefs, () => clock);
+      for (final n in notes) {
+        await out.add(n);
+      }
+      return out;
+    }
+
+    test('one note returns its price', () async {
+      final notes = await sheets([note()]);
+      final p = notes.sharedShownPrice('u1');
+      expect(p?.amountMicros, price.amountMicros);
+      expect(p?.currency, price.currency);
+    });
+
+    test('two notes that agree return the price', () async {
+      final notes = await sheets([note(), note(minute: 1)]);
+      expect(notes.sharedShownPrice('u1')?.amountMicros, price.amountMicros);
+    });
+
+    test('monthly plus a newer yearly note returns null', () async {
+      final notes = await sheets([note(), note(plan: 'yearly', minute: 1)]);
+      expect(notes.sharedShownPrice('u1'), isNull);
+    });
+
+    test('two notes with different prices return null', () async {
+      final notes = await sheets([
+        note(),
+        note(shownPrice: other, minute: 1),
+      ]);
+      expect(notes.sharedShownPrice('u1'), isNull);
+    });
+
+    test('a note with no price returns null', () async {
+      final notes = await sheets([note(shownPrice: null)]);
+      expect(notes.sharedShownPrice('u1'), isNull);
+    });
+  });
+
+  test('PurchaseNote keeps shown_price and old notes without it still read', () {
+    const price = RenewalPrice(amountMicros: 4990000, currency: 'USD');
+    final note = PurchaseNote(
+      userId: 'u1',
+      plan: 'monthly',
+      trial: true,
+      provider: 'google',
+      shownPrice: price,
+      params: const {'plan': 'monthly', 'source': 'me'},
+      startedAt: clock,
+    );
+    final json = jsonDecode(jsonEncode(note.toJson())) as Map<String, dynamic>;
+    expect(json['shown_price'], {'amount_micros': 4990000, 'currency': 'USD'});
+    final back = PurchaseNote.fromJson(json);
+    expect(back.shownPrice?.amountMicros, 4990000);
+    expect(back.shownPrice?.currency, 'USD');
+    json.remove('shown_price');
+    expect(PurchaseNote.fromJson(json).shownPrice, isNull);
+  });
+
+  testWidgets('recovery after a restart sends the shown price from the note', (tester) async {
+    await open(tester);
+    const price = RenewalPrice(amountMicros: 4990000, currency: 'USD');
+    final note = PurchaseNote(
+      userId: readyUser.id,
+      plan: 'monthly',
+      trial: true,
+      provider: 'google',
+      shownPrice: price,
+      params: const {'plan': 'monthly', 'source': 'me'},
+      startedAt: clock,
+    );
+    await appContainer(tester).read(purchaseNotesProvider).add(note);
+    sheet.left = ['token-1'];
+    await controller(tester).recover([sheet]);
+    await tester.pumpAndSettle();
+    expect(api.shownPrices, hasLength(1));
+    expect(api.shownPrices.single?.amountMicros, price.amountMicros);
+    expect(api.shownPrices.single?.currency, price.currency);
+  });
+
+  testWidgets('recovery with an old note without shown_price still works', (tester) async {
+    await open(tester);
+    final note = PurchaseNote(
+      userId: readyUser.id,
+      plan: 'monthly',
+      trial: true,
+      provider: 'google',
+      params: const {'plan': 'monthly', 'source': 'me'},
+      startedAt: clock,
+    );
+    await appContainer(tester).read(purchaseNotesProvider).add(note);
+    sheet.left = ['token-1'];
+    await controller(tester).recover([sheet]);
+    await tester.pumpAndSettle();
+    expect(api.shownPrices, [null]);
+    expect(await saved(), isNull);
+  });
 
   testWidgets('the normal answer is counted once', (tester) async {
     await open(tester);

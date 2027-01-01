@@ -248,11 +248,11 @@ const _captions = [
   (4.0, 5.0, 'That is what you are wondering, right?', 'यही सोच रहे हैं ना?'),
   (5.09, 5.87, 'Then look!', 'तो देखिए!'),
   (5.92, 7.27, 'Which day is a good one,', 'कौन सा दिन शुभ है,'),
-  (7.47, 8.72, 'and from what time.', 'और कितने बजे से।'),
+  (7.47, 8.72, 'and from what time.', 'और शुभ समय कब शुरू होगा?'),
   (8.72, 9.92, 'It is all here.', 'सब यहाँ है।'),
   (11.12, 12.2, 'And that question', 'और वो सवाल,'),
   (12.23, 13.98, 'we cannot ask anyone?', 'जो किसी से हम पूछ नहीं पाते?'),
   (14.2, 15.45, 'Ask Dhruv.', 'वो ध्रुव से पूछिए।'),
   (17.84, 18.62, 'So come,', 'तो चलिए,'),
-  (18.66, 20.93, 'see which date is yours.', 'देखें आपकी तारीख कौन सी है?'),
+  (18.66, 20.93, 'see which date is yours.', 'देखें, आपके लिए कौन-सी तारीख शुभ है।'),
 ];

@@ -160,7 +160,7 @@ class _ProfileChips extends ConsumerWidget {
                     useSafeArea: true,
                     builder: (context) => SafeArea(child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: PremiumHint(label: s.familyChartHint(p.label), source: 'chart_profile'),
+                      child: PremiumHint(label: s.familyChartHint(p.label), source: 'chart_profile', subject: p.label),
                     )),
                   );
                 } else {

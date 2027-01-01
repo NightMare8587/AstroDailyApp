@@ -28,18 +28,37 @@ class AreaTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
     final free = ref.watch(isPremiumProvider) == false;
+    final large = MediaQuery.textScalerOf(context).scale(12) > 18;
+    final tiles = [
+      for (final a in card.areas)
+        _Tile(
+          key: ValueKey('area-tile-${a.key}'),
+          area: a,
+          s: settings.s,
+          locked: free && !_openAreas.contains(a.key),
+          card: card,
+          large: large,
+        ),
+    ];
+    if (large) {
+      return LayoutBuilder(
+        builder: (context, box) {
+          final width = (box.maxWidth - Gap.s) / 2;
+          return Wrap(
+            spacing: Gap.s,
+            runSpacing: Gap.s,
+            children: [
+              for (final tile in tiles) SizedBox(width: width, child: tile),
+            ],
+          );
+        },
+      );
+    }
     return Row(
       children: [
-        for (final (i, a) in card.areas.indexed) ...[
+        for (final (i, tile) in tiles.indexed) ...[
           if (i > 0) const SizedBox(width: Gap.s),
-          Expanded(
-            child: _Tile(
-              area: a,
-              s: settings.s,
-              locked: free && !_openAreas.contains(a.key),
-              card: card,
-            ),
-          ),
+          Expanded(child: tile),
         ],
       ],
     );
@@ -48,23 +67,30 @@ class AreaTiles extends ConsumerWidget {
 
 class _Tile extends StatelessWidget {
   const _Tile({
+    super.key,
     required this.area,
     required this.s,
     required this.locked,
     required this.card,
+    this.large = false,
   });
   final Area area;
   final Strings s;
   final bool locked;
   final DayCard card;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     final color = Night.areaColor(area.key);
     final scale = MediaQuery.textScalerOf(context);
-    final height = math.max(64.0, 20 + scale.scale(12) + scale.scale(16) * 1.6);
+    final height = large
+        ? math.max(
+            64.0,
+            20 + scale.scale(12) * 1.35 * 2 + scale.scale(16) * 1.6,
+          )
+        : math.max(64.0, 20 + scale.scale(12) + scale.scale(16) * 1.6);
     return Material(
-      key: ValueKey('area-tile-${area.key}'),
       color: Night.surface,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
@@ -100,11 +126,20 @@ class _Tile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(s.areaShort(area.key, area.name.of(s.lang)), style: TodayType.caption),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: large
+                        ? Text(
+                            s.areaShort(area.key, area.name.of(s.lang)),
+                            textAlign: TextAlign.center,
+                            style: TodayType.caption,
+                          )
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              s.areaShort(area.key, area.name.of(s.lang)),
+                              style: TodayType.caption,
+                            ),
+                          ),
                   ),
                   const SizedBox(height: 2),
                   locked

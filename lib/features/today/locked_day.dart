@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_button.dart';
 import 'today_style.dart';
 
 /// What a free account sees on a day after tomorrow: the day, a lock, and one way to open it.
@@ -55,13 +56,10 @@ class LockedDay extends StatelessWidget {
             style: TodayType.body,
           ),
           const SizedBox(height: Gap.l),
-          SizedBox(
-            width: double.infinity,
-            child: GlowButton(
-              key: const ValueKey('locked-day-open'),
-              label: s.seePremium,
-              onTap: () => PaywallPage.openLocked(context, 'day', source: 'today_day'),
-            ),
+          PremiumButton(
+            actionKey: const ValueKey('locked-day-open'),
+            label: s.seePremium,
+            onTap: () => PaywallPage.openLocked(context, 'day', source: 'today_day', date: date),
           ),
         ],
       ),

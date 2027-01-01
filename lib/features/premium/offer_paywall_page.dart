@@ -10,25 +10,41 @@ import '../../core/state/billing.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../decision/decision_button.dart';
 import '../today/today_style.dart';
 
 import 'offer_clip.dart';
 import 'paywall_price.dart';
 import 'premium_account_card.dart';
+import 'premium_button.dart';
 import 'price_shimmer.dart';
 import 'purchase.dart';
+import 'terms_line.dart';
 
 class OfferPaywallPage extends ConsumerStatefulWidget {
-  const OfferPaywallPage({super.key, required this.source});
+  const OfferPaywallPage({
+    super.key,
+    required this.source,
+    this.date,
+    this.subject,
+  });
   final String source;
+  final DateTime? date;
+  final String? subject;
 
-  static Future<void> open(BuildContext context, String source) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OfferPaywallPage(source: source),
-        ),
-      );
+  static Future<void> open(
+    BuildContext context,
+    String source, {
+    DateTime? date,
+    String? subject,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => OfferPaywallPage(
+        source: source,
+        date: date,
+        subject: subject,
+      ),
+    ),
+  );
 
   @override
   ConsumerState<OfferPaywallPage> createState() => _OfferPaywallPageState();
@@ -92,7 +108,11 @@ class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(settingsProvider).s;
-    final (title, subtitle) = s.offerHeadline(widget.source);
+    final (title, subtitle) = s.offerHeadline(
+      widget.source,
+      date: widget.date,
+      subject: widget.subject,
+    );
     final sub = ref.watch(subscriptionProvider).value ?? Subscription.free;
     final padding = MediaQuery.paddingOf(context);
 
@@ -227,14 +247,14 @@ class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecisionButton(
-          key: const ValueKey('buy'),
+        PremiumButton(
+          actionKey: const ValueKey('buy'),
           label: days == null ? s.subscribeMonthly : s.startFreeDays(days),
           busy: _buying,
           onTap: () => _buy(all, plan, price, days),
         ),
         const SizedBox(height: Gap.s),
-        Text(
+        TermsLine(
           s.monthlyOfferTerms(price.text, days: days),
           key: const ValueKey('buy-note'),
           style: const TextStyle(

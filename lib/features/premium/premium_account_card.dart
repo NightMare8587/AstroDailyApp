@@ -50,14 +50,15 @@ class PremiumAccountCard extends ConsumerWidget {
         : null;
     final line = dateText == null
         ? null
-        : switch (sub) {
-            Subscription(trial: true, autoRenewing: true)
-                when playPrice != null =>
-              s.trialCharge(playPrice, dateText),
-            Subscription(trial: true) => dateText,
-            Subscription(autoRenewing: true) => s.premiumRenews(dateText),
-            _ => s.premiumEnds(dateText),
-          };
+        : !sub.autoRenewing
+        ? s.premiumUntil(dateText)
+        : sub.trial
+        ? (sub.source == 'razorpay'
+              ? s.paidTrialRenews(dateText)
+              : playPrice != null
+              ? s.trialCharge(playPrice, dateText)
+              : s.planStartsOn(dateText))
+        : s.premiumRenews(dateText);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),

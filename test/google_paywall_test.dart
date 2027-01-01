@@ -5,6 +5,7 @@ import 'package:astrodaily/core/billing/store.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/premium/paywall_price.dart'
     show PaywallPrice, priceNumber;
+import 'package:astrodaily/features/premium/premium_button.dart';
 import 'package:astrodaily/features/premium/price_shimmer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,10 +52,32 @@ class FakeGoogleStore implements Store {
     offerRequests++;
     await pendingOffers?.future;
     if (failOffers) throw StateError('Play offers unavailable');
-    return storePrices.map(
-      (id, price) =>
-          MapEntry(id, StoreOffer(price: price, trialDays: trialDays[id])),
-    );
+    String? codeFor(String price) {
+      if (price.contains('₹') || price.contains('INR')) return 'INR';
+      if (price.contains('€') || price.contains('EUR')) return 'EUR';
+      if (price.contains('£') || price.contains('GBP')) return 'GBP';
+      if (price.contains('CA\$')) return 'CAD';
+      if (price.contains('A\$')) return 'AUD';
+      if (price.contains('\$') || price.contains('USD')) return 'USD';
+      if (price.contains('¥') || price.contains('JPY')) return 'JPY';
+      if (price.contains('AED')) return 'AED';
+      return null;
+    }
+
+    return storePrices.map((id, price) {
+      final amount = priceNumber(price);
+      final code = codeFor(price);
+      return MapEntry(
+        id,
+        StoreOffer(
+          price: price,
+          trialDays: trialDays[id],
+          amount: amount,
+          amountMicros: amount == null ? null : (amount * 1000000).round(),
+          currencyCode: code,
+        ),
+      );
+    });
   }
 }
 
@@ -67,6 +90,19 @@ void main() {
     expect(priceNumber('1 299,50 €'), 1299.5);
     expect(priceNumber('Free'), isNull);
     expect(priceNumber(null), isNull);
+  });
+
+  test('Play prices keep their own text and only drop a trailing zero fraction', () {
+    String? textOf(String price, {double? amount, String? currency}) =>
+        PaywallPrice.fromPlay(StoreOffer(price: price, amount: amount, currencyCode: currency))?.text;
+    expect(textOf('₹299.00', amount: 299, currency: 'INR'), '₹299');
+    expect(textOf('₹1,299.00', amount: 1299, currency: 'INR'), '₹1,299');
+    expect(textOf(r'$4.99', amount: 4.99, currency: 'USD'), r'$4.99');
+    expect(textOf('1.299,00 €', amount: 1299, currency: 'EUR'), '1.299 €');
+    expect(textOf('Rp 49.000', amount: 49000, currency: 'IDR'), 'Rp 49.000');
+    expect(textOf('¥1,000', amount: 1000, currency: 'JPY'), '¥1,000');
+    expect(textOf('KWD 1.500', amount: 1.5, currency: 'KWD'), 'KWD 1.500');
+    expect(textOf('₹29.00'), '₹29');
   });
 
   test('Play supplies the currency for prices with an ambiguous symbol', () {
@@ -126,6 +162,17 @@ void main() {
       );
       expect(k('buy-price-shimmer'), findsOneWidget);
       expect(tester.widget<InkWell>(k('buy')).onTap, isNull);
+      expect(
+        tester
+            .widget<Opacity>(
+              find.descendant(
+                of: find.byType(PremiumButton),
+                matching: find.byType(Opacity),
+              ),
+            )
+            .opacity,
+        1,
+      );
       expect(find.textContaining(RegExp(r'₹(?:49|399)(?!\d)')), findsNothing);
       expect(k('plan-save'), findsNothing);
       expect(find.textContaining('a month'), findsNothing);
@@ -133,8 +180,8 @@ void main() {
       store.pendingOffers!.complete();
       await tester.pumpAndSettle();
       expect(find.byType(PriceShimmer), findsNothing);
-      expect(find.text('₹29.00'), findsOneWidget);
-      expect(find.text('₹99.00'), findsOneWidget);
+      expect(find.text('₹29'), findsOneWidget);
+      expect(find.text('₹99'), findsOneWidget);
       expect(tester.widget<InkWell>(k('buy')).onTap, isNotNull);
     },
   );
@@ -170,7 +217,7 @@ void main() {
         ..storePrices = const {'monthly': '₹29.00'};
       await tapKey(tester, const ValueKey('prices-retry'));
       expect(store.offerRequests, 2);
-      expect(find.text('₹29.00'), findsOneWidget);
+      expect(find.text('₹29'), findsOneWidget);
       expect(find.text('Could not load prices'), findsOneWidget);
       expect(tester.widget<InkWell>(k('buy')).onTap, isNull);
       await tapKey(tester, const ValueKey('plan-monthly'));
@@ -211,8 +258,8 @@ void main() {
       await tester.tap(k('tab-4'));
       await tester.pumpAndSettle();
       await tapKey(tester, const ValueKey('me-premium'));
-      expect(find.text('₹29.00'), findsOneWidget);
-      expect(find.text('₹99.00'), findsOneWidget);
+      expect(find.text('₹29'), findsOneWidget);
+      expect(find.text('₹99'), findsOneWidget);
       expect(find.textContaining(RegExp(r'₹(?:49|399)(?!\d)')), findsNothing);
       expect(find.text('Start free trial'), findsNothing);
 
@@ -251,7 +298,7 @@ void main() {
     await tapKey(tester, const ValueKey('me-premium'));
     expect(find.text('Start free trial'), findsNothing);
     await tapKey(tester, const ValueKey('plan-monthly'));
-    expect(find.text('14 days free, then ₹29.00'), findsOneWidget);
+    expect(find.text('14 days free, then ₹29'), findsOneWidget);
     expect(find.text('Start free trial'), findsOneWidget);
     await tapKey(tester, const ValueKey('buy'));
     expect(api.bought, ['play-token-for-monthly']);

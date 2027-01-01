@@ -208,20 +208,34 @@ void main() {
     await tapKey(tester, const ValueKey('see-dates'));
     expect(tester.widget<Text>(k('hard-free')).data, '3 days free');
     expect(tester.widget<Text>(k('hard-free')).style!.fontSize, 36);
-    expect(tester.widget<Text>(k('hard-then')).data, 'then ₹29.00 per month');
+    expect(tester.widget<Text>(k('hard-then')).data, 'then ₹29 per month');
     expect(tester.widget<Text>(k('hard-then')).style!.fontSize, 12);
     expect(find.text('Start free trial'), findsOneWidget);
     expect(find.text('Renews monthly.'), findsOneWidget);
+    expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
     expect(find.textContaining('99.00'), findsNothing); // the yearly plan is not offered
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(IconButton), findsOneWidget); // the account
+  });
+
+  testWidgets('Hindi terms keep the Google Play cancel line', (tester) async {
+    await open(tester, answered: 'job', lang: 'hi');
+    await tapKey(tester, const ValueKey('see-dates'));
+    expect(
+      find.text('हर महीने अपने आप नवीनीकृत होता है।'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Google Play में कभी भी रद्द करें।'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('no trial from Google Play: nothing says free', (tester) async {
     final store = FakeGoogleStore();
     await open(tester, answered: 'marriage', store: store);
     await tapKey(tester, const ValueKey('see-dates'));
-    expect(find.text('₹29.00 per month'), findsOneWidget);
+    expect(find.text('₹29 per month'), findsOneWidget);
     expect(find.text('Subscribe'), findsOneWidget);
     expect(find.textContaining(RegExp('free', caseSensitive: false)), findsNothing);
     await tapKey(tester, const ValueKey('hard-buy'));
@@ -566,7 +580,7 @@ void main() {
     await tapKey(tester, const ValueKey('see-dates'));
     expect(tester.takeException(), isNull);
     expect(find.text('3 दिन मुफ़्त'), findsOneWidget);
-    expect(find.text('फिर ₹29.00 हर महीने'), findsOneWidget);
+    expect(find.text('फिर ₹29 हर महीने'), findsOneWidget);
   });
 
   test('a locked answer has no dates in it', () {

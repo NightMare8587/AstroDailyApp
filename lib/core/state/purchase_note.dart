@@ -19,6 +19,7 @@ class PurchaseNote {
     this.amount,
     this.currency,
     this.formattedPrice,
+    this.shownPrice,
     this.closedAt,
   });
 
@@ -27,6 +28,7 @@ class PurchaseNote {
   final double? amount;
   final String? currency;
   final String? formattedPrice;
+  final RenewalPrice? shownPrice; // the recurring price Play showed, for the server's renewal display
   final Map<String, Object> params; // plan, source and whatever else goes with the events
   final DateTime startedAt;
   final DateTime? closedAt; // the payment sheet was closed or failed: it may still have paid
@@ -34,7 +36,7 @@ class PurchaseNote {
   String get id => '${startedAt.microsecondsSinceEpoch}';
 
   PurchaseNote closed(DateTime at) => PurchaseNote(
-      userId: userId, plan: plan, trial: trial, provider: provider, params: params, startedAt: startedAt, amount: amount, currency: currency, formattedPrice: formattedPrice, closedAt: at);
+      userId: userId, plan: plan, trial: trial, provider: provider, params: params, startedAt: startedAt, amount: amount, currency: currency, formattedPrice: formattedPrice, shownPrice: shownPrice, closedAt: at);
 
   Map<String, Object?> toJson() => {
         'user': userId,
@@ -45,6 +47,9 @@ class PurchaseNote {
         'amount': amount,
         'currency': currency,
         'formatted_price': formattedPrice,
+        'shown_price': shownPrice == null
+            ? null
+            : {'amount_micros': shownPrice!.amountMicros, 'currency': shownPrice!.currency},
         'at': startedAt.toIso8601String(),
         'closed': closedAt?.toIso8601String(),
       };
@@ -58,6 +63,7 @@ class PurchaseNote {
         amount: (j['amount'] as num?)?.toDouble(),
         currency: j['currency'] as String?,
         formattedPrice: j['formatted_price'] as String?,
+        shownPrice: RenewalPrice.tryParse(j['shown_price']),
         startedAt: DateTime.parse(j['at'] as String),
         closedAt: j['closed'] == null ? null : DateTime.parse(j['closed'] as String),
       );
@@ -90,6 +96,29 @@ class PurchaseNotes {
       notes.isEmpty ? _prefs.remove(_key) : _prefs.setString(_key, jsonEncode([for (final n in notes) n.toJson()]));
 
   bool pendingFor(String userId) => _read().any((n) => n.userId == userId);
+
+  /// The shown price to send on recovery after a restart, only when every Google note
+  /// for this person is for the same plan and has the same shown price.
+  RenewalPrice? sharedShownPrice(String userId) {
+    RenewalPrice? price;
+    String? plan;
+    var seen = false;
+    for (final n in _read()) {
+      if (n.userId != userId || n.provider != 'google') continue;
+      final p = n.shownPrice;
+      if (p == null) return null;
+      if (!seen) {
+        seen = true;
+        plan = n.plan;
+        price = p;
+      } else if (n.plan != plan ||
+          p.amountMicros != price!.amountMicros ||
+          p.currency != price.currency) {
+        return null;
+      }
+    }
+    return seen ? price : null;
+  }
 
   Future<void> add(PurchaseNote note) => _write([..._read(), note]);
 

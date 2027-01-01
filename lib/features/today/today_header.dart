@@ -143,32 +143,51 @@ class DayStrip extends ConsumerWidget {
     final s = settings.s;
     final offset = ref.watch(dayOffsetProvider);
     final now = DateTime.now();
+    final scaler = MediaQuery.textScalerOf(context);
+    final large = scaler.scale(12) > 18;
+    Widget tile(int i, {required bool large}) => _DayTile(
+      key: ValueKey('day-tile-$i'),
+      caption: i == 0
+          ? s.today
+          : _fmt(now.add(Duration(days: i)), settings.lang, 'EEE'),
+      number: '${now.add(Duration(days: i)).day}',
+      on: offset == i,
+      locked: i >= 2 && ref.watch(isPremiumProvider) == false,
+      large: large,
+      onTap: () {
+        if (offset != i && (i < 2 || ref.read(isPremiumProvider) != false)) {
+          recordFeatureOpen(context, 'day');
+        }
+        ref.read(dayOffsetProvider.notifier).set(i);
+      },
+    );
+    if (large) {
+      final cellWidth = math.max(56.0, scaler.scale(12) * 6 + 16);
+      return SingleChildScrollView(
+        key: const ValueKey('day-strip-scroll'),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) const SizedBox(width: Gap.s),
+              SizedBox(
+                width: cellWidth,
+                child: (personal || i < 2)
+                    ? tile(i, large: true)
+                    : const SizedBox(height: 56),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return Row(
       children: [
         for (var i = 0; i < 5; i++) ...[
           if (i > 0) const SizedBox(width: Gap.s),
           Expanded(
             child: (personal || i < 2)
-                ? _DayTile(
-                    key: ValueKey('day-tile-$i'),
-                    caption: i == 0
-                        ? s.today
-                        : _fmt(
-                            now.add(Duration(days: i)),
-                            settings.lang,
-                            'EEE',
-                          ),
-                    number: '${now.add(Duration(days: i)).day}',
-                    on: offset == i,
-                    locked: i >= 2 && ref.watch(isPremiumProvider) == false,
-                    onTap: () {
-                      if (offset != i &&
-                          (i < 2 || ref.read(isPremiumProvider) != false)) {
-                        recordFeatureOpen(context, 'day');
-                      }
-                      ref.read(dayOffsetProvider.notifier).set(i);
-                    },
-                  )
+                ? tile(i, large: false)
                 : const SizedBox(height: 56),
           ),
         ],
@@ -185,12 +204,14 @@ class _DayTile extends StatelessWidget {
     required this.on,
     required this.onTap,
     this.locked = false,
+    this.large = false,
   });
   final String caption;
   final String number;
   final bool on;
   final VoidCallback onTap;
   final bool locked; // Premium day: a small lock beside the number
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -207,14 +228,25 @@ class _DayTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  caption,
-                  style: TodayType.caption.copyWith(
-                    color: on ? const Color(0xFF4A4580) : Night.muted,
-                  ),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: large
+                    ? Text(
+                        caption,
+                        textAlign: TextAlign.center,
+                        style: TodayType.caption.copyWith(
+                          color: on ? const Color(0xFF4A4580) : Night.muted,
+                        ),
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          caption,
+                          style: TodayType.caption.copyWith(
+                            color: on ? const Color(0xFF4A4580) : Night.muted,
+                          ),
+                        ),
+                      ),
               ),
               const SizedBox(height: 2),
               FittedBox(

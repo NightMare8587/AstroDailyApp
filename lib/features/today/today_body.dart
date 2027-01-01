@@ -50,14 +50,14 @@ class TodayBody extends ConsumerWidget {
           const SizedBox(height: Gap.s),
           ForYouLine(line: line, s: s),
         ],
-        const SizedBox(height: Gap.s),
-        AreaTiles(card: card),
-        const SizedBox(height: Gap.s),
         if (offset == 0 && card.dailyCards.isNotEmpty) ...[
-          ForTodayRow(cards: card.dailyCards, lang: lang),
           const SizedBox(height: Gap.m),
+          ForTodayRow(cards: card.dailyCards, lang: lang),
         ],
+        const SizedBox(height: Gap.m),
         BestTimeCard(card: card, offset: offset, includePersonalLine: false),
+        const SizedBox(height: Gap.m),
+        AreaTiles(card: card),
         const SizedBox(height: Gap.m),
         if (offset == 0) ...[
           const ExploreGrid(),

@@ -6,6 +6,7 @@ import '../../core/state/providers.dart';
 import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_button.dart';
 import 'today_style.dart';
 
 /// The written paragraph for the day. The server builds it the first time and keeps it, so it does not change. A free
@@ -95,7 +96,7 @@ class _Body extends StatelessWidget {
           const SizedBox(height: Gap.s),
           KeyedSubtree(
             key: const ValueKey('daily-text-premium'),
-            child: LightPillButton(
+            child: PremiumButton(
               label: readFull,
               onTap: () => PaywallPage.openLocked(context, 'horoscope', source: tomorrow ? 'horoscope_tomorrow' : 'horoscope'),
             ),

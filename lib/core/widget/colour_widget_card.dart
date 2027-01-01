@@ -89,7 +89,7 @@ Future<Uint8List> renderColourWidgetCard(ColourWidgetData d, {double scale = 2.5
 
   final swatch = RRect.fromRectAndRadius(const Rect.fromLTWH(19, 16, 58, 58), const Radius.circular(17));
   canvas.drawRRect(swatch, Paint()..color = wearColours[d.swatch] ?? Night.surfaceRaised);
-  canvas.drawRRect(swatch, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = swatchEdge);
+  canvas.drawRRect(swatch, Paint()..style = PaintingStyle.stroke..strokeWidth = d.swatch == 'white' ? 1.5 : 1..color = d.swatch == 'white' ? const Color(0xFF6B6890) : swatchEdge);
   text(d.dateText, 12, FontWeight.w600, Night.muted, maxWidth: 270).paint(canvas, const Offset(91, 22));
   fitted(d.headline, 25, FontWeight.w800, Night.text, 270).paint(canvas, const Offset(91, 39));
 

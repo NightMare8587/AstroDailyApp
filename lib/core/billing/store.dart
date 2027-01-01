@@ -89,11 +89,12 @@ class GooglePlayStore implements Store {
           ),
         );
       } else if (includeTrials && out[id]?.offer.trialDays == null) {
+        if (id != 'monthly') continue;
         final phases = details.pricingPhases;
         if (phases.length != 2 || phases.first.priceAmountMicros != 0) continue;
         final paid = phases.last;
         if (paid.priceAmountMicros <= 0 || paid.recurrenceMode != RecurrenceMode.infiniteRecurring ||
-            (id == 'monthly' && paid.billingPeriod != 'P1M')) {
+            paid.billingPeriod != 'P1M') {
           continue;
         }
         final period = RegExp(r'^P(\d+)([DW])$').firstMatch(phases.first.billingPeriod);

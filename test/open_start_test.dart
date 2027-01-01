@@ -13,6 +13,7 @@ import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:astrodaily/features/me/me_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'google_paywall_test.dart' show FakeGoogleStore;
@@ -167,6 +168,80 @@ void main() {
     },
   );
 
+  testWidgets('the early offer waits while the live reply is being typed over', (
+    tester,
+  ) async {
+    final api = OpenStartApi();
+    await pumpOpenStart(tester, api);
+    await answerFirstQuestion(tester);
+    await tapKey(tester, const ValueKey('follow-up-0'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('ask-input'));
+    await tester.enterText(_key('ask-input'), 'my own follow-up');
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(_key('paywall-title'), findsNothing);
+
+    await tester.enterText(_key('ask-input'), '');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(_key('paywall-title'), findsOneWidget);
+  });
+
+  testWidgets('the early offer waits while the reply is scrolled away and restarts', (
+    tester,
+  ) async {
+    final api = OpenStartApi();
+    api.chatSaved = [
+      for (var i = 0; i < 6; i++) ...[
+        const ChatMessage(role: 'user', text: 'Earlier question'),
+        const ChatMessage(role: 'assistant', text: 'Earlier answer from Dhruv.'),
+      ],
+    ];
+    await pumpOpenStart(tester, api);
+    await answerFirstQuestion(tester);
+    await tapKey(tester, const ValueKey('follow-up-0'));
+    await tester.pumpAndSettle();
+    final reply = find.textContaining('A calm answer to:');
+    expect(reply, findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.dragFrom(const Offset(200, 300), const Offset(0, 600));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(_key('paywall-title'), findsNothing);
+
+    await tester.dragFrom(const Offset(200, 300), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(_key('paywall-title'), findsOneWidget);
+  });
+
+  testWidgets('a finish call with no matching account does not leave the flow stuck', (
+    tester,
+  ) async {
+    final api = OpenStartApi();
+    await pumpOpenStart(tester, api);
+    await answerFirstQuestion(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(_key('open-app')),
+    );
+    container.read(authProvider.notifier).sessionEnded();
+    await tester.tap(_key('open-app'));
+    // The account is back (same id) before the next frame: the flow must still be able to finish.
+    api.loginResult = openUser;
+    await container.read(authProvider.notifier).signIn();
+    await tester.pumpAndSettle();
+    await tester.tap(_key('open-app'));
+    await tester.pumpAndSettle();
+    expect(_key('paywall-title'), findsOneWidget);
+    await tapKey(tester, const ValueKey('paywall-close'));
+    expect(_key('today-headline'), findsOneWidget);
+  });
+
   testWidgets('skipping the follow-up also shows the early paywall only once', (
     tester,
   ) async {
@@ -216,38 +291,35 @@ void main() {
       'Ask Dhruv every day': ['first', 'first_skip', 'push', 'offer_push'],
       'Ask Dhruv more today': ['ask_limit'],
       'See your best time today': ['best_time'],
-      'See your good days ahead': [
-        'muhurta',
-        'calendar',
-        'day',
-        'calendar_day',
-        'today_day',
-        'week_day',
-        'date_check',
-        'date_check_task',
-        'date_check_full',
-        'week',
-      ],
-      'Read your full horoscope for today': ['horoscope'],
-      'Read your full horoscope for tomorrow': ['horoscope_tomorrow'],
+      'See that day’s forecast': ['day', 'calendar_day', 'today_day', 'week_day'],
+      'See your next seven days': ['week'],
+      'Find a good time': ['muhurta'],
+      'See every day’s good score': ['calendar'],
+      'Check if a date suits your plan': ['date_check'],
+      'Check this date for your activity': ['date_check_task'],
+      'See the full date check': ['date_check_full'],
+      'Read today’s full horoscope': ['horoscope'],
+      'Read tomorrow’s full horoscope': ['horoscope_tomorrow'],
       'See all 5 planets today': ['planet_story'],
-      'See your love score today': ['area_relationships'],
-      'See your health score today': ['area_health'],
-      'See your mind score today': ['area_mind'],
-      'See all your scores today': ['area', 'area_career', 'area_money'],
+      'See today’s love outlook': ['area_relationships'],
+      'See today’s wellbeing reading': ['area_health'],
+      'See today’s mindset reading': ['area_mind'],
+      'See all five area readings': ['area'],
+      'See today’s career reading': ['area_career'],
+      'See today’s money reading': ['area_money'],
       'Read what your chart means': ['chart_meaning'],
-      'Read your whole chart': [
-        'chart_premium',
-        'chart_scheme',
-        'chart_profile',
-        'chart_navamsa',
-        'chart_saptamsa',
-        'chart_dashamsa',
-        'chart_readings',
-        'yogas',
-        'dasha',
-      ],
-      'This is part of Premium': ['ask_voice', 'sound_track', 'solar'],
+      'Read your full birth chart': ['chart_premium'],
+      'See this person’s full chart': ['chart_profile'],
+      'See every chart style': ['chart_scheme'],
+      'See your navamsa chart': ['chart_navamsa'],
+      'See your saptamsa chart': ['chart_saptamsa'],
+      'See your dashamsa chart': ['chart_dashamsa'],
+      'Read every planet’s placement': ['chart_readings'],
+      'Read all your yogas': ['yogas'],
+      'Understand your dasha': ['dasha'],
+      'Listen to Dhruv’s replies': ['ask_voice'],
+      'Play every calming sound': ['sound_track'],
+      'See the sky on any date': ['solar'],
     };
     for (final group in groups.entries) {
       for (final source in group.value) {
@@ -255,10 +327,89 @@ void main() {
         final hindi = const Strings('hi').offerHeadline(source);
         expect(english.$1, group.key, reason: source);
         expect(english.$2, isNotEmpty, reason: source);
+        expect(english.$1.toLowerCase(), isNot(contains('auspicious')), reason: source);
+        expect(english.$2.toLowerCase(), isNot(contains('auspicious')), reason: source);
         expect(hindi.$1, matches(RegExp(r'[\u0900-\u097f]')), reason: source);
         expect(hindi.$2, matches(RegExp(r'[\u0900-\u097f]')), reason: source);
       }
     }
+  });
+
+  test('day titles use the tapped weekday and chart titles use the placement', () {
+    const en = Strings('en'), hi = Strings('hi');
+    expect(
+      en.offerHeadline('today_day', date: DateTime(2027, 1, 3)).$1,
+      'Sunday’s forecast',
+    );
+    expect(
+      hi.offerHeadline('calendar_day', date: DateTime(2027, 1, 4)).$1,
+      'सोमवार का राशिफल देखें',
+    );
+    expect(
+      en.offerHeadline('chart_meaning', subject: 'Sun in Cancer').$1,
+      'What Sun in Cancer means for you',
+    );
+    expect(
+      hi.offerHeadline('chart_meaning', subject: 'कर्क में सूर्य').$1,
+      'कर्क में सूर्य का आपके लिए क्या मतलब है?',
+    );
+    expect(en.offerHeadline('dasha', subject: 'Saturn').$1, 'Understand your Saturn dasha');
+    expect(hi.offerHeadline('dasha', subject: 'शनि').$1, 'अपनी शनि दशा को समझें');
+    expect(en.offerHeadline('chart_profile', subject: 'Asha').$1, 'See Asha’s full chart');
+    expect(hi.offerHeadline('chart_profile', subject: 'आशा').$1, 'आशा की पूरी कुंडली देखें');
+  });
+
+  test('Hindi copy uses the everyday wording from the review', () {
+    const hi = Strings('hi');
+    expect(hi.decSub, 'जो बात आपसे सबसे ज़्यादा जुड़ती हो, उसे चुनें।');
+    expect(hi.decLoveLine, 'रिश्ते, शादी और नए साथी');
+    expect(hi.decFamilyLine, 'माता-पिता, बच्चे और घर');
+    expect(hi.decGetAnswer, 'जवाब देखें');
+    expect(
+      hi.askDisclaimer,
+      'यह सिर्फ़ सोच-विचार के लिए है। इसे इलाज, कानून या पैसों की सलाह न समझें।',
+    );
+    expect(hi.askLeft(2), 'आज 2 मुफ़्त सवाल और पूछ सकते हैं।');
+    expect(hi.askLeft(5, free: false), 'आज 5 सवाल और पूछ सकते हैं।');
+    expect(hi.startFreeDays(3), '3 दिन मुफ़्त शुरू करें');
+    expect(
+      hi.offerHeadline('first').$2,
+      'आपकी कुंडली, शुभ समय और शुभ तारीखें।',
+    );
+    expect(hi.seeBestTimeWithPremium, 'प्रीमियम में शुभ समय देखें');
+    expect(hi.headline(4), 'आज पहल करने का अच्छा दिन है।');
+    expect(hi.sounds, 'ध्वनि');
+    expect(hi.me, 'प्रोफ़ाइल');
+    expect(hi.offerHeadline('chart_scheme').$1, 'कुंडली के सभी रूप देखें');
+    expect(hi.limitFirstDay, 'आज के 3 मुफ़्त सवाल पूरे हुए।');
+    expect(hi.nextFreeQuestionTomorrow, 'कल फिर मुफ़्त सवाल पूछ सकते हैं।');
+    expect(
+      hi.offerHeadline('ask_limit').$2,
+      'प्रीमियम में रोज़ 30 सवाल तक पूछ सकते हैं।',
+    );
+  });
+
+  test('terms use every month or every year in both languages', () {
+    expect(
+      const Strings('en').monthlyOfferTerms('₹299', days: 3),
+      '3 days free, then ₹299 every month. Cancel anytime in Google Play.',
+    );
+    expect(
+      const Strings('en').monthlyOfferTerms('₹299'),
+      '₹299 every month. Cancel anytime in Google Play.',
+    );
+    expect(
+      const Strings('en').monthlyOfferTerms('₹1,299', yearly: true),
+      '₹1,299 every year. Cancel anytime in Google Play.',
+    );
+    expect(
+      const Strings('hi').monthlyOfferTerms('₹299', days: 3),
+      '3 दिन मुफ़्त, फिर हर महीने ₹299। Google Play में कभी भी रद्द करें।',
+    );
+    expect(
+      const Strings('hi').monthlyOfferTerms('₹1,299', yearly: true),
+      'हर साल ₹1,299। Google Play में कभी भी रद्द करें।',
+    );
   });
 
   for (final days in <int?>[5, null]) {
@@ -279,9 +430,16 @@ void main() {
       );
       expect(
         find.text(
-          '${days == null ? '' : '$days days free, then '}12,49 € a month. Cancel anytime in Google Play.',
+          '${days == null ? '' : '$days days free, then '}12,49 € every month.',
         ),
         findsOneWidget,
+      );
+      expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
+      expect(
+        find.text(
+          '${days == null ? '' : '$days days free, then '}12,49 € every month. Cancel anytime in Google Play.',
+        ),
+        findsNothing,
       );
       store.cancel = true;
       await tapKey(tester, const ValueKey('buy'));
@@ -366,8 +524,8 @@ void main() {
   );
 
   for (final (kind, title) in [
-    ('first_day', 'You have used your 3 free questions today'),
-    ('daily', 'You have used today’s free question'),
+    ('first_day', '3 free questions used today'),
+    ('daily', 'Today’s free question is used'),
   ]) {
     testWidgets(
       'shows $kind after the reply and counts the exhausted allowance once',
