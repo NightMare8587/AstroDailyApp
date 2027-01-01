@@ -30,7 +30,7 @@ void main() {
     expect(find.textContaining('For reflection only'), findsOneWidget);
   });
 
-  testWidgets('the order: the areas, then what suits and what to go easy on side by side, then the best time', (tester) async {
+  testWidgets('best time follows the areas, and the suggestions remain side by side', (tester) async {
     await pumpApp(tester, prefs: {'rashi': 4});
     final tiles = tester.getBottomLeft(find.byKey(const ValueKey('area-tile-mind'))).dy;
     final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase())).dy;
@@ -38,7 +38,8 @@ void main() {
     final best = tester.getTopLeft(find.byKey(const ValueKey('best-time-card'), skipOffstage: false)).dy;
     expect(suits, greaterThan(tiles)); // under the area tiles
     expect(goEasyOn, suits); // side by side
-    expect(best, greaterThan(suits)); // the good time follows the suggestions
+    expect(best, greaterThan(tiles));
+    expect(best, lessThan(suits));
     expect(find.text(fixtureCard().best.first.range.replaceAll('–', ' – ')), findsOneWidget);
   });
 
@@ -137,6 +138,8 @@ void main() {
     await pumpApp(tester, prefs: {'rashi': 4}, api: api);
     expect(find.textContaining('Could not load today'), findsOneWidget);
     api.fail = false;
+    await tester.ensureVisible(find.text('Try again'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not load today'), findsNothing);

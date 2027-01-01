@@ -8,12 +8,13 @@ import 'providers.dart';
 /// The free answer of a hard-paywall account. Read again when the account locks or unlocks, because the dates come
 /// and go with it.
 class DecisionController extends AsyncNotifier<Decision> {
-  static const _none = Decision(locked: false);
+  static const _none = Decision(locked: false, available: false);
 
   @override
   Future<Decision> build() async {
-    final (id, hard, _) = ref.watch(authProvider.select((a) => (a.user?.id, a.user?.hardPaywall ?? false, a.locked)));
-    if (id == null || !hard) return _none;
+    final (id, decisionEnabled, _) = ref.watch(authProvider.select((a) =>
+      (a.user?.id, a.user?.hardPaywall == true || a.user?.openStart == true, a.locked)));
+    if (id == null || !decisionEnabled) return _none;
     return _guard(() => ref.read(apiClientProvider).decision());
   }
 

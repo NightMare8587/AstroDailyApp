@@ -5,12 +5,13 @@ import 'package:intl/intl.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/chat.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../premium/lock_card.dart';
+import '../premium/premium_hint.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
@@ -105,7 +106,7 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
           alignment: Alignment.center,
           decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(99)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (lockedHere) ...[const Icon(Icons.lock_outline_rounded, size: 13, color: Night.gold), const SizedBox(width: 4)],
+            if (lockedHere) ...[const Icon(Icons.lock_outline_rounded, size: 13, color: Night.muted), const SizedBox(width: 4)],
             Text(dateCheckTaskName(s, id), style: TodayType.body.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? Night.night950 : Night.muted)),
           ]),
         ),
@@ -183,7 +184,7 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
             Text(_fmt(_date, lang), key: const ValueKey('dc-date-line'), style: TodayType.caption),
             const SizedBox(height: Gap.s),
             if (locked)
-              LockCard(key: const ValueKey('dc-task-locked'), feature: 'date_check_task', title: dateCheckTaskName(s, _task), line: s.dcTaskLocked)
+              PremiumHint(key: const ValueKey('dc-task-locked'), source: 'date_check_task', label: s.dateCheckHint)
             else
               _Result(task: _task, date: _date, fmt: _fmt, onPickDate: (d) => setState(() => _date = d)),
           ]),
@@ -283,7 +284,7 @@ class _Result extends ConsumerWidget {
     return res.when(
       loading: () => const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(key: ValueKey('dc-loading')))),
       error: (e, _) => e is ApiException && e.status == 402
-          ? LockCard(key: const ValueKey('dc-task-locked'), feature: 'date_check_task', title: dateCheckTaskName(s, task), line: s.dcTaskLocked)
+          ? PremiumHint(key: const ValueKey('dc-task-locked'), source: 'date_check_task', label: s.dateCheckHint)
           : Column(children: [
               Text(s.loadError, key: const ValueKey('dc-error'), style: const TextStyle(color: Night.muted)),
               TextButton(onPressed: () => ref.invalidate(dateCheckProvider((task, date))), child: Text(s.retry)),
@@ -324,7 +325,7 @@ class _Result extends ConsumerWidget {
           ),
           const SizedBox(height: Gap.m),
           if (!c.full)
-            LockCard(key: const ValueKey('dc-full-locked'), feature: 'date_check_full', title: s.dcFullTitle, line: s.dcFullLine)
+            PremiumHint(key: const ValueKey('dc-full-locked'), source: 'date_check_full', label: s.dateCheckHint)
           else ...[
             if (c.windows.isNotEmpty) ...[
               _Heading(s.dcTimes),

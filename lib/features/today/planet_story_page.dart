@@ -11,12 +11,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/api/chat.dart';
 import '../../core/api/planet_cards.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/ask_screen.dart';
-import '../premium/paywall_page.dart';
+import '../premium/premium_hint.dart';
 
 /// Hands a card's picture to the phone's share sheet. Tests replace this.
 Future<void> Function(Uint8List png, String name) planetCardSharer =
@@ -124,11 +125,16 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
             ),
           ),
           data: (all) {
-            // The cards a free account can read come first; the locked ones follow in their usual order.
-            final list = [
-              ...all.where((c) => !c.locked),
-              ...all.where((c) => c.locked),
-            ];
+            final list = all.where((card) => !card.locked).toList();
+            final hasLocked = all.length > list.length;
+            if (list.isEmpty) {
+              return Column(children: [
+                Align(alignment: Alignment.topRight, child: CloseButton()),
+                if (hasLocked) PremiumHint(label: s.planetsHint, source: 'planet_story'),
+              ]);
+            }
+            final current = _page.clamp(0, list.length - 1);
+            final showHint = hasLocked && current == list.length - 1;
             return Stack(
               children: [
                 PageView.builder(
@@ -144,7 +150,7 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                             lang: settings.lang,
                             s: s,
                             watermark: _sharing,
-                            bottomGap: _sharing ? 0 : 56,
+                            bottomGap: _sharing ? 0 : showHint ? 104 : 56,
                           ),
                         )
                       : PlanetStoryCard(
@@ -182,11 +188,11 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                           ],
                         ),
                       ),
-                      if (!list[_page].locked)
+                      if (!list[current].locked)
                         IconButton(
                           key: const ValueKey('planet-share'),
                           tooltip: s.shareCard,
-                          onPressed: () => _share(list[_page]),
+                          onPressed: () => _share(list[current]),
                           icon: const Icon(
                             Icons.share_rounded,
                             color: Night.muted,
@@ -203,13 +209,18 @@ class _PlanetStoryPageState extends ConsumerState<PlanetStoryPage> {
                     ],
                   ),
                 ),
-                if (!list[_page].locked)
+                if (!list[current].locked)
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 18,
                     child: Center(
-                      child: AskAboutButton(topic: _topic(list[_page], s)),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        if (showHint)
+                          Center(child: PremiumHint(key: const ValueKey('planet-unlock'),
+                            label: s.planetsHint, source: 'planet_story')),
+                        AskAboutButton(topic: _topic(list[current], s)),
+                      ]),
                     ),
                   ),
               ],
@@ -363,24 +374,6 @@ class PlanetStoryCard extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 22),
-                if (card.locked)
-                  OutlinedButton(
-                    key: const ValueKey('planet-unlock'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Night.gold,
-                      side: const BorderSide(color: Night.gold),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                    ),
-                    onPressed: () => PaywallPage.openLocked(context, 'planet_story'),
-                    child: Text(
-                      s.unlockPremium,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  )
-                else
                   Container(
                     key: const ValueKey('planet-message'),
                     width: double.infinity,

@@ -25,6 +25,8 @@ Future<bool> purchasePlan(
   required bool trial,
   required String source,
   Map<String, Object> extra = const {},
+  void Function(String)? onError,
+  int? shownTrialDays,
 }) async {
   final store = ref.read(storeProvider(plans.provider));
   if (store == null) return false;
@@ -32,7 +34,13 @@ Future<bool> purchasePlan(
   final toaster = ref.read(toasterProvider);
   final analytics = ref.read(analyticsProvider);
   final params = {'plan': plan.id, 'source': source, ...extra};
+  analytics.event(AnalyticsEvent.paywallButton, {'source': source});
   analytics.event(AnalyticsEvent.purchaseStarted, params);
+  void playResult(String result) {
+    if (plans.provider == 'google') {
+      analytics.event(AnalyticsEvent.playSheet, {'source': source, 'result': result});
+    }
+  }
   final updates = ref.read(appMomentsProvider.notifier)..purchaseStarted(); // no hard update over a payment
   try {
     final result = await ref
@@ -44,6 +52,9 @@ Future<bool> purchasePlan(
           provider: plans.provider,
           amount: price.amount,
           currency: price.currency,
+          formattedPrice: price.text,
+          shownPrice: price.shownPrice,
+          shownTrialDays: shownTrialDays,
           params: params,
           confirm: () async {
             if (plans.provider != 'fake' || !context.mounted) return false;
@@ -71,15 +82,23 @@ Future<bool> purchasePlan(
           },
         );
     if (result == BuyResult.cancelled) {
+      playResult('cancelled');
       analytics.event(AnalyticsEvent.purchaseCancelled, params);
       return false;
     }
+    if (result == BuyResult.bought) playResult('started');
     toaster.success(s.premiumActive);
     // The trial or purchase events are sent by [SubscriptionController], which also sees the ones that finish later.
     return true;
   } catch (e) {
-    toaster.error(e is RazorpayPaymentRefused ? s.paymentRefused : s.purchaseFailed, key: const ValueKey('purchase-failed'));
-    if (context.mounted && trial) ref.invalidate(storeOffersProvider(plans.provider));
+    playResult('failed');
+    final message = e is RazorpayPaymentRefused ? s.paymentRefused : s.purchaseFailed;
+    if (onError != null) {
+      onError(message);
+    } else {
+      toaster.error(message, key: const ValueKey('purchase-failed'));
+    }
+    if (context.mounted && (trial || plans.provider == 'google')) ref.invalidate(storeOffersProvider(plans.provider));
     analytics.event(AnalyticsEvent.purchaseFailed, params);
     return false;
   } finally {
@@ -89,8 +108,8 @@ Future<bool> purchasePlan(
 
 /// Tells the server the paywall was seen, and hands it any purchase it may never have heard about (the app closed
 /// right after paying). Quiet: neither may interrupt the paywall.
-Future<void> paywallOpened(WidgetRef ref) async {
-  if (ref.read(authProvider).signedIn) ref.read(apiClientProvider).paywallSeen().ignore();
+Future<void> paywallOpened(WidgetRef ref, {bool reportSeen = true}) async {
+  if (reportSeen && ref.read(authProvider).signedIn) ref.read(apiClientProvider).paywallSeen().ignore();
   await _recover(ref, () => ref.read(plansProvider.future));
 }
 

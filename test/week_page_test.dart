@@ -7,7 +7,7 @@ import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/theme/starry_background.dart';
 import 'package:astrodaily/features/calendar/day_page.dart';
 import 'package:astrodaily/features/calendar/week_page.dart';
-import 'package:astrodaily/features/premium/paywall_page.dart';
+import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:astrodaily/features/today/window_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,14 +189,14 @@ void main() {
       }
       await tapKey(tester, const ValueKey('week-day-4'));
       expect(
-        tester.widget<PaywallPage>(find.byType(PaywallPage)).source,
+        tester.widget<OfferPaywallPage>(find.byType(OfferPaywallPage)).source,
         'week_day',
       );
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
       await tapKey(tester, const ValueKey('week-unlock'));
       expect(
-        tester.widget<PaywallPage>(find.byType(PaywallPage)).source,
+        tester.widget<OfferPaywallPage>(find.byType(OfferPaywallPage)).source,
         'week_day',
       );
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();

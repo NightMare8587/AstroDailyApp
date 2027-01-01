@@ -70,9 +70,24 @@ class Plans {
       );
 }
 
+/// The verified recurring amount Google Play returned for the active subscription.
+class RenewalPrice {
+  const RenewalPrice({required this.amountMicros, required this.currency});
+  final int amountMicros;
+  final String currency;
+
+  static RenewalPrice? tryParse(Object? value) {
+    if (value case {'amount_micros': final int amount, 'currency': final String currency}
+        when amount > 0 && RegExp(r'^[A-Z]{3}$').hasMatch(currency)) {
+      return RenewalPrice(amountMicros: amount, currency: currency);
+    }
+    return null;
+  }
+}
+
 /// What the server says this person has. The server decides; the app only shows it.
 class Subscription {
-  const Subscription({required this.premium, this.plan, this.expiresAt, this.autoRenewing = false, this.trial = false, this.source, this.provider = 'none'});
+  const Subscription({required this.premium, this.plan, this.expiresAt, this.autoRenewing = false, this.trial = false, this.source, this.provider = 'none', this.renewalPrice});
   final bool premium;
   final String? plan;
   final DateTime? expiresAt;
@@ -80,6 +95,7 @@ class Subscription {
   final bool trial;
   final String? source; // who takes the money: google | razorpay
   final String provider;
+  final RenewalPrice? renewalPrice;
 
   static const free = Subscription(premium: false);
 
@@ -91,5 +107,6 @@ class Subscription {
         trial: j['trial'] as bool? ?? false,
         source: j['source'] as String?,
         provider: j['provider'] as String? ?? 'none',
+        renewalPrice: RenewalPrice.tryParse(j['renewal_price']),
       );
 }

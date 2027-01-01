@@ -8,13 +8,14 @@ import '../../core/api/models.dart' show Place;
 import '../../core/api/chat.dart';
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart' show CityPicker;
-import '../premium/lock_card.dart';
+import '../premium/premium_hint.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
@@ -210,9 +211,6 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       starters: s.askStarters('calendar'),
     );
 
-    final showStickyUnlock =
-        !checkingPlan && preview != null && !preview.isLoading && visiblePreview != null;
-
     return StarryScaffold(
       title: Text(s.exploreMuhurtaTitle, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
@@ -220,7 +218,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         children: [
           Expanded(
             child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, showStickyUnlock ? 16 : 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               children: [
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
               for (final id in muhurtaTasks) ...[chip(id), const SizedBox(width: 8)],
@@ -322,7 +320,6 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
               ],
             ),
           ),
-          if (showStickyUnlock) MuhurtaUnlockBar(s: s),
         ],
       ),
     );
@@ -352,11 +349,8 @@ class _PreviewFallback extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LockCard(
-          key: const ValueKey('muhurta-locked'),
-          feature: 'muhurta',
-          title: s.muhurtaLocked,
-          line: s.seePremium,
+        PremiumHint(
+          key: const ValueKey('muhurta-locked'), label: s.goodTimingsHint, source: 'muhurta',
         ),
         if (!unavailable)
           TextButton(
@@ -365,7 +359,6 @@ class _PreviewFallback extends StatelessWidget {
             child: Text(s.retry),
           ),
         const SizedBox(height: Gap.m),
-        MuhurtaPremiumInfo(s: s),
       ],
     );
   }

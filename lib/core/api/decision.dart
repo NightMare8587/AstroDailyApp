@@ -27,12 +27,13 @@ class DecisionWhen {
 
 /// Dhruv's one free answer, written by the server from the person's chart.
 class DecisionAnswer {
-  const DecisionAnswer({required this.choice, this.task, required this.question, required this.messages, required this.whenLine, this.when});
+  const DecisionAnswer({required this.choice, this.task, required this.question, required this.messages, required this.whenLine, this.when, this.moreDates = 0});
   final String choice; // marriage | single | trouble | job | money | family | studies | other | date
   final String? task; // choice "date": what it is for
   final Named question;
   final List<Named> messages;
   final Named whenLine;
+  final int moreDates;
   final DecisionWhen? when; // null while locked
 
   factory DecisionAnswer.fromJson(Map<String, dynamic> j) => DecisionAnswer(
@@ -41,6 +42,7 @@ class DecisionAnswer {
         question: Named.fromJson(j['question'] as Map<String, dynamic>),
         messages: [for (final m in j['messages'] as List) Named.fromJson(m as Map<String, dynamic>)],
         whenLine: Named.fromJson(j['when_line'] as Map<String, dynamic>),
+        moreDates: j['more_dates'] as int? ?? 0,
         when: j['when'] == null ? null : DecisionWhen.fromJson(j['when'] as Map<String, dynamic>),
       );
 }
@@ -63,7 +65,8 @@ class TopicGuess {
 }
 
 class Decision {
-  const Decision({required this.locked, this.answer});
+  const Decision({required this.locked, this.answer, this.available = true});
+  final bool available;
   final bool locked;
   final DecisionAnswer? answer; // null until the person has asked
 

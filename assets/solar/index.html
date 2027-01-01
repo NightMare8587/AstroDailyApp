@@ -380,7 +380,7 @@ const copy = {
     time: "Time", where: "Where to look", reset: "Reset view", view: "View", notice: "The 3D view could not start. The date and Lahiri position are still available.",
     close: "Close", how: "How it affects me", askDhruv: "Ask Dhruv", position: "Position",
     play: "Play", pause: "Pause", now: "Now", dateLabel: "Date", sliderLabel: "Day from 1950 to 2050",
-    premiumLine: "Pick any date, like your birthday, with Premium", geocentric: "Geocentric reference", lahiri: "Lahiri", retrograde: "Retrograde",
+    premiumLine: "See the sky on another date", geocentric: "Geocentric reference", lahiri: "Lahiri", retrograde: "Retrograde",
     house: n => `House ${n}`, meaning: role => `For a while, ${role} turn toward this part of your life.`,
     notVedic: name => `${name} is not used in Vedic astrology here.`, noBirth: "Add your birth details in AstroDaily to see how this touches your chart.",
     constellation: "Constellation", fact: "Fact", tradition: "In tradition", planetsIn: "Planets in this sign today", noPlanets: "No planets in this sign today.",
@@ -433,7 +433,7 @@ const copy = {
     time: "समय", where: "कहाँ देखें", reset: "दृश्य रीसेट करें", view: "दृश्य", notice: "3D दृश्य शुरू नहीं हो सका। तारीख़ और लहिड़ी स्थिति अब भी उपलब्ध हैं।",
     close: "बंद करें", how: "मुझ पर कैसे असर करता है", askDhruv: "ध्रुव से पूछें", position: "स्थिति",
     play: "चलाएँ", pause: "रोकें", now: "अभी", dateLabel: "तारीख़", sliderLabel: "1950 से 2050 तक का दिन",
-    premiumLine: "अपना जन्मदिन जैसी कोई भी तारीख़ प्रीमियम के साथ चुनें", geocentric: "भूकेंद्रीय संदर्भ", lahiri: "लहिड़ी", retrograde: "वक्री",
+    premiumLine: "किसी और दिन का आकाश देखें", geocentric: "भूकेंद्रीय संदर्भ", lahiri: "लहिड़ी", retrograde: "वक्री",
     house: n => `भाव ${n}`, meaning: role => `कुछ समय के लिए ${role} इस हिस्से की ओर मुड़ते हैं।`,
     notVedic: name => `${name} का यहाँ वैदिक ज्योतिष में उपयोग नहीं होता।`, noBirth: "यह आपकी कुंडली को कैसे छूता है, यह देखने के लिए AstroDaily में अपना जन्म विवरण जोड़ें।",
     constellation: "तारामंडल", fact: "तथ्य", tradition: "परंपरा में", planetsIn: "आज इस राशि में ग्रह", noPlanets: "आज इस राशि में कोई ग्रह नहीं है।",
@@ -1180,11 +1180,11 @@ function renderTimeSheet() {
   content.innerHTML = `
     <h2 id="sheet-title">${escapeHtml(c.time)}</h2>
     <div class="row">
-      <span class="lock-wrap"><span class="lock-mark" data-lock ${locked ? "" : "hidden"} aria-hidden="true">🔒</span><button id="play" type="button">${escapeHtml(playing ? c.pause : c.play)}</button></span>
+      <span class="lock-wrap"><button id="play" type="button">${escapeHtml(playing ? c.pause : c.play)}</button></span>
       <span class="lock-wrap"><span class="lock-mark" data-lock ${locked ? "" : "hidden"} aria-hidden="true">🔒</span><input id="date" type="date" min="1950-01-01" max="2050-12-31" aria-label="${escapeHtml(c.dateLabel)}"></span>
       <button id="now" type="button">${escapeHtml(c.now)}</button>
     </div>
-    <span class="lock-wrap" style="display:flex;width:100%"><span class="lock-mark" data-lock ${locked ? "" : "hidden"} aria-hidden="true">🔒</span><input id="slider" type="range" min="0" step="1" aria-label="${escapeHtml(c.sliderLabel)}"></span>
+    <span class="lock-wrap" style="display:flex;width:100%"><input id="slider" type="range" min="0" step="1" aria-label="${escapeHtml(c.sliderLabel)}"></span>
     <div class="timeline-caption"><span>1950</span><span id="clock">${escapeHtml(formatClock(day))}</span><span>2050</span></div>
     <p id="premium-line" ${locked ? "" : "hidden"}>${escapeHtml(c.premiumLine)}</p>
     <div class="actions"><button data-action="close">${escapeHtml(c.close)}</button></div>`;
@@ -1229,7 +1229,7 @@ function calculateStandaloneSign() {
 function blockLocked(event, control) {
   if (!lockedApp()) return false;
   event.preventDefault(); event.stopPropagation();
-  postPremium(control);
+  if (control === "date") postPremium(control);
   setPlaying(false);
   setDay(nowDay());
   refreshSheets();
@@ -1250,7 +1250,7 @@ function setDay(value) {
   } else if (sheetType === "body" || sheetType === "where") refreshSheets();
 }
 function setPlaying(value) {
-  if (lockedApp() && value) { postPremium("play"); value = false; }
+  if (lockedApp() && value) value = false;
   playing = value;
   if (sheetType === "time") refreshSheets();
   view?.invalidate();

@@ -238,10 +238,10 @@ void main() {
     expect(find.text(DateFormat('EEE, d MMM y').format(DateTime(next.year, next.month, 15))), findsOneWidget);
   });
 
-  testWidgets('a free account sees a lock that opens Premium', (tester) async {
+  testWidgets('a free account sees one hint that opens Premium', (tester) async {
     await openMuhurta(tester, api: FakeApi()..muhurtaLocked = true);
     expect(k('muhurta-locked'), findsOneWidget);
-    expect(find.text('Muhurta is part of Premium.'), findsOneWidget);
+    expect(find.text('See more good days for this'), findsOneWidget);
     expect(k('mu-hours'), findsNothing);
     expect(find.text('Why?'), findsNothing);
     await tester.tap(k('muhurta-locked'));

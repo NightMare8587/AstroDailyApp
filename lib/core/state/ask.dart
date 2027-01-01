@@ -34,6 +34,7 @@ class AskState {
     this.welcomePending = false,
     this.action,
     this.refusedReminder,
+    this.limitKind,
   });
 
   final bool loading, loadFailed, needsBirth, sending, welcomePending;
@@ -44,6 +45,7 @@ class AskState {
   final AskResetTimes resetTimes;
   final DhruvWelcome? welcome;
   final String? conversationId;
+  final String? limitKind;
   final String? action; // optional action from the latest reply, e.g. "open_match"
   final DateTime? refusedReminder; // when the message was written whose reply the server did not take for free
 
@@ -80,6 +82,8 @@ class AskState {
     String? action,
     bool clearAction = false,
     DateTime? refusedReminder,
+    String? limitKind,
+    bool clearLimitKind = false,
   }) => AskState(
     loading: loading ?? this.loading,
     loadFailed: loadFailed ?? this.loadFailed,
@@ -101,6 +105,7 @@ class AskState {
     conversationId: conversationId ?? this.conversationId,
     action: clearAction ? null : (action ?? this.action),
     refusedReminder: refusedReminder ?? this.refusedReminder,
+    limitKind: clearLimitKind ? null : limitKind ?? this.limitKind,
   );
 }
 
@@ -147,10 +152,12 @@ class AskController extends Notifier<AskState> {
           _resetTimer?.cancel();
           _saveReset(false, null);
           _saveReset(true, null);
+          _saveLimitKind(null);
           state = state.copyWith(
             resetTimes: (main: null, topic: null),
             clearRemaining: true,
             clearTopicRemaining: true,
+            clearLimitKind: true,
             clearProblem: state.problem == AskProblem.limit,
             clearTopicProblem: state.topicProblem == AskProblem.limit,
           );
@@ -166,6 +173,7 @@ class AskController extends Notifier<AskState> {
     return AskState(
       loading: user != null,
       resetTimes: user == null ? (main: null, topic: null) : _readResetTimes(),
+      limitKind: _readLimitKind(),
     );
   }
 
@@ -184,6 +192,23 @@ class AskController extends Notifier<AskState> {
     }
 
     return (main: read('main'), topic: read('topic'));
+  }
+
+  String? _readLimitKind() {
+    final key = _resetKey;
+    if (key == null) return null;
+    return ref.read(sharedPreferencesProvider).getString('$key:kind');
+  }
+
+  void _saveLimitKind(String? kind) {
+    final key = _resetKey;
+    if (key == null) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (kind == null) {
+      prefs.remove('$key:kind').ignore();
+    } else {
+      prefs.setString('$key:kind', kind).ignore();
+    }
   }
 
   void _saveReset(bool contextual, DateTime? resetAt) {
@@ -228,6 +253,7 @@ class AskController extends Notifier<AskState> {
       state = state.copyWith(
         resetTimes: (main: main, topic: topic),
         clearRemaining: mainExpired,
+        clearLimitKind: main == null && topic == null,
         clearProblem: mainExpired && state.problem == AskProblem.limit,
         clearTopicRemaining: topicExpired,
         clearTopicProblem:
@@ -235,6 +261,7 @@ class AskController extends Notifier<AskState> {
       );
       if (mainExpired) _saveReset(false, null);
       if (topicExpired) _saveReset(true, null);
+      if (main == null && topic == null) _saveLimitKind(null);
     }
     final next = main == null
         ? topic
@@ -401,7 +428,18 @@ class AskController extends Notifier<AskState> {
     await ref.read(sharedPreferencesProvider).setBool(key, true);
   }
 
-  Future<bool> send(String text, {AskTopic? topic, ChatPhoto? photo}) async {
+  void _reportLimit(String? kind) {
+    if (state.remaining == 0 || state.topicRemaining == 0 || state.problem == AskProblem.limit ||
+        state.topicProblem == AskProblem.limit) {
+      return;
+    }
+    ref.read(analyticsProvider).event(AnalyticsEvent.limitReached, {
+      'source': 'app',
+      'kind': ?kind,
+    });
+  }
+
+  Future<bool> send(String text, {AskTopic? topic, ChatPhoto? photo, bool useMainAllowance = false}) async {
     final id = _id;
     final t = text.trim();
     if (id == null ||
@@ -414,7 +452,7 @@ class AskController extends Notifier<AskState> {
     final generation = _generation;
     _mutating = true;
     final before = state.messages;
-    final contextual = topic != null;
+    final contextual = topic != null && !useMainAllowance;
     final userText = photo == null ? t : (t.isEmpty ? '[photo]' : '[photo] $t');
     final user = ChatMessage(role: 'user', text: userText);
     state = state.copyWith(
@@ -453,10 +491,18 @@ class AskController extends Notifier<AskState> {
               contextual,
               e.remaining == 0 ? e.retryAfterSeconds : null,
             );
+            if (e.remaining == 0) _reportLimit(e.limitKind);
+            if (e.limitKind != null || e.remaining > 0) _saveLimitKind(e.limitKind);
+            if (e.limitKind != null) _setReplyReset(!contextual, e.remaining == 0 ? e.retryAfterSeconds : null);
             state = state.copyWith(
               sending: false,
-              remaining: contextual ? null : e.remaining,
-              topicRemaining: contextual ? e.remaining : null,
+              messages: e.replySource == null || answer.isEmpty ? null : [
+                ...before, user, ChatMessage(role: 'assistant', text: answer, source: e.replySource),
+              ],
+              remaining: !contextual || e.limitKind != null ? e.remaining : null,
+              topicRemaining: contextual || e.limitKind != null ? e.remaining : null,
+              limitKind: e.limitKind,
+              clearLimitKind: e.remaining > 0,
               clearWelcome: true,
               action: e.action,
             );
@@ -471,13 +517,18 @@ class AskController extends Notifier<AskState> {
     } on ApiException catch (e) {
       if (!_current(generation)) return false;
       final problem = switch (e.status) {
-        429 when e.reason == 'daily_limit' => AskProblem.limit,
+        429 when e.reason == 'daily_limit' || e.limitKind != null => AskProblem.limit,
         429 => AskProblem.rate,
         503 => AskProblem.down,
         _ => AskProblem.other,
       };
       if (problem == AskProblem.limit) {
+        _reportLimit(e.limitKind);
         _setReplyReset(contextual, e.retryAfterSeconds);
+        if (e.limitKind != null) {
+          _saveLimitKind(e.limitKind);
+          _setReplyReset(!contextual, e.retryAfterSeconds);
+        }
       }
       if (e.status == 429) {
         ref.read(analyticsProvider).event(AnalyticsEvent.askLimit, {
@@ -487,6 +538,9 @@ class AskController extends Notifier<AskState> {
       state = state.copyWith(
         messages: before,
         sending: false,
+        limitKind: e.limitKind,
+        remaining: e.limitKind != null ? 0 : null,
+        topicRemaining: e.limitKind != null ? 0 : null,
         problem: contextual ? null : problem,
         topicProblem: contextual ? problem : null,
         refusedReminder: problem == AskProblem.limit && !contextual ? before.lastOrNull?.createdAt : null,

@@ -5,11 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/push/push_service.dart';
+import 'package:astrodaily/features/me/me_screen.dart';
 import 'package:astrodaily/core/theme/planet_icon.dart';
 
 import 'helpers.dart';
+import 'for_you_test.dart' show cardWith, line;
+import 'google_paywall_test.dart' show FakeGoogleStore;
+import 'open_start_test.dart' show OpenStartApi, pumpOpenStart, answerFirstQuestion;
 
 /// Renders the main screens to PNG files for a visual check:
 ///   SCREENSHOTS=1 flutter test test/screens_test.dart --update-goldens
@@ -41,6 +48,118 @@ void main() {
   Future<void> shot(WidgetTester tester, String name) async {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('screens/$name.png'));
   }
+
+  testWidgets('build 26 app screenshots', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
+    await tester.runAsync(loadFonts);
+    final output = Directory('/tmp/b26-app-shots')..createSync(recursive: true);
+    Future<void> capture(String name) => expectLater(find.byType(MaterialApp),
+        matchesGoldenFile(Uri.file('${output.path}/$name.png')));
+    final clock = DateTime(2027, 1, 1, 6);
+    Future<void> renderImages() async {
+      await tester.runAsync(() async {
+        await precacheImage(const AssetImage('assets/paywall/intro.jpg'), tester.element(find.byType(MaterialApp)));
+        await precacheImage(const AssetImage('android/app/src/main/res/drawable-nodpi/dhruv_avatar.png'),
+          tester.element(find.byType(MaterialApp)));
+      });
+      await tester.pumpAndSettle();
+    }
+    void setViewport(double width, double height) {
+      tester.view.physicalSize = Size(width * 3, height * 3);
+      tester.view.padding = const FakeViewPadding(top: 72, bottom: 48);
+    }
+    final todayJson = {
+      ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true, date: clock),
+      'rahu_kaal': {'start': '11:16', 'end': '12:39'},
+      'daily_cards': [
+        {'kind': 'colour', 'title': {'en': 'Wear white', 'hi': 'सफ़ेद पहनें'},
+          'note': {'en': 'Cream works too', 'hi': 'क्रीम भी चलेगा'},
+          'value': {'en': 'White', 'hi': 'सफ़ेद'}, 'swatch': 'white'},
+        {'kind': 'food', 'title': {'en': 'Eat light', 'hi': 'हल्का खाएँ'},
+          'note': {'en': 'Keep lunch simple', 'hi': 'दोपहर का खाना सादा रखें'},
+          'value': {'en': 'Light lunch', 'hi': 'हल्का खाना'}},
+      ],
+    };
+    final api = OpenStartApi(json: todayJson)..chatLeft = 2;
+    api.profiles.add(const BirthProfile(id: 'p1', label: 'Asha', birthDate: '1990-01-02',
+      birthTime: '07:45', placeName: 'Pune', moonSign: 4));
+    final store = FakeGoogleStore()
+      ..trialDays = {'monthly': 3}
+      ..storePrices = {'monthly': '₹299.00', 'yearly': '₹1,299.00'};
+    await pumpOpenStart(tester, api, store: store, now: clock);
+    setViewport(393, 852);
+    await renderImages();
+    await answerFirstQuestion(tester);
+    await capture('01-first-answer-en');
+    await tapKey(tester, const ValueKey('follow-up-0'));
+    await capture('02-dhruv-live-reply-en');
+
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    setViewport(360, 640);
+    await tester.pumpAndSettle();
+    await capture('26-paywall-en-360x640');
+    setViewport(393, 852);
+    await tester.pumpAndSettle();
+    await capture('26-paywall-en');
+    await tapKey(tester, const ValueKey('paywall-close'));
+    await capture('05-today-free-en');
+
+    await tapKey(tester, const ValueKey('tab-2'));
+    api.chatLeft = 0;
+    api.chatLimitKind = 'first_day';
+    api.chatRetryAfterSeconds = 86400;
+    await tester.enterText(find.byKey(const ValueKey('ask-input')), 'What can I do to prepare?');
+    await tapKey(tester, const ValueKey('ask-send'));
+    await capture('07-dhruv-limit-en');
+
+    todayJson['for_you'] = line('good', headline: 'बातचीत और नए काम के लिए अच्छा दिन।');
+    await tapKey(tester, const ValueKey('tab-4'));
+    await tapKey(tester, const ValueKey('lang-hi'));
+    unawaited(OfferPaywallPage.open(tester.element(find.byKey(const ValueKey('tab-4'))), 'first'));
+    setViewport(360, 640);
+    await tester.pumpAndSettle();
+    await capture('26-paywall-hi-360x640');
+    setViewport(393, 852);
+    await tester.pumpAndSettle();
+    await capture('26-paywall-hi');
+    await tapKey(tester, const ValueKey('paywall-close'));
+
+    await tester.tap(find.byKey(const ValueKey('tab-0')));
+    await tester.pumpAndSettle();
+    await capture('05-today-free-hi');
+    await tapKey(tester, const ValueKey('tab-2'));
+    await capture('07-dhruv-limit-hi');
+    api.sub = Subscription(
+      premium: true, plan: 'monthly', source: 'google', provider: 'google',
+      trial: true, autoRenewing: true, expiresAt: DateTime(2027, 1, 4), renewalPrice: const RenewalPrice(amountMicros: 299000000, currency: 'INR'),
+    );
+    // Reopen the app with the test server's subscription response, as it would after payment.
+    await tester.pumpWidget(const SizedBox());
+    final hindi = AppUser.fromJson({...api.account!.toJson(), 'language': 'hi'});
+    final push = FakePush();
+    addTearDown(push.arrived.close);
+    await pumpOpenStart(tester, api, user: hindi, store: store, push: push, now: clock,
+        prefs: {'lang': 'hi', 'open_start_done_u1': true});
+    setViewport(393, 852);
+    await tapKey(tester, const ValueKey('tab-4'));
+    await capture('27-me-trial-hi');
+    await tapKey(tester, const ValueKey('lang-en'));
+    final meList = find.descendant(of: find.byType(MeScreen), matching: find.byType(Scrollable)).first;
+    tester.state<ScrollableState>(meList).position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await capture('27-me-trial-en');
+
+    push.arrived.add(const ForegroundPush(title: 'Your Premium continues tomorrow',
+      body: '₹299 a month. Your best time today is ready.', action: 'today'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Premium continues tomorrow').hitTestable(), findsOneWidget);
+    await capture('27-trial-reminder-foreground-en');
+    tester.widget<SnackBarAction>(find.byType(SnackBarAction)).onPressed();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('today-headline')), findsOneWidget);
+  });
 
   testWidgets('screens', skip: Platform.environment['SCREENSHOTS'] != '1', (tester) async {
     await tester.runAsync(loadFonts);

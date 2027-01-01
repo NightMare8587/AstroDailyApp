@@ -11,6 +11,7 @@ class StoreOffer {
     required this.price,
     this.trialDays,
     this.amount,
+    this.amountMicros,
     this.currencyCode,
     this.trialPrice,
   });
@@ -18,6 +19,7 @@ class StoreOffer {
   final String price;
   final int? trialDays;
   final double? amount;
+  final int? amountMicros;
   final String? currencyCode;
   final String? trialPrice; // what the trial costs, e.g. "₹1"; null: the trial is free
 }
@@ -80,16 +82,23 @@ class GooglePlayStore implements Store {
           id,
           () => (
             details: d,
-            offer: StoreOffer(price: d.price, amount: d.rawPrice, currencyCode: d.currencyCode),
+            offer: StoreOffer(
+              price: d.price, amount: d.rawPrice, currencyCode: d.currencyCode,
+              amountMicros: details.pricingPhases.firstOrNull?.priceAmountMicros,
+            ),
           ),
         );
       } else if (includeTrials && out[id]?.offer.trialDays == null) {
         final phases = details.pricingPhases;
-        if (phases.length < 2 || phases.first.priceAmountMicros != 0) continue;
-        final paid = phases.skip(1).where((phase) => phase.priceAmountMicros > 0).firstOrNull;
+        if (phases.length != 2 || phases.first.priceAmountMicros != 0) continue;
+        final paid = phases.last;
+        if (paid.priceAmountMicros <= 0 || paid.recurrenceMode != RecurrenceMode.infiniteRecurring ||
+            (id == 'monthly' && paid.billingPeriod != 'P1M')) {
+          continue;
+        }
         final period = RegExp(r'^P(\d+)([DW])$').firstMatch(phases.first.billingPeriod);
         final units = int.tryParse(period?.group(1) ?? '') ?? 0;
-        if (units <= 0 || paid == null) continue;
+        if (units <= 0) continue;
         final days = units * (period?.group(2) == 'W' ? 7 : 1);
         out[id] = (
           details: d,
@@ -97,6 +106,7 @@ class GooglePlayStore implements Store {
             price: paid.formattedPrice,
             trialDays: days,
             amount: paid.priceAmountMicros / 1000000,
+            amountMicros: paid.priceAmountMicros,
             currencyCode: paid.priceCurrencyCode,
           ),
         );
@@ -110,11 +120,19 @@ class GooglePlayStore implements Store {
       (await _offers(includeTrials: true)).map((id, entry) => MapEntry(id, entry.offer));
 
   @override
-  Future<String?> purchase(Plan plan, {required bool trial, required Future<bool> Function() confirm}) async {
+  Future<String?> purchase(Plan plan, {
+    required bool trial, required Future<bool> Function() confirm,
+    RenewalPrice? shownPrice, int? shownTrialDays,
+  }) async {
     final selected = (await _offers(includeTrials: trial))[plan.id];
     final offerToken = selected?.details.offerToken;
     if (selected == null || offerToken == null || (trial && selected.offer.trialDays == null)) {
       throw StateError('Google Play does not offer this plan');
+    }
+    if (shownPrice != null && (selected.offer.amountMicros != shownPrice.amountMicros ||
+        selected.offer.currencyCode != shownPrice.currency) ||
+        shownTrialDays != null && selected.offer.trialDays != shownTrialDays) {
+      throw StateError('Google Play changed the offer');
     }
     final done = Completer<String?>();
     late final StreamSubscription<List<PurchaseDetails>> sub;

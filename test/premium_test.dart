@@ -1,4 +1,6 @@
 import 'package:astrodaily/core/api/billing.dart';
+import 'package:astrodaily/core/state/billing.dart';
+
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/features/today/planet_story_page.dart' show planetCardSharer;
 import 'dart:typed_data';
@@ -7,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
+import 'google_paywall_test.dart' show FakeGoogleStore;
 
 const me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
 Finder k(String key) => find.byKey(ValueKey(key));
@@ -241,7 +244,7 @@ void main() {
       await pump(tester, api: api);
       expect(find.text('${api.dailyText.split('.').first}.'), findsOneWidget);
       expect(k('daily-text-premium'), findsOneWidget);
-      expect(find.text('Read the full horoscope with Premium'), findsOneWidget);
+      expect(find.text('Read the rest of today'), findsOneWidget);
       await tester.ensureVisible(k('daily-text-premium'));
       await tester.pump();
       await tapKey(tester, const ValueKey('daily-text-premium'));
@@ -255,31 +258,17 @@ void main() {
       expect(k('daily-text-premium'), findsNothing);
     });
 
-    testWidgets('Planets: a free account opens on the card it can read; the others are locked and open Premium', (tester) async {
+    testWidgets('Planets: the free card shares normally and one hint opens Premium', (tester) async {
       await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
       await tapKey(tester, const ValueKey('planets-entry'));
-      expect(k('planet-card-relationships'), findsOneWidget); // the readable card comes first, not the locked career card
+      expect(k('planet-card-relationships'), findsOneWidget);
       expect(k('planet-dot-0'), findsOneWidget);
       expect(k('planet-headline'), findsOneWidget);
+      expect(k('planet-share'), findsOneWidget);
       expect(k('planet-lock'), findsNothing);
-      await tester.drag(k('planet-pages'), const Offset(-600, 0));
-      await tester.pumpAndSettle();
-      expect(k('planet-card-relationships'), findsNothing); // swiped on to a locked card
-      expect(k('planet-lock'), findsOneWidget);
-      expect(k('planet-headline'), findsNothing);
-      expect(find.text('Unlock with Premium'), findsOneWidget);
+      expect(find.text('See all 5 planets today'), findsOneWidget);
       await tapKey(tester, const ValueKey('planet-unlock'));
       expect(k('paywall-title'), findsOneWidget);
-    });
-
-    testWidgets('Planets: only a card that can be read has a share button', (tester) async {
-      await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
-      await tapKey(tester, const ValueKey('planets-entry'));
-      expect(k('planet-share'), findsOneWidget);
-      await tester.drag(k('planet-pages'), const Offset(-600, 0));
-      await tester.pumpAndSettle();
-      expect(k('planet-lock'), findsOneWidget);
-      expect(k('planet-share'), findsNothing);
     });
 
     testWidgets('Planets: sharing hands the card over as a picture with the app name on it', (tester) async {
@@ -325,8 +314,13 @@ void main() {
     });
 
     testWidgets('Ask: when the free messages run out there is a way to Premium', (tester) async {
-      final api = FakeApi()..sub = free;
-      await pump(tester, api: api);
+      final api = FakeApi()
+        ..sub = free
+        ..plansResult = const Plans(provider: 'google', plans: [
+          Plan(id: 'monthly', periodDays: 30, priceInr: 49, trialDays: 0),
+        ]);
+      await pumpApp(tester, api: api, prefs: {'rashi': 4},
+        overrides: [storeProvider('google').overrideWithValue(FakeGoogleStore())]);
       await tester.tap(k('tab-2'));
       await tester.pumpAndSettle();
       api.chatSendStatus = 429;
@@ -345,8 +339,6 @@ void main() {
         'paywall_view {source: ask_limit}',
       ]));
       await tapBuy(tester);
-      await answerStore(tester, buy: true);
-      await tapKey(tester, const ValueKey('paywall-close'));
       expect(k('ask-input'), findsOneWidget);
     });
 

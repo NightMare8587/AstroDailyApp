@@ -24,6 +24,9 @@ class AnalyticsEvent {
   static const reminderSet = 'reminder_set';
   static const offersToggled = 'offers_toggled';
   static const notificationPermission = 'notification_permission';
+  static const paywallButton = 'paywall_button';
+  static const playSheet = 'play_sheet';
+  static const limitReached = 'limit_reached';
   static const paywallView = 'paywall_view';
   static const decisionView = 'decision_view'; // "What's on your mind?" shown
   static const decisionChoice = 'decision_choice'; // choice: marriage | single | trouble | job | money | family | studies | other | date

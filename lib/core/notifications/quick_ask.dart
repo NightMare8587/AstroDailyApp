@@ -170,6 +170,7 @@ Future<void> flushQuickAskAnalytics(
     }
     for (var i = 0; i < (counts['limit'] ?? 0); i++) {
       analytics.event(AnalyticsEvent.askLimit, {'source': 'notification'});
+      analytics.event(AnalyticsEvent.limitReached, {'source': 'notification'});
     }
   } on PlatformException {
     // A failed read leaves the worker's counters available on the next resume.

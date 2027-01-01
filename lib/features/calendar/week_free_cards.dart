@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/calendar.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
@@ -238,11 +239,10 @@ class WeekUnlockCard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
-          GlowButton(
+          TextButton(
             key: const ValueKey('week-unlock'),
-            label: s.weekUnlock,
-            onTap: onUnlock,
-            fontWeight: FontWeight.w600,
+            onPressed: onUnlock,
+            child: Text(s.weekHint),
           ),
         ],
       ),

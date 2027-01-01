@@ -6,7 +6,7 @@ import 'package:astrodaily/core/api/sky.dart';
 import 'package:astrodaily/core/i18n/strings.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/ask/ask_screen.dart';
-import 'package:astrodaily/features/premium/paywall_page.dart';
+import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:astrodaily/features/sky/sky_locator.dart';
 import 'package:astrodaily/features/sky/sky_sensor.dart';
 import 'package:astrodaily/features/sky/solar_model.dart';
@@ -224,19 +224,19 @@ void main() {
     expect(web.configs.last.premium, isTrue);
   });
 
-  testWidgets('a locked control opens Premium with the solar source and records analytics', (tester) async {
+  testWidgets('the locked date opens Premium with the solar source and records analytics', (tester) async {
     final api = FakeApi()..sub = const Subscription(premium: false);
     final web = await openSolar(tester, api: api);
     web.send('{"type":"ready"}');
     await tester.pump();
-    web.send('{"type":"premium","control":"slider"}');
+    web.send('{"type":"premium","control":"date"}');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(analyticsLog.events, contains('solar_locked_tap {control: slider}'));
+    expect(analyticsLog.events, contains('solar_locked_tap {control: date}'));
     expect(analyticsLog.events, contains('lock_tap {feature: solar}'));
     expect(analyticsLog.events, contains('paywall_view {source: solar}'));
-    expect(find.byType(PaywallPage), findsOneWidget);
-    expect(tester.widget<PaywallPage>(find.byType(PaywallPage)).source, 'solar');
+    expect(find.byType(OfferPaywallPage), findsOneWidget);
+    expect(tester.widget<OfferPaywallPage>(find.byType(OfferPaywallPage)).source, 'solar');
   });
 
   testWidgets('Ask Dhruv closes the page and opens the planet topic with the body and date', (tester) async {

@@ -36,7 +36,7 @@ class LockedDay extends StatelessWidget {
             ),
             child: const Icon(
               Icons.lock_outline_rounded,
-              color: Night.gold,
+              color: Night.muted,
               size: 26,
             ),
           ),

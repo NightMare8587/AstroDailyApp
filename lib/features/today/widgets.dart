@@ -30,29 +30,33 @@ class ScoreRing extends StatelessWidget {
       height: size,
       child: CustomPaint(
         painter: _RingPainter(score / 5, k),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '$score',
-                style: TextStyle(
-                  fontSize: 32 * k,
-                  fontWeight: FontWeight.w800,
-                  height: 1,
+        child: Padding(
+          padding: EdgeInsets.all(16 * k),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$score',
+                  style: TextStyle(
+                    fontSize: 32 * k,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
                 ),
-              ),
-              SizedBox(height: 3 * k),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: labelSize ?? 9.5 * k,
-                  color: Night.muted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: .6 * k,
+                SizedBox(height: 3 * k),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: labelSize ?? 9.5 * k,
+                    color: Night.muted,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .6 * k,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -251,7 +255,12 @@ class TimeTile extends StatelessWidget {
             window.label,
             style: const TextStyle(color: Night.muted, fontSize: 11.5),
           ),
-          WhyButton.dayWindow(s: s, source: 'calendar', date: date, window: window),
+          WhyButton.dayWindow(
+            s: s,
+            source: 'calendar',
+            date: date,
+            window: window,
+          ),
         ],
       ),
     );

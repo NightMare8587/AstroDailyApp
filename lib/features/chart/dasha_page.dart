@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/kundli.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import 'chart_lock.dart';
+import '../premium/premium_hint.dart';
+import 'chart_lock.dart' show isFreeAccount;
 
 /// One main period: what it is like, and its nine sub-periods with what each is like.
 class DashaPeriodPage extends ConsumerWidget {
@@ -84,7 +86,7 @@ class DashaPeriodPage extends ConsumerWidget {
             const SizedBox(height: 18),
             Text(s.dashaSubs.toUpperCase(), style: const TextStyle(color: Night.cyan, fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
             const SizedBox(height: 10),
-            for (final sub in period.subs)
+            for (final sub in period.subs.where((sub) => !free || _running(sub)))
               Container(
                 key: ValueKey('dasha-sub-${sub.lord.en}'),
                 margin: const EdgeInsets.only(bottom: 10),
@@ -111,11 +113,13 @@ class DashaPeriodPage extends ConsumerWidget {
                     if (_running(sub)) ...[const SizedBox(height: 10), _bar(_progress(sub))],
                     if (sub.meaning != null) ...[
                       const SizedBox(height: 10),
-                      if (free && !_running(sub)) PeekLock(feature: 'dasha', text: sub.meaning!.of(lang), cta: s.chDashaLock) else Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
+                      Text(sub.meaning!.of(lang), style: const TextStyle(fontSize: 13, height: 1.5, color: Night.muted)),
                     ],
                   ]),
                 ),
               ),
+            if (free && period.subs.any((sub) => !_running(sub)))
+              PremiumHint(label: s.dashaHint, source: 'dasha'),
           ]),
         ),
       ),

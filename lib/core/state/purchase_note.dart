@@ -18,6 +18,7 @@ class PurchaseNote {
     required this.startedAt,
     this.amount,
     this.currency,
+    this.formattedPrice,
     this.closedAt,
   });
 
@@ -25,6 +26,7 @@ class PurchaseNote {
   final bool trial;
   final double? amount;
   final String? currency;
+  final String? formattedPrice;
   final Map<String, Object> params; // plan, source and whatever else goes with the events
   final DateTime startedAt;
   final DateTime? closedAt; // the payment sheet was closed or failed: it may still have paid
@@ -32,7 +34,7 @@ class PurchaseNote {
   String get id => '${startedAt.microsecondsSinceEpoch}';
 
   PurchaseNote closed(DateTime at) => PurchaseNote(
-      userId: userId, plan: plan, trial: trial, provider: provider, params: params, startedAt: startedAt, amount: amount, currency: currency, closedAt: at);
+      userId: userId, plan: plan, trial: trial, provider: provider, params: params, startedAt: startedAt, amount: amount, currency: currency, formattedPrice: formattedPrice, closedAt: at);
 
   Map<String, Object?> toJson() => {
         'user': userId,
@@ -42,6 +44,7 @@ class PurchaseNote {
         'params': params,
         'amount': amount,
         'currency': currency,
+        'formatted_price': formattedPrice,
         'at': startedAt.toIso8601String(),
         'closed': closedAt?.toIso8601String(),
       };
@@ -54,6 +57,7 @@ class PurchaseNote {
         params: (j['params'] as Map).cast<String, Object>(),
         amount: (j['amount'] as num?)?.toDouble(),
         currency: j['currency'] as String?,
+        formattedPrice: j['formatted_price'] as String?,
         startedAt: DateTime.parse(j['at'] as String),
         closedAt: j['closed'] == null ? null : DateTime.parse(j['closed'] as String),
       );

@@ -84,10 +84,10 @@ class ChatReplace extends ChatEvent {
 /// The answer is complete and saved; [remaining] messages are left today. [action] is an optional app action
 /// (for example "open_match") that older app versions safely ignore. [followup] is an event Dhruv offers to ask about.
 class ChatDone extends ChatEvent {
-  const ChatDone(this.remaining, {this.retryAfterSeconds, this.action, this.followup});
+  const ChatDone(this.remaining, {this.retryAfterSeconds, this.action, this.followup, this.limitKind, this.replySource});
   final int remaining;
   final int? retryAfterSeconds;
-  final String? action;
+  final String? action, limitKind, replySource;
   final DhruvFollowup? followup;
 }
 

@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/sounds.dart';
 import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/tokens.dart';
-import '../premium/paywall_page.dart';
+import '../premium/premium_hint.dart';
 import 'player_page.dart';
 import 'scene.dart';
 
@@ -30,18 +31,18 @@ class SoundsScreen extends ConsumerWidget {
             title: sceneName(s, sc),
             line: sceneLine(s, sc),
             playing: playing == SoundSource.noise(sc.noise).id,
-            locked: false,
             onTap: () => open(PlayerPage.scene(sc)),
           ),
-        for (final t in tracks)
+        for (final t in tracks.where((track) => !track.locked))
           _SoundCard(
             key: ValueKey('track-${t.id}'),
             art: TrackArt(t.art),
             title: t.title(lang),
             playing: playing == SoundSource.track(t).id,
-            locked: t.locked,
-            onTap: () => t.locked ? PaywallPage.openLocked(context, 'sound_track') : open(PlayerPage.track(t)),
+            onTap: () => open(PlayerPage.track(t)),
           ),
+        if (tracks.any((track) => track.locked))
+          PremiumHint(key: const ValueKey('sound-track-hint'), label: s.soundsHint, source: 'sound_track'),
       ]),
     );
   }
@@ -49,11 +50,11 @@ class SoundsScreen extends ConsumerWidget {
 
 /// One card of the Sounds home: a picture, a name, and a lock when it is Premium and not yet unlocked.
 class _SoundCard extends StatelessWidget {
-  const _SoundCard({super.key, required this.art, required this.title, this.line, required this.playing, required this.locked, required this.onTap});
+  const _SoundCard({super.key, required this.art, required this.title, this.line, required this.playing, required this.onTap});
   final Widget art;
   final String title;
   final String? line;
-  final bool playing, locked;
+  final bool playing;
   final VoidCallback onTap;
 
   @override
@@ -68,7 +69,6 @@ class _SoundCard extends StatelessWidget {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
               child: Stack(fit: StackFit.expand, children: [
                 art,
-                if (locked) const ColoredBox(color: Color(0x73000000)),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -82,11 +82,10 @@ class _SoundCard extends StatelessWidget {
                       ]),
                     ),
                     Container(
-                      key: locked ? const ValueKey('card-lock') : null,
                       width: 44,
                       height: 44,
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66000000)),
-                      child: Icon(locked ? Icons.lock_rounded : (playing ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded), color: Colors.white),
+                      child: Icon(playing ? Icons.graphic_eq_rounded : Icons.play_arrow_rounded, color: Colors.white),
                     ),
                   ]),
                 ),

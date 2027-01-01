@@ -6,13 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/chat.dart';
 import '../../core/api/kundli.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/planet_icon.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../ask/open_dhruv.dart';
 import '../feature_open.dart';
 import '../today/today_style.dart';
-import 'chart_lock.dart';
+import '../premium/premium_hint.dart';
+import 'chart_lock.dart' show isFreeAccount;
 import 'dasha_page.dart';
 
 /// The yogas, doshas and phases that are present in the chart, each with what it is read as.
@@ -121,7 +123,7 @@ class YogasPage extends ConsumerWidget {
               ),
             )
           : ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-              for (final (i, y) in kundli.yogas.indexed)
+              for (final y in free ? kundli.yogas.take(1) : kundli.yogas)
                 Container(
                   key: ValueKey('yoga-${y.key}'),
                   margin: const EdgeInsets.only(bottom: 12),
@@ -143,9 +145,11 @@ class YogasPage extends ConsumerWidget {
                       ),
                     ]),
                     const SizedBox(height: 10),
-                    if (free && i > 0) PeekLock(feature: 'yogas', text: y.text.of(lang), cta: s.chYogaLock) else Text(y.text.of(lang), style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
+                    Text(y.text.of(lang), style: const TextStyle(fontSize: 14, height: 1.55, color: Night.muted)),
                   ]),
                 ),
+              if (free && kundli.yogas.length > 1)
+                PremiumHint(label: s.yogasHint(kundli.yogas.length - 1), source: 'yogas'),
             ]),
     );
   }

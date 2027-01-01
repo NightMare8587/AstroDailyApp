@@ -480,7 +480,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     final bubble = ref.watch(discoveryProvider.select((d) => d.activeBubble));
     final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
     _noticeVisibleTab(isCurrentRoute);
-    final showBubble = _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
+    final showBubble = ref.watch(authProvider.select((a) => a.user?.openStart)) != true && _tab == 0 && !updateReady && isCurrentRoute && bubble != null;
     final s = ref.watch(settingsProvider).s;
     final items = [
       (Icons.auto_awesome_rounded, s.today),
@@ -568,7 +568,13 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                           else
                             Icon(items[i].$1, size: 22, color: _tab == i ? Night.text : Night.muted),
                           const SizedBox(height: 2),
-                          Text(items[i].$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Night.text : Night.muted)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(items[i].$2, style: TextStyle(fontSize: 12, height: 1.3, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Night.text : Night.muted)),
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Container(width: 16, height: 3, decoration: BoxDecoration(gradient: _tab == i ? Night.glow : null, borderRadius: BorderRadius.circular(2))),
                         ]),

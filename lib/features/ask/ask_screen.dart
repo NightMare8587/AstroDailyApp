@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/analytics/analytics.dart';
@@ -127,6 +128,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   final _openedMessage = GlobalKey();
+  final _limitCard = GlobalKey();
   DhruvPush? _focusedPush;
   DhruvWelcome? _attemptedWelcome;
   ChatPhoto? _photo;
@@ -322,12 +324,30 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
   void _jumpToEnd([int more = 8]) {
     if (!_scroll.hasClients) return;
     final end = _scroll.position.maxScrollExtent;
-    if (_scroll.position.pixels == end) return;
+    if (_scroll.position.pixels == end) {
+      _keepReplyAboveLimit();
+      return;
+    }
     _scroll.jumpTo(end);
-    if (more == 0) return;
+    if (more == 0) {
+      _keepReplyAboveLimit();
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scroll.hasClients && _scroll.position.pixels == end) _jumpToEnd(more - 1);
     });
+  }
+
+  /// Leave room for the end of Dhruv's reply when enlarged text makes the limit card tall.
+  void _keepReplyAboveLimit() {
+    final card = _limitCard.currentContext?.findRenderObject();
+    if (card is! RenderBox || !card.hasSize) return;
+    final position = _scroll.position;
+    final replySpace = MediaQuery.textScalerOf(context).scale(32);
+    if (card.size.height + replySpace <= position.viewportDimension) return;
+    final viewport = RenderAbstractViewport.of(card);
+    final top = viewport.getOffsetToReveal(card, 0).offset;
+    _scroll.jumpTo((top - replySpace).clamp(position.minScrollExtent, position.maxScrollExtent));
   }
 
   /// Waits for the answer to be read before the rating moment, and never asks while a limit is showing, while the
@@ -495,9 +515,9 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     final capped = topic == null ? mainCapped : resetAt != null || activeProblem == AskProblem.limit || remaining == 0;
     final newest = st.messages.lastOrNull;
     final replyChips = newest == null || newest.mine || st.sending || st.welcomePending || mainCapped ? const <String>[] : newest.chips;
-    final dhruvFreeCap = capped && ref.watch(isPremiumProvider) == false;
+    final dhruvFreeCap = capped && newest?.source != 'safety' && ref.watch(isPremiumProvider) == false;
     final retryTime = formatDhruvReset(s, resetAt, ref.read(askClockProvider)());
-    final limitLine = capped ? (retryTime == null ? s.dhruvLater : s.dhruvAfter(retryTime)) : null;
+    final limitLine = capped && (!dhruvFreeCap || st.limitKind == null) ? (retryTime == null ? s.dhruvLater : s.dhruvAfter(retryTime)) : null;
     final welcome = st.welcome;
     final showChips = topic == null && welcome != null && replyChips.isEmpty &&
         welcome != _attemptedWelcome &&
@@ -517,7 +537,9 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       Expanded(
         child: topic == null && st.messages.isEmpty && !st.sending && !capped
             ? _Suggestions(onPick: _send)
-            : _messages(st, limitLine: limitLine, replyChips: replyChips),
+            : _messages(st, limitLine: limitLine, replyChips: replyChips,
+                limitCard: dhruvFreeCap && st.limitKind != null
+                    ? DhruvLimitBar(retryTime: retryTime, limitKind: st.limitKind) : null),
       ),
       if (problem != null && !capped)
         Padding(
@@ -558,7 +580,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
             },
           ),
         ),
-      if (dhruvFreeCap)
+      if (dhruvFreeCap && st.limitKind == null)
         DhruvLimitBar(retryTime: retryTime),
       if (st.action == 'open_match')
         Padding(
@@ -690,7 +712,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
     ]);
   }
 
-  Widget _messages(AskState st, {required String? limitLine, required List<String> replyChips}) {
+  Widget _messages(AskState st, {required String? limitLine, required List<String> replyChips, Widget? limitCard}) {
     final s = ref.watch(settingsProvider).s;
     // Dhruv's own question comes first: an open offer waits while the newest message has answers to tap.
     final asking = st.messages.lastOrNull?.chips.isNotEmpty ?? false;
@@ -738,6 +760,7 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
       if (replyChips.isNotEmpty) DhruvReplyChips(chips: replyChips, onPick: _sendReplyChip),
       if (offer != null) FollowupOfferCard(offer, key: ValueKey('chat-offer-${offer.id}'), onSeeList: () => FollowupsPage.open(context)),
       if (limitLine != null) _Bubble(key: const ValueKey('ask-problem'), text: limitLine, mine: false),
+      if (limitCard != null) KeyedSubtree(key: _limitCard, child: limitCard),
     ];
     return ListView(
       controller: _scroll,
@@ -828,8 +851,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          gradient: mine ? Night.glowDeep : null,
-          color: mine ? null : Night.surface,
+          color: mine ? Night.chatMine : Night.surface,
           borderRadius: BorderRadius.circular(16),
           border: mine ? null : Border.all(color: highlighted ? Night.violet : Night.line),
         ),

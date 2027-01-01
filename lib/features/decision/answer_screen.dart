@@ -7,7 +7,9 @@ import '../../core/analytics/analytics.dart';
 import '../../core/api/decision.dart';
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/decision.dart';
+import '../../core/state/auth.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
@@ -17,11 +19,13 @@ import '../calendar/muhurta_labels.dart';
 
 /// The question, Dhruv's three messages and the When card. With [arriving] they come one at a time, like a chat.
 class AnswerView extends ConsumerStatefulWidget {
-  const AnswerView({super.key, required this.answer, required this.locked, this.arriving = false, this.onLockedTap, this.footer});
+  const AnswerView({super.key, required this.answer, required this.locked, this.arriving = false, this.onLockedTap, this.footer, this.scrollFooter = false, this.openStart = false});
+  final bool openStart;
   final DecisionAnswer answer;
   final bool locked;
   final bool arriving;
   final VoidCallback? onLockedTap;
+  final bool scrollFooter;
   final Widget? footer; // shown once everything has arrived
 
   @override
@@ -82,18 +86,27 @@ class _AnswerViewState extends ConsumerState<AnswerView> {
       if (widget.locked)
         _LockedWhen(label: settings.s.decWhen, line: answer.whenLine.of(lang), onTap: widget.onLockedTap)
       else
-        _Dates(answer: answer),
+        _Dates(answer: answer, openStart: widget.openStart),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(
-        child: ListView(controller: _scroll, children: [
-          _Question(answer.question.of(lang)),
-          const SizedBox(height: 16),
-          for (final item in items.take(_shown)) widget.arriving ? _Incoming(child: item) : Align(alignment: Alignment.centerLeft, child: item),
-          if (_shown < _all) const _Incoming(child: _Bubble(child: _Typing())),
+        child: CustomScrollView(controller: _scroll, slivers: [
+          SliverList.list(children: [
+            _Question(answer.question.of(lang)),
+            const SizedBox(height: 16),
+            for (final item in items.take(_shown)) widget.arriving ? _Incoming(child: item) : Align(alignment: Alignment.centerLeft, child: item),
+            if (_shown < _all) const _Incoming(child: _Bubble(child: _Typing())),
+          ]),
+          if (widget.scrollFooter && _shown == _all)
+            if (widget.footer case final footer?)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(alignment: Alignment.bottomCenter, child: footer),
+              ),
         ]),
       ),
-      if (widget.footer case final footer?) Visibility.maintain(visible: _shown == _all, child: footer),
+      if (!widget.scrollFooter)
+        if (widget.footer case final footer?) Visibility.maintain(visible: _shown == _all, child: footer),
     ]);
   }
 }
@@ -129,7 +142,7 @@ class AnswerPage extends ConsumerWidget {
       title: Text(ref.watch(settingsProvider).s.decYourAnswer),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: answer == null ? const SizedBox.shrink() : AnswerView(answer: answer, locked: false),
+        child: answer == null ? const SizedBox.shrink() : AnswerView(answer: answer, locked: false, openStart: ref.watch(authProvider).user?.openStart == true),
       ),
     );
   }
@@ -196,7 +209,7 @@ class _Question extends StatelessWidget {
           key: const ValueKey('answer-question'),
           margin: const EdgeInsets.only(left: 36),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(gradient: Night.glowDeep, borderRadius: BorderRadius.circular(22)),
+          decoration: BoxDecoration(color: Night.chatMine, borderRadius: BorderRadius.circular(22)),
           child: Text(text, style: const TextStyle(fontSize: 15, color: Colors.white)),
         ),
       );
@@ -276,7 +289,8 @@ class _LockedWhen extends StatelessWidget {
 
 /// The When card once paid for: the real days and their times.
 class _Dates extends ConsumerWidget {
-  const _Dates({required this.answer});
+  const _Dates({required this.answer, required this.openStart});
+  final bool openStart;
   final DecisionAnswer answer;
 
   @override
@@ -286,7 +300,9 @@ class _Dates extends ConsumerWidget {
     final when = answer.when;
     const heading = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Night.muted);
     final Widget body;
-    if (when == null) {
+    if (openStart && when == null) {
+      body = const SizedBox.shrink();
+    } else if (when == null) {
       body = ref.watch(decisionProvider).isLoading
           ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)))
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -320,6 +336,8 @@ class _Dates extends ConsumerWidget {
         Text(answer.whenLine.of(settings.lang), style: const TextStyle(fontSize: 16, color: Night.text)),
         const SizedBox(height: 14),
         body,
+        if (openStart && answer.moreDates > 0)
+          Text(s.moreGoodDates(answer.moreDates), style: const TextStyle(color: Night.muted, fontSize: 13)),
       ]),
     );
   }

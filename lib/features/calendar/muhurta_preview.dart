@@ -2,32 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/tokens.dart';
-import '../premium/paywall_page.dart';
-import '../today/today_style.dart';
+import '../premium/premium_hint.dart';
 import 'muhurta_labels.dart';
 import 'window_remind.dart';
-
-void unlockMuhurta(BuildContext context) {
-  PaywallPage.openLocked(context, 'muhurta');
-}
-
-/// Pinned primary CTA shown above the Ask bar for a free account on Muhurta.
-class MuhurtaUnlockBar extends StatelessWidget {
-  const MuhurtaUnlockBar({super.key, required this.s});
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-    child: GlowButton(
-      key: const ValueKey('muhurta-preview-unlock'),
-      label: s.muPreviewUnlock,
-      fontWeight: FontWeight.w600,
-      onTap: () => unlockMuhurta(context),
-    ),
-  );
-}
 
 class MuhurtaFreePreview extends StatelessWidget {
   const MuhurtaFreePreview({
@@ -48,35 +27,6 @@ class MuhurtaFreePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = data.first;
-    final second = data.second;
-    final lockedRows = <MuhurtaLockedRow>[
-      if (data.bestAhead)
-        MuhurtaLockedRow(
-          key: const ValueKey('muhurta-preview-best-ahead'),
-          gold: true,
-          richLabel: TextSpan(
-            children: [
-              TextSpan(text: s.muBestMonthPrefix),
-              TextSpan(
-                text: s.muBestMonthWord,
-                style: const TextStyle(color: Night.gold),
-              ),
-              TextSpan(text: s.muBestMonthSuffix),
-            ],
-          ),
-        ),
-      if (second != null)
-        MuhurtaLockedRow(
-          key: const ValueKey('muhurta-preview-second'),
-          label: s.muTimeForDate(
-            formatMuhurtaDate('EEEE, d MMMM', second.date, s.lang),
-          ),
-        ),
-      if (data.moreCount > 0)
-        MuhurtaLockedRow(label: s.muPreviewMore(data.moreCount)),
-      MuhurtaLockedRow(label: s.muLockedChoghadiyaRahu),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -103,13 +53,9 @@ class MuhurtaFreePreview extends StatelessWidget {
             s: s,
           ),
         const SizedBox(height: 16),
-        const Divider(height: 1, color: Night.line),
-        const SizedBox(height: 18),
-        MuhurtaLockedList(
-          key: const ValueKey('muhurta-preview-premium'),
-          s: s,
-          rows: lockedRows,
-        ),
+        PremiumHint(key: const ValueKey('muhurta-preview-unlock'),
+          label: s.goodTimingsHint, source: 'muhurta'),
+
       ],
     );
   }
@@ -226,104 +172,4 @@ class _FirstDaySection extends StatelessWidget {
       ],
     );
   }
-}
-
-class MuhurtaLockedRow {
-  const MuhurtaLockedRow({
-    this.key,
-    this.label,
-    this.richLabel,
-    this.gold = false,
-  });
-
-  final Key? key;
-  final String? label;
-  final InlineSpan? richLabel;
-  final bool gold;
-}
-
-class MuhurtaLockedList extends StatelessWidget {
-  const MuhurtaLockedList({
-    super.key,
-    required this.s,
-    required this.rows,
-  });
-
-  final Strings s;
-  final List<MuhurtaLockedRow> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          s.muStillLocked,
-          style: const TextStyle(
-            fontSize: 16.5,
-            fontWeight: FontWeight.w600,
-            color: Night.text,
-          ),
-        ),
-        const SizedBox(height: 6),
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: Night.line),
-          InkWell(
-            key: rows[i].key,
-            onTap: () => unlockMuhurta(context),
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: rows[i].richLabel != null
-                        ? Text.rich(
-                            TextSpan(
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w400,
-                                color: Night.text,
-                              ),
-                              children: [rows[i].richLabel!],
-                            ),
-                          )
-                        : Text(
-                            rows[i].label ?? '',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w400,
-                              color: Night.text,
-                            ),
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(
-                    Icons.lock_outline_rounded,
-                    size: 18,
-                    color: rows[i].gold ? Night.gold : Night.muted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Shared locked-features list used on the 403 fallback state.
-class MuhurtaPremiumInfo extends StatelessWidget {
-  const MuhurtaPremiumInfo({super.key, required this.s});
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) => MuhurtaLockedList(
-    s: s,
-    rows: [
-      MuhurtaLockedRow(label: s.muLockedA),
-      MuhurtaLockedRow(label: s.muLockedChoghadiyaRahu),
-    ],
-  );
 }

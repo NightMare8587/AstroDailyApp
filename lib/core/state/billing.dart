@@ -11,10 +11,14 @@ import '../billing/store.dart';
 import '../sound/sounds.dart';
 import 'auth.dart';
 import 'chart.dart';
+import 'decision.dart';
 import 'providers.dart';
 import 'purchase_note.dart';
 
 /// The plans on sale and which store is in use.
+String trialPriceKey(String? account, DateTime? expiry) =>
+    'play_trial_price_${account}_${expiry?.millisecondsSinceEpoch}';
+
 final plansProvider = FutureProvider.autoDispose<Plans>(retry: (_, _) => null, (ref) => ref.watch(apiClientProvider).plans());
 
 /// The store for a provider name from the server. Null while there is none (nothing can be bought yet).
@@ -62,6 +66,9 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
       final amount = note.amount, currency = note.currency;
       final known = amount != null && currency != null; // without a currency the price means nothing
       if (note.trial) {
+        if (note.formattedPrice case final String price when note.provider == 'google') {
+          ref.read(sharedPreferencesProvider).setString(trialPriceKey(userId, sub.expiresAt), price).ignore();
+        }
         analytics.event(AnalyticsEvent.trialStart, note.params);
         // Only real trials: the test store must not teach Meta's ads anything.
         if (note.provider != 'fake') analytics.metaTrialStarted(price: known ? amount : null, currency: known ? currency : null);
@@ -96,6 +103,9 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     required String provider,
     double? amount,
     String? currency,
+    String? formattedPrice,
+    RenewalPrice? shownPrice,
+    int? shownTrialDays,
     Map<String, Object> params = const {},
   }) async {
     final who = ref.read(authProvider).user?.id;
@@ -104,13 +114,15 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     // Someone known to be Premium already is not starting a purchase that could be counted.
     if (who != null && !(state.hasValue && !state.isLoading && state.requireValue.premium)) {
       note = PurchaseNote(
-          userId: who, plan: plan.id, trial: trial, provider: provider, amount: amount, currency: currency, params: params,
+          userId: who, plan: plan.id, trial: trial, provider: provider, amount: amount, currency: currency, formattedPrice: formattedPrice, params: params,
           startedAt: ref.read(purchaseClockProvider)());
       await notes.add(note);
     }
     final String? answer;
     try {
-      answer = await store.purchase(plan, trial: trial, confirm: confirm);
+      answer = store is GooglePlayStore
+          ? await store.purchase(plan, trial: trial, confirm: confirm, shownPrice: shownPrice, shownTrialDays: shownTrialDays)
+          : await store.purchase(plan, trial: trial, confirm: confirm);
     } on ApiException catch (e) {
       if (note != null) {
         // 409: nothing was paid by this try. An earlier one, if there was one, still has its own note.
@@ -130,7 +142,9 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     final token = answer;
     final prefs = ref.read(sharedPreferencesProvider);
     prefs.setString(_owedKey, ref.read(authProvider).user?.id ?? '').ignore();
-    final paid = await ref.read(apiClientProvider).buy(plan.id, token);
+    final paid = await ref.read(apiClientProvider).buy(
+      plan.id, token, shownPrice: provider == 'google' ? shownPrice : null,
+    );
     state = AsyncData(paid);
     await _count(paid, who);
     _unlocked(); // the server has it, and that alone decides: the store is told next and cannot undo it
@@ -208,6 +222,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
   /// What is open to a person changed: ask again for everything that depends on it.
   void _unlocked() {
     ref.read(authProvider.notifier).setAccess(premium: state.value?.premium ?? false);
+    if (ref.read(authProvider).user?.openStart == true) ref.invalidate(decisionProvider);
     ref.invalidate(cardProvider);
     ref.invalidate(dailyTextProvider);
     ref.invalidate(planetCardsProvider);

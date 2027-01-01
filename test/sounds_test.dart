@@ -72,7 +72,7 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('library sounds are cards on the home: a free one opens its player, a locked one shows a lock and opens Premium', (tester) async {
+  testWidgets('library sounds have a free player and one Premium hint', (tester) async {
     final api = FakeApi()
       ..soundTracks = const [
         SoundTrack(id: 1, scene: 'calm', art: 'rain', titleEn: 'Rain', titleHi: 'बारिश', premium: false, locked: false, url: 'https://a.example/rain.mp3', credit: 'Rain by Sam (CC BY 4.0)'),
@@ -81,12 +81,12 @@ void main() {
     await pumpApp(tester, prefs: {'rashi': 4}, api: api);
     await tester.tap(find.byKey(const ValueKey('tab-3')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('track-2')), 300);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('sound-track-hint')), 300);
     expect(find.text('Rain'), findsOneWidget);
-    expect(find.text('Ocean'), findsOneWidget);
-    expect(find.byKey(const ValueKey('card-lock')), findsOneWidget); // only the Premium one
+    expect(find.text('Ocean'), findsNothing);
+    expect(find.text('Play all sounds'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('track-2'))); // locked: Premium page, nothing plays
+    await tester.tap(find.byKey(const ValueKey('sound-track-hint'))); // locked: Premium page, nothing plays
     await tester.pumpAndSettle();
     expect(soundLog.log, isEmpty);
     expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);

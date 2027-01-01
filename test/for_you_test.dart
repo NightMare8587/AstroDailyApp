@@ -31,6 +31,11 @@ final found = find.byKey(const ValueKey('for-you-line'), skipOffstage: false);
 final why = find.byKey(const ValueKey('for-you-why'));
 
 Future<void> openWhy(WidgetTester tester) async {
+  if (why.evaluate().isEmpty) {
+    final vertical = find.byWidgetPredicate((widget) =>
+        widget is Scrollable && widget.axisDirection == AxisDirection.down);
+    await tester.scrollUntilVisible(why, 160, scrollable: vertical.first);
+  }
   await tester.ensureVisible(why);
   await tester.pumpAndSettle();
   await tester.tap(why);
@@ -99,10 +104,22 @@ void main() {
     expect(rangeFromTitle(), plain);
   });
 
-  testWidgets('a locked card shows no line', (tester) async {
+  testWidgets('the personal line sits above locked best time', (tester) async {
     await show(tester, line('good'), locked: true);
     expect(find.byKey(const ValueKey('best-time-locked'), skipOffstage: false), findsOneWidget);
-    expect(found, findsNothing);
+    expect(found, findsOneWidget);
+    final bestTime = find.byKey(const ValueKey('best-time-locked'));
+    expect(tester.getBottomLeft(found).dy, lessThan(tester.getTopLeft(bestTime).dy));
+  });
+
+  testWidgets('locked times show only the public Rahu Kaal from the new wire field', (tester) async {
+    final api = FakeApi(json: {
+      ...cardWith(line('good'), locked: true),
+      'rahu_kaal': {'start': '2027-01-01T11:16:00+05:30', 'end': '2027-01-01T12:39:00+05:30'},
+    });
+    await pumpApp(tester, api: api, prefs: {'rashi': 4});
+    expect(find.text('Rahu Kaal 11:16–12:39'), findsOneWidget);
+    expect(find.byKey(const ValueKey('best-time-range')), findsNothing);
   });
 
   testWidgets('the line stays when no good time is left today', (tester) async {

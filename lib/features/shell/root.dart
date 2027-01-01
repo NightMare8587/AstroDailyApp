@@ -17,6 +17,7 @@ import '../../core/theme/tokens.dart';
 import '../auth/launch_screen.dart';
 import '../auth/setup_screen.dart';
 import '../decision/decision_flow.dart';
+import '../decision/open_start_flow.dart';
 import '../premium/purchase.dart';
 import 'shell.dart';
 
@@ -35,7 +36,10 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _countPurchase());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _countPurchase();
+      _reportEarlyView();
+    });
   }
 
   /// A payment made here may have gone through without the app hearing of it (it was restarted, or only the server was
@@ -44,6 +48,12 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     if (!mounted) return;
     final id = ref.read(authProvider).user?.id;
     if (id != null && ref.read(purchaseNotesProvider).pendingFor(id)) unawaited(ref.read(subscriptionProvider.notifier).checkPending());
+  }
+
+  void _reportEarlyView() {
+    if (!mounted) return;
+    final user = ref.read(authProvider).user;
+    if (user != null && user.openStart) unawaited(syncEarlyPaywall(ref, user));
   }
 
   /// A trial can end, or be bought, while the app is away. Does nothing for accounts without the hard paywall.
@@ -59,6 +69,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     if (ref.read(phoneCountryProvider) case AsyncData(value: null)) ref.invalidate(phoneCountryProvider);
     _finishPurchase();
     _countPurchase();
+    _reportEarlyView();
   }
 
   /// Google may refund a purchase it was never told is finished, so one that failed last time is tried again.
@@ -96,6 +107,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     ref.watch(quickAskSyncProvider);
     ref.watch(appMomentsProvider); // records app opens for rating eligibility; does not show anything on launch
     final status = ref.watch(authProvider.select((a) => a.status));
+    final user = ref.watch(authProvider.select((a) => a.user));
     final needsSetup = ref.watch(authProvider.select((a) => a.needsSetup));
     // Signing out (or deleting the account) also stops the widget and blanks it, so it never shows the next person.
     ref.listen(authProvider.select((a) => a.status), (prev, next) {
@@ -109,6 +121,7 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
       if (id != null) {
         _finishPurchase();
         _countPurchase();
+        _reportEarlyView();
       }
     });
     final locked = ref.watch(authProvider.select((a) => a.locked));
@@ -120,7 +133,11 @@ class _RootState extends ConsumerState<Root> with WidgetsBindingObserver {
     }
     if (status == AuthStatus.signedOut) return const LaunchScreen();
     if (needsSetup) return const SetupScreen();
-    if (locked || ref.watch(showDatesProvider)) return const DecisionFlow();
+    if (user != null && user.openStart && user.consented &&
+        ref.read(sharedPreferencesProvider).getBool(openStartDoneKey(user.id)) != true) {
+      return OpenStartFlow(key: ValueKey(user.id), account: user, onDone: () => setState(() {}));
+    }
+    if (locked || (user?.openStart != true && ref.watch(showDatesProvider))) return const DecisionFlow();
     ref.watch(
       reminderBookProvider,
     ); // keeps app-made reminders in step with the app language (Android only)

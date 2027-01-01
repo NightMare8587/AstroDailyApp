@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api/billing.dart';
 import '../../core/app_moments/app_moments.dart';
@@ -24,6 +23,7 @@ import '../decision/answer_screen.dart';
 import '../widget_offer/widget_sheet.dart';
 import '../family/family_page.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_account_card.dart';
 import 'city_picker.dart';
 import 'dhruv_frequency_row.dart';
 
@@ -36,8 +36,9 @@ class MeScreen extends ConsumerWidget {
     final s = settings.s;
     final ctl = ref.read(settingsProvider.notifier);
     final signedIn = ref.watch(authProvider).signedIn;
-    // Only an account behind the hard paywall has an answer from Dhruv to come back to.
-    final hasAnswer = (ref.watch(authProvider).user?.hardPaywall ?? false) && ref.watch(decisionProvider).value?.answer != null;
+    final user = ref.watch(authProvider).user;
+    final hasAnswer = (user?.hardPaywall == true || user?.openStart == true) &&
+        ref.watch(decisionProvider).value?.answer != null;
 
     Widget langChoice(String code, String label) {
       final on = settings.lang == code;
@@ -63,16 +64,18 @@ class MeScreen extends ConsumerWidget {
         children: [
           Row(children: [
             Expanded(child: Text(s.me, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 22))),
-            TextButton.icon(
-              key: const ValueKey('me-rate'),
-              onPressed: () => ref.read(appMomentsProvider.notifier).openStoreListing(),
-              icon: const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
-              label: Text(s.rateApp),
-              style: TextButton.styleFrom(
-                foregroundColor: Night.text,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            Flexible(
+              child: TextButton.icon(
+                key: const ValueKey('me-rate'),
+                onPressed: () => ref.read(appMomentsProvider.notifier).openStoreListing(),
+                icon: const Icon(Icons.star_rate_rounded, size: 18, color: Night.gold),
+                label: Text(s.rateApp),
+                style: TextButton.styleFrom(
+                  foregroundColor: Night.text,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  visualDensity: VisualDensity.compact,
+                  textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ]),
@@ -271,8 +274,6 @@ class _SettingRow extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
               ),
             ),
@@ -283,8 +284,6 @@ class _SettingRow extends StatelessWidget {
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Night.muted, fontSize: 14),
                 ),
               ),
@@ -491,18 +490,8 @@ class _PremiumRow extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final sub = ref.watch(subscriptionProvider).value ?? Subscription.free;
-    String subtitle() {
-      if (!sub.premium) return s.seeWhatPremiumAdds;
-      final d = sub.expiresAt;
-      if (d == null) return s.youArePremium;
-      String date;
-      try {
-        date = DateFormat('d MMM y', settings.lang == 'hi' ? 'hi' : 'en').format(d);
-      } catch (_) {
-        date = '${d.year}-${d.month}-${d.day}';
-      }
-      if (sub.source == 'razorpay') return sub.autoRenewing ? (sub.trial ? s.paidTrialRenews(date) : s.premiumRenews(date)) : s.premiumEnds(date);
-      return sub.trial ? s.premiumTrialEnds(date) : (sub.autoRenewing ? s.premiumRenews(date) : s.premiumEnds(date));
+    if (sub.premium) {
+      return PremiumAccountCard(subscription: sub, onOpen: () => PaywallPage.open(context, 'me'));
     }
 
     return InkWell(
@@ -524,10 +513,10 @@ class _PremiumRow extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.premium, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(s.seePremium, style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
                   Text(
-                    subtitle(),
+                    s.seeWhatPremiumAdds,
                     key: const ValueKey('me-premium-line'),
                     style: const TextStyle(color: Night.muted, fontSize: 12.5),
                   ),

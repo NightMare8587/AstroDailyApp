@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
@@ -19,7 +20,8 @@ import 'window_clock.dart';
 /// "Best time today": the next good time as one line, how long until it opens, one reminder button, and the time to go
 /// easy underneath. It is the reason to come back later in the day.
 class BestTimeCard extends ConsumerStatefulWidget {
-  const BestTimeCard({super.key, required this.card, required this.offset});
+  const BestTimeCard({super.key, required this.card, required this.offset, this.includePersonalLine = true});
+  final bool includePersonalLine;
   final DayCard card;
   final int offset; // 0 = today, 1 = tomorrow
 
@@ -81,30 +83,34 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
             ? s.bestTimeTomorrow
             : s.bestTimeThatDay;
     if (card.windowsLocked) {
+      final rahu = card.publicRahuKaal;
       return TodayCard(
         key: const ValueKey('best-time-locked'),
-        onTap: () => PaywallPage.openLocked(context, 'best_time'),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 22),
-            const SizedBox(width: Gap.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: TodayType.title),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.timesLocked,
-                    style: TodayType.caption.copyWith(
-                      color: Night.gold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+            Row(children: [
+              const Icon(Icons.lock_outline_rounded, color: Night.gold, size: 16),
+              const SizedBox(width: Gap.s),
+              Expanded(child: Text(title, style: TodayType.title)),
+            ]),
+            const SizedBox(height: Gap.s),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Night.violet), foregroundColor: Night.text,
               ),
+              onPressed: () => PaywallPage.openLocked(context, 'best_time'),
+              child: Text(s.seeBestTimeWithPremium, textAlign: TextAlign.center),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Night.muted),
+            if (rahu != null) ...[
+              const SizedBox(height: Gap.s),
+              Row(children: [
+                const Icon(Icons.circle, size: 7, color: Night.rose),
+                const SizedBox(width: Gap.s),
+                Expanded(child: Text('${s.rahuKaalLabel} ${rahu.range}',
+                  key: const ValueKey('rahu-kaal-free'), style: TodayType.caption)),
+              ]),
+            ],
           ],
         ),
       );
@@ -154,7 +160,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
           ),
           const SizedBox(height: Gap.m),
           // Only on its own date: a card left open past midnight keeps yesterday's line off today.
-          if (widget.offset == 0 && card.forYou != null && DateUtils.isSameDay(DateTime.tryParse(card.date), clock)) ...[
+          if (widget.includePersonalLine && widget.offset == 0 && card.forYou != null && DateUtils.isSameDay(DateTime.tryParse(card.date), clock)) ...[
             ForYouLine(line: card.forYou!, s: s),
             const SizedBox(height: Gap.m),
           ],
@@ -253,7 +259,7 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
                 const SizedBox(width: Gap.s),
                 Expanded(
                   child: Text(
-                    '${avoidWindow.label} ${avoidWindow.range}',
+                    '${avoidWindow == card.publicRahuKaal ? s.rahuKaalLabel : avoidWindow.label} ${avoidWindow.range}',
                     style: TodayType.caption,
                   ),
                 ),

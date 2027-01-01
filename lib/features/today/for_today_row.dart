@@ -105,7 +105,7 @@ class _Card extends StatelessWidget {
       decoration: BoxDecoration(
         color: look == null ? wearColours[card.swatch] ?? Night.surfaceRaised : look.$2.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(16),
-        border: look == null ? Border.all(color: swatchEdge) : null,
+        border: look == null ? Border.all(color: card.swatch == 'white' ? Night.muted : swatchEdge) : null,
       ),
       child: look == null ? null : Icon(look.$1, color: look.$2, size: 25),
     );

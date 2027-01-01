@@ -7,7 +7,7 @@ import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/theme/starry_background.dart';
 import 'package:astrodaily/features/calendar/muhurta_page.dart';
-import 'package:astrodaily/features/premium/paywall_page.dart';
+import 'package:astrodaily/features/premium/offer_paywall_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,18 +113,18 @@ void main() {
       expect(api.muhurtaCalls, isEmpty);
       expect(api.muhurtaDayCalls, isEmpty);
       expect(k('muhurta-preview-first'), findsOneWidget);
-      expect(k('muhurta-preview-second'), findsOneWidget);
-      expect(k('muhurta-preview-best-ahead'), findsOneWidget);
+      expect(k('muhurta-preview-second'), findsNothing);
+      expect(k('muhurta-preview-best-ahead'), findsNothing);
       expect(find.text('10:12 – 11:40'), findsOneWidget);
       expect(find.text('in the morning · The weekday favours travel'), findsOneWidget);
       expect(find.text('15:17–16:23'), findsNothing);
       expect(find.text('15:17 – 16:23'), findsNothing);
       expect(find.text('Another reason'), findsNothing);
       expect(find.text('••:•• – ••:••'), findsNothing);
-      expect(find.text('Still locked'), findsOneWidget);
-      expect(find.text('Time for Sunday, 31 December'), findsOneWidget);
-      expect(find.text('7 more good days'), findsOneWidget);
-      expect(find.text('Choghadiya and Rahu Kaal'), findsOneWidget);
+      expect(find.text('Still locked'), findsNothing);
+      expect(find.text('Time for Sunday, 31 December'), findsNothing);
+      expect(find.text('7 more good days'), findsNothing);
+      expect(find.text('Choghadiya and Rahu Kaal'), findsNothing);
       expect(k('mu-now'), findsNothing);
       expect(k('mu-month'), findsNothing);
 
@@ -137,19 +137,8 @@ void main() {
         DateTime.parse('2090-12-29T09:57:00+05:30').toUtc(),
       );
 
-      for (final key in [
-        'muhurta-preview-second',
-        'muhurta-preview-best-ahead',
-        'muhurta-preview-unlock',
-      ]) {
-        await tapKey(tester, ValueKey(key));
-        expect(
-          tester.widget<PaywallPage>(find.byType(PaywallPage)).source,
-          'muhurta',
-        );
-        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-        await tester.pumpAndSettle();
-      }
+      await tapKey(tester, const ValueKey('muhurta-preview-unlock'));
+      expect(tester.widget<OfferPaywallPage>(find.byType(OfferPaywallPage)).source, 'muhurta');
     },
   );
 
@@ -192,7 +181,7 @@ void main() {
   });
 
   testWidgets(
-    'an empty preview hides the best teaser and count but keeps sticky Premium',
+    'an empty preview still has one Premium hint',
     (tester) async {
       await openMuhurta(
         tester,
@@ -211,9 +200,9 @@ void main() {
       expect(k('muhurta-preview-first'), findsNothing);
       expect(k('muhurta-preview-second'), findsNothing);
       expect(k('muhurta-preview-best-ahead'), findsNothing);
-      expect(find.textContaining('more good day'), findsNothing);
-      expect(find.text('Still locked'), findsOneWidget);
-      expect(find.text('Choghadiya and Rahu Kaal'), findsOneWidget);
+      expect(find.text('See more good days for this'), findsOneWidget);
+      expect(find.text('Still locked'), findsNothing);
+      expect(find.text('Choghadiya and Rahu Kaal'), findsNothing);
       expect(k('muhurta-preview-unlock'), findsOneWidget);
       final unlockRect = tester.getRect(k('muhurta-preview-unlock'));
       final askRect = tester.getRect(k('ask-bar'));
@@ -222,26 +211,15 @@ void main() {
   );
 
   testWidgets(
-    'sticky unlock stays pinned above Ask bar while scrolling and keeps the last row clear',
+    'the only Premium hint is in the scroll after the free day',
     (tester) async {
       final api = _PreviewApi();
       await openMuhurta(tester, api: api);
-
-      final beforeUnlock = tester.getRect(k('muhurta-preview-unlock'));
-      final askRect = tester.getRect(k('ask-bar'));
-      expect(beforeUnlock.bottom, lessThanOrEqualTo(askRect.top));
-
-      await tester.scrollUntilVisible(
-        k('muhurta-preview-premium'),
-        180,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-
-      final afterUnlock = tester.getRect(k('muhurta-preview-unlock'));
-      expect(afterUnlock, beforeUnlock);
-      final listRect = tester.getRect(k('muhurta-preview-premium'));
-      expect(listRect.bottom, lessThanOrEqualTo(afterUnlock.top));
+      final hint = k('muhurta-preview-unlock');
+      await tester.ensureVisible(hint);
+      expect(hint, findsOneWidget);
+      expect(tester.getTopLeft(hint).dy, greaterThanOrEqualTo(tester.getBottomLeft(k('muhurta-preview-first')).dy));
+      expect(tester.getBottomLeft(hint).dy, lessThanOrEqualTo(tester.getTopLeft(k('ask-bar')).dy));
     },
   );
 
@@ -314,17 +292,13 @@ void main() {
           expect(end, findsOneWidget);
         } else {
           final unlock = k('muhurta-preview-unlock');
-          expect(unlock, findsOneWidget);
           final verticalScroll = find.byWidgetPredicate(
             (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
           );
-          final pos = tester.state<ScrollableState>(verticalScroll).position;
-          pos.jumpTo(pos.maxScrollExtent);
+          await tester.scrollUntilVisible(unlock, 120, scrollable: verticalScroll);
+          await tester.ensureVisible(unlock);
           await tester.pumpAndSettle();
-          expect(
-            tester.getRect(k('muhurta-preview-premium')).bottom,
-            lessThanOrEqualTo(tester.getRect(unlock).top),
-          );
+          expect(find.descendant(of: unlock, matching: find.byType(TextButton)).hitTestable(), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       },

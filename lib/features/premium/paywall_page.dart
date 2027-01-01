@@ -14,6 +14,7 @@ import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../today/today_style.dart';
 import 'cancel_autopay_button.dart';
+import 'offer_paywall_page.dart';
 import 'paywall_parts.dart';
 import 'paywall_price.dart';
 import 'price_shimmer.dart';
@@ -27,9 +28,13 @@ class PaywallPage extends ConsumerStatefulWidget {
 
   final String source;
 
-  static void open(BuildContext context, String source) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+  static void open(BuildContext context, String source) {
+    if (source == 'me') {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaywallPage(source: source)));
+    } else {
+      unawaited(OfferPaywallPage.open(context, source));
+    }
+  }
 
   static void openLocked(
     BuildContext context,

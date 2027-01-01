@@ -43,7 +43,7 @@ class AuthState {
   bool get needsSetup => signedIn && !user!.onboarded;
 
   /// The free answer and the paywall are all this account can open right now.
-  bool get locked => signedIn && user!.onboarded && user!.locked;
+  bool get locked => signedIn && user?.onboarded == true && user?.openStart == false && user?.locked == true;
 
   AuthState copyWith({AuthStatus? status, AppUser? user, bool? busy, AuthProblem? problem, bool clearUser = false}) => AuthState(
         status: status ?? this.status,
@@ -103,7 +103,7 @@ class AuthController extends Notifier<AuthState> {
 
   /// Asks the server again whether a hard-paywall account is locked: a trial may have ended, or been bought elsewhere.
   Future<void> refreshAccess() async {
-    if (state.user?.hardPaywall != true) return;
+    if (state.user?.hardPaywall != true && state.user?.openStart != true) return;
     final version = _accessVersion;
     try {
       final user = await _api.me();
@@ -111,7 +111,10 @@ class AuthController extends Notifier<AuthState> {
       // An answer from before a purchase must not lock the person out right after paying.
       if (version != _accessVersion || known == null || known.id != user.id) return;
       // This runs on every resume (closing the notification panel is one): an unchanged answer must reload nothing.
-      if (known.hardPaywall == user.hardPaywall && known.locked == user.locked) return;
+      if (known.hardPaywall == user.hardPaywall && known.locked == user.locked &&
+          known.openStart == user.openStart && known.earlyPaywall == user.earlyPaywall) {
+        return;
+      }
       state = state.copyWith(user: user);
     } catch (_) {} // offline: keep what is known
   }

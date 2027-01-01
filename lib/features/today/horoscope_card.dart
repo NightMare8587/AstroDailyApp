@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart' show DailyText;
 import '../../core/state/providers.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/theme/tokens.dart';
 import '../premium/paywall_page.dart';
 import 'today_style.dart';
@@ -48,7 +49,7 @@ class HoroscopeCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              data: (t) => _Body(t: t, readFull: s.readFull),
+              data: (t) => _Body(t: t, readFull: s.horoscopeHint, tomorrow: offset != 0),
             ),
           ],
         ),
@@ -58,7 +59,8 @@ class HoroscopeCard extends ConsumerWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.t, required this.readFull});
+  const _Body({required this.t, required this.readFull, required this.tomorrow});
+  final bool tomorrow;
   final DailyText? t;
   final String readFull;
 
@@ -93,9 +95,9 @@ class _Body extends StatelessWidget {
           const SizedBox(height: Gap.s),
           KeyedSubtree(
             key: const ValueKey('daily-text-premium'),
-            child: GlowButton(
+            child: LightPillButton(
               label: readFull,
-              onTap: () => PaywallPage.openLocked(context, 'horoscope'),
+              onTap: () => PaywallPage.openLocked(context, 'horoscope', source: tomorrow ? 'horoscope_tomorrow' : 'horoscope'),
             ),
           ),
         ],

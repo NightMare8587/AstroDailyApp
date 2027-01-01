@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -160,7 +162,8 @@ class DayStrip extends ConsumerWidget {
                     on: offset == i,
                     locked: i >= 2 && ref.watch(isPremiumProvider) == false,
                     onTap: () {
-                      if (offset != i && (i < 2 || ref.read(isPremiumProvider) != false)) {
+                      if (offset != i &&
+                          (i < 2 || ref.read(isPremiumProvider) != false)) {
                         recordFeatureOpen(context, 'day');
                       }
                       ref.read(dayOffsetProvider.notifier).set(i);
@@ -191,6 +194,8 @@ class _DayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    final height = math.max(56.0, 20 + scale.scale(12) + scale.scale(16) * 1.6);
     return Material(
       color: on ? Night.text : Night.surface,
       borderRadius: BorderRadius.circular(16),
@@ -198,37 +203,41 @@ class _DayTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: SizedBox(
-          height: 56,
+          height: height,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                caption,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TodayType.caption.copyWith(
-                  color: on ? const Color(0xFF4A4580) : Night.muted,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  caption,
+                  style: TodayType.caption.copyWith(
+                    color: on ? const Color(0xFF4A4580) : Night.muted,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    number,
-                    style: TodayType.title.copyWith(
-                      color: on ? Night.night950 : Night.text,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      number,
+                      style: TodayType.title.copyWith(
+                        color: on ? Night.night950 : Night.text,
+                      ),
                     ),
-                  ),
-                  if (locked) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      Icons.lock_outline_rounded,
-                      size: 12,
-                      color: on ? const Color(0xFF4A4580) : Night.muted,
-                    ),
+                    if (locked) ...[
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 12,
+                        color: on ? const Color(0xFF4A4580) : Night.muted,
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
           ),

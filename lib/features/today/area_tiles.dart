@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,6 +61,8 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Night.areaColor(area.key);
+    final scale = MediaQuery.textScalerOf(context);
+    final height = math.max(64.0, 20 + scale.scale(12) + scale.scale(16) * 1.6);
     return Material(
       key: ValueKey('area-tile-${area.key}'),
       color: Night.surface,
@@ -88,24 +92,25 @@ class _Tile extends StatelessWidget {
           }
         },
         child: SizedBox(
-          height: 64,
+          height: height,
           child: Stack(
             alignment: Alignment.center,
             children: [
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    s.areaShort(area.key, area.name.of(s.lang)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TodayType.caption,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.areaShort(area.key, area.name.of(s.lang)), style: TodayType.caption),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   locked
                       ? const Icon(
                           Icons.lock_outline_rounded,
-                          size: 16,
+                          size: 12,
                           color: Night.muted,
                         )
                       : Text('${area.score}', style: TodayType.title),

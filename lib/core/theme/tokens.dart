@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 /// The "Night" palette approved on 2026-11-28. Every color in the app comes from here.
 class Night {
+  static const chatMine = Color(0xFF372B84);
   static const night950 = Color(0xFF07061A);
   static const dusk = Color(0xFF12102E);
   static const indigo = Color(0xFF231A63);

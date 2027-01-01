@@ -25,10 +25,10 @@ import 'sky.dart';
 import 'sounds.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.status, this.reason, this.premium, this.retryAfterSeconds});
+  ApiException(this.message, {this.status, this.reason, this.premium, this.retryAfterSeconds, this.limitKind});
   final String message;
   final int? status, retryAfterSeconds;
-  final String? reason;
+  final String? reason, limitKind;
   final bool? premium;
   @override
   String toString() => 'ApiException($status): $message';
@@ -314,8 +314,18 @@ class ApiClient {
   Future<Subscription> subscription() async => _subscription(await _session.send('GET', '/v1/me/subscription'));
 
   /// Hands the store's purchase token to the server, which checks it with the store.
-  Future<Subscription> buy(String? productId, String purchaseToken) async =>
-      _subscription(await _session.send('POST', '/v1/me/subscription', body: {'product_id': ?productId, 'purchase_token': purchaseToken}));
+  Future<Subscription> buy(String? productId, String purchaseToken, {RenewalPrice? shownPrice}) async {
+    final body = <String, Object>{'product_id': ?productId, 'purchase_token': purchaseToken};
+    final response = await _session.send('POST', '/v1/me/subscription', body: {
+      ...body,
+      if (shownPrice != null)
+        'shown_price': {'amount_micros': shownPrice.amountMicros, 'currency': shownPrice.currency},
+    });
+    if (shownPrice != null && (response.statusCode == 400 || response.statusCode == 422)) {
+      return _subscription(await _session.send('POST', '/v1/me/subscription', body: body));
+    }
+    return _subscription(response);
+  }
 
   /// What Razorpay would sell this account, by plan id.
   Future<Map<String, StoreOffer>> razorpayOffers() async {
@@ -785,7 +795,14 @@ class ApiClient {
     reason: data['reason'] is String ? data['reason'] as String : null,
     premium: data['premium'] is bool ? data['premium'] as bool : null,
     retryAfterSeconds: _replyDelay(data),
+    limitKind: _limitKind(data),
   );
+
+  String? _limitKind(Map<String, dynamic> data) => switch (data['limit_kind']) {
+    'first_day' => 'first_day',
+    'daily' => 'daily',
+    _ => null,
+  };
 
   int? _replyDelay(Map<String, dynamic> data) {
     final seconds = data['retry_after_seconds'];
@@ -841,7 +858,12 @@ class ApiClient {
             finished = true;
             final rawAction = j['action'];
             final action = rawAction is Map && rawAction['type'] is String ? rawAction['type'] as String : null;
-            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j), action: action, followup: DhruvFollowup.tryParse(j['followup']));
+            final source = switch (j['reply']) {
+              {'source': final String value} => value,
+              _ => null,
+            };
+            yield ChatDone(j['remaining_today'] as int, retryAfterSeconds: _replyDelay(j),
+              limitKind: _limitKind(j), replySource: source, action: action, followup: DhruvFollowup.tryParse(j['followup']));
             return;
           } else if (e == 'error') {
             throw _chatError(j['status'] as int?, j);

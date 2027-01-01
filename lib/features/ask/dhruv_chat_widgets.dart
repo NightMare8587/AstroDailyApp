@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
@@ -64,13 +65,46 @@ String? formatDhruvReset(Strings s, DateTime? resetAt, DateTime now) {
 }
 
 class DhruvLimitBar extends ConsumerWidget {
-  const DhruvLimitBar({super.key, this.retryTime});
+  const DhruvLimitBar({super.key, this.retryTime, this.limitKind});
+
+  final String? limitKind;
 
   final String? retryTime;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider).s;
+    final kind = limitKind;
+    final time = retryTime;
+    if (kind != null) {
+      return SizedBox(
+        width: double.infinity,
+        child: Card(
+          key: const ValueKey('dhruv-premium-card'),
+          color: Night.surfaceRaised,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(kind == 'first_day' ? s.limitFirstDay : s.limitDaily,
+                    style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text(time == null ? s.nextFreeQuestionTomorrow : s.nextFreeQuestion(time),
+                    style: const TextStyle(color: Night.muted, fontSize: 13)),
+                const SizedBox(height: 10),
+                FilledButton(
+                  key: const ValueKey('ask-premium'),
+                  style: FilledButton.styleFrom(backgroundColor: Night.violet, foregroundColor: Night.text),
+                  onPressed: () => PaywallPage.open(context, 'ask_limit'),
+                  child: Text(s.seePremium),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Card(
       key: const ValueKey('dhruv-premium-card'),
       color: Night.surfaceRaised,

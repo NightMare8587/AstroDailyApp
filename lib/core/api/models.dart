@@ -165,6 +165,8 @@ class AppUser {
     this.language = 'en',
     this.consentVersion,
     this.homePlace,
+    this.openStart = false,
+    this.earlyPaywall = false,
     this.hardPaywall = false,
     this.locked = false,
   });
@@ -179,6 +181,8 @@ class AppUser {
   final String language;
   final String? consentVersion; // null until the privacy terms are accepted
   final Place? homePlace;
+  final bool openStart;
+  final bool earlyPaywall;
   final bool hardPaywall; // a new account that needs a trial or subscription after one free answer
   final bool locked; // [hardPaywall], and nothing is running right now
 
@@ -202,6 +206,8 @@ class AppUser {
         language: (j['language'] ?? 'en') as String,
         consentVersion: j['consent_version'] as String?,
         homePlace: j['home_place'] == null ? null : Place.fromJson(j['home_place'] as Map<String, dynamic>),
+        openStart: j['open_start'] == true,
+        earlyPaywall: j['early_paywall'] == true,
         hardPaywall: (j['hard_paywall'] ?? false) as bool, // an older server sends neither
         locked: (j['locked'] ?? false) as bool,
       );
@@ -221,6 +227,8 @@ class AppUser {
         'language': language,
         'consent_version': consentVersion,
         'home_place': homePlace?.toJson(),
+        'open_start': openStart,
+        'early_paywall': earlyPaywall,
         'hard_paywall': hardPaywall,
         'locked': locked,
       };
@@ -342,6 +350,14 @@ class TimeWindow {
   factory TimeWindow.fromJson(Map<String, dynamic> j) =>
       TimeWindow(label: j['label'] as String, start: _clock(j['start'] as String), end: _clock(j['end'] as String), reason: j['reason'] as String?);
 
+  static TimeWindow? tryRahuKaal(Object? value) {
+    if (value case {'start': final String start, 'end': final String end}
+        when start.isNotEmpty && end.isNotEmpty) {
+      return TimeWindow(label: 'Rahu Kaal', start: _clock(start), end: _clock(end));
+    }
+    return null;
+  }
+
   String get range => '$start–$end';
 }
 
@@ -408,11 +424,13 @@ class DayCard {
     this.windowsLocked = false,
     this.dailyCards = const [],
     this.forYou,
+    this.publicRahuKaal,
   });
 
   final String date;
   final List<DailyCard> dailyCards; // empty from an older server
   final ForYou? forYou; // the person's own line; null by Moon sign, without a birth star and from an older server
+  final TimeWindow? publicRahuKaal;
   final bool windowsLocked; // the good and go-easy times are for paying users
   final int? rashi;
   final Named? rashiName;
@@ -451,12 +469,14 @@ class DayCard {
       disclaimer: Named.fromJson(j['disclaimer'] as Map<String, dynamic>),
       dailyCards: DailyCard.listFrom(j['daily_cards']),
       forYou: ForYou.tryParse(j['for_you']),
+      publicRahuKaal: TimeWindow.tryRahuKaal(j['rahu_kaal']),
     );
   }
 
   /// The one avoid-time people know best, else the first listed.
   TimeWindow? get rahuKaal =>
-      avoid.where((w) => w.label == 'Rahu Kaal' || w.label == 'राहु काल').firstOrNull ?? (avoid.isEmpty ? null : avoid.first);
+      avoid.where((w) => w.label == 'Rahu Kaal' || w.label == 'राहु काल').firstOrNull ??
+      publicRahuKaal ?? avoid.firstOrNull;
 }
 
 /// The 12 Moon signs, in order (rashi 1 = Aries / Mesha), with Hindi names.

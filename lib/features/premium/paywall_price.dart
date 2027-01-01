@@ -1,10 +1,13 @@
 import 'package:intl/intl.dart';
 
 import '../../core/billing/store.dart';
+import '../../core/api/billing.dart';
 
 /// Display text and any analytics fields that can be read from a store price.
 class PaywallPrice {
-  const PaywallPrice(this.text, this.amount, this.currency);
+  const PaywallPrice(this.text, this.amount, this.currency, {this.shownPrice});
+
+  final RenewalPrice? shownPrice;
 
   factory PaywallPrice.fake(int priceInr) =>
       PaywallPrice('₹$priceInr', priceInr.toDouble(), 'INR');
@@ -19,7 +22,10 @@ class PaywallPrice {
         amount > 0 &&
         code != null &&
         _currencyCode.hasMatch(code)) {
-      return PaywallPrice(label, amount, code);
+      final micros = offer.amountMicros;
+      return PaywallPrice(label, amount, code,
+        shownPrice: micros != null && micros > 0 ? RenewalPrice(amountMicros: micros, currency: code) : null,
+      );
     }
     final number = _priceNumber.firstMatch(label);
     final currencyText = number == null

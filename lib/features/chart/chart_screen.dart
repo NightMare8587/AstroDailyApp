@@ -6,6 +6,7 @@ import '../feature_open.dart';
 import '../../core/api/kundli.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/auth.dart';
 import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
@@ -13,11 +14,10 @@ import '../../core/theme/planet_icon.dart';
 import '../../core/theme/tokens.dart';
 import '../auth/birth_city_page.dart';
 import '../auth/birth_details_page.dart';
-import '../today/today_style.dart';
 import '../auth/launch_screen.dart' show ZodiacRow;
 import '../auth/setup_screen.dart' show BirthTimePage;
-import '../premium/paywall_page.dart';
 import 'chart_lock.dart';
+import '../premium/premium_hint.dart';
 import 'chart_scheme_page.dart';
 import 'dasha_page.dart';
 import 'yogas_page.dart';
@@ -152,13 +152,27 @@ class _ProfileChips extends ConsumerWidget {
             child: GestureDetector(
               key: ValueKey('chart-person-${p.id}'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => p.id != meId && isFreeAccount(ref) ? PaywallPage.openLocked(context, 'chart_profile') : ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id),
+              onTap: () {
+                if (p.id != meId && isFreeAccount(ref)) {
+                  final s = ref.read(settingsProvider).s;
+                  showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    builder: (context) => SafeArea(child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: PremiumHint(label: s.familyChartHint(p.label), source: 'chart_profile'),
+                    )),
+                  );
+                } else {
+                  ref.read(chartProfileProvider.notifier).select(p.id == meId ? null : p.id);
+                }
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(color: p.id == selected ? Colors.white : Night.surfaceRaised, borderRadius: BorderRadius.circular(99)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(p.id == meId ? myName : p.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.id == selected ? Night.night950 : Night.muted)),
-                  if (p.id != meId && isFreeAccount(ref)) const Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.lock_outline_rounded, size: 13, color: Night.gold, key: ValueKey('chart-person-lock'))),
+                  if (p.id != meId && isFreeAccount(ref)) const Padding(padding: EdgeInsets.only(left: 5), child: Icon(Icons.lock_outline_rounded, size: 13, color: Night.muted, key: ValueKey('chart-person-lock'))),
                 ]),
               ),
             ),
@@ -526,18 +540,8 @@ class _Core extends ConsumerWidget {
         ),
       ),
       if (free)
-        TodayCard(
-          key: const ValueKey('chart-premium-card'),
-          onTap: () => PaywallPage.open(context, 'chart_premium'),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('PREMIUM', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Night.gold)),
-            const SizedBox(height: 4),
-            Text(s.chPremiumTitle, style: TodayType.title),
-            const SizedBox(height: 6),
-            Text(s.chPremiumBody, style: TodayType.body),
-            const SizedBox(height: 12),
-            LightPillButton(label: s.seePremium, onTap: () => PaywallPage.open(context, 'chart_premium')),
-          ]),
+        PremiumHint(
+          key: const ValueKey('chart-premium-card'), label: s.birthChartHint, source: 'chart_premium',
         ),
     ]);
   }

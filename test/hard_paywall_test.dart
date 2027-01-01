@@ -211,7 +211,7 @@ void main() {
     expect(tester.widget<Text>(k('hard-then')).data, 'then ₹29.00 per month');
     expect(tester.widget<Text>(k('hard-then')).style!.fontSize, 12);
     expect(find.text('Start free trial'), findsOneWidget);
-    expect(find.text('Renews monthly. Cancel any time in Google Play.'), findsOneWidget);
+    expect(find.text('Renews monthly.'), findsOneWidget);
     expect(find.textContaining('99.00'), findsNothing); // the yearly plan is not offered
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(IconButton), findsOneWidget); // the account

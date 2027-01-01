@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:astrodaily/core/api/api_client.dart';
+import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/chat.dart';
 import 'package:astrodaily/core/api/followups.dart';
 import 'package:astrodaily/core/auth/session.dart';
@@ -168,6 +169,25 @@ void main() {
       expect(jsonDecode(reqs.last.body), {'transit_enabled': false});
       await api.setExtraTips(false);
       expect(jsonDecode(reqs.last.body), {'extras_enabled': false});
+    });
+
+    test('sends the displayed recurring amount and supports servers that reject the field', () async {
+      final (api, reqs, _) = await signedIn((request) {
+        final body = jsonDecode(request.body) as Map;
+        if (body.containsKey('shown_price')) return http.Response('Unknown field', 422);
+        return http.Response('{"premium":true,"trial":true,"renewal_price":{"amount_micros":4990000,"currency":"USD"}}', 200);
+      });
+      const price = RenewalPrice(amountMicros: 4990000, currency: 'USD');
+      final sub = await api.buy('monthly', 'play-token', shownPrice: price);
+      expect(jsonDecode(reqs.first.body), {
+        'product_id': 'monthly', 'purchase_token': 'play-token',
+        'shown_price': {'amount_micros': 4990000, 'currency': 'USD'},
+      });
+      expect(jsonDecode(reqs.last.body), {'product_id': 'monthly', 'purchase_token': 'play-token'});
+      expect(sub.renewalPrice?.amountMicros, 4990000);
+      expect(sub.renewalPrice?.currency, 'USD');
+      await api.buy(null, 'existing-token');
+      expect(jsonDecode(reqs.last.body), {'purchase_token': 'existing-token'});
     });
 
     test('plans are asked for signed in; subscription and buy read the server answer; a refused purchase is an ApiException', () async {

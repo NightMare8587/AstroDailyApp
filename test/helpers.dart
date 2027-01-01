@@ -386,7 +386,7 @@ class FakeApi extends ApiClient {
   Future<Subscription> subscription() async => sub;
 
   @override
-  Future<Subscription> buy(String? productId, String purchaseToken) async {
+  Future<Subscription> buy(String? productId, String purchaseToken, {RenewalPrice? shownPrice}) async {
     if (buyFails) throw ApiException('status', status: 503);
     bought.add(purchaseToken);
     if (account?.hardPaywall ?? false) account = account!.withAccess(hardPaywall: true, locked: false);
@@ -843,6 +843,7 @@ class FakeApi extends ApiClient {
   int chatTopicLeft = 2;
   int? chatTopicSendStatus;
   String? chatSendReason;
+  String? chatLimitKind;
   String? chatTopicSendReason;
   int? chatRetryAfterSeconds;
   int? chatTopicRetryAfterSeconds;
@@ -867,7 +868,7 @@ class FakeApi extends ApiClient {
     if (status != null) {
       throw ApiException('status', status: status,
           reason: topic == null ? chatSendReason : chatTopicSendReason,
-          retryAfterSeconds: retryAfter);
+          retryAfterSeconds: retryAfter, limitKind: chatLimitKind);
     }
     chatSent.add(text);
     final answer = 'A calm answer to: $text';
@@ -883,6 +884,7 @@ class FakeApi extends ApiClient {
       topic == null ? chatLeft : chatTopicLeft,
       retryAfterSeconds: retryAfter,
       action: chatAction,
+      limitKind: chatLimitKind,
     );
   }
 
