@@ -178,6 +178,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     // The month header and the grid. Sideways swipes turn the month.
     final calendarSection = GestureDetector(
       key: const ValueKey('cal-card'),
+      behavior: HitTestBehavior.opaque, // a swipe that starts on an empty day cell counts too
       onHorizontalDragEnd: (e) {
         final v = e.primaryVelocity ?? 0;
         if (v.abs() > 200) _moveMonth(v < 0 ? 1 : -1);

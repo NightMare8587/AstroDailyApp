@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/config.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
+import '../legal/legal_web_page.dart';
 
 /// "Before we begin": what we keep and why, in plain words. Opened from the ? on the setup page. It is information only:
-/// the one button just closes it.
+/// a link opens the Privacy Policy, and the button closes the page.
 /// NOTE: this wording is a plain-language draft and must be reviewed by a lawyer before launch.
 class DataUsePage extends ConsumerWidget {
   const DataUsePage({super.key});
@@ -36,6 +38,16 @@ class DataUsePage extends ConsumerWidget {
               Expanded(
                 child: SingleChildScrollView(
                   child: Column(children: [point(s.consentPoint1), point(s.consentPoint2), point(s.consentPoint3), point(s.consentPoint4)]),
+                ),
+              ),
+              Center(
+                child: TextButton(
+                  key: const ValueKey('data-use-privacy'),
+                  onPressed: () {
+                    final build = ref.read(legalPageBuilderProvider);
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => build(s.legalPrivacy, AppConfig.privacyUrl)));
+                  },
+                  child: Text(s.legalPrivacy, style: const TextStyle(color: Night.violet, decoration: TextDecoration.underline)),
                 ),
               ),
               SizedBox(

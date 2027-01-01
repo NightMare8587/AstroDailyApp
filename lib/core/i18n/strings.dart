@@ -1593,7 +1593,7 @@ class Strings {
       'consentPoint2':
           'Your chat messages, with a short summary of your chart and day and, if you ask about compatibility, the Moon signs and match scores of your saved people (never your name, email or birth date), are processed by Google Gemini to write answers. If you attach a photo in a chat, the photo is sent to Google Gemini to answer that message and is not saved.',
       'consentPoint3':
-          'Nobody else sees your birth details. We do not sell data and we show no ads.',
+          'Nobody else sees your birth details. We do not sell data and we show no ads in the app. After you sign in and agree, we tell Meta (Facebook) when the app is installed or opened and when a free trial starts, with your phone\'s advertising ID, to measure our own ads. This stops when you sign out.',
       'consentPoint4':
           'You can delete your account and everything in it at any time from the Me tab.',
       'understood': 'I understood',
@@ -2637,7 +2637,7 @@ class Strings {
       'consentPoint2':
           'आपके चैट संदेश और आपकी कुंडली व दिन का संक्षिप्त सार, और मिलान पूछने पर आपके सेव किए लोगों की चंद्र राशि व मिलान स्कोर (नाम, ईमेल या जन्म तिथि नहीं), उत्तर लिखने के लिए Google Gemini द्वारा संसाधित होते हैं। चैट में फ़ोटो जोड़ने पर वह उस संदेश का जवाब देने के लिए Google Gemini को भेजी जाती है और सेव नहीं की जाती।',
       'consentPoint3':
-          'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और विज्ञापन नहीं दिखाते।',
+          'आपका जन्म विवरण कोई और नहीं देखता। हम डेटा नहीं बेचते और ऐप में विज्ञापन नहीं दिखाते। साइन-इन और सहमति के बाद, हम अपने विज्ञापनों को मापने के लिए Meta (Facebook) को बताते हैं कि ऐप इंस्टॉल हुआ या खोला गया और मुफ़्त ट्रायल शुरू हुआ, आपके फ़ोन की विज्ञापन आईडी के साथ। साइन-आउट करने पर यह बंद हो जाता है।',
       'consentPoint4':
           'आप कभी भी "मैं" टैब से अपना खाता और उसका सारा डेटा हटा सकते हैं।',
       'understood': 'समझ गए',

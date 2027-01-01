@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:astrodaily/core/auth/token_store.dart';
+import 'package:astrodaily/core/config.dart';
+import 'package:astrodaily/features/legal/legal_web_page.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/api/chat.dart';
@@ -165,7 +167,7 @@ void main() {
       expect(find.text('I understood'), findsOneWidget);
       // one button only: no "agree" and no "sign out"
       expect(find.text('I agree'), findsNothing);
-      expect(find.textContaining('sign out'), findsNothing);
+      expect(find.text('Sign out'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('data-use-ok')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('data-use-title')), findsNothing);
@@ -182,6 +184,27 @@ void main() {
       expect(find.textContaining('फ़ोटो'), findsOneWidget);
       expect(find.text('समझ गए'), findsOneWidget);
     });
+
+    for (final lang in ['en', 'hi']) {
+      testWidgets('the data page says what Meta is told, fits a 360 wide phone and opens the Privacy Policy ($lang)', (tester) async {
+        tester.view.physicalSize = const Size(1080, 1920); // 360 x 640 dp
+        addTearDown(tester.view.resetPhysicalSize);
+        await pumpAuthApp(
+          tester,
+          prefs: {'rashi': 4, 'home_place': puneJson, 'lang': lang},
+          api: FakeApi()..loginResult = newUser,
+          overrides: [legalPageBuilderProvider.overrideWithValue((title, url) => Scaffold(body: Text('$title $url')))],
+        );
+        await tapKey(tester, const ValueKey('sign-in'));
+        await tapKey(tester, const ValueKey('setup-info'));
+        expect(find.textContaining('Meta (Facebook)'), findsOneWidget);
+        expect(tester.getSize(find.byKey(const ValueKey('data-use-title'))).width, lessThanOrEqualTo(360));
+        expect(tester.takeException(), isNull); // nothing overflows
+        await tester.tap(find.byKey(const ValueKey('data-use-privacy')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(AppConfig.privacyUrl), findsOneWidget);
+      });
+    }
   });
 
   group('birth details and the personal card', () {
