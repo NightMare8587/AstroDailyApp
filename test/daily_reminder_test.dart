@@ -52,6 +52,7 @@ void main() {
       ..dailyTime = '06:45';
     await openMe(tester, api: api, push: FakePush());
     await tester.ensureVisible(k('me-daily-time'));
+    await tester.pumpAndSettle(); // the scroll only moves the row out from under the bottom bar on the next frame
     expect(find.text('6:45 AM'), findsOneWidget);
     await tester.tap(k('me-daily-time'));
     await tester.pumpAndSettle();

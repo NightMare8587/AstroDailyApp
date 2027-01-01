@@ -368,6 +368,11 @@ void main() {
       expect(tester.takeException(), isNull);
       tester.view.physicalSize = const Size(960, 1920);
       await tester.pumpAndSettle();
+      // With large text the hours can start below the part of the list that is built: scroll to them as a person would.
+      if (k('mu-slot-$_good').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(k('mu-slot-$_good'), 300,
+            scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
+      }
       await _tapRow(tester, _good);
       expect(tester.takeException(), isNull);
     });
