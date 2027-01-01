@@ -187,8 +187,6 @@ void main() {
 
     for (final lang in ['en', 'hi']) {
       testWidgets('the data page says what Meta is told, fits a 360 wide phone and opens the Privacy Policy ($lang)', (tester) async {
-        tester.view.physicalSize = const Size(1080, 1920); // 360 x 640 dp
-        addTearDown(tester.view.resetPhysicalSize);
         await pumpAuthApp(
           tester,
           prefs: {'rashi': 4, 'home_place': puneJson, 'lang': lang},
@@ -196,6 +194,8 @@ void main() {
           overrides: [legalPageBuilderProvider.overrideWithValue((title, url) => Scaffold(body: Text('$title $url')))],
         );
         await tapKey(tester, const ValueKey('sign-in'));
+        tester.view.physicalSize = const Size(1080, 1920); // 360 x 640 dp; after pumpAuthApp, which sets its own size
+        await tester.pumpAndSettle();
         await tapKey(tester, const ValueKey('setup-info'));
         expect(find.textContaining('Meta (Facebook)'), findsOneWidget);
         expect(tester.getSize(find.byKey(const ValueKey('data-use-title'))).width, lessThanOrEqualTo(360));

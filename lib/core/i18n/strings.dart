@@ -529,6 +529,7 @@ class Strings {
   String get legalAnd => _t('legalAnd');
   String get legalPrivacy => _t('legalPrivacy');
   String get legalTail => _t('legalTail');
+  String get metaNote => _t('metaNote');
   String get pageLoadFailed => _t('pageLoadFailed');
   String get setupTitle => _t('setupTitle');
   String get setupSub => _t('setupSub');
@@ -1550,6 +1551,8 @@ class Strings {
       'legalAnd': ' and ',
       'legalPrivacy': 'Privacy Policy',
       'legalTail': '.',
+      'metaNote':
+          'We tell Meta about app installs, opens and trial starts, with your advertising ID, to measure our ads. ',
       'pageLoadFailed': 'Could not load this page. Check your connection.',
       'setupTitle': 'Tell us a little about you',
       'setupSub': 'Your birth date sets your Moon sign and today\'s card.',
@@ -2593,6 +2596,8 @@ class Strings {
       'legalAnd': ' और ',
       'legalPrivacy': 'गोपनीयता नीति',
       'legalTail': ' से सहमत होते हैं।',
+      'metaNote':
+          'अपने विज्ञापनों को मापने के लिए हम Meta को बताते हैं कि ऐप इंस्टॉल हुआ, खोला गया या ट्रायल शुरू हुआ, आपकी विज्ञापन आईडी के साथ। ',
       'pageLoadFailed': 'यह पेज नहीं खुल सका। इंटरनेट जाँचें।',
       'setupTitle': 'अपने बारे में थोड़ा बताइए',
       'setupSub':

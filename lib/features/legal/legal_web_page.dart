@@ -146,3 +146,44 @@ class _LegalNoteState extends ConsumerState<LegalNote> {
     );
   }
 }
+
+/// What Meta is told, said beside the setup page's button, with the Privacy Policy tappable.
+class MetaNote extends ConsumerStatefulWidget {
+  const MetaNote({super.key});
+  @override
+  ConsumerState<MetaNote> createState() => _MetaNoteState();
+}
+
+class _MetaNoteState extends ConsumerState<MetaNote> {
+  late final TapGestureRecognizer _privacy = TapGestureRecognizer()..onTap = _open;
+
+  @override
+  void dispose() {
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    final s = ref.read(settingsProvider).s;
+    final build = ref.read(legalPageBuilderProvider);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => build(s.legalPrivacy, AppConfig.privacyUrl)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(settingsProvider).s;
+    const base = TextStyle(fontSize: 12, height: 1.5, color: Night.muted);
+    const link = TextStyle(color: Color(0xFFB9ADFF), fontWeight: FontWeight.w600, decoration: TextDecoration.underline, decorationColor: Color(0x80B9ADFF));
+    return SizedBox(
+      width: double.infinity,
+      child: Text.rich(
+        key: const ValueKey('meta-note'),
+        TextSpan(style: base, children: [
+          TextSpan(text: s.metaNote),
+          TextSpan(text: s.legalPrivacy, style: link, recognizer: _privacy),
+        ]),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
