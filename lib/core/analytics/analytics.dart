@@ -134,8 +134,9 @@ class FirebaseAnalyticsService implements Analytics {
   Future<void> _collectionChange = Future.value();
   Future<void> _metaChange = Future.value();
 
-  /// Meta's SDK (it counts installs and opens for Meta ads). Off in the manifest; it starts only after the person has
-  /// signed in and agreed, and stops when they sign out.
+  /// Meta's SDK (it counts installs and opens for Meta ads, and may read the phone's advertising ID to do it). Off in
+  /// the manifest; it starts only after the person has signed in and agreed. Signing out turns its logging and the
+  /// advertising ID off again.
   Future<void> _meta(bool on) async {
     try {
       final fb = FacebookAppEvents();

@@ -11,8 +11,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- Analytics does not read the advertising ID. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <!-- The advertising ID, for measuring Meta ads. Only Meta's SDK may read it, and only after sign-in and agreement
+         (see lib/core/analytics/analytics.dart). Google Analytics does not: its adid flag below stays false. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
+    <!-- The Privacy Sandbox version of the ID stays off: Meta's SDK reads the ID through Google Play services. -->
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
     <!-- Voice input for Dhruv (requested only on first mic tap; no audio stored or sent to our server). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
