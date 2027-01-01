@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/chat.dart';
 import '../../core/api/models.dart';
+import '../../core/i18n/area_lines.dart';
 import '../../core/i18n/friendly_date.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/state/auth.dart';
@@ -19,46 +20,97 @@ import 'today_style.dart';
 /// opens Premium. Nothing is locked until the server has said the account is free.
 const _openAreas = {'career', 'money'};
 
-/// The five life areas as five equal tiles, each with a bar in its own colour along the bottom.
-class AreaTiles extends ConsumerWidget {
-  const AreaTiles({super.key, required this.card});
+/// The five life areas as five small tiles in a row, and under them one line for the area picked (Career at first). A
+/// tap on another open tile moves the line to it; a tap on the picked one opens its score and the way into the chat.
+class AreaTiles extends ConsumerStatefulWidget {
+  const AreaTiles({super.key, required this.card, this.offset = 0});
   final DayCard card;
+  final int offset; // 0 = today: the lines speak of "today", so no other day has one
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AreaTiles> createState() => _AreaTilesState();
+}
+
+class _AreaTilesState extends ConsumerState<AreaTiles> {
+  String _picked = 'career';
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
     final settings = ref.watch(settingsProvider);
     final free = ref.watch(isPremiumProvider) == false;
     final large = MediaQuery.textScalerOf(context).scale(12) > 18;
+    bool locked(Area a) => free && !_openAreas.contains(a.key);
+    final picked = card.areas.where((a) => a.key == _picked && !locked(a)).firstOrNull ??
+        card.areas.where((a) => !locked(a)).firstOrNull;
+    final line = widget.offset != 0 || picked == null
+        ? null
+        : areaLine(area: picked.key, score: picked.score, date: card.date, lang: settings.lang);
     final tiles = [
       for (final a in card.areas)
         _Tile(
           key: ValueKey('area-tile-${a.key}'),
           area: a,
           s: settings.s,
-          locked: free && !_openAreas.contains(a.key),
-          card: card,
+          locked: locked(a),
+          selected: line != null && a.key == picked?.key,
           large: large,
+          onTap: () {
+            if (locked(a)) {
+              final source = switch (a.key) {
+                'career' => 'area_career',
+                'money' => 'area_money',
+                'relationships' => 'area_relationships',
+                'health' => 'area_health',
+                'mind' => 'area_mind',
+                _ => 'area',
+              };
+              // A date marks a day other than today: the paywall's question is about today only.
+              PaywallPage.openLocked(context, 'area',
+                  source: source, date: widget.offset == 0 ? null : DateTime.tryParse(card.date));
+            } else if (line != null && a.key != picked?.key) {
+              setState(() => _picked = a.key);
+            } else {
+              showModalBottomSheet<void>(
+                context: context,
+                backgroundColor: Night.dusk,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                builder: (_) => _AreaSheet(area: a, s: settings.s, card: card),
+              );
+            }
+          },
         ),
     ];
-    if (large) {
-      return LayoutBuilder(
-        builder: (context, box) {
-          final width = (box.maxWidth - Gap.s) / 2;
-          return Wrap(
-            spacing: Gap.s,
-            runSpacing: Gap.s,
+    final row = large
+        ? LayoutBuilder(
+            builder: (context, box) {
+              final width = (box.maxWidth - Gap.s) / 2;
+              return Wrap(
+                spacing: Gap.s,
+                runSpacing: Gap.s,
+                children: [
+                  for (final tile in tiles) SizedBox(width: width, child: tile),
+                ],
+              );
+            },
+          )
+        : Row(
             children: [
-              for (final tile in tiles) SizedBox(width: width, child: tile),
+              for (final (i, tile) in tiles.indexed) ...[
+                if (i > 0) const SizedBox(width: Gap.s),
+                Expanded(child: tile),
+              ],
             ],
           );
-        },
-      );
-    }
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, tile) in tiles.indexed) ...[
-          if (i > 0) const SizedBox(width: Gap.s),
-          Expanded(child: tile),
+        row,
+        if (line != null) ...[
+          const SizedBox(height: Gap.s),
+          Text(line, key: const ValueKey('area-line'), style: TodayType.body.copyWith(color: Night.text)),
         ],
       ],
     );
@@ -71,13 +123,15 @@ class _Tile extends StatelessWidget {
     required this.area,
     required this.s,
     required this.locked,
-    required this.card,
+    required this.selected,
+    required this.onTap,
     this.large = false,
   });
   final Area area;
   final Strings s;
   final bool locked;
-  final DayCard card;
+  final bool selected; // the line under the row is this area's
+  final VoidCallback onTap;
   final bool large;
 
   @override
@@ -90,33 +144,14 @@ class _Tile extends StatelessWidget {
             20 + scale.scale(12) * 1.35 * 2 + scale.scale(16) * 1.6,
           )
         : math.max(64.0, 20 + scale.scale(12) + scale.scale(16) * 1.6);
-    return Material(
-      color: Night.surface,
+    return Semantics(
+      selected: selected,
+      child: Material(
+      color: selected ? Night.surfaceRaised : Night.surface,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          if (locked) {
-            final source = switch (area.key) {
-              'career' => 'area_career',
-              'money' => 'area_money',
-              'relationships' => 'area_relationships',
-              'health' => 'area_health',
-              'mind' => 'area_mind',
-              _ => 'area',
-            };
-            PaywallPage.openLocked(context, 'area', source: source);
-          } else {
-            showModalBottomSheet<void>(
-              context: context,
-              backgroundColor: Night.dusk,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              builder: (_) => _AreaSheet(area: area, s: s, card: card),
-            );
-          }
-        },
+        onTap: onTap,
         child: SizedBox(
           height: height,
           child: Stack(
@@ -164,6 +199,7 @@ class _Tile extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

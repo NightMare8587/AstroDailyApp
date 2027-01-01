@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:astrodaily/core/api/models.dart';
+import 'package:astrodaily/core/state/auth.dart' show consentVersion;
+import 'package:astrodaily/core/widget/widget_store.dart';
 import 'package:astrodaily/core/widget/planet_widget_card.dart';
 import 'package:astrodaily/core/widget/widget_background.dart';
 import 'package:astrodaily/core/widget/widget_card.dart';
 import 'package:astrodaily/core/state/providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -220,7 +224,116 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('signout-confirm')));
       await tester.pumpAndSettle();
       await tester.pumpAndSettle();
-      expect(bridge.stopped, 1);
+      expect(bridge.stopped, greaterThanOrEqualTo(1));
+    });
+
+    testWidgets('signing out blanks the widget before the server has answered, and the next person gets their own', (tester) async {
+      final api = _SlowLogout()..profiles.add(me);
+      final bridge = FakeWidgetBridge();
+      await pumpApp(tester, api: api, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      expect(bridge.owners.last, 'u1');
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('sign-out'));
+      expect(bridge.shown, isTrue);
+      await tester.tap(find.byKey(const ValueKey('signout-confirm')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(api.answer.isCompleted, isFalse);
+      expect(bridge.stopped, 1); // blanked while the sign-out call is still on its way
+      expect(bridge.shown, isFalse);
+      final updates = bridge.updates.length;
+      api.answer.complete();
+      await tester.pumpAndSettle();
+      expect(bridge.stopped, greaterThanOrEqualTo(2));
+      expect(bridge.updates.length, updates); // nothing of the old person is drawn afterwards
+
+      api.loginResult = const AppUser(id: 'u2', email: 'ravi@example.com', onboarded: true, consentVersion: consentVersion);
+      api.account = api.loginResult;
+      api.profiles.add(me);
+      await tapKey(tester, const ValueKey('sign-in'));
+      expect(bridge.owners.last, 'u2');
+    });
+
+    testWidgets('deleting the account blanks the widget', (tester) async {
+      final api = FakeApi()..profiles.add(me);
+      final bridge = FakeWidgetBridge();
+      await pumpApp(tester, api: api, overrides: [widgetBridgeProvider.overrideWithValue(bridge)]);
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, const ValueKey('delete-account'));
+      await tester.tap(find.byKey(const ValueKey('delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(api.log, contains('delete'));
+      expect(bridge.stopped, greaterThanOrEqualTo(1));
+      expect(bridge.shown, isFalse);
     });
   });
+
+  group('whose widget it is', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    test('a token kept from another person is thrown away, and one on its way at sign-out is not kept', () async {
+      final store = MemoryConfigStore()..value = WidgetConfig(token: 'old', lang: 'en', issuedAt: DateTime.now().toUtc(), owner: 'u1');
+      final background = WidgetBackground(store: store);
+      try {
+        await background.start(newToken: () async => 'new', lang: 'en', owner: 'u2');
+      } catch (_) {} // there is no WorkManager in a test: the token is written before it is asked
+      expect((store.value!.token, store.value!.owner), ('new', 'u2'));
+
+      store.value = null;
+      final token = Completer<String>();
+      final starting = background.start(newToken: () => token.future, lang: 'en', owner: 'u2');
+      await background.stop();
+      token.complete('late');
+      await starting;
+      expect(store.value, isNull);
+    });
+
+    test('a refusal of an older token leaves the new person\'s token alone', () async {
+      final store = MemoryConfigStore()..value = config();
+      var cleared = 0;
+      final out = await refreshWidgetOnce(
+        store: store,
+        fetch: (t, l) async {
+          store.value = WidgetConfig(token: 'next', lang: 'en', issuedAt: DateTime.now().toUtc(), owner: 'u2');
+          return json({}, 401);
+        },
+        draw: (d) async => () async {},
+        clearWidget: () async => cleared++,
+      );
+      expect(out, RefreshOutcome.retry);
+      expect(store.value!.token, 'next');
+      expect(cleared, 0);
+    });
+
+    test('sign-out removes every widget\'s pictures, even when a widget cannot be told', () async {
+      final dir = await Directory.systemTemp.createTemp('widget');
+      addTearDown(() => dir.delete(recursive: true));
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const paths = MethodChannel('plugins.flutter.io/path_provider');
+      const intents = MethodChannel('dev.fluttercommunity.plus/android_intent');
+      messenger.setMockMethodCallHandler(paths, (call) async => dir.path);
+      messenger.setMockMethodCallHandler(intents, (call) async => throw PlatformException(code: 'no'));
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(paths, null);
+        messenger.setMockMethodCallHandler(intents, null);
+      });
+      final kept = ['colour_widget.present', 'planet_widget.present'];
+      for (final name in [
+        'day_widget.png', 'day_widget.date', 'day_widget_1500.png', 'planet_widget.date', 'planet_widget_0.png',
+        'planet_widget_4.png', 'colour_widget_2027-01-01_0000.png', 'colour_widget.for', ...kept,
+      ]) {
+        File('${dir.path}/$name').writeAsStringSync('x');
+      }
+      await WidgetStore.clear();
+      expect([for (final f in dir.listSync()) f.uri.pathSegments.last]..sort(), kept);
+    });
+  });
+}
+
+class _SlowLogout extends FakeApi {
+  final answer = Completer<void>();
+  @override
+  Future<void> logout({String? pushToken}) => answer.future;
 }

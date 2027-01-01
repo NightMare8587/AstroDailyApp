@@ -129,55 +129,66 @@ class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
         body: StarryBackground(
           child: LayoutBuilder(
             builder: (context, bounds) {
-              final clipHeight = math.min(
-                bounds.maxHeight * .695,
-                bounds.maxWidth * 1.52,
-              );
               return Stack(
                 children: [
-                  Positioned.fill(
-                    child: ListView(
-                      padding: EdgeInsets.only(bottom: padding.bottom + Gap.m),
-                      children: [
-                        SizedBox(
-                          height: clipHeight,
-                          child: OfferClip(hold: _buying),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Gap.l,
-                          ),
-                          child: Column(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // With very large text the video gets smaller; only past that do the words shrink. They are never
+                      // cut, and the button and price below never move.
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, space) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                title,
-                                key: const ValueKey('paywall-title'),
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  height: 1.15,
-                                  fontWeight: FontWeight.w800,
+                              Expanded(child: OfferClip(hold: _buying)),
+                              ConstrainedBox(
+                                // Some video stays above, so the close button never lies on the words.
+                                constraints: BoxConstraints(
+                                  maxHeight: math.max(space.maxHeight - padding.top - 96, math.min(space.maxHeight, 96)),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: SizedBox(
+                                    width: space.maxWidth,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: Gap.l),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          Text(
+                                            title,
+                                            key: const ValueKey('paywall-title'),
+                                            style: const TextStyle(fontSize: 24, height: 1.15, fontWeight: FontWeight.w800),
+                                          ),
+                                          if (subtitle.isNotEmpty) const SizedBox(height: Gap.s),
+                                          if (subtitle.isNotEmpty)
+                                            Text(
+                                              subtitle,
+                                              key: const ValueKey('paywall-subtitle'),
+                                              style: const TextStyle(fontSize: 16, color: Night.muted, height: 1.35),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: Gap.s),
-                              Text(
-                                subtitle,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: Night.muted,
-                                  height: 1.35,
-                                ),
-                              ),
-                              const SizedBox(height: Gap.l),
-                              if (sub.premium)
-                                PremiumAccountCard(subscription: sub)
-                              else
-                                _offer(),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, padding.bottom + Gap.m),
+                        child: sub.premium
+                            ? ConstrainedBox(
+                                constraints: BoxConstraints(maxHeight: bounds.maxHeight * .45),
+                                child: SingleChildScrollView(child: PremiumAccountCard(subscription: sub)),
+                              )
+                            : _offer(),
+                      ),
+                    ],
                   ),
                   Positioned(
                     top: padding.top,

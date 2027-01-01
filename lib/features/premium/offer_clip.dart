@@ -124,10 +124,12 @@ class _OfferClipState extends ConsumerState<OfferClip>
               child: LayoutBuilder(
                 builder: (context, bounds) {
                   final shownFraction = example ? .70 : .54;
-                  final width = math.min(
+                  var width = math.max(0.0, math.min(
                     bounds.maxWidth,
                     (bounds.maxHeight - top) / (1.5 * shownFraction),
-                  );
+                  ));
+                  // A tall space is covered to its foot: the picture grows and loses a little at the sides.
+                  if (width * 1.5 < bounds.maxHeight) width = bounds.maxHeight / 1.5;
                   final height = width * 1.5;
                   final crop = ((example ? .11 : .13) * height - top)
                       .clamp(0.0, math.max(0.0, height - bounds.maxHeight))

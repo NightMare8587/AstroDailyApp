@@ -208,7 +208,7 @@ abstract class WidgetBridge {
   Future<bool> updateColour({required String? owner, required String lang, required Future<List<DailyDay>> Function() fetch});
 
   /// Keeps the widget fresh in the background: gets the widget token when needed and schedules the repeating job.
-  Future<void> start({required Future<String> Function() newToken, required String lang});
+  Future<void> start({required Future<String> Function() newToken, required String lang, String? owner});
 
   /// Signed out: forget the widget token, stop the job and blank the widget.
   Future<void> stop();
@@ -296,9 +296,9 @@ class AndroidWidgetBridge implements WidgetBridge {
   }
 
   @override
-  Future<void> start({required Future<String> Function() newToken, required String lang}) async {
+  Future<void> start({required Future<String> Function() newToken, required String lang, String? owner}) async {
     try {
-      await _background.start(newToken: newToken, lang: lang);
+      await _background.start(newToken: newToken, lang: lang, owner: owner);
     } catch (e) {
       debugPrint('widget background start failed: $e');
     }

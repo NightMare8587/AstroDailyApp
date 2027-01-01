@@ -255,38 +255,44 @@ class _Body extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Material(
-          color: Night.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Night.line),
-          ),
-          child: InkWell(
-            key: const ValueKey('love-compat'),
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => openFeature(context, 'match', (_) => const MatchPage()),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const Icon(Icons.favorite_rounded, color: Night.rose),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      s.loveCompat,
-                      style: const TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded, color: Night.muted),
-                ],
+        CompatRow(onTap: () => openFeature(context, 'match', (_) => const MatchPage())),
+      ],
+    );
+  }
+}
+
+/// The way into Love match: on the love page, and on the Chart tab for someone whose chart cannot be drawn yet.
+class CompatRow extends ConsumerWidget {
+  const CompatRow({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(settingsProvider).s;
+    return Material(
+      color: Night.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Night.line),
+      ),
+      child: InkWell(
+        key: const ValueKey('love-compat'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(Icons.favorite_rounded, color: Night.rose),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(s.loveCompat, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
               ),
-            ),
+              const Icon(Icons.chevron_right_rounded, color: Night.muted),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }

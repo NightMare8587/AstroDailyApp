@@ -10,17 +10,15 @@ import 'area_tiles.dart';
 import 'best_time_card.dart';
 import 'explore_grid.dart';
 import 'for_today_row.dart';
-import 'for_you_line.dart';
 import 'horoscope_card.dart';
 import 'planets_entry.dart';
 import 'sky_entry.dart';
 import 'suggestion_pair.dart';
 import 'today_hero.dart';
 import 'today_style.dart';
-import 'window_clock.dart';
 
-/// The Today tab's content, in the order that answers the person's questions: how is my day, which areas, what to do and
-/// not do, when is the good time, then the longer reading and the rest. Calendar days keep the older [DayCardBody].
+/// The Today tab's content, in the order that answers the person's questions: how is my day, which areas, what is coming
+/// up, when is the good time, the small things for today, then the longer reading and the rest. Calendar days keep the older [DayCardBody].
 class TodayBody extends ConsumerWidget {
   const TodayBody({
     super.key,
@@ -38,30 +36,25 @@ class TodayBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings(lang);
     final p = card.panchang;
-    final line = card.forYou;
-    final showLine = offset == 0 && line != null &&
-        DateUtils.isSameDay(DateTime.tryParse(card.date), ref.watch(nowProvider)());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TodayHero(card: card, lang: lang, personal: personal),
-        if (showLine) ...[
-          const SizedBox(height: Gap.s),
-          ForYouLine(line: line, s: s),
-        ],
-        if (offset == 0 && card.dailyCards.isNotEmpty) ...[
-          const SizedBox(height: Gap.m),
-          ForTodayRow(cards: card.dailyCards, lang: lang),
-        ],
         const SizedBox(height: Gap.m),
-        BestTimeCard(card: card, offset: offset, includePersonalLine: false),
-        const SizedBox(height: Gap.m),
-        AreaTiles(card: card),
+        AreaTiles(card: card, offset: offset),
         const SizedBox(height: Gap.m),
         if (offset == 0) ...[
           const ExploreGrid(),
-          const SizedBox(height: Gap.l),
+          const SizedBox(height: Gap.m),
+        ],
+        BestTimeCard(card: card, offset: offset),
+        const SizedBox(height: Gap.m),
+        if (offset == 0 && card.dailyCards.isNotEmpty) ...[
+          ForTodayRow(cards: card.dailyCards, lang: lang),
+          const SizedBox(height: Gap.m),
+        ],
+        if (offset == 0) ...[
           const SolarHomeCard(),
           const SizedBox(height: Gap.l),
         ],

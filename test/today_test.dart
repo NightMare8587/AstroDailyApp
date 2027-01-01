@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
-import 'for_you_test.dart' show cardWith, line;
 
 void main() {
   testWidgets('first launch asks for the Moon sign, then shows the card', (tester) async {
@@ -31,21 +30,9 @@ void main() {
     expect(find.textContaining('For reflection only'), findsOneWidget);
   });
 
-  testWidgets('best time comes before the areas, and the suggestions remain side by side', (tester) async {
-    await pumpApp(tester, prefs: {'rashi': 4});
-    final tiles = tester.getTopLeft(find.byKey(const ValueKey('area-tile-mind'), skipOffstage: false)).dy;
-    final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase())).dy;
-    final goEasyOn = tester.getTopLeft(find.text('Go easy on'.toUpperCase())).dy;
-    final best = tester.getTopLeft(find.byKey(const ValueKey('best-time-card'), skipOffstage: false)).dy;
-    expect(best, lessThan(tiles));
-    expect(suits, greaterThan(tiles));
-    expect(goEasyOn, suits); // side by side
-    expect(find.text(fixtureCard().best.first.range.replaceAll('–', ' – ')), findsOneWidget);
-  });
-
-  testWidgets('Today orders the day line, personal line, daily cards, best time and locked areas', (tester) async {
+  testWidgets('Today goes: headline, five areas, coming up, best time, for today, then the suggestions', (tester) async {
     final api = FakeApi(json: {
-      ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true),
+      ...cardWith(locked: true),
       'daily_cards': [
         {
           'kind': 'colour',
@@ -64,12 +51,18 @@ void main() {
     double top(String key) => tester.getTopLeft(find.byKey(ValueKey(key), skipOffstage: false)).dy;
     final order = [
       top('today-headline'),
-      top('for-you-line'),
-      top('for-today'),
-      top('best-time-locked'),
       top('area-tile-mind'),
+      top('area-line'),
+      top('explore-section'),
+      top('best-time-locked'),
+      top('for-today'),
     ];
     expect(order, [...order]..sort());
+    expect(find.byKey(const ValueKey('for-you-line'), skipOffstage: false), findsNothing);
+    final suits = tester.getTopLeft(find.text('Suits today'.toUpperCase(), skipOffstage: false)).dy;
+    expect(suits, greaterThan(top('for-today')));
+    expect(find.text('Go easy on'.toUpperCase(), skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const ValueKey('area-tile-mind'), skipOffstage: false), findsOneWidget); // no second copy below
   });
 
   testWidgets('at 200% text the score ring is inline, the day strip scrolls and areas wrap in two columns', (tester) async {

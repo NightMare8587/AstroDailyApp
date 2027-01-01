@@ -212,7 +212,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
     );
 
     return StarryScaffold(
-      title: Text(s.exploreMuhurtaTitle, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
+      title: Text(s.muhurtaPageTitle, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
       body: Column(
         children: [

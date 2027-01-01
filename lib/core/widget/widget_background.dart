@@ -22,20 +22,21 @@ const _renewAfter = Duration(days: 7);
 /// The widget's own token, kept apart from the session. It can read one card and nothing else, so the background job
 /// never touches the session's rotating refresh token (reusing a used one would sign the person out everywhere).
 class WidgetConfig {
-  const WidgetConfig({required this.token, required this.lang, required this.issuedAt});
+  const WidgetConfig({required this.token, required this.lang, required this.issuedAt, this.owner});
+  final String? owner; // whose token it is: another person signing in must never keep using it
   final String token;
   final String lang;
   final DateTime issuedAt;
 
-  Map<String, dynamic> toJson() => {'t': token, 'l': lang, 'i': issuedAt.toUtc().toIso8601String()};
+  Map<String, dynamic> toJson() => {'t': token, 'l': lang, 'i': issuedAt.toUtc().toIso8601String(), 'u': ?owner};
 
   static WidgetConfig? fromJson(Map<String, dynamic> j) {
     final t = j['t'], l = j['l'], i = DateTime.tryParse('${j['i']}');
     if (t is! String || l is! String || i == null) return null;
-    return WidgetConfig(token: t, lang: l, issuedAt: i);
+    return WidgetConfig(token: t, lang: l, issuedAt: i, owner: j['u'] is String ? j['u'] as String : null);
   }
 
-  WidgetConfig withLang(String l) => WidgetConfig(token: token, lang: l, issuedAt: issuedAt);
+  WidgetConfig withLang(String l) => WidgetConfig(token: token, lang: l, issuedAt: issuedAt, owner: owner);
 }
 
 abstract class WidgetConfigStore {
@@ -104,6 +105,9 @@ Future<RefreshOutcome> refreshWidgetOnce({
   }
   if (r.statusCode == 401 || r.statusCode == 402 || r.statusCode == 403 || r.statusCode == 404) {
     // Signed out, token revoked or expired, trial over behind the hard paywall, or no birth details: nothing to show, so do not keep a stale card.
+    // Unless someone has signed in meanwhile: this answer is not about them.
+    final now = await store.read();
+    if (now != null && now.token != config.token) return RefreshOutcome.retry;
     await store.clear();
     await clearWidget();
     return RefreshOutcome.signedOut;
@@ -235,28 +239,45 @@ class WidgetBackground {
 
   static Future<void> initialize() => Workmanager().initialize(widgetCallbackDispatcher);
 
-  /// Makes sure there is a widget token (asking for one when needed) and a repeating job. Cheap to call often.
-  Future<void> start({required Future<String> Function() newToken, required String lang}) async {
+  var _stops = 0; // a token still on its way when the person signed out must not be kept
+
+  /// Makes sure there is a widget token of [owner]'s (asking for one when needed) and a repeating job. Cheap to call often.
+  Future<void> start({required Future<String> Function() newToken, required String lang, String? owner}) async {
+    final stops = _stops;
     var c = await _store.read();
+    if (c != null && c.owner != owner) {
+      await _store.clear(); // someone else's, or from before it was noted: never used again
+      c = null;
+    }
     if (needsNewWidgetToken(c, DateTime.now())) {
-      c = WidgetConfig(token: await newToken(), lang: lang, issuedAt: DateTime.now().toUtc());
+      c = WidgetConfig(token: await newToken(), lang: lang, issuedAt: DateTime.now().toUtc(), owner: owner);
+      if (stops != _stops) return;
       await _store.write(c);
     } else if (c!.lang != lang) {
       c = c.withLang(lang); // the job draws in the language the app is in
       await _store.write(c);
     }
-    await Workmanager().registerPeriodicTask(
-      _task,
-      _taskName,
-      frequency: _every,
-      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
-      constraints: Constraints(networkType: NetworkType.connected),
-    );
+    if (stops == _stops) {
+      await Workmanager().registerPeriodicTask(
+        _task,
+        _taskName,
+        frequency: _every,
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        constraints: Constraints(networkType: NetworkType.connected),
+      );
+    }
+    if (stops != _stops) await _store.clear();
   }
 
   Future<void> stop() async {
-    await _store.clear();
-    await Workmanager().cancelByUniqueName(_task);
-    await WidgetStore.clear();
+    _stops++;
+    // Each on its own: a step that fails must not leave the person's pictures on the home screen.
+    for (final step in [_store.clear, () => Workmanager().cancelByUniqueName(_task), WidgetStore.clear]) {
+      try {
+        await step();
+      } catch (e) {
+        debugPrint('widget stop step failed: $e');
+      }
+    }
   }
 }

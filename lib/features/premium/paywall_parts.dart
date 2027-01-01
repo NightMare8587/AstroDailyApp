@@ -276,17 +276,24 @@ class CompareTable extends StatelessWidget {
             size: 16,
             color: Night.muted,
           ),
-          _V.text => Text(
-            text,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: strong
-                ? TodayType.caption.copyWith(
-                    color: Night.text,
-                    fontWeight: FontWeight.w700,
-                  )
-                : TodayType.caption,
+          _V.text => FittedBox(
+            fit: BoxFit.scaleDown,
+            // One word shrinks with large text instead of breaking in the middle; longer words still wrap.
+            child: SizedBox(
+              width: text.contains(' ') ? 72 : null,
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                maxLines: text.contains(' ') ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: strong
+                    ? TodayType.caption.copyWith(
+                        color: Night.text,
+                        fontWeight: FontWeight.w700,
+                      )
+                    : TodayType.caption,
+              ),
+            ),
           ),
         },
       ),

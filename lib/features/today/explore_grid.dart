@@ -10,7 +10,7 @@ import '../discovery/open_discovery_feature.dart';
 import 'today_style.dart';
 import 'window_clock.dart' show nowProvider;
 
-/// "Coming up for you": 2x3 feature grid shown on Today above the 3D sky card.
+/// "Coming up for you": 2x2 grid on Today, under the five areas. No locks or gold here.
 class ExploreGrid extends ConsumerWidget {
   const ExploreGrid({super.key});
 
@@ -36,9 +36,11 @@ class ExploreGrid extends ConsumerWidget {
       (
         key: 'fasts',
         feature: DiscoveryFeature.fasts,
-        color: Night.gold,
-        title: nextFast != null ? nextFast.name.of(lang) : s.exploreFastFallbackTitle,
-        subtitle: nextFast != null ? formatDiscoveryDate(nextFast.date, lang) : s.exploreFastFallbackSub,
+        color: Night.rose,
+        title: s.exploreEventsTitle,
+        subtitle: nextFast != null
+            ? '${nextFast.name.of(lang)} · ${formatDiscoveryDate(nextFast.date, lang)}'
+            : s.exploreFastFallbackSub,
       ),
       (
         key: 'week',
@@ -48,13 +50,6 @@ class ExploreGrid extends ConsumerWidget {
         subtitle: s.exploreWeekSub,
       ),
       (
-        key: 'muhurta',
-        feature: DiscoveryFeature.muhurta,
-        color: Night.teal,
-        title: s.exploreMuhurtaTitle,
-        subtitle: s.exploreMuhurtaSub,
-      ),
-      (
         key: 'date_check',
         feature: DiscoveryFeature.dateCheck,
         color: Night.violet,
@@ -62,18 +57,11 @@ class ExploreGrid extends ConsumerWidget {
         subtitle: s.exploreDateCheckSub,
       ),
       (
-        key: 'match',
-        feature: DiscoveryFeature.match,
-        color: Night.rose,
-        title: s.exploreMatchTitle,
-        subtitle: s.exploreMatchSub,
-      ),
-      (
-        key: 'yogas',
-        feature: DiscoveryFeature.yogas,
-        color: Night.cyan,
-        title: s.exploreYogasTitle,
-        subtitle: s.exploreYogasSub,
+        key: 'muhurta',
+        feature: DiscoveryFeature.muhurta,
+        color: Night.teal,
+        title: s.exploreMuhurtaTitle,
+        subtitle: s.exploreMuhurtaSub,
       ),
     ];
 
@@ -114,7 +102,7 @@ class ExploreGrid extends ConsumerWidget {
                         children: [
                           Text(
                             item.title,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 14,
@@ -126,7 +114,7 @@ class ExploreGrid extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             item.subtitle,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
@@ -150,14 +138,17 @@ class ExploreGrid extends ConsumerWidget {
       children: [
         Text(s.exploreTitle, style: TodayType.title),
         const SizedBox(height: Gap.s),
-        for (var row = 0; row < 3; row++) ...[
+        for (var row = 0; row < 2; row++) ...[
           if (row > 0) const SizedBox(height: Gap.s),
-          Row(
-            children: [
-              tileWidget(tiles[row * 2]),
-              const SizedBox(width: Gap.s),
-              tileWidget(tiles[row * 2 + 1]),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tileWidget(tiles[row * 2]),
+                const SizedBox(width: Gap.s),
+                tileWidget(tiles[row * 2 + 1]),
+              ],
+            ),
           ),
         ],
       ],

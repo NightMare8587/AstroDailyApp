@@ -15,7 +15,6 @@ import 'package:astrodaily/features/me/me_screen.dart';
 import 'package:astrodaily/core/theme/planet_icon.dart';
 
 import 'helpers.dart';
-import 'for_you_test.dart' show cardWith, line;
 import 'google_paywall_test.dart' show FakeGoogleStore;
 import 'open_start_test.dart' show OpenStartApi, openUser, pumpOpenStart, answerFirstQuestion;
 
@@ -93,7 +92,7 @@ void main() {
       tester.view.padding = const FakeViewPadding(top: 72, bottom: 48);
     }
     final todayJson = {
-      ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true, date: clock),
+      ...cardWith(locked: true, date: clock),
       'rahu_kaal': {'start': '11:16', 'end': '12:39'},
       'daily_cards': [
         {'kind': 'colour', 'title': {'en': 'Wear white', 'hi': 'सफ़ेद पहनें'},
@@ -137,7 +136,6 @@ void main() {
     await tapKey(tester, const ValueKey('ask-send'));
     await capture('07-dhruv-limit-en');
 
-    todayJson['for_you'] = line('good', headline: 'बातचीत और नए काम के लिए अच्छा दिन।');
     await tapKey(tester, const ValueKey('tab-4'));
     await tapKey(tester, const ValueKey('lang-hi'));
     unawaited(OfferPaywallPage.open(tester.element(find.byKey(const ValueKey('tab-4'))), 'first'));
@@ -386,7 +384,7 @@ void main() {
       }
       final clock = DateTime(2027, 1, 1, 6);
       final todayJson = {
-        ...cardWith(line('good', headline: 'A good day to talk things through.'), locked: true, date: clock),
+        ...cardWith(locked: true, date: clock),
         'rahu_kaal': {'start': '11:16', 'end': '12:39'},
         'daily_cards': [
           {'kind': 'colour', 'title': {'en': 'Wear white', 'hi': 'सफ़ेद पहनें'},

@@ -13,7 +13,6 @@ import '../../core/state/phone_country.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../legal/legal_web_page.dart';
 import 'astrology_choice_page.dart';
 import 'data_use_page.dart';
 import 'moon_sign_choice_page.dart';
@@ -508,9 +507,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                   ]),
                   Padding(padding: const EdgeInsets.fromLTRB(2, 6, 2, 0), child: Text(s.genderHint, style: const TextStyle(fontSize: 12.5, height: 1.4, color: _faint))),
                   const Spacer(),
-                  const SizedBox(height: 14),
-                  const MetaNote(),
-                  const SizedBox(height: 10),
                   PillButton(label: failed ? s.tryAgain : s.continueLabel, saving: busy, savingLabel: s.saving, ready: _ready, onTap: _submit),
                 ]),
               ),

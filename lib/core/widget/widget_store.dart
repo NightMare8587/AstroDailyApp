@@ -33,15 +33,26 @@ class WidgetStore {
     await _poke();
   }
 
-  /// Removes what the widget shows (on sign-out), so the next person to use the phone never sees it.
+  /// Removes what every widget shows (on sign-out), so the next person to use the phone never sees it. All the files go
+  /// first, then the widgets are told: one that cannot be told must not keep the others' pictures.
   static Future<void> clear() async {
     final d = await _dir();
-    for (final file in [File('${d.path}/day_widget.date'), File('${d.path}/day_widget.png'), ...await _laterPictures(d)]) {
+    for (final file in [
+      File('${d.path}/day_widget.date'),
+      File('${d.path}/day_widget.png'),
+      ...await _laterPictures(d),
+      File('${d.path}/planet_widget.date'),
+      for (var i = 0; i < 5; i++) File('${d.path}/planet_widget_$i.png'),
+      ...await _colourPictures(d),
+      File('${d.path}/colour_widget.for'),
+    ]) {
       if (await file.exists()) await file.delete();
     }
-    await _poke();
-    await clearPlanets();
-    await clearColour();
+    for (final poke in [_poke, _pokePlanets, _pokeColour]) {
+      try {
+        await poke();
+      } catch (_) {} // it looks again by itself, and finds nothing
+    }
   }
 
   static final _colourPicture = RegExp(r'colour_widget_[\d_-]+\.png(\.part)?$'); // .part: one left half-written

@@ -32,13 +32,12 @@ extension OpenStartStrings on Strings {
   }) => switch (source) {
     'ask_limit' => (
       _pick('Ask Dhruv more today', 'आज ध्रुव से और सवाल पूछें'),
-      _pick(
-        'Up to 30 questions a day with Premium.',
-        'प्रीमियम में रोज़ 30 सवाल तक पूछ सकते हैं।',
-      ),
+      '', // Premium has no daily limit; no words given to replace the old line
     ),
     'best_time' => (
-      _pick('See your best time today', 'आज का शुभ समय देखें'),
+      date != null // today's good times are over, so the card shows tomorrow
+          ? _pick('See your best time tomorrow', 'कल का शुभ समय देखें')
+          : _pick('See your best time today', 'आज का शुभ समय देखें'),
       _pick(
         'Get a reminder before it begins.',
         'शुभ समय शुरू होने से पहले याद दिलाएँगे।',
@@ -124,21 +123,27 @@ extension OpenStartStrings on Strings {
       ),
     ),
     'area_relationships' => (
-      _pick('See today’s love outlook', 'आज प्रेम संबंधों के संकेत देखें'),
+      date != null
+          ? _pick('See today’s love outlook', 'आज प्रेम संबंधों के संकेत देखें')
+          : _pick('Talk it out today, or give it time?', 'आज बात करें या थोड़ा समय दें?'),
       _pick(
         'Get today’s reading for relationships.',
         'आज रिश्तों के लिए संकेत पढ़ें।',
       ),
     ),
     'area_health' => (
-      _pick('See today’s wellbeing reading', 'आज अपनी सेहत से जुड़े संकेत देखें'),
+      date != null
+          ? _pick('See today’s wellbeing reading', 'आज अपनी सेहत से जुड़े संकेत देखें')
+          : _pick('Do more today, or rest?', 'आज ज़्यादा करें या आराम?'),
       _pick(
         'A reflection on rest and energy.',
         'आराम और ऊर्जा पर आज का चिंतन।',
       ),
     ),
     'area_mind' => (
-      _pick('See today’s mindset reading', 'आज मन से जुड़े संकेत देखें'),
+      date != null
+          ? _pick('See today’s mindset reading', 'आज मन से जुड़े संकेत देखें')
+          : _pick('Learn something new, or slow down?', 'आज कुछ नया सीखें या थोड़ा ठहरें?'),
       _pick(
         'A daily reflection on focus and mood.',
         'मन और एकाग्रता पर आज का चिंतन।',

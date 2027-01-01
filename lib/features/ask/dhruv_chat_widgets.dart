@@ -114,16 +114,13 @@ class DhruvLimitBar extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              child: FittedBox(
-                alignment: AlignmentDirectional.centerStart,
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  retryTime == null
-                      ? s.dhruvPremium
-                      : s.dhruvRepliesAfter(retryTime!),
-                  maxLines: 1,
-                ),
-              ),
+              child: retryTime == null
+                  ? const SizedBox.shrink()
+                  : FittedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      fit: BoxFit.scaleDown,
+                      child: Text(s.dhruvRepliesAfter(retryTime!), maxLines: 1),
+                    ),
             ),
             TextButton(
               key: const ValueKey('ask-premium'),

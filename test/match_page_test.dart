@@ -9,6 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
+/// Chart, the Love card, then compatibility: where Love match is found.
+Future<void> openMatch(WidgetTester tester) async {
+  await tapKey(tester, const ValueKey('tab-1'));
+  await tapKey(tester, const ValueKey('core-love'));
+  await tapKey(tester, const ValueKey('love-compat'));
+}
+
 void main() {
   testWidgets('empty state renders hero glyph, koota grid, and bottom-pinned CTA without scrolling', (tester) async {
     final api = FakeApi()
@@ -22,10 +29,7 @@ void main() {
       ));
 
     await pumpApp(tester, api: api);
-    await tester.ensureVisible(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
+    await openMatch(tester);
 
     expect(find.byType(MatchPage), findsOneWidget);
     expect(find.byKey(const ValueKey('match-hero')), findsOneWidget);
@@ -121,10 +125,7 @@ void main() {
       ]);
 
     await pumpApp(tester, api: api);
-    await tester.ensureVisible(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
+    await openMatch(tester);
 
     final heroBottom = tester.getBottomLeft(find.byKey(const ValueKey('match-hero'))).dy;
     final p2Top = tester.getTopLeft(find.byKey(const ValueKey('match-person-p2'))).dy;

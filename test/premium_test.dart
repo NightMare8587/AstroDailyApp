@@ -70,7 +70,7 @@ void main() {
       expect(find.text('Renews automatically.'), findsOneWidget);
       expect(find.text('Cancel anytime in Google Play.'), findsOneWidget);
       expect(find.text('3 free a day', skipOffstage: false), findsOneWidget);
-      expect(find.text('30 a day', skipOffstage: false), findsOneWidget);
+      expect(find.text('Unlimited', skipOffstage: false), findsOneWidget);
     });
 
     testWidgets('the comparison table shows the new free limits for accounts with them', (tester) async {
@@ -228,7 +228,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('रोज़ 3 मुफ़्त', skipOffstage: false), findsOneWidget);
-      expect(find.text('रोज़ 30', skipOffstage: false), findsOneWidget);
+      expect(find.text('असीमित', skipOffstage: false), findsOneWidget);
     });
   });
 
@@ -311,7 +311,7 @@ void main() {
     testWidgets('Planets: the free card shares normally and one hint opens Premium', (tester) async {
       await pump(tester, api: FakeApi()..sub = free..planetsLocked = true);
       await tapKey(tester, const ValueKey('planets-entry'));
-      expect(k('planet-card-relationships'), findsOneWidget);
+      expect(k('planet-card-career'), findsOneWidget);
       expect(k('planet-dot-0'), findsOneWidget);
       expect(k('planet-headline'), findsOneWidget);
       expect(k('planet-share'), findsOneWidget);

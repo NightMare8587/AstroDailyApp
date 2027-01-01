@@ -3,11 +3,8 @@ import 'dart:ui' show Tristate;
 
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/auth/token_store.dart';
-import 'package:astrodaily/core/config.dart';
-import 'package:astrodaily/features/legal/legal_web_page.dart';
 import 'package:astrodaily/features/auth/setup_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -228,41 +225,10 @@ void main() {
     });
 
     for (final lang in ['en', 'hi']) {
-      testWidgets('what Meta is told is said by the button, fits 360 wide with the keyboard open, and links the Privacy Policy ($lang)', (tester) async {
-        final a = FakeApi()..account = AppUser(id: 'u1', email: 'a@b.c', name: 'Asha Verma', language: lang);
-        await pumpAuthApp(tester,
-            prefs: {'lang': lang},
-            api: a,
-            store: MemoryTokenStore()..value = savedSession(a.account!),
-            overrides: [legalPageBuilderProvider.overrideWithValue((title, url) => Scaffold(body: Text('$title $url')))]);
-        tester.view.physicalSize = const Size(1080, 1920); // 360 x 640 dp; after pumpAuthApp, which sets its own size
-        tester.view.viewInsets = const FakeViewPadding(bottom: 900); // a 300 dp keyboard
-        addTearDown(tester.view.resetViewInsets);
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(k('setup-continue'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        final note = tester.getRect(k('meta-note'));
-        final button = tester.getRect(k('setup-continue'));
-        expect(note.left, greaterThanOrEqualTo(0));
-        expect(note.right, lessThanOrEqualTo(360));
-        expect(note.top, greaterThanOrEqualTo(0));
-        expect(button.top - note.bottom, inInclusiveRange(0, 16)); // directly above the button
-        expect(button.bottom, lessThanOrEqualTo(340)); // both above the keyboard
-        final text = tester.widget<RichText>(find.descendant(of: k('meta-note'), matching: find.byType(RichText))).text.toPlainText();
-        expect(text, contains('Meta'));
-        expect(text, endsWith(lang == 'en' ? 'Privacy Policy' : 'गोपनीयता नीति'));
-        // A real tap on a letter of the link. (tapOnText cannot aim at Devanagari here: the test font leaves gaps between the
-        // letters, so walk along the link until the point is on one.)
-        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: k('meta-note'), matching: find.byType(RichText)));
-        final link = lang == 'en' ? 'Privacy Policy' : 'गोपनीयता नीति';
-        final points = [
-          for (final box in paragraph.getBoxesForSelection(TextSelection(baseOffset: text.length - link.length, extentOffset: text.length)))
-            for (var x = box.left + 1; x < box.right; x += 3) paragraph.localToGlobal(Offset(x, box.toRect().center.dy)),
-        ];
-        await tester.tapAt(points.firstWhere((p) => tester.hitTestOnBinding(p).path.any((e) => e.target is TextSpan)));
-        await tester.pumpAndSettle();
-        expect(find.textContaining(AppConfig.privacyUrl), findsOneWidget);
+      testWidgets('the setup page says nothing about Meta by its button ($lang)', (tester) async {
+        await openSetup(tester, prefs: {'lang': lang});
+        expect(find.textContaining('Meta', findRichText: true), findsNothing);
+        expect(k('setup-continue'), findsOneWidget);
       });
     }
 

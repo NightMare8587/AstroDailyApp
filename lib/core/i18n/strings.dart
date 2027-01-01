@@ -175,11 +175,6 @@ class Strings {
   String get askWhy => _t('askWhy');
   String get timingWhy => _t('timingWhy');
   // The personal line on "Best time today".
-  String get forYou => _t('forYou');
-  String get forYouGoodTitle => _t('forYouGoodTitle');
-  String get forYouNormalTitle => _t('forYouNormalTitle');
-  String get forYouFinishTitle => _t('forYouFinishTitle');
-  String forYouNames(String names) => _t('forYouNames').replaceAll('{names}', names);
   String get askTheGuide => _t('askTheGuide');
   String get whySuits => _t('whySuits');
   String get whyEasy => _t('whyEasy');
@@ -529,7 +524,6 @@ class Strings {
   String get legalAnd => _t('legalAnd');
   String get legalPrivacy => _t('legalPrivacy');
   String get legalTail => _t('legalTail');
-  String get metaNote => _t('metaNote');
   String get pageLoadFailed => _t('pageLoadFailed');
   String get setupTitle => _t('setupTitle');
   String get setupSub => _t('setupSub');
@@ -610,7 +604,6 @@ class Strings {
   String dhruvDatedTime(String time, String date) => _t('dhruvDatedTime')
       .replaceAll('{time}', time)
       .replaceAll('{date}', date);
-  String get dhruvPremium => _t('dhruvPremium');
   String get dhruvBirth => _t('dhruvBirth');
   String get dhruvReport => _t('dhruvReport');
   String get dhruvReportSubject => _t('dhruvReportSubject');
@@ -901,17 +894,15 @@ class Strings {
   String get yourDay => _t('yourDay');
   String get exploreTitle => _t('exploreTitle');
   String get exploreFastFallbackTitle => _t('exploreFastFallbackTitle');
+  String get exploreEventsTitle => _t('exploreEventsTitle');
   String get exploreFastFallbackSub => _t('exploreFastFallbackSub');
   String get exploreWeekTitle => _t('exploreWeekTitle');
   String get exploreWeekSub => _t('exploreWeekSub');
   String get exploreMuhurtaTitle => _t('exploreMuhurtaTitle');
+  String get muhurtaPageTitle => _t('muhurtaPageTitle');
   String get exploreMuhurtaSub => _t('exploreMuhurtaSub');
   String get exploreDateCheckTitle => _t('exploreDateCheckTitle');
   String get exploreDateCheckSub => _t('exploreDateCheckSub');
-  String get exploreMatchTitle => _t('exploreMatchTitle');
-  String get exploreMatchSub => _t('exploreMatchSub');
-  String get exploreYogasTitle => _t('exploreYogasTitle');
-  String get exploreYogasSub => _t('exploreYogasSub');
   String get showMe => _t('showMe');
   String get bubblePremiumNote => _t('bubblePremiumNote');
   String get bubbleFastSoonSub => _t('bubbleFastSoonSub');
@@ -1180,11 +1171,6 @@ class Strings {
       'goEasyTime': 'Go easy',
       'askWhy': 'Ask why',
       'timingWhy': 'Why?',
-      'forYou': 'For you',
-      'forYouGoodTitle': 'Why today suits you',
-      'forYouNormalTitle': 'Why today is a normal day',
-      'forYouFinishTitle': 'Why today is better for finishing',
-      'forYouNames': 'Traditional names: {names}',
       'askTheGuide': 'Ask Dhruv',
       'whySuits': 'Why does this suit me today?',
       'whyEasy': 'Why should I go easy on this today?',
@@ -1554,8 +1540,6 @@ class Strings {
       'legalAnd': ' and ',
       'legalPrivacy': 'Privacy Policy',
       'legalTail': '.',
-      'metaNote':
-          'We tell Meta about app installs, opens and trial starts, with your advertising ID, to measure our ads. ',
       'pageLoadFailed': 'Could not load this page. Check your connection.',
       'setupTitle': 'Tell us a little about you',
       'setupSub': 'Your birth date sets your Moon sign and today\'s card.',
@@ -1633,7 +1617,6 @@ class Strings {
       'dhruvRepliesAfter': 'Questions after {time}',
       'dhruvNextDay': '{time} tomorrow',
       'dhruvDatedTime': '{time} on {date}',
-      'dhruvPremium': 'More questions a day',
       'dhruvBirth': 'Add your birth details to start chatting with Dhruv.',
       'dhruvReport': 'Report',
       'dhruvReportSubject': 'Report a Dhruv reply',
@@ -1877,7 +1860,7 @@ class Strings {
       'valTeaser': 'teaser',
       'valLimit': '3 free a day',
       'valFirstDay': '3 first day, then 1 a day',
-      'valMore': '30 a day',
+      'valMore': 'Unlimited',
       'valSome': 'some',
       'valAll': 'all',
       'peekTimes': 'Best time today',
@@ -1953,18 +1936,16 @@ class Strings {
       'notSet': 'Not set',
       'yourDay': 'Your day',
       'exploreTitle': 'Coming up for you',
+      'exploreEventsTitle': 'Upcoming events',
       'exploreFastFallbackTitle': 'Next fast',
       'exploreFastFallbackSub': 'Ekadashi & fasts',
-      'exploreWeekTitle': 'Week ahead',
+      'exploreWeekTitle': 'Your week',
       'exploreWeekSub': 'Your next 7 days',
-      'exploreMuhurtaTitle': 'Good timings',
+      'exploreMuhurtaTitle': 'Muhurta',
+      'muhurtaPageTitle': 'Good timings',
       'exploreMuhurtaSub': 'Puja, travel, buying',
-      'exploreDateCheckTitle': 'Check a date',
+      'exploreDateCheckTitle': 'Date check',
       'exploreDateCheckSub': 'Is your date good?',
-      'exploreMatchTitle': 'Love match',
-      'exploreMatchSub': 'Compare two charts',
-      'exploreYogasTitle': 'Your yogas',
-      'exploreYogasSub': 'What your chart holds',
       'showMe': 'Show me',
       'bubblePremiumNote': 'Includes Premium features',
       'bubbleOnDate': '{name} is on {date}.',
@@ -2229,11 +2210,6 @@ class Strings {
       'goEasyTime': 'संभलकर',
       'askWhy': 'क्यों पूछें',
       'timingWhy': 'क्यों?',
-      'forYou': 'आपके लिए',
-      'forYouGoodTitle': 'आज का दिन आपके लिए अच्छा क्यों है',
-      'forYouNormalTitle': 'आज का दिन सामान्य क्यों है',
-      'forYouFinishTitle': 'आज पुराना काम पूरा करना बेहतर क्यों है',
-      'forYouNames': 'पारंपरिक नाम: {names}',
       'askTheGuide': 'ध्रुव से पूछें',
       'whySuits': 'आज यह मेरे लिए ठीक क्यों है?',
       'whyEasy': 'आज इसमें ढील क्यों देनी चाहिए?',
@@ -2601,8 +2577,6 @@ class Strings {
       'legalAnd': ' और ',
       'legalPrivacy': 'गोपनीयता नीति',
       'legalTail': ' से सहमत होते हैं।',
-      'metaNote':
-          'अपने विज्ञापनों को मापने के लिए हम Meta को बताते हैं कि ऐप इंस्टॉल हुआ, खोला गया या ट्रायल शुरू हुआ, आपकी विज्ञापन आईडी के साथ। ',
       'pageLoadFailed': 'यह पेज नहीं खुल सका। इंटरनेट जाँचें।',
       'setupTitle': 'अपने बारे में थोड़ा बताइए',
       'setupSub':
@@ -2683,7 +2657,6 @@ class Strings {
       'dhruvRepliesAfter': '{time} के बाद सवाल',
       'dhruvNextDay': 'कल {time}',
       'dhruvDatedTime': '{date} को {time}',
-      'dhruvPremium': 'रोज़ और सवाल',
       'dhruvBirth': 'ध्रुव से बात शुरू करने के लिए अपना जन्म विवरण जोड़ें।',
       'dhruvReport': 'रिपोर्ट करें',
       'dhruvReportSubject': 'ध्रुव के जवाब की रिपोर्ट',
@@ -2926,7 +2899,7 @@ class Strings {
       'valTeaser': 'झलक',
       'valLimit': 'रोज़ 3 मुफ़्त',
       'valFirstDay': 'पहले दिन 3, फिर रोज़ 1',
-      'valMore': 'रोज़ 30',
+      'valMore': 'असीमित',
       'valSome': 'कुछ',
       'valAll': 'सभी',
       'peekTimes': 'आज का शुभ समय',
@@ -3000,18 +2973,16 @@ class Strings {
       'notSet': 'तय नहीं',
       'yourDay': 'आपका दिन',
       'exploreTitle': 'आपके लिए आगे',
+      'exploreEventsTitle': 'आने वाले आयोजन',
       'exploreFastFallbackTitle': 'अगला व्रत',
       'exploreFastFallbackSub': 'एकादशी और व्रत',
-      'exploreWeekTitle': 'आने वाला सप्ताह',
+      'exploreWeekTitle': 'आपका सप्ताह',
       'exploreWeekSub': 'आपके अगले 7 दिन',
-      'exploreMuhurtaTitle': 'शुभ समय',
+      'exploreMuhurtaTitle': 'मुहूर्त',
+      'muhurtaPageTitle': 'शुभ समय',
       'exploreMuhurtaSub': 'पूजा, यात्रा, खरीदारी',
-      'exploreDateCheckTitle': 'तारीख जाँचें',
+      'exploreDateCheckTitle': 'तिथि जाँच',
       'exploreDateCheckSub': 'क्या यह दिन शुभ है?',
-      'exploreMatchTitle': 'प्रेम मिलान',
-      'exploreMatchSub': 'दो कुंडलियाँ मिलाएँ',
-      'exploreYogasTitle': 'आपके योग',
-      'exploreYogasSub': 'आपकी कुंडली में क्या है',
       'showMe': 'दिखाएँ',
       'bubblePremiumNote': 'प्रीमियम सुविधा शामिल है',
       'bubbleOnDate': '{date} को {name} है।',

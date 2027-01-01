@@ -139,14 +139,14 @@ void main() {
   setUpAll(initializeDateFormatting);
 
   for (final lang in ['en', 'hi']) {
-    testWidgets('the row is above "Coming up for you", one card at a time with the next peeking in ($lang)', (tester) async {
+    testWidgets('the row is below "Coming up for you", one card at a time with the next peeking in ($lang)', (tester) async {
       await today(tester, lang: lang);
       await toRow(tester);
       expect(find.text(Strings(lang).forToday), findsOneWidget);
       expect(find.text(days[0].cards[0].title.of(lang)), findsOneWidget);
       expect(find.text(days[0].cards[0].note.of(lang)), findsOneWidget);
       final row = tester.getRect(k('for-today'));
-      expect(row.bottom, lessThanOrEqualTo(tester.getTopLeft(k('explore-tile-fasts')).dy));
+      expect(row.top, greaterThanOrEqualTo(tester.getBottomLeft(k('explore-tile-muhurta')).dy));
       final order = [for (final kind in kinds) left(tester, 'daily-$kind')];
       expect(order, [...order]..sort());
       expect(tester.getRect(k('daily-good_time')).left, lessThan(390)); // peeking in
@@ -640,8 +640,9 @@ void main() {
         await pumps(tester);
       }
 
+      expect(bridge.shown, isTrue);
       await back(true);
-      expect(bridge.stopped, 1);
+      expect((bridge.stopped, bridge.shown), (1, false));
       expect((bridge.colourUpdates.length, bridge.planetUpdates.length), (1, 1)); // nothing drawn while locked
       await back(false);
       expect((bridge.colourUpdates.length, bridge.planetUpdates.length), (2, 2));
@@ -650,9 +651,12 @@ void main() {
     testWidgets('signed out, then the same person signs in: both widgets are filled again', (tester) async {
       final (_, bridge) = await open(tester);
       final auth = containerOf(tester).read(authProvider.notifier);
-      await auth.signOut();
+      expect(bridge.shown, isTrue);
+      final leaving = auth.signOut();
+      expect((bridge.stopped, bridge.shown), (1, false)); // emptied at once, before the server has been asked anything
+      await leaving;
       await pumps(tester);
-      expect(bridge.stopped, 1);
+      expect(bridge.stopped, greaterThanOrEqualTo(1)); // cleared at once, and again when the account is gone
       expect((bridge.colourUpdates.length, bridge.planetUpdates.length), (1, 1));
       await auth.signIn();
       await pumps(tester);

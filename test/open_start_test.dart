@@ -301,9 +301,9 @@ void main() {
       'Read today’s full horoscope': ['horoscope'],
       'Read tomorrow’s full horoscope': ['horoscope_tomorrow'],
       'See all 5 planets today': ['planet_story'],
-      'See today’s love outlook': ['area_relationships'],
-      'See today’s wellbeing reading': ['area_health'],
-      'See today’s mindset reading': ['area_mind'],
+      'Talk it out today, or give it time?': ['area_relationships'],
+      'Do more today, or rest?': ['area_health'],
+      'Learn something new, or slow down?': ['area_mind'],
       'See all five area readings': ['area'],
       'See today’s career reading': ['area_career'],
       'See today’s money reading': ['area_money'],
@@ -326,11 +326,12 @@ void main() {
         final english = const Strings('en').offerHeadline(source);
         final hindi = const Strings('hi').offerHeadline(source);
         expect(english.$1, group.key, reason: source);
-        expect(english.$2, isNotEmpty, reason: source);
+        // The question-limit screen has no second line: Premium has no daily limit to name.
+        expect(english.$2, source == 'ask_limit' ? isEmpty : isNotEmpty, reason: source);
         expect(english.$1.toLowerCase(), isNot(contains('auspicious')), reason: source);
         expect(english.$2.toLowerCase(), isNot(contains('auspicious')), reason: source);
         expect(hindi.$1, matches(RegExp(r'[\u0900-\u097f]')), reason: source);
-        expect(hindi.$2, matches(RegExp(r'[\u0900-\u097f]')), reason: source);
+        if (source != 'ask_limit') expect(hindi.$2, matches(RegExp(r'[\u0900-\u097f]')), reason: source);
       }
     }
   });
@@ -383,10 +384,7 @@ void main() {
     expect(hi.offerHeadline('chart_scheme').$1, 'कुंडली के सभी रूप देखें');
     expect(hi.limitFirstDay, 'आज के 3 मुफ़्त सवाल पूरे हुए।');
     expect(hi.nextFreeQuestionTomorrow, 'कल फिर मुफ़्त सवाल पूछ सकते हैं।');
-    expect(
-      hi.offerHeadline('ask_limit').$2,
-      'प्रीमियम में रोज़ 30 सवाल तक पूछ सकते हैं।',
-    );
+    expect(hi.offerHeadline('ask_limit').$2, isEmpty); // Premium has no daily limit
   });
 
   test('terms use every month or every year in both languages', () {

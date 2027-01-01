@@ -223,8 +223,17 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Google failing to forget the account must not keep this one signed in, with its widgets filled.
+  Future<void> _googleSignOut() async {
+    try {
+      await ref.read(googleAuthProvider).signOut();
+    } catch (_) {}
+  }
+
   Future<void> signOut() async {
     ref.read(analyticsProvider).event(AnalyticsEvent.signOut);
+    // The widgets are blanked first: the calls below can take seconds, or never return on a bad connection.
+    unawaited(ref.read(widgetBridgeProvider)?.stop());
     String? pushToken;
     try {
       pushToken = await ref.read(pushServiceProvider)?.currentToken().timeout(const Duration(seconds: 3));
@@ -232,7 +241,7 @@ class AuthController extends Notifier<AuthState> {
       // no token, no problem: the server still ends the session
     }
     await _api.logout(pushToken: pushToken);
-    await ref.read(googleAuthProvider).signOut();
+    await _googleSignOut();
     await ref.read(sessionProvider).clear();
     state = const AuthState(status: AuthStatus.signedOut);
   }
@@ -248,7 +257,8 @@ class AuthController extends Notifier<AuthState> {
       return false;
     }
     ref.read(analyticsProvider).event(AnalyticsEvent.accountDeleted);
-    await ref.read(googleAuthProvider).signOut();
+    unawaited(ref.read(widgetBridgeProvider)?.stop());
+    await _googleSignOut();
     await ref.read(sessionProvider).clear();
     state = const AuthState(status: AuthStatus.signedOut);
     return true;

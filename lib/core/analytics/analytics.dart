@@ -24,6 +24,7 @@ class AnalyticsEvent {
   static const reminderSet = 'reminder_set';
   static const offersToggled = 'offers_toggled';
   static const notificationPermission = 'notification_permission';
+  static const notificationState = 'notification_state'; // allowed: yes | no, at each app opening
   static const paywallButton = 'paywall_button';
   static const playSheet = 'play_sheet';
   static const limitReached = 'limit_reached';

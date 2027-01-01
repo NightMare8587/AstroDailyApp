@@ -339,7 +339,7 @@ void main() {
       final card = find.byKey(const ValueKey('dhruv-premium-card'));
       expect(card, findsOneWidget);
       expect(tester.getSize(card).height, lessThanOrEqualTo(50));
-      expect(tester.widget<Text>(find.text('More questions a day')).maxLines, 1);
+      expect(find.text('More questions a day'), findsNothing);
       expect(find.byKey(const ValueKey('ask-input')), findsNothing);
       expect(find.byKey(const ValueKey('ask-send')), findsNothing);
       expect(find.byKey(const ValueKey('dhruv-suggestions')), findsNothing);

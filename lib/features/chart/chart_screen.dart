@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../feature_open.dart';
+import '../discovery/open_discovery_feature.dart';
 import '../../core/api/kundli.dart';
 import '../../core/api/models.dart';
 import '../../core/i18n/strings.dart';
@@ -22,6 +23,7 @@ import 'chart_scheme_page.dart';
 import 'dasha_page.dart';
 import 'yogas_page.dart';
 import 'love_page.dart';
+import '../../core/discovery/discovery_rules.dart';
 import 'meaning_page.dart';
 
 class ChartScreen extends ConsumerWidget {
@@ -54,8 +56,10 @@ class ChartScreen extends ConsumerWidget {
     final profile = all.where((p) => p.id == picked).firstOrNull ?? me;
     final isMe = profile?.id == me?.id;
     final chips = all.length > 1 ? _ProfileChips(profiles: all, selected: profile!.id, meId: me!.id, myName: auth.user!.displayName) : null;
+    // Love match for someone whose chart cannot be drawn yet: it asks for what is missing first.
+    Widget compat() => CompatRow(onTap: () => openDiscoveredFeature(context, ref, DiscoveryFeature.match, source: 'chart'));
     if (profile == null) {
-      return page(card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      return page(Column(children: [card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.addBirth, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         const SizedBox(height: 6),
         Text(s.addBirthBody, style: const TextStyle(color: Night.muted, height: 1.5)),
@@ -65,7 +69,7 @@ class ChartScreen extends ConsumerWidget {
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BirthDetailsPage())),
           child: Text(s.addBirth),
         ),
-      ])));
+      ])), const SizedBox(height: 12), compat()]));
     }
 
     final name = isMe ? auth.user!.displayName : profile.label;
@@ -77,6 +81,7 @@ class ChartScreen extends ConsumerWidget {
         if (chips != null) ...[chips, const SizedBox(height: 12)],
         _ProfileRow(name: name, profile: profile, lang: lang),
         const SizedBox(height: 16),
+        if (isMe) ...[compat(), const SizedBox(height: 12)],
         if (sign != null)
           Container(
             key: const ValueKey('chart-moon-only'),

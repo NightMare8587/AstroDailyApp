@@ -417,7 +417,8 @@ void main() {
           await tapKey(tester, ValueKey(yes));
           expect(api.log, contains(call));
           if (!delete) expect(api.loggedOutPushToken, FakePush.token);
-          expect(bridge.stopped, stopped + 1);
+          expect(bridge.stopped, greaterThan(stopped)); // cleared at once, and again when the account is gone
+          expect(bridge.shown, isFalse);
           expect(find.byType(LaunchScreen), findsOneWidget);
           for (final gone in ['account-sheet', 'locked-account', 'hard-headline', 'when-locked', 'decision-title']) {
             expect(find.byKey(ValueKey(gone), skipOffstage: false), findsNothing, reason: gone);

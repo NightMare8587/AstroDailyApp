@@ -361,28 +361,25 @@ class TimeWindow {
   String get range => '$start–$end';
 }
 
-enum ForYouLevel { good, normal, finish }
-
-/// One person's own line for the day, worded by the server in the request's language.
-class ForYou {
-  const ForYou({required this.level, required this.headline, required this.reasons, required this.names});
-  final ForYouLevel level;
-  final String headline;
-  final List<({bool good, String text})> reasons;
-  final String names; // the traditional names of the checks
+/// Tomorrow's times, sent with today's card. [best] is null for a free account: only Rahu Kaal is free.
+class TomorrowTimes {
+  const TomorrowTimes({required this.date, required this.rahuKaal, this.best});
+  final String date;
+  final TimeWindow rahuKaal;
+  final TimeWindow? best;
 
   /// An extra on the card: missing or unexpected is null, never an error.
-  static ForYou? tryParse(Object? json) {
+  static TomorrowTimes? tryParse(Object? json) {
     try {
       final j = json as Map<String, dynamic>;
-      final headline = (j['headline'] as String).trim();
-      final reasons = [for (final r in j['reasons'] as List) (good: (r as Map)['good'] as bool, text: r['text'] as String)];
-      if (headline.isEmpty || reasons.isEmpty) return null;
-      return ForYou(
-        level: ForYouLevel.values.byName(j['level'] as String),
-        headline: headline,
-        reasons: reasons,
-        names: j['names'] as String,
+      final rahu = TimeWindow.tryRahuKaal(j['rahu_kaal']);
+      final date = j['date'] as String;
+      if (rahu == null || DateTime.tryParse(date) == null) return null;
+      final best = j['best'];
+      return TomorrowTimes(
+        date: date,
+        rahuKaal: rahu,
+        best: best == null ? null : TimeWindow.fromJson(best as Map<String, dynamic>),
       );
     } catch (_) {
       return null;
@@ -423,14 +420,16 @@ class DayCard {
     required this.disclaimer,
     this.windowsLocked = false,
     this.dailyCards = const [],
-    this.forYou,
     this.publicRahuKaal,
+    this.timesOver = false,
+    this.tomorrow,
   });
 
   final String date;
   final List<DailyCard> dailyCards; // empty from an older server
-  final ForYou? forYou; // the person's own line; null by Moon sign, without a birth star and from an older server
   final TimeWindow? publicRahuKaal;
+  final bool timesOver; // today's card only: the server says today's last good time has ended
+  final TomorrowTimes? tomorrow; // today's card only; null from an older server
   final bool windowsLocked; // the good and go-easy times are for paying users
   final int? rashi;
   final Named? rashiName;
@@ -468,7 +467,8 @@ class DayCard {
       textLanguage: j['text_language'] as String,
       disclaimer: Named.fromJson(j['disclaimer'] as Map<String, dynamic>),
       dailyCards: DailyCard.listFrom(j['daily_cards']),
-      forYou: ForYou.tryParse(j['for_you']),
+      timesOver: j['times_over'] == true,
+      tomorrow: TomorrowTimes.tryParse(j['tomorrow']),
       publicRahuKaal: TimeWindow.tryRahuKaal(j['rahu_kaal']),
     );
   }

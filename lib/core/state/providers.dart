@@ -223,6 +223,7 @@ final widgetBridgeProvider = Provider<WidgetBridge?>(
 class _PushedKey {
   String?
   key; // the day and language the planet cards were last handed to the widget for
+  var stopped = false; // signed out or locked: nothing fetched before that may be drawn
   String? colour; // and whose days the "Colour and more" widget was last given
 }
 
@@ -244,6 +245,7 @@ final _planetPushed = Provider<_PushedKey>((ref) => _PushedKey());
 void stopWidgets(WidgetRef ref) {
   final bridge = ref.read(widgetBridgeProvider);
   if (bridge == null) return;
+  ref.read(_planetPushed).stopped = true;
   ref.invalidate(_planetPushed);
   ref.invalidate(widgetSyncProvider);
   unawaited(bridge.stop());
@@ -273,7 +275,7 @@ final widgetSyncProvider = Provider<void>((ref) {
   );
   // The widget then refreshes itself in the background (with its own narrow token, not the session).
   unawaited(
-    bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang),
+    bridge.start(newToken: ref.read(apiClientProvider).widgetToken, lang: lang, owner: user),
   );
   // The "Colour and more" widget, when there is one. An older server sends no cards, and then there is nothing to ask.
   final colourOf = colourOwner(ref.read(authProvider).user?.id, card, ref.read(settingsProvider));
@@ -308,6 +310,7 @@ final widgetSyncProvider = Provider<void>((ref) {
         return;
       }
       final cards = await ref.read(apiClientProvider).planetCards(lang: lang);
+      if (pushed.stopped) return;
       await bridge.updatePlanets(cards, card.date, lang);
     } catch (_) {} // a nicety: never break the app for it
   }());

@@ -610,7 +610,8 @@ class _ChatState extends ConsumerState<_Chat> with WidgetsBindingObserver {
           child: Text(problem, key: const ValueKey('ask-problem'), style: const TextStyle(color: Night.rose, fontSize: 13)),
         ),
       // Premium only hears about its limit when it is close.
-      if (remaining != null && remaining > 0 && !capped && (remaining <= 5 || ref.watch(isPremiumProvider) != true))
+      // The server sends a large number where there is no daily limit: never shown.
+      if (remaining != null && remaining > 0 && remaining < 500 && !capped && (remaining <= 5 || ref.watch(isPremiumProvider) != true))
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(s.askLeft(remaining, free: ref.watch(isPremiumProvider) != true), key: const ValueKey('ask-left'), style: const TextStyle(color: Night.muted, fontSize: 12)),

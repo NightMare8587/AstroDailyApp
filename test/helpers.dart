@@ -46,6 +46,13 @@ Map<String, dynamic> fixtureJson() => jsonDecode(File('test/fixtures/rashi_card.
 
 DayCard fixtureCard() => DayCard.fromJson(fixtureJson());
 
+/// The fixture card, dated [date] (today unless a test says otherwise).
+Map<String, dynamic> cardWith({bool locked = false, DateTime? date}) => {
+      ...fixtureJson(),
+      'date': (date ?? DateTime.now()).toIso8601String().substring(0, 10),
+      'windows_locked': locked,
+    };
+
 class Call {
   Call(this.rashi, this.lang, this.date, this.placeId);
   final int rashi;
@@ -309,7 +316,7 @@ class FakeApi extends ApiClient {
   bool windowsLocked = false; // the card comes without its times
   int? lockedAfterDay; // calendar days after this one are locked
   bool dailyTextLocked = false; // a free account: only the opening of the paragraph, marked locked
-  bool planetsLocked = false; // a free account: only the relationships card has its words
+  bool planetsLocked = false; // a free account: only the career card has its words
   bool buyFails = false;
   bool storeTrial = false; // the store says it was a trial (a real server asks Google)
 
@@ -960,7 +967,7 @@ class FakeApi extends ApiClient {
         as Map<String, dynamic>;
     return [
       for (final c in j['cards'] as List)
-        PlanetCard.fromJson(planetsLocked && (c as Map<String, dynamic>)['area'] != 'relationships'
+        PlanetCard.fromJson(planetsLocked && (c as Map<String, dynamic>)['area'] != 'career'
             ? {...c, 'locked': true, 'headline': '', 'message': '', 'meaning': null, 'score': 0}
             : c as Map<String, dynamic>)
     ];
@@ -1288,7 +1295,9 @@ Future<void> completeBirthDetails(WidgetTester tester, {String time = '0745', bo
 class FakeWidgetBridge implements WidgetBridge {
   final updates = <WidgetCardData>[];
   final started = <String>[]; // the language each start asked for
+  final owners = <String?>[]; // and for whom
   var stopped = 0;
+  var shown = false; // does a widget hold anyone's data: filled by a draw, emptied by a stop
   Future<String> Function()? lastNewToken;
   var planetWidget = false; // is a "Planet card" widget on the home screen
   final planetUpdates = <(List<PlanetCard>, String, String)>[];
@@ -1305,6 +1314,7 @@ class FakeWidgetBridge implements WidgetBridge {
   @override
   Future<bool> updateColour({required String? owner, required String lang, required Future<List<DailyDay>> Function() fetch}) async {
     colourUpdates.add((await fetch(), owner, lang));
+    shown = true;
     return true;
   }
 
@@ -1313,20 +1323,29 @@ class FakeWidgetBridge implements WidgetBridge {
     List<PlanetCard> cards,
     String isoDate,
     String lang,
-  ) async =>
-      planetUpdates.add((cards, isoDate, lang));
+  ) async {
+    planetUpdates.add((cards, isoDate, lang));
+    shown = true;
+  }
 
   @override
-  Future<void> update(WidgetCardData data) async => updates.add(data);
+  Future<void> update(WidgetCardData data) async {
+    updates.add(data);
+    shown = true;
+  }
 
   @override
-  Future<void> start({required Future<String> Function() newToken, required String lang}) async {
+  Future<void> start({required Future<String> Function() newToken, required String lang, String? owner}) async {
+    owners.add(owner);
     started.add(lang);
     lastNewToken = newToken;
   }
 
   @override
-  Future<void> stop() async => stopped++;
+  Future<void> stop() async {
+    stopped++;
+    shown = false;
+  }
 }
 
 /// Stands in for Android's "add the widget" prompt.

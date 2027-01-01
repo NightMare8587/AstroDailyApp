@@ -8,14 +8,10 @@ import 'package:astrodaily/core/discovery/discovery_service.dart';
 import 'package:astrodaily/core/push/push_service.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/core/state/providers.dart';
-import 'package:astrodaily/features/auth/birth_details_page.dart';
-import 'package:astrodaily/features/auth/setup_screen.dart' show BirthTimePage;
 import 'package:astrodaily/features/calendar/date_check_page.dart';
 import 'package:astrodaily/features/calendar/fasts_page.dart';
 import 'package:astrodaily/features/calendar/muhurta_page.dart';
 import 'package:astrodaily/features/calendar/week_page.dart';
-import 'package:astrodaily/features/chart/match_page.dart';
-import 'package:astrodaily/features/chart/yogas_page.dart';
 import 'package:astrodaily/features/sky/sky_sensor.dart';
 import 'package:astrodaily/features/sky/solar_model.dart';
 import 'package:astrodaily/features/sky/solar_page.dart';
@@ -69,7 +65,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('explore-section')), findsOneWidget);
     expect(find.text('Coming up for you'), findsOneWidget);
-    expect(find.text('Putrada Ekadashi'), findsOneWidget);
+    expect(find.textContaining('Putrada Ekadashi'), findsOneWidget);
 
     final areaY = tester.getTopLeft(find.byKey(const ValueKey('area-tile-mind'))).dy;
     final exploreY = tester.getTopLeft(find.byKey(const ValueKey('explore-section'))).dy;
@@ -82,7 +78,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('explore-section')), findsNothing);
 
-    // Back to Today and tap Good timings -> MuhurtaPage + source: explore.
+    // Back to Today and tap Muhurta -> MuhurtaPage + source: explore.
     await tester.tap(find.byKey(const ValueKey('day-tile-0')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('explore-tile-muhurta')));
@@ -99,41 +95,12 @@ void main() {
     final api = FakeApi()..fastsFail = true;
     await pumpApp(tester, prefs: {'rashi': 4}, api: api);
     expect(find.byKey(const ValueKey('explore-tile-fasts')), findsOneWidget);
-    expect(find.text('Next fast'), findsOneWidget);
+    expect(find.text('Upcoming events'), findsOneWidget);
     expect(find.text('Ekadashi & fasts'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Explore match route redirects cleanly when no birth profile exists', (tester) async {
-    await pumpApp(tester, prefs: {'rashi': 4}, api: FakeApi());
-    await tester.ensureVisible(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('explore-tile-match')));
-    await tester.pumpAndSettle();
-    expect(find.byType(BirthDetailsPage), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('Explore yogas route redirects cleanly when birth time is missing', (tester) async {
-    final apiNoTime = FakeApi()
-      ..profiles.add(const BirthProfile(
-        id: 'p1',
-        label: 'Me',
-        birthDate: '1990-01-02',
-        birthTime: null,
-        placeName: 'Pune',
-        moonSign: 4,
-      ));
-    await pumpApp(tester, api: apiNoTime);
-    await tester.ensureVisible(find.byKey(const ValueKey('explore-tile-yogas')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('explore-tile-yogas')));
-    await tester.pumpAndSettle();
-    expect(find.byType(BirthTimePage), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('Explore tiles open fasts, week, date_check, match, and yogas with source explore when profile ready', (tester) async {
+  testWidgets('Explore tiles open fasts, week, date_check with source explore when profile ready', (tester) async {
     final apiFull = FakeApi()
       ..profiles.add(const BirthProfile(
         id: 'p1',
@@ -144,12 +111,13 @@ void main() {
         moonSign: 4,
       ));
     await pumpApp(tester, api: apiFull);
+    // Love match and yogas are not in this grid (they are under Chart).
+    expect(find.byKey(const ValueKey('explore-tile-match')), findsNothing);
+    expect(find.byKey(const ValueKey('explore-tile-yogas')), findsNothing);
     for (final (key, type, feature) in [
       ('explore-tile-fasts', FastsPage, 'fasts'),
       ('explore-tile-week', WeekPage, 'week'),
       ('explore-tile-date_check', DateCheckPage, 'date_check'),
-      ('explore-tile-match', MatchPage, 'match'),
-      ('explore-tile-yogas', YogasPage, 'yogas'),
     ]) {
       await tester.ensureVisible(find.byKey(ValueKey(key)));
       await tester.pumpAndSettle();
