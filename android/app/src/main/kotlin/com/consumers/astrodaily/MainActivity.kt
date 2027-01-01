@@ -139,6 +139,10 @@ class MainActivity : AudioServiceActivity() {
                         }.getOrDefault(false))
                     }
                 }
+                // How many of this one are on a home screen. Null when the phone cannot say.
+                "count" -> result.success(widgets[call.argument<String>("widget")]?.let {
+                    runCatching { manager.getAppWidgetIds(ComponentName(applicationContext, it)).size }.getOrNull()
+                })
                 "placed" -> result.success(widgets.filterValues {
                     manager.getAppWidgetIds(ComponentName(applicationContext, it)).isNotEmpty()
                 }.keys.toList())

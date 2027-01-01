@@ -490,6 +490,12 @@ class _DayBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (detail.sunrise == null) {
+      return TodayCard(
+        key: const ValueKey('mu-no-sunrise'),
+        child: Text(s.muhurtaNoSunrise, style: TodayType.body),
+      );
+    }
     final now = DateTime.now();
     final current = detail.slotAt(now);
     final next = current == null ? null : detail.slotAfter(current);
@@ -500,11 +506,15 @@ class _DayBody extends StatelessWidget {
         _NowCard(slot: current, next: next, date: detail.date, now: now, lang: lang, s: s),
         const SizedBox(height: Gap.m),
       ],
-      _Timeline(detail: detail, current: current, lang: lang, s: s),
-      const SizedBox(height: 14),
-      _SpecialTimes(detail: detail, lang: lang, s: s),
-      const SizedBox(height: 14),
-      _FifteenMuhurtas(detail: detail, now: now, lang: lang, s: s),
+      if (detail.choghadiya.isNotEmpty) _Timeline(detail: detail, current: current, lang: lang, s: s),
+      if (detail.spans.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        _SpecialTimes(detail: detail, lang: lang, s: s),
+      ],
+      if (detail.muhurtas.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        _FifteenMuhurtas(detail: detail, now: now, lang: lang, s: s),
+      ],
     ]);
   }
 }
@@ -782,7 +792,7 @@ class _TimelineState extends State<_Timeline> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(s.choghadiyaDay, style: TodayType.bodyStrong.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text(s.sunriseSunset(detail.sunrise, detail.sunset), style: TodayType.caption),
+        if ((detail.sunrise, detail.sunset) case (final rise?, final set?)) Text(s.sunriseSunset(rise, set), style: TodayType.caption),
         dayBar(),
         if (_open) ...[
           group(s.slotsDay, detail.choghadiya.where((x) => !x.night)),

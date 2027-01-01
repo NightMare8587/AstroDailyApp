@@ -1331,12 +1331,30 @@ class FakeWidgetPinner implements WidgetPinner {
   var requests = 0;
   final asked = <String>[];
   Set<String>? onHome = {}; // null: the phone cannot say
+  var lands = true; // false: Android's box is cancelled, or nothing comes of it
+  final counts = <String, int>{};
+  var settingsOpened = 0;
+  var countless = false; // the phone cannot count, only say which are placed
+  Object? countError;
   @override
   Future<bool> request(String widget) async {
     requests++;
     asked.add(widget);
+    if (supported && lands) {
+      counts[widget] = (counts[widget] ?? 0) + 1;
+      if (onHome case final there?) onHome = {...there, widget};
+    }
     return supported;
   }
+
+  @override
+  Future<int?> count(String widget) async {
+    if (countError case final error?) throw error;
+    return countless ? null : counts[widget] ?? 0;
+  }
+
+  @override
+  Future<void> openAppSettings() async => settingsOpened++;
 
   @override
   Future<Set<String>?> placed() async => onHome;

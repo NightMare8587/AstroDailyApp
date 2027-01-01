@@ -17,6 +17,8 @@
     <!-- Voice input for Dhruv (requested only on first mic tap; no audio stored or sent to our server). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Likely (not proven): OPPO/OnePlus, Xiaomi and vivo list their "home screen shortcuts" switch only for apps that declare this. No prompt. -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
     <application
         android:label="AstroDaily"
         android:name="${applicationName}"

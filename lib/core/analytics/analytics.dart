@@ -61,6 +61,7 @@ class AnalyticsEvent {
   static const dailyCardsSwiped = 'daily_cards_swiped'; // the "For today" row, at most once per visit
   static const widgetOfferView = 'widget_offer_view'; // source: auto | me
   static const widgetAddRequested = 'widget_add_requested'; // widget: colour | day | planets, source
+  static const widgetAddResult = 'widget_add_result'; // widget, source, result: landed | not_seen
   static const languageChanged = 'language_changed'; // lang
   static const skyOpen = 'sky_open';
   static const skyEventOpen = 'sky_event_open'; // kind

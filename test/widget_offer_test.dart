@@ -13,6 +13,7 @@ import 'package:astrodaily/core/state/billing.dart' show isPremiumProvider;
 import 'package:astrodaily/core/theme/theme.dart';
 import 'package:astrodaily/core/theme/tokens.dart';
 import 'package:astrodaily/core/state/providers.dart';
+import 'package:astrodaily/core/toast.dart';
 import 'package:astrodaily/features/shell/shell.dart';
 import 'package:astrodaily/features/widget_offer/widget_sheet.dart';
 import 'package:flutter/material.dart';
@@ -26,10 +27,14 @@ import 'screens_test.dart' show loadFonts;
 class _Memory implements MomentStorage {
   _Memory();
   String? value;
+  var broken = false; // nothing more can be saved
   @override
   Future<String?> read() async => value;
   @override
-  Future<void> write(String v) async => value = v;
+  Future<void> write(String v) async {
+    if (broken) throw const FileSystemException('full');
+    value = v;
+  }
 }
 
 const _me = BirthProfile(id: 'p1', label: 'Me', birthDate: '1996-08-14', birthTime: '07:45', placeName: 'Pune, Maharashtra', moonSign: 4);
@@ -141,6 +146,7 @@ void main() {
     FakeApi? api,
     bool settle = true,
     Map<String, Object> more = const {},
+    _Memory? memory, // in place of the saved notes, to break them
     bool sync = true, // false: without the app's own widget updating, which reads today's card by itself
   }) async {
     if (shots) await tester.runAsync(loadFonts);
@@ -161,7 +167,7 @@ void main() {
       },
       settle: settle,
       store: MemoryTokenStore()..value = savedSession(user),
-      overrides: [widgetPinnerProvider.overrideWithValue(pinner), if (sync) widgetBridgeProvider.overrideWithValue(bridge)],
+      overrides: [widgetPinnerProvider.overrideWithValue(pinner), if (memory != null) momentStorageProvider.overrideWithValue(memory), if (sync) widgetBridgeProvider.overrideWithValue(bridge)],
     );
     return (a, pinner, bridge);
   }
@@ -177,11 +183,12 @@ void main() {
   MomentRules rulesOf(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(momentRulesProvider);
 
   // The sheet by itself, so the small size tests only the sheet and not the screen behind it.
-  Future<FakeWidgetPinner> alone(WidgetTester tester, String lang, {required bool small, NotifierProvider<_Flag, bool>? premium}) async {
+  Future<FakeWidgetPinner> alone(WidgetTester tester, String lang, {required bool small, NotifierProvider<_Flag, bool>? premium, bool supported = false}) async {
     if (shots) await tester.runAsync(loadFonts);
     SharedPreferences.setMockInitialValues({'lang': lang});
     final prefs = await SharedPreferences.getInstance();
-    final pinner = FakeWidgetPinner(supported: false);
+    final pinner = FakeWidgetPinner(supported: supported);
+    analyticsLog = RecordingAnalytics();
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = small ? const Size(960, 1700) : const Size(1170, 2532);
     addTearDown(tester.view.reset);
@@ -192,19 +199,20 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        analyticsProvider.overrideWithValue(RecordingAnalytics()),
+        analyticsProvider.overrideWithValue(analyticsLog),
         widgetPinnerProvider.overrideWithValue(pinner),
         profilesProvider.overrideWith((ref) async => const [_me]),
         premium == null ? isPremiumProvider.overrideWithValue(true) : isPremiumProvider.overrideWith((ref) => ref.watch(premium)),
       ],
-      child: MaterialApp(
+      child: Consumer(builder: (context, ref, _) => MaterialApp(
+        scaffoldMessengerKey: ref.read(toasterProvider).messengerKey,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         home: Scaffold(
           backgroundColor: Night.night950,
           body: Builder(builder: (context) => TextButton(onPressed: () => showWidgetSheet(context, source: 'me'), child: const Text('open'))),
         ),
-      ),
+      )),
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -331,7 +339,7 @@ void main() {
     await open(tester);
     await wait(tester);
     await tester.tap(k('widget-add'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
     final stored = jsonDecode(container.read(sharedPreferencesProvider).getString('app_moments_v1')!);
     expect((stored['widget_add_pending'], stored['widget_refusals']), (true, 0));
@@ -398,4 +406,203 @@ void main() {
       });
     }
   }
+
+  group('after Android was asked', () {
+    // Opens the sheet by itself on a phone whose launcher can be asked, and taps "Add".
+    Future<FakeWidgetPinner> add(WidgetTester tester, {bool lands = false, int had = 0, String lang = 'en', bool small = false}) async {
+      final pinner = await alone(tester, lang, small: small, supported: true);
+      pinner.lands = lands;
+      if (had > 0) pinner.counts['colour'] = had;
+      await tester.tap(k('widget-add'));
+      await tester.pump();
+      return pinner;
+    }
+
+    Future<void> seconds(WidgetTester tester, int n) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> leaveAndReturn(WidgetTester tester) async {
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+    }
+
+    List<String> results() => analyticsLog.events.where((e) => e.startsWith('widget_add_result')).toList();
+    const landed = 'widget_add_result {widget: colour, source: me, result: landed}';
+    const notSeen = 'widget_add_result {widget: colour, source: me, result: not_seen}';
+
+    for (final had in [0, 1]) {
+      testWidgets('a new widget closes the sheet and says so, with $had of that kind there before', (tester) async {
+        await add(tester, lands: true, had: had);
+        expect(find.byType(AddWidgetSheet), findsOneWidget); // not closed on Android's "yes" alone
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(AddWidgetSheet), findsNothing);
+        expect(find.text('Added to your home screen'), findsOneWidget);
+        expect(results(), [landed]);
+      });
+    }
+
+    testWidgets('nothing new: the sheet stays, shows the steps without any lifecycle event, and can try again', (tester) async {
+      final pinner = await add(tester, had: 1); // the one already there does not count
+      await tester.pump(const Duration(seconds: 7));
+      expect(k('widget-not-seen'), findsNothing);
+      await seconds(tester, 2);
+      expect(find.textContaining("Don't see it on your home screen?"), findsOneWidget);
+      expect(k('widget-add'), findsNothing);
+      expect(results(), isEmpty); // it may still land
+      pinner.lands = true;
+      await tester.tap(k('widget-retry'));
+      await seconds(tester, 2);
+      expect(pinner.asked, ['colour', 'colour']);
+      expect(find.byType(AddWidgetSheet), findsNothing);
+      expect(results(), [notSeen, landed]);
+    });
+
+    testWidgets('a widget that lands late is still noticed', (tester) async {
+      final pinner = await add(tester);
+      await seconds(tester, 20);
+      expect(k('widget-not-seen'), findsOneWidget);
+      pinner.counts['colour'] = 1;
+      await seconds(tester, 1);
+      expect(find.byType(AddWidgetSheet), findsNothing);
+      expect(results(), [landed]);
+    });
+
+    testWidgets('coming back to the app looks again, even long after it stopped looking', (tester) async {
+      final pinner = await add(tester);
+      await seconds(tester, 90);
+      pinner.counts['colour'] = 1;
+      await seconds(tester, 5);
+      expect(find.byType(AddWidgetSheet), findsOneWidget); // no longer polling
+      await leaveAndReturn(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AddWidgetSheet), findsNothing);
+      expect(results(), [landed]);
+    });
+
+    testWidgets('back from the box with nothing there, the steps come soon; then they stay', (tester) async {
+      await add(tester);
+      await leaveAndReturn(tester);
+      await seconds(tester, 2);
+      expect(k('widget-not-seen'), findsOneWidget);
+    });
+
+    testWidgets('closed while waiting: no timer is left, and it is reported once as not seen', (tester) async {
+      await add(tester);
+      await tester.tap(k('widget-later'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.byType(AddWidgetSheet), findsNothing);
+      expect(results(), [notSeen]);
+      // The test itself fails if a timer is still pending when it ends.
+    });
+
+    testWidgets('"Open app settings" is offered there', (tester) async {
+      final pinner = await add(tester);
+      await seconds(tester, 9);
+      expect(find.textContaining('"Home screen shortcuts"'), findsOneWidget);
+      await tester.tap(k('widget-settings'));
+      await tester.pump();
+      expect(pinner.settingsOpened, 1);
+      expect(find.byType(AddWidgetSheet), findsOneWidget);
+    });
+
+    for (final lang in ['en', 'hi']) {
+      testWidgets('the steps fit and are in sight on a small phone with large text: $lang', (tester) async {
+        await add(tester, lang: lang, small: true);
+        await seconds(tester, 9);
+        expect(tester.takeException(), isNull);
+        expect(k('widget-not-seen').hitTestable(), findsOneWidget);
+        if (lang == 'hi') expect(find.textContaining('होम स्क्रीन पर नहीं दिख रहा?'), findsOneWidget);
+        if (shots) await expectLater(find.byType(MaterialApp), matchesGoldenFile(Uri.file('/tmp/astrodaily-choices-shots/sheet_${lang}_not_seen.png')));
+        await tester.ensureVisible(k('widget-settings'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (lands, pending) in [(true, false), (false, true)]) {
+      testWidgets('the sheet the app brought up: ${lands ? 'a landed widget clears' : 'nothing landed leaves'} the pending "Add"', (tester) async {
+        final (_, pinner, _) = await open(tester);
+        pinner.lands = lands;
+        await wait(tester);
+        await tester.tap(k('widget-add'));
+        await seconds(tester, 10);
+        final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+        final stored = jsonDecode(container.read(sharedPreferencesProvider).getString('app_moments_v1')!);
+        expect((stored['widget_add_pending'], stored['widget_refusals']), (pending, 0));
+      });
+    }
+
+    for (final had in [false, true]) {
+      testWidgets('a phone that cannot count: ${had ? 'one already there proves nothing' : 'one appearing counts as landed'}', (tester) async {
+        final pinner = await alone(tester, 'en', small: false, supported: true);
+        pinner.countless = true;
+        if (had) pinner.onHome = {'colour'};
+        await tester.tap(k('widget-add'));
+        await seconds(tester, 10);
+        expect(find.byType(AddWidgetSheet), had ? findsOneWidget : findsNothing);
+        expect(k('widget-not-seen'), had ? findsOneWidget : findsNothing);
+        expect(results(), had ? isEmpty : [landed]);
+      });
+    }
+
+    testWidgets('landing under an open dialog takes away the sheet, not the dialog', (tester) async {
+      await add(tester, lands: true);
+      unawaited(showDialog<void>(context: tester.element(find.byType(AddWidgetSheet)), builder: (_) => const AlertDialog(content: Text('over the sheet'))));
+      await seconds(tester, 2);
+      expect(find.byType(AddWidgetSheet), findsNothing);
+      expect(find.text('over the sheet'), findsOneWidget);
+      expect(results(), [landed]);
+    });
+
+    testWidgets('a double tap on "Add" or on "Try again" asks once', (tester) async {
+      final pinner = await alone(tester, 'en', small: false, supported: true);
+      pinner.lands = false;
+      await tester.tap(k('widget-add'));
+      await tester.tap(k('widget-add'));
+      await seconds(tester, 9);
+      expect(pinner.requests, 1);
+      await tester.tap(k('widget-retry'));
+      await tester.tap(k('widget-retry'));
+      await seconds(tester, 9);
+      expect(pinner.requests, 2);
+    });
+
+    testWidgets('a count that fails neither stops the ask nor leaves the button spinning', (tester) async {
+      final pinner = await alone(tester, 'en', small: false, supported: true);
+      pinner.countError = StateError('no count');
+      await tester.tap(k('widget-add'));
+      await seconds(tester, 9);
+      expect(pinner.requests, 1);
+      await tester.tap(k('widget-retry'));
+      await seconds(tester, 9);
+      expect(pinner.requests, 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a note that cannot be saved does not stop the ask', (tester) async {
+      final memory = _Memory()..value = jsonEncode({'first_open': '2026-10-01T08:00:00', 'days': ['2026-10-01'], 'opens': 4});
+      final (_, pinner, _) = await open(tester, memory: memory);
+      await wait(tester);
+      memory.broken = true;
+      await tester.tap(k('widget-add'));
+      await seconds(tester, 3);
+      expect(pinner.requests, 1);
+      expect(find.byType(AddWidgetSheet), findsNothing); // landed, as usual
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

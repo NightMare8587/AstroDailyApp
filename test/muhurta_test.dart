@@ -22,6 +22,31 @@ Future<FakeApi> openMuhurta(WidgetTester tester, {FakeApi? api, Map<String, Obje
   return a;
 }
 
+/// A place far north on a day without a sunrise.
+class _NoSunrise extends _EmptyLists {
+  @override
+  String? get sunrise => null;
+}
+
+/// A day with nothing in its lists.
+class _EmptyLists extends FakeApi {
+  String? get sunrise => '2026-12-04T06:58:00+05:30';
+
+  @override
+  Future<MuhurtaDetail> muhurtaDay(String task, DateTime date, {int? placeId, String? direction}) async => MuhurtaDetail.fromJson({
+        'date': DateFormat('yyyy-MM-dd').format(date),
+        'sunrise': sunrise,
+        'sunset': sunrise,
+        'tithi': {'en': 'Dashami', 'hi': 'दशमी'},
+        'paksha': 'shukla',
+        'nakshatra': {'en': 'Hasta', 'hi': 'हस्त'},
+        'choghadiya': [],
+        'spans': [],
+        'muhurtas': [],
+        'task': {'date': DateFormat('yyyy-MM-dd').format(date), 'rating': 'okay', 'windows': [], 'avoid': []},
+      });
+}
+
 DateTime today() {
   final n = DateTime.now();
   return DateTime(n.year, n.month, n.day);
@@ -57,6 +82,45 @@ void main() {
     expect(d.spans.single.range, '10:53–12:08');
     expect(d.muhurtas.single.good, isFalse);
     expect((d.sunrise, d.sunset), ('06:58', '17:24'));
+  });
+
+  test('a day without a sunrise is read, with nothing in its lists', () {
+    final d = MuhurtaDetail.fromJson({
+      'date': '2026-12-21',
+      'sunrise': null,
+      'sunset': null,
+      'tithi': {'en': 'Ekadashi', 'hi': 'एकादशी'},
+      'paksha': 'krishna',
+      'nakshatra': {'en': 'Hasta', 'hi': 'हस्त'},
+      'choghadiya': [],
+      'spans': [],
+      'muhurtas': [],
+      'task': {'date': '2026-12-21', 'rating': 'okay', 'windows': [], 'avoid': []},
+    });
+    expect((d.sunrise, d.sunset), (null, null));
+    expect(d.slotAt(DateTime.now()), isNull);
+  });
+
+  for (final (lang, line) in [('en', 'There is no sunrise here on this day, so there are no good times to show.'), ('hi', 'इस दिन यहाँ सूर्योदय नहीं होता, इसलिए दिखाने के लिए कोई अच्छा समय नहीं है।')]) {
+    testWidgets('a day without a sunrise shows one line and none of the empty sections: $lang', (tester) async {
+      await openMuhurta(tester, api: _NoSunrise(), prefs: {'lang': lang});
+      expect(tester.takeException(), isNull);
+      expect(k('muhurta-error'), findsNothing);
+      expect(find.text(line), findsOneWidget);
+      expect(k('mu-date'), findsOneWidget); // the tithi and the date stay
+      for (final key in ['mu-best', 'mu-now', 'mu-timeline', 'mu-special', 'mu-fifteen']) {
+        expect(k(key), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('a day with a sunrise but empty lists keeps the verdict and leaves out the empty sections', (tester) async {
+    await openMuhurta(tester, api: _EmptyLists());
+    expect(tester.takeException(), isNull);
+    expect(k('mu-best'), findsOneWidget);
+    for (final key in ['mu-no-sunrise', 'mu-now', 'mu-timeline', 'mu-special', 'mu-fifteen']) {
+      expect(k(key), findsNothing);
+    }
   });
 
   testWidgets('Calendar opens Muhurta: task chips, today in the date card, the choghadiya now, the best windows, the day and the 15 muhurtas', (tester) async {

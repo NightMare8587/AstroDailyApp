@@ -220,7 +220,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the row opens the sheet, which asks Android to add it and closes when the system takes over', (tester) async {
+    testWidgets('the row opens the sheet, which asks Android to add it and closes once the widget lands', (tester) async {
       final pinner = await openMe(tester);
       expect(find.text('Home-screen widget'), findsOneWidget);
       await addFromSheet(tester);

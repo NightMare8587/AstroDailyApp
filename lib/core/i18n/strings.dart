@@ -55,6 +55,10 @@ class Strings {
   String get homeWidget => _t('homeWidget');
   String get addWidget => _t('addWidget');
   String get widgetManual => _t('widgetManual');
+  String get widgetAdded => _t('widgetAdded');
+  String get widgetNotSeen => _t('widgetNotSeen');
+  String get widgetSettingsLine => _t('widgetSettingsLine');
+  String get widgetOpenSettings => _t('widgetOpenSettings');
   String get widgetSheetTitle => _t('widgetSheetTitle');
   String get widgetSheetLine => _t('widgetSheetLine');
   String get widgetSheetAdd => _t('widgetSheetAdd');
@@ -859,6 +863,7 @@ class Strings {
   String sunriseSunset(String a, String b) =>
       _t('sunriseSunset').replaceAll('{a}', a).replaceAll('{b}', b);
   String get muhurtaNoWindow => _t('muhurtaNoWindow');
+  String get muhurtaNoSunrise => _t('muhurtaNoSunrise');
   String get fifteenTitle => _t('fifteenTitle');
   String muhurtaOf(int n) => _t('muhurtaOf').replaceAll('{n}', '$n');
   List<String> get askSuggestions => [
@@ -1044,6 +1049,12 @@ class Strings {
       'forToday': 'For today',
       'widgetManual':
           'Press and hold an empty spot on your home screen, choose Widgets, then AstroDaily.',
+      'widgetAdded': 'Added to your home screen',
+      'widgetNotSeen':
+          "Don't see it on your home screen? Press and hold an empty spot there, choose Widgets, then AstroDaily, and drag it on.",
+      'widgetSettingsLine':
+          'On some phones, "Home screen shortcuts" must be allowed in the app settings.',
+      'widgetOpenSettings': 'Open app settings',
       'calendar': 'Calendar',
       'worshipToday': "Today's worship",
       'didYouKnow': 'Did you know?',
@@ -1703,6 +1714,8 @@ class Strings {
       'specialTimes': 'Special times',
       'sunriseSunset': 'Sunrise {a} · Sunset {b}',
       'muhurtaNoWindow': 'No good time today for this task.',
+      'muhurtaNoSunrise':
+          'There is no sunrise here on this day, so there are no good times to show.',
       'muhurta': 'Muhurta',
       'muhurtaIntro': 'Pick a task to see the best days and times for it.',
       'taskTravel': 'Journey',
@@ -2056,6 +2069,12 @@ class Strings {
       'forToday': 'आज के लिए',
       'widgetManual':
           'होम स्क्रीन पर किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily।',
+      'widgetAdded': 'होम स्क्रीन पर जुड़ गया',
+      'widgetNotSeen':
+          'होम स्क्रीन पर नहीं दिख रहा? वहाँ किसी खाली जगह को दबाकर रखें, विजेट चुनें, फिर AstroDaily, और उसे खींचकर रख दें।',
+      'widgetSettingsLine':
+          'कुछ फ़ोन में ऐप की सेटिंग में "होम स्क्रीन शॉर्टकट" की अनुमति देनी होती है।',
+      'widgetOpenSettings': 'ऐप की सेटिंग खोलें',
       'calendar': 'कैलेंडर',
       'worshipToday': 'आज की उपासना',
       'didYouKnow': 'क्या आप जानते हैं?',
@@ -2717,6 +2736,8 @@ class Strings {
       'specialTimes': 'विशेष समय',
       'sunriseSunset': 'सूर्योदय {a} · सूर्यास्त {b}',
       'muhurtaNoWindow': 'आज इस काम के लिए कोई अच्छा समय नहीं।',
+      'muhurtaNoSunrise':
+          'इस दिन यहाँ सूर्योदय नहीं होता, इसलिए दिखाने के लिए कोई अच्छा समय नहीं है।',
       'muhurta': 'मुहूर्त',
       'muhurtaIntro': 'काम चुनें, उसके लिए सबसे अच्छे दिन और समय देखें।',
       'taskTravel': 'यात्रा',

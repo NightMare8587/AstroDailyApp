@@ -10,10 +10,13 @@ import '../../core/state/billing.dart' show isPremiumProvider;
 import '../../core/state/chart.dart' show primaryProfile;
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/toast.dart';
+import '../../core/widget/landing_watch.dart';
 import '../decision/decision_button.dart';
 import '../today/today_style.dart';
 import '../today/window_clock.dart' show nowProvider;
 import 'home_widgets.dart';
+import 'widget_not_seen.dart';
 
 /// The sheet that offers our home-screen widgets. True when the person asked to add one; false when they said not now
 /// or closed it. [source] is 'auto' (the app brought it up) or 'me'.
@@ -43,12 +46,45 @@ class AddWidgetSheet extends ConsumerStatefulWidget {
 class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
   var _chosen = homeWidgets.first.id;
   bool _manual = false; // the launcher could not be asked
-  bool _busy = false;
+  bool _busy = false; // asking, or waiting to see it land
+  bool _notSeen = false; // asked, and no new widget has been seen
+  LandingWatch? _watch;
+  late final Analytics _analytics; // kept for dispose, where ref cannot be read
 
   @override
   void initState() {
     super.initState();
-    ref.read(analyticsProvider).event(AnalyticsEvent.widgetOfferView, {'source': widget.source});
+    _analytics = ref.read(analyticsProvider)..event(AnalyticsEvent.widgetOfferView, {'source': widget.source});
+  }
+
+  @override
+  void dispose() {
+    _endWatch();
+    super.dispose();
+  }
+
+  void _report(String chosen, String result) =>
+      _analytics.event(AnalyticsEvent.widgetAddResult, {'widget': chosen, 'source': widget.source, 'result': result});
+
+  void _endWatch() {
+    final watch = _watch;
+    if (watch == null) return;
+    _watch = null;
+    if (!watch.landed) _report(watch.widget, 'not_seen');
+    watch.stop();
+  }
+
+  void _landed(String chosen) {
+    _report(chosen, 'landed');
+    unawaited(ref.read(momentRulesProvider).markWidgetPlaced().catchError((_) {})); // the shell settles it later
+    ref.read(toasterProvider).success(ref.read(settingsProvider).s.widgetAdded, key: const ValueKey('toast-widget-added'));
+    // Only this sheet, whatever may have been opened over it meanwhile.
+    final route = ModalRoute.of(context)!;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else if (route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
   }
 
   /// The planet widget shows an empty note until its pictures exist, so they are drawn now, not on a later launch.
@@ -77,23 +113,52 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
   Future<void> _add(String chosen) async {
     if (_busy) return;
     setState(() => _busy = true);
+    await _watch?.check(); // the last try may have landed by now
+    if (!mounted || (_watch?.landed ?? false)) return;
+    _endWatch();
     widget.onAsked();
-    ref.read(analyticsProvider).event(AnalyticsEvent.widgetAddRequested, {'widget': chosen, 'source': widget.source});
-    if (widget.source == 'auto') await ref.read(momentRulesProvider).markWidgetAsked();
+    _analytics.event(AnalyticsEvent.widgetAddRequested, {'widget': chosen, 'source': widget.source});
+    // Neither the note nor the counting may stop the ask, or leave the button spinning.
+    try {
+      if (widget.source == 'auto') await ref.read(momentRulesProvider).markWidgetAsked();
+    } catch (_) {}
     if (!mounted) return;
     final pinner = ref.read(widgetPinnerProvider);
     if (chosen == 'planets') unawaited(_fillPlanets());
     if (chosen == 'colour') unawaited(_fillColour());
-    final added = await pinner?.request(chosen) ?? false;
+    int? before;
+    var absent = false; // only looked at when the phone cannot count
+    try {
+      before = await pinner?.count(chosen);
+      if (before == null) absent = (await pinner?.placed())?.contains(chosen) == false;
+    } catch (_) {}
+    final asked = await pinner?.request(chosen) ?? false;
     if (!mounted) return;
-    if (added) {
-      Navigator.of(context).pop(); // Android's own prompt takes over
-    } else {
+    if (!asked) {
       setState(() {
         _manual = true;
+        _notSeen = false;
         _busy = false;
       });
+      return;
     }
+    // "Asked" is all Android says: a cancel or a failure in its box is never reported.
+    setState(() => _notSeen = false);
+    _watch = LandingWatch(
+      pinner: pinner!,
+      widget: chosen,
+      before: before,
+      absent: absent,
+      onLanded: () => _landed(chosen),
+      onNotSeen: () {
+        if (!_notSeen) {
+          setState(() {
+            _notSeen = true;
+            _busy = false;
+          });
+        }
+      },
+    );
   }
 
   @override
@@ -104,6 +169,18 @@ class _AddWidgetSheetState extends ConsumerState<AddWidgetSheet> {
     final widgets = [for (final w in homeWidgets) if ((chart || !w.needsChart) && (me != null || !w.needsProfile)) w];
     // The one picked can leave the list while the sheet is up (Premium ran out, say).
     final chosen = widgets.any((w) => w.id == _chosen) ? _chosen : widgets.first.id;
+
+    if (_notSeen) {
+      // The previews make way, so that the steps are in sight on a small phone with large text.
+      return SafeArea(
+        child: WidgetNotSeen(
+          s: s,
+          busy: _busy,
+          onRetry: () => _add(chosen),
+          onSettings: () => unawaited(ref.read(widgetPinnerProvider)?.openAppSettings()),
+        ),
+      );
+    }
 
     return SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [

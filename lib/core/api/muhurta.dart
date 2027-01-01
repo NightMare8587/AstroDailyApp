@@ -151,8 +151,8 @@ class DayMuhurta {
 class MuhurtaDetail {
   const MuhurtaDetail({required this.date, required this.sunrise, required this.sunset, required this.tithi, required this.paksha, required this.nakshatra, required this.choghadiya, required this.spans, required this.muhurtas, required this.task});
   final DateTime date;
-  final String sunrise;
-  final String sunset;
+  final String? sunrise; // both null on a day without a sunrise (far north); then the lists below are empty
+  final String? sunset;
   final Named tithi;
   final String paksha; // shukla | krishna
   final Named nakshatra;
@@ -165,8 +165,8 @@ class MuhurtaDetail {
     final d = DateTime.parse(j['date'] as String);
     return MuhurtaDetail(
       date: DateTime(d.year, d.month, d.day),
-      sunrise: clockOf(j['sunrise'] as String),
-      sunset: clockOf(j['sunset'] as String),
+      sunrise: j['sunrise'] == null ? null : clockOf(j['sunrise'] as String),
+      sunset: j['sunset'] == null ? null : clockOf(j['sunset'] as String),
       tithi: Named.fromJson(j['tithi'] as Map<String, dynamic>),
       paksha: j['paksha'] as String,
       nakshatra: Named.fromJson(j['nakshatra'] as Map<String, dynamic>),
