@@ -11,6 +11,7 @@ import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart' show homeCityLabel;
 import '../premium/paywall_page.dart';
 import 'all_times_sheet.dart';
+import 'for_you_line.dart';
 import 'today_style.dart';
 import 'why_button.dart';
 import 'window_clock.dart';
@@ -152,6 +153,11 @@ class _BestTimeCardState extends ConsumerState<BestTimeCard> {
             ],
           ),
           const SizedBox(height: Gap.m),
+          // Only on its own date: a card left open past midnight keeps yesterday's line off today.
+          if (widget.offset == 0 && card.forYou != null && DateUtils.isSameDay(DateTime.tryParse(card.date), clock)) ...[
+            ForYouLine(line: card.forYou!, s: s),
+            const SizedBox(height: Gap.m),
+          ],
           if (next == null)
             Text(s.noMoreToday, style: TodayType.body)
           else ...[

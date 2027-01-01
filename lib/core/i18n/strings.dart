@@ -174,6 +174,12 @@ class Strings {
   String get goEasyTime => _t('goEasyTime');
   String get askWhy => _t('askWhy');
   String get timingWhy => _t('timingWhy');
+  // The personal line on "Best time today".
+  String get forYou => _t('forYou');
+  String get forYouGoodTitle => _t('forYouGoodTitle');
+  String get forYouNormalTitle => _t('forYouNormalTitle');
+  String get forYouFinishTitle => _t('forYouFinishTitle');
+  String forYouNames(String names) => _t('forYouNames').replaceAll('{names}', names);
   String get askTheGuide => _t('askTheGuide');
   String get whySuits => _t('whySuits');
   String get whyEasy => _t('whyEasy');
@@ -1152,6 +1158,11 @@ class Strings {
       'goEasyTime': 'Go easy',
       'askWhy': 'Ask why',
       'timingWhy': 'Why?',
+      'forYou': 'For you',
+      'forYouGoodTitle': 'Why today suits you',
+      'forYouNormalTitle': 'Why today is a normal day',
+      'forYouFinishTitle': 'Why today is better for finishing',
+      'forYouNames': 'Traditional names: {names}',
       'askTheGuide': 'Ask Dhruv',
       'whySuits': 'Why does this suit me today?',
       'whyEasy': 'Why should I go easy on this today?',
@@ -2173,6 +2184,11 @@ class Strings {
       'goEasyTime': 'संभलकर',
       'askWhy': 'क्यों पूछें',
       'timingWhy': 'क्यों?',
+      'forYou': 'आपके लिए',
+      'forYouGoodTitle': 'आज का दिन आपके लिए अच्छा क्यों है',
+      'forYouNormalTitle': 'आज का दिन सामान्य क्यों है',
+      'forYouFinishTitle': 'आज पुराना काम पूरा करना बेहतर क्यों है',
+      'forYouNames': 'पारंपरिक नाम: {names}',
       'askTheGuide': 'ध्रुव से पूछें',
       'whySuits': 'आज यह मेरे लिए ठीक क्यों है?',
       'whyEasy': 'आज इसमें ढील क्यों देनी चाहिए?',
