@@ -423,6 +423,9 @@ class FakeApi extends ApiClient {
         reasons: [const Named('Thursday is a favourable day', 'गुरुवार शुभ दिन है'), Named('$task window', '$task विंडो')],
       );
 
+  static DaySpan _span(String key, Named name, String start, String end, DateTime at) =>
+      DaySpan(key: key, name: name, start: start, end: end, startAt: at, endAt: at.add(const Duration(minutes: 80)));
+
   final muhurtaWhere = <(int?, String?)>[]; // (place id, direction) of every muhurta request
   MuhurtaDay _muhurtaDay(String task, DateTime date, int i) => MuhurtaDay(
         date: DateTime(date.year, date.month, date.day),
@@ -529,7 +532,6 @@ class FakeApi extends ApiClient {
           startAt: base.add(Duration(minutes: 80 * i)),
           endAt: base.add(Duration(minutes: 80 * (i + 1))),
           nature: names[i % 8].$3,
-          meaning: Named('${names[i % 8].$1} means something', '${names[i % 8].$2} का अर्थ'),
           night: i >= 8,
         ),
     ];
@@ -542,9 +544,10 @@ class FakeApi extends ApiClient {
       paksha: 'shukla',
       nakshatra: const Named('Hasta', 'हस्त'),
       choghadiya: slots,
-      spans: const [
-        DaySpan(key: 'rahu_kaal', name: Named('Rahu Kaal', 'राहु काल'), start: '10:53', end: '12:09'),
-        DaySpan(key: 'abhijit', name: Named('Abhijit Muhurat', 'अभिजित मुहूर्त'), start: '11:50', end: '12:38'),
+      spans: [
+        // Rahu Kaal is the second slot, as on a real day: spans are eighths of the daytime.
+        _span('rahu_kaal', const Named('Rahu Kaal', 'राहु काल'), '10:53', '12:09', base.add(const Duration(minutes: 80))),
+        _span('abhijit', const Named('Abhijit Muhurat', 'अभिजित मुहूर्त'), '11:50', '12:38', base.add(const Duration(minutes: 240))),
       ],
       muhurtas: [
         for (var i = 0; i < 15; i++)

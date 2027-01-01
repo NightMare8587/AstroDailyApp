@@ -222,11 +222,8 @@ class Strings {
   String get chHowTo => _t('chHowTo');
   String get chDashaLock => _t('chDashaLock');
   String get chTapPlanet => _t('chTapPlanet');
-  String get seeAllSlots => _t('seeAllSlots');
   String get showLess => _t('showLess');
   String get muLockedA => _t('muLockedA');
-  String get muLockedB => _t('muLockedB');
-  String get muLockedC => _t('muLockedC');
   String get muPreviewTitle => _t('muPreviewTitle');
   String get muPreviewTime => _t('muPreviewTime');
   String get muPreviewTimeLocked => _t('muPreviewTimeLocked');
@@ -816,7 +813,6 @@ class Strings {
   String get rateOkay => _t('rateOkay');
   String get rateAvoid => _t('rateAvoid');
   String get muhurtaLocked => _t('muhurtaLocked');
-  String get muhurtaNote => _t('muhurtaNote');
   String get muhurtaWhere => _t('muhurtaWhere');
   String get useHomeCity => _t('useHomeCity');
   String get directionOfTravel => _t('directionOfTravel');
@@ -848,12 +844,9 @@ class Strings {
   String get featAsk => _t('featAsk');
   String get unitMonth => _t('unitMonth');
   String get unitYear => _t('unitYear');
-  String get choghadiyaNow => _t('choghadiyaNow');
   String get natureGood => _t('natureGood');
   String get natureNeutral => _t('natureNeutral');
   String get natureBad => _t('natureBad');
-  String get endsIn => _t('endsIn');
-  String get nextLabel => _t('nextLabel');
   String get monthView => _t('monthView');
   String get bestForTitle => _t('bestForTitle');
   String get choghadiyaDay => _t('choghadiyaDay');
@@ -862,6 +855,31 @@ class Strings {
   String get specialTimes => _t('specialTimes');
   String sunriseSunset(String a, String b) =>
       _t('sunriseSunset').replaceAll('{a}', a).replaceAll('{b}', b);
+  String get hourByHour => _t('hourByHour');
+  String get showTonight => _t('showTonight');
+  String get slotNow => _t('slotNow');
+  String get slotVeryGood => _t('slotVeryGood');
+  String get slotGood => _t('slotGood');
+  String get slotSmallThings => _t('slotSmallThings');
+  String get slotGoEasy => _t('slotGoEasy');
+  String get slotNoNewStarts => _t('slotNoNewStarts');
+  String get slotGoodFor => _t('slotGoodFor');
+  String get slotAvoid => _t('slotAvoid');
+  String get slotTraditionalTitle => _t('slotTraditionalTitle');
+  String get askAboutThisTime => _t('askAboutThisTime');
+  String get smallThingsTime => _t('smallThingsTime');
+  String get fullPanchang => _t('fullPanchang');
+  String get panchangTitle => _t('panchangTitle');
+  /// (good for, better to avoid) for a kind of slot; null when there is nothing to avoid.
+  (String, String?) slotAdvice(String kind) => (
+        _t('slotFor$kind'),
+        const {'NoNew', 'Easy'}.contains(kind) ? _t('slotNot$kind') : null,
+      );
+  /// "Rahu Kaal and Kaal choghadiya".
+  String slotTraditional(List<String> cautions, String slot) {
+    final last = _t('slotChoghadiya').replaceAll('{name}', slot);
+    return cautions.isEmpty ? last : '${cautions.join(', ')} ${_t('andWord')} $last';
+  }
   String get muhurtaNoWindow => _t('muhurtaNoWindow');
   String get muhurtaNoSunrise => _t('muhurtaNoSunrise');
   String get fifteenTitle => _t('fifteenTitle');
@@ -1202,11 +1220,8 @@ class Strings {
       'chHowTo': 'How to read this chart',
       'chDashaLock': 'See what each sub-period brings',
       'chTapPlanet': 'Tap a planet to read it.',
-      'seeAllSlots': 'See all 16 slots',
       'showLess': 'Show less',
       'muLockedA': 'The best time for your task, every day',
-      'muLockedB': 'The choghadiya now and all day',
-      'muLockedC': 'Rahu Kaal and Abhijit Muhurat',
       'muPreviewTitle': 'Your next good day · free',
       'muPreviewTime': 'Best time',
       'muPreviewTimeLocked': 'Best time is part of Premium',
@@ -1700,12 +1715,9 @@ class Strings {
       'askSt_datecheck3': 'Which date would you suggest instead?',
       'fifteenTitle': 'The 15 muhurtas of the day',
       'muhurtaOf': '{n} of 15 · day',
-      'choghadiyaNow': 'Choghadiya now',
       'natureGood': 'Auspicious',
       'natureNeutral': 'Fair',
       'natureBad': 'Avoid',
-      'endsIn': 'Ends in',
-      'nextLabel': 'Next',
       'monthView': 'Month',
       'bestForTitle': 'Best time for this',
       'choghadiyaDay': 'Choghadiya through the day',
@@ -1713,6 +1725,33 @@ class Strings {
       'slotsNight': 'Night',
       'specialTimes': 'Special times',
       'sunriseSunset': 'Sunrise {a} · Sunset {b}',
+      'hourByHour': 'Your day, hour by hour',
+      'showTonight': 'Show tonight',
+      'slotNow': 'NOW',
+      'slotVeryGood': 'Very good time',
+      'slotGood': 'Good time',
+      'slotSmallThings': 'Okay for small things',
+      'slotGoEasy': 'Go easy',
+      'slotNoNewStarts': 'No new starts',
+      'slotGoodFor': 'Good for',
+      'slotAvoid': 'Better to avoid',
+      'slotTraditionalTitle': 'Traditional name',
+      'askAboutThisTime': 'Ask Dhruv about this time',
+      'smallThingsTime': 'Time for small things',
+      'fullPanchang': 'Full panchang details',
+      'panchangTitle': 'Panchang details',
+      'slotForNoNew': 'Everyday work, and things already going on.',
+      'slotNotNoNew': 'New work, signing papers or setting off on a journey.',
+      'slotForEasy': 'Carry on with what you have already started.',
+      'slotNotEasy': 'Starting something new and important.',
+      'slotForAmrit': 'Almost any important work.',
+      'slotForShubh': 'Puja, family events and new beginnings.',
+      'slotForLabh': 'Business, buying and selling, and money matters.',
+      'slotForChar': 'Travel, errands and everyday work.',
+      'slotForFair': 'Everyday work.',
+      'slotForGood': 'Starting something important.',
+      'slotChoghadiya': '{name} choghadiya',
+      'andWord': 'and',
       'muhurtaNoWindow': 'No good time today for this task.',
       'muhurtaNoSunrise':
           'There is no sunrise here on this day, so there are no good times to show.',
@@ -1760,8 +1799,6 @@ class Strings {
       'rateOkay': 'Okay',
       'rateAvoid': 'Avoid',
       'muhurtaLocked': 'Muhurta is part of Premium.',
-      'muhurtaNote':
-          'An indicative guide from traditional panchang rules, which differ between regions and texts. The rating is the app\'s own score, and Choghadiya is a regional tradition.',
       'muhurtaWhere': 'Where will it happen?',
       'useHomeCity': 'Use my home city',
       'directionOfTravel': 'Direction of travel',
@@ -2222,11 +2259,8 @@ class Strings {
       'chHowTo': 'इस कुंडली को कैसे पढ़ें',
       'chDashaLock': 'हर उप-काल का फल देखें',
       'chTapPlanet': 'पढ़ने के लिए ग्रह पर टैप करें।',
-      'seeAllSlots': 'सभी 16 समय देखें',
       'showLess': 'कम दिखाएँ',
       'muLockedA': 'हर दिन आपके काम का सबसे अच्छा समय',
-      'muLockedB': 'अभी और पूरे दिन का चौघड़िया',
-      'muLockedC': 'राहु काल और अभिजीत मुहूर्त',
       'muPreviewTitle': 'आपका अगला शुभ दिन · मुफ़्त',
       'muPreviewTime': 'सबसे शुभ समय',
       'muPreviewTimeLocked': 'सबसे शुभ समय प्रीमियम में है',
@@ -2722,12 +2756,9 @@ class Strings {
       'askSt_datecheck3': 'आप कौन सी तारीख सुझाएँगे?',
       'fifteenTitle': 'दिन के 15 मुहूर्त',
       'muhurtaOf': '15 में से {n} · दिन',
-      'choghadiyaNow': 'अभी का चौघड़िया',
       'natureGood': 'शुभ',
       'natureNeutral': 'सामान्य',
       'natureBad': 'अशुभ',
-      'endsIn': 'समाप्त होने में',
-      'nextLabel': 'अगला',
       'monthView': 'माह',
       'bestForTitle': 'इसके लिए सबसे अच्छा समय',
       'choghadiyaDay': 'दिन भर का चौघड़िया',
@@ -2735,6 +2766,33 @@ class Strings {
       'slotsNight': 'रात',
       'specialTimes': 'विशेष समय',
       'sunriseSunset': 'सूर्योदय {a} · सूर्यास्त {b}',
+      'hourByHour': 'आपका दिन, घंटे के हिसाब से',
+      'showTonight': 'रात का समय देखें',
+      'slotNow': 'अभी',
+      'slotVeryGood': 'बहुत अच्छा समय',
+      'slotGood': 'अच्छा समय',
+      'slotSmallThings': 'छोटे कामों के लिए ठीक',
+      'slotGoEasy': 'थोड़ा संभलकर',
+      'slotNoNewStarts': 'नया काम शुरू न करें',
+      'slotGoodFor': 'किसके लिए अच्छा',
+      'slotAvoid': 'इनसे बचना बेहतर',
+      'slotTraditionalTitle': 'पारंपरिक नाम',
+      'askAboutThisTime': 'इस समय के बारे में ध्रुव से पूछें',
+      'smallThingsTime': 'छोटे कामों का समय',
+      'fullPanchang': 'पूरा पंचांग देखें',
+      'panchangTitle': 'पंचांग की जानकारी',
+      'slotForNoNew': 'रोज़ के काम और जो काम पहले से चल रहे हैं।',
+      'slotNotNoNew': 'नया काम, काग़ज़ों पर दस्तख़त या सफ़र पर निकलना।',
+      'slotForEasy': 'जो काम पहले से शुरू है, उसे करते रहें।',
+      'slotNotEasy': 'कोई ज़रूरी नया काम शुरू करना।',
+      'slotForAmrit': 'लगभग हर ज़रूरी काम।',
+      'slotForShubh': 'पूजा, घर-परिवार के कार्यक्रम और नई शुरुआत।',
+      'slotForLabh': 'कारोबार, ख़रीद-बिक्री और पैसों के काम।',
+      'slotForChar': 'सफ़र, बाहर के छोटे काम और रोज़ के काम।',
+      'slotForFair': 'रोज़ के काम।',
+      'slotForGood': 'कोई ज़रूरी काम शुरू करना।',
+      'slotChoghadiya': '{name} चौघड़िया',
+      'andWord': 'और',
       'muhurtaNoWindow': 'आज इस काम के लिए कोई अच्छा समय नहीं।',
       'muhurtaNoSunrise':
           'इस दिन यहाँ सूर्योदय नहीं होता, इसलिए दिखाने के लिए कोई अच्छा समय नहीं है।',
@@ -2781,8 +2839,6 @@ class Strings {
       'rateOkay': 'ठीक',
       'rateAvoid': 'टालें',
       'muhurtaLocked': 'मुहूर्त प्रीमियम का हिस्सा है।',
-      'muhurtaNote':
-          'पारंपरिक पंचांग नियमों पर आधारित एक संकेतक मार्गदर्शन, जो क्षेत्रों और ग्रंथों में अलग-अलग होते हैं। रेटिंग ऐप का अपना स्कोर है और चौघड़िया एक क्षेत्रीय परंपरा है।',
       'muhurtaWhere': 'यह कहाँ होगा?',
       'useHomeCity': 'मेरा शहर ही रखें',
       'directionOfTravel': 'यात्रा की दिशा',

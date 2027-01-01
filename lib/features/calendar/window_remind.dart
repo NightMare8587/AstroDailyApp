@@ -19,6 +19,7 @@ class WindowRemindButton extends ConsumerWidget {
     required this.titleHi,
     this.label,
     this.quiet = false,
+    this.onRefused,
   });
   final MuhurtaWindow window;
   final int id;
@@ -27,6 +28,7 @@ class WindowRemindButton extends ConsumerWidget {
   final String titleHi;
   final String? label;
   final bool quiet;
+  final VoidCallback? onRefused; // notifications are off; runs before the message shows
 
   String _hhmm(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -52,9 +54,9 @@ class WindowRemindButton extends ConsumerWidget {
             body: window.range,
           );
       if (!ok && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(s.reminderNeedsAllow)));
+        final messenger = ScaffoldMessenger.of(context);
+        onRefused?.call();
+        messenger.showSnackBar(SnackBar(content: Text(s.reminderNeedsAllow)));
       }
     }
 

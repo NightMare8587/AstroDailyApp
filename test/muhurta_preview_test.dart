@@ -222,7 +222,7 @@ void main() {
   );
 
   testWidgets(
-    'sticky unlock stays pinned above Ask bar while scrolling and keeps bottom note clear',
+    'sticky unlock stays pinned above Ask bar while scrolling and keeps the last row clear',
     (tester) async {
       final api = _PreviewApi();
       await openMuhurta(tester, api: api);
@@ -232,7 +232,7 @@ void main() {
       expect(beforeUnlock.bottom, lessThanOrEqualTo(askRect.top));
 
       await tester.scrollUntilVisible(
-        k('muhurta-note'),
+        k('muhurta-preview-premium'),
         180,
         scrollable: find.byType(Scrollable).first,
       );
@@ -240,8 +240,8 @@ void main() {
 
       final afterUnlock = tester.getRect(k('muhurta-preview-unlock'));
       expect(afterUnlock, beforeUnlock);
-      final noteRect = tester.getRect(k('muhurta-note'));
-      expect(noteRect.bottom, lessThanOrEqualTo(afterUnlock.top));
+      final listRect = tester.getRect(k('muhurta-preview-premium'));
+      expect(listRect.bottom, lessThanOrEqualTo(afterUnlock.top));
     },
   );
 
@@ -300,12 +300,12 @@ void main() {
           tester.state<NavigatorState>(find.byType(Navigator).first).pop();
           await tester.pumpAndSettle();
           await tester.scrollUntilVisible(
-            k('mu-timeline-toggle'),
+            k('mu-tonight'),
             180,
             scrollable: find.byType(Scrollable).first,
           );
-          await tapKey(tester, const ValueKey('mu-timeline-toggle'));
-          final end = k('mu-fifteen');
+          await tapKey(tester, const ValueKey('mu-tonight'));
+          final end = k('mu-panchang');
           await tester.scrollUntilVisible(
             end,
             180,
@@ -322,7 +322,7 @@ void main() {
           pos.jumpTo(pos.maxScrollExtent);
           await tester.pumpAndSettle();
           expect(
-            tester.getRect(k('muhurta-note')).bottom,
+            tester.getRect(k('muhurta-preview-premium')).bottom,
             lessThanOrEqualTo(tester.getRect(unlock).top),
           );
         }

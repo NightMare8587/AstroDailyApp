@@ -79,14 +79,13 @@ class MuhurtaPreview {
 
 /// One choghadiya slot of the day or night.
 class ChoghadiyaSlot {
-  const ChoghadiyaSlot({required this.name, required this.start, required this.end, required this.startAt, required this.endAt, required this.nature, required this.meaning, required this.night});
+  const ChoghadiyaSlot({required this.name, required this.start, required this.end, required this.startAt, required this.endAt, required this.nature, required this.night});
   final Named name;
   final String start;
   final String end;
   final DateTime startAt;
   final DateTime endAt;
   final String nature; // good | neutral | bad
-  final Named meaning;
   final bool night;
 
   factory ChoghadiyaSlot.fromJson(Map<String, dynamic> j) => ChoghadiyaSlot(
@@ -96,7 +95,6 @@ class ChoghadiyaSlot {
         startAt: DateTime.parse(j['start'] as String),
         endAt: DateTime.parse(j['end'] as String),
         nature: j['nature'] as String,
-        meaning: Named.fromJson(j['meaning'] as Map<String, dynamic>),
         night: j['night'] as bool,
       );
 
@@ -106,17 +104,21 @@ class ChoghadiyaSlot {
 
 /// Rahu Kaal, Yamaganda, Gulika Kaal or Abhijit Muhurat.
 class DaySpan {
-  const DaySpan({required this.key, required this.name, required this.start, required this.end});
+  const DaySpan({required this.key, required this.name, required this.start, required this.end, required this.startAt, required this.endAt});
   final String key;
   final Named name;
   final String start;
   final String end;
+  final DateTime startAt;
+  final DateTime endAt;
 
   factory DaySpan.fromJson(Map<String, dynamic> j) => DaySpan(
         key: j['key'] as String,
         name: Named.fromJson(j['name'] as Map<String, dynamic>),
         start: clockOf(j['start'] as String),
         end: clockOf(j['end'] as String),
+        startAt: DateTime.parse(j['start'] as String),
+        endAt: DateTime.parse(j['end'] as String),
       );
 
   String get range => '$start–$end';
@@ -185,10 +187,6 @@ class MuhurtaDetail {
     return null;
   }
 
-  ChoghadiyaSlot? slotAfter(ChoghadiyaSlot cur) {
-    final i = choghadiya.indexOf(cur);
-    return i >= 0 && i + 1 < choghadiya.length ? choghadiya[i + 1] : null;
-  }
 }
 
 /// A nearby day that rates higher than the date that was checked.

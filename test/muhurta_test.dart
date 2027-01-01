@@ -77,7 +77,6 @@ void main() {
     expect(d.choghadiya.first.range, '09:34–10:52'); // the place's clock, not the phone's
     expect(d.choghadiya.first.covers(DateTime.parse('2026-12-04T05:00:00Z')), isTrue); // 10:30 in India
     expect(d.slotAt(DateTime.parse('2026-12-04T05:00:00Z'))!.name.en, 'Amrit');
-    expect(d.slotAfter(d.choghadiya.first)!.name.en, 'Rog');
     expect(d.slotAt(DateTime.parse('2026-12-04T20:00:00Z')), isNull);
     expect(d.spans.single.range, '10:53–12:08');
     expect(d.muhurtas.single.good, isFalse);
@@ -108,7 +107,7 @@ void main() {
       expect(k('muhurta-error'), findsNothing);
       expect(find.text(line), findsOneWidget);
       expect(k('mu-date'), findsOneWidget); // the tithi and the date stay
-      for (final key in ['mu-best', 'mu-now', 'mu-timeline', 'mu-special', 'mu-fifteen']) {
+      for (final key in ['mu-best', 'mu-hours', 'mu-panchang']) {
         expect(k(key), findsNothing);
       }
     });
@@ -118,12 +117,12 @@ void main() {
     await openMuhurta(tester, api: _EmptyLists());
     expect(tester.takeException(), isNull);
     expect(k('mu-best'), findsOneWidget);
-    for (final key in ['mu-no-sunrise', 'mu-now', 'mu-timeline', 'mu-special', 'mu-fifteen']) {
+    for (final key in ['mu-no-sunrise', 'mu-hours', 'mu-panchang']) {
       expect(k(key), findsNothing);
     }
   });
 
-  testWidgets('Calendar opens Muhurta: task chips, today in the date card, the choghadiya now, the best windows, the day and the 15 muhurtas', (tester) async {
+  testWidgets('Calendar opens Good timings: task chips, today in the date card, the best windows, then the day hour by hour', (tester) async {
     final api = await openMuhurta(tester);
     for (final t in ['Journey', 'Job or business', 'Vehicle', 'Housewarming', 'Property']) {
       expect(find.text(t), findsOneWidget);
@@ -131,26 +130,14 @@ void main() {
     expect(api.muhurtaDayCalls.single, ('travel', today()));
     expect(find.text(DateFormat('EEE, d MMM y').format(today())), findsOneWidget);
     expect(find.text('Dashami · Shukla paksha'), findsOneWidget);
-    // the slot running now, its state and what follows
-    expect(find.text('CHOGHADIYA NOW'), findsOneWidget);
-    expect(find.descendant(of: k('mu-now'), matching: find.text('Shubh')), findsOneWidget);
-    expect(find.descendant(of: k('mu-now'), matching: find.text('Auspicious')), findsOneWidget);
-    expect(k('mu-now-left'), findsOneWidget);
-    expect(find.descendant(of: k('mu-next-slot'), matching: find.textContaining('Rog')), findsOneWidget);
     // the task verdict with its reasons
-    await tester.scrollUntilVisible(k('mu-best'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Best time for this: Journey'), findsOneWidget);
     expect(find.text('09:30–10:45'), findsOneWidget);
     expect(find.text('· Thursday is a favourable day'), findsOneWidget);
-    // the day's choghadiya, special times and the 15 muhurtas
-    await tester.scrollUntilVisible(k('mu-timeline'), 400, scrollable: find.byType(Scrollable).first);
-    expect(find.text('CHOGHADIYA THROUGH THE DAY'.replaceAll('CHOGHADIYA THROUGH THE DAY', 'Choghadiya through the day')), findsOneWidget);
-    await tester.scrollUntilVisible(k('mu-special'), 600, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Rahu Kaal'), findsOneWidget);
-    expect(find.text('10:53–12:09'), findsOneWidget);
-    await tester.scrollUntilVisible(k('mu-fifteen'), 600, scrollable: find.byType(Scrollable).first);
-    expect(find.text('6 of 15 · day'), findsOneWidget);
-    expect(find.text('Vishvedeva'), findsOneWidget);
+    expect(k('mu-hours'), findsOneWidget);
+    expect(k('mu-now'), findsOneWidget);
+    expect(k('mu-panchang'), findsOneWidget);
+    expect(find.textContaining('indicative'), findsNothing);
   });
 
   testWidgets('the date strip shows seven days with a dot for each rating, and picking a day loads it', (tester) async {
@@ -255,19 +242,16 @@ void main() {
     await openMuhurta(tester, api: FakeApi()..muhurtaLocked = true);
     expect(k('muhurta-locked'), findsOneWidget);
     expect(find.text('Muhurta is part of Premium.'), findsOneWidget);
-    expect(k('mu-now'), findsNothing);
+    expect(k('mu-hours'), findsNothing);
     expect(find.text('Why?'), findsNothing);
     await tester.tap(k('muhurta-locked'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);
   });
 
-  testWidgets('in Hindi the page, the tasks, the slots and the 15 muhurtas are in Hindi', (tester) async {
+  testWidgets('in Hindi the page, the tasks, the reasons and the 15 muhurtas are in Hindi', (tester) async {
     await openMuhurta(tester, prefs: {'lang': 'hi'});
     expect(find.text('यात्रा'), findsOneWidget);
-    expect(find.text('अभी का चौघड़िया'.toUpperCase()), findsOneWidget);
-    expect(tester.widget<Text>(k('mu-now-name')).data, 'शुभ');
-    expect(find.text('शुभ'), findsWidgets);
     final windowWhy = find.descendant(of: k('mu-best'), matching: find.text('क्यों?'));
     expect(windowWhy, findsOneWidget); // the day rating has no day-wide reason
     await tester.ensureVisible(windowWhy);
@@ -278,17 +262,10 @@ void main() {
     expect(find.text('ध्रुव से पूछें'), findsOneWidget);
     Navigator.of(tester.element(sheet)).pop();
     await tester.pumpAndSettle();
-    final nextWhy = find.descendant(of: k('mu-next-slot'), matching: find.text('क्यों?'));
-    await tester.ensureVisible(nextWhy);
-    await tester.pumpAndSettle();
-    await tester.tap(nextWhy);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: sheet, matching: find.text('रोग का अर्थ')), findsOneWidget);
-    Navigator.of(tester.element(sheet)).pop();
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(k('mu-fifteen'), 800, scrollable: find.byType(Scrollable).first);
+    await tapKey(tester, const ValueKey('mu-panchang'));
+    await tester.scrollUntilVisible(k('mu-fifteen'), 800, scrollable: find.byType(Scrollable).last);
     expect(find.text('15 में से 6 · दिन'), findsOneWidget);
     expect(find.text('वाराह'), findsOneWidget);
-    expect(find.descendant(of: k('mu-fifteen'), matching: find.text('क्यों?')), findsNothing);
+    expect(find.text('क्यों?'), findsNothing);
   });
 }

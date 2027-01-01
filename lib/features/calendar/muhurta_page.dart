@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,29 +18,19 @@ import '../premium/lock_card.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
+import 'hour_list.dart';
 import 'muhurta_labels.dart';
 import 'muhurta_preview.dart';
+import 'panchang_page.dart';
 import 'window_remind.dart';
 
 export 'muhurta_labels.dart' show ratingColor;
 
-Color natureColor(String nature) => switch (nature) {
-      'good' => Night.teal,
-      'neutral' => Night.gold,
-      _ => Night.rose,
-    };
-
-String natureName(Strings s, String nature) => switch (nature) {
-      'good' => s.natureGood,
-      'neutral' => s.natureNeutral,
-      _ => s.natureBad,
-    };
-
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 bool _same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// The best days and times for a task, one chosen day at a time: a date strip with a month view, the choghadiya that
-/// is running now, the task's best windows, and the day's choghadiya and special times. For paying accounts.
+/// The best days and times for a task, one chosen day at a time: a date strip with a month view, the task's best
+/// windows, and the day hour by hour. For paying accounts.
 class MuhurtaPage extends ConsumerStatefulWidget {
   const MuhurtaPage({super.key});
   @override
@@ -56,7 +45,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
   @override
   void initState() {
     super.initState();
-    // The countdown on the "now" card moves while the page is open.
+    // The NOW row moves while the page is open.
     _tick = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted) setState(() {});
     });
@@ -225,7 +214,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         !checkingPlan && preview != null && !preview.isLoading && visiblePreview != null;
 
     return StarryScaffold(
-      title: Text(s.muhurta, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
+      title: Text(s.exploreMuhurtaTitle, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
       bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
       body: Column(
         children: [
@@ -330,8 +319,6 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
               data: (d) => _DayBody(detail: d, task: _task, lang: lang, s: s),
             ),
           ],
-          const SizedBox(height: 14),
-          Text(s.muhurtaNote, key: const ValueKey('muhurta-note'), style: TodayType.caption),
               ],
             ),
           ),
@@ -496,157 +483,23 @@ class _DayBody extends StatelessWidget {
         child: Text(s.muhurtaNoSunrise, style: TodayType.body),
       );
     }
-    final now = DateTime.now();
-    final current = detail.slotAt(now);
-    final next = current == null ? null : detail.slotAfter(current);
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _BestCard(detail: detail, task: task, lang: lang, s: s),
-      const SizedBox(height: Gap.m),
-      if (current != null) ...[
-        _NowCard(slot: current, next: next, date: detail.date, now: now, lang: lang, s: s),
-        const SizedBox(height: Gap.m),
+      if (detail.choghadiya.isNotEmpty) ...[
+        const SizedBox(height: Gap.l),
+        HourList(key: ValueKey(detail.date), detail: detail, task: task, now: DateTime.now(), s: s),
       ],
-      if (detail.choghadiya.isNotEmpty) _Timeline(detail: detail, current: current, lang: lang, s: s),
-      if (detail.spans.isNotEmpty) ...[
-        const SizedBox(height: 14),
-        _SpecialTimes(detail: detail, lang: lang, s: s),
-      ],
-      if (detail.muhurtas.isNotEmpty) ...[
-        const SizedBox(height: 14),
-        _FifteenMuhurtas(detail: detail, now: now, lang: lang, s: s),
+      if (detail.choghadiya.isNotEmpty || detail.spans.isNotEmpty || detail.muhurtas.isNotEmpty) ...[
+        const SizedBox(height: Gap.s),
+        TextButton(
+          key: const ValueKey('mu-panchang'),
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PanchangPage(detail: detail, s: s))),
+          child: Text(s.fullPanchang, textAlign: TextAlign.center),
+        ),
       ],
     ]);
   }
-}
-
-WhyButton _slotWhy(ChoghadiyaSlot slot, DateTime date, Strings s) => WhyButton(
-      s: s,
-      source: 'calendar',
-      analyticsTopic: 'muhurta',
-      label: '${slot.name.of(s.lang)} · ${slot.range} · ${formatMuhurtaDate('d MMM y', date, s.lang)}',
-      reasons: [slot.meaning.of(s.lang)],
-    );
-
-/// The choghadiya running now: a ring that empties as it passes, its name, how long it has left, and what comes next.
-class _NowCard extends StatelessWidget {
-  const _NowCard({required this.slot, required this.next, required this.date, required this.now, required this.lang, required this.s});
-  final ChoghadiyaSlot slot;
-  final ChoghadiyaSlot? next;
-  final DateTime date;
-  final DateTime now;
-  final String lang;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = natureColor(slot.nature);
-    final total = slot.endAt.difference(slot.startAt).inSeconds;
-    final left = slot.endAt.difference(now);
-    final fraction = total <= 0 ? 0.0 : (left.inSeconds / total).clamp(0.0, 1.0);
-    final hours = left.inHours.toString().padLeft(2, '0');
-    final minutes = (left.inMinutes % 60).toString().padLeft(2, '0');
-    return Container(
-      key: const ValueKey('mu-now'),
-      padding: const EdgeInsets.all(Gap.m),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: color)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(s.choghadiyaNow.toUpperCase(), style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.1))),
-          _slotWhy(slot, date, s),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          SizedBox(
-            width: 96,
-            height: 96,
-            child: CustomPaint(
-              painter: _RingPainter(fraction, color),
-              child: Center(
-                child: Builder(builder: (context) {
-                  final name = slot.name.of(lang);
-                  final other = lang == 'hi' ? slot.name.en : (slot.name.hi.isEmpty ? '' : slot.name.hi);
-                  return Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(name, key: const ValueKey('mu-now-name'), style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
-                        if (other.isNotEmpty && other != name) Text(other, style: const TextStyle(color: Night.muted, fontSize: 12)),
-                      ]),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          ),
-          const SizedBox(width: Gap.m),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-                decoration: BoxDecoration(color: color.withValues(alpha: .18), borderRadius: BorderRadius.circular(99)),
-                child: Text(natureName(s, slot.nature), style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 12.5)),
-              ),
-              const SizedBox(height: 10),
-              Text(slot.range, key: const ValueKey('mu-now-range'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-              const SizedBox(height: 8),
-              Text(s.endsIn, style: const TextStyle(color: Night.muted, fontSize: 12.5)),
-              Text('$hours:$minutes', key: const ValueKey('mu-now-left'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-            ]),
-          ),
-        ]),
-        const SizedBox(height: 14),
-        Text(slot.meaning.of(lang), style: const TextStyle(fontSize: 14, height: 1.45, color: Night.muted)),
-        if (next case final upcoming?) ...[
-          const SizedBox(height: 14),
-          Container(
-            key: const ValueKey('mu-next-slot'),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Night.surfaceRaised, borderRadius: BorderRadius.circular(16)),
-            child: Row(children: [
-              Flexible(child: Text(s.nextLabel.toUpperCase(), style: const TextStyle(color: Night.muted, fontSize: 11.5, letterSpacing: 1))),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 3,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${upcoming.name.of(lang)} · ${upcoming.range}', style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14)),
-                  Text(natureName(s, upcoming.nature), style: TextStyle(color: natureColor(upcoming.nature), fontSize: 12.5)),
-                ]),
-              ),
-              _slotWhy(upcoming, date, s),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction, this.color);
-  final double fraction;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(6);
-    final track = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
-      ..color = Colors.white.withValues(alpha: .1);
-    canvas.drawArc(rect, 0, math.pi * 2, false, track);
-    final arc = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * fraction, false, arc);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) => old.fraction != fraction || old.color != color;
 }
 
 /// The task's verdict for the day and its best windows with the reasons, and a reminder for the next window to come.
@@ -709,190 +562,6 @@ class _BestCard extends StatelessWidget {
             titleHi: muhurtaTaskName(const Strings('hi'), task),
           ),
         ],
-      ]),
-    );
-  }
-}
-
-/// The day as one coloured bar (each choghadiya by how good it is) with sunrise and sunset; "See all" opens every slot of
-/// the day and the night, the current one outlined and the ones that overlap the task's best windows starred.
-class _Timeline extends StatefulWidget {
-  const _Timeline({required this.detail, required this.current, required this.lang, required this.s});
-  final MuhurtaDetail detail;
-  final ChoghadiyaSlot? current;
-  final String lang;
-  final Strings s;
-
-  @override
-  State<_Timeline> createState() => _TimelineState();
-}
-
-class _TimelineState extends State<_Timeline> {
-  bool _open = false;
-
-  bool _starred(ChoghadiyaSlot slot) => widget.detail.task.windows.any((w) => w.startAt.isBefore(slot.endAt) && w.endAt.isAfter(slot.startAt));
-
-  @override
-  Widget build(BuildContext context) {
-    final detail = widget.detail, current = widget.current, lang = widget.lang, s = widget.s;
-    Widget row(ChoghadiyaSlot slot) {
-      final color = natureColor(slot.nature);
-      final isNow = identical(slot, current);
-      return Container(
-        key: ValueKey('mu-slot-${slot.night ? 'n' : 'd'}-${slot.start}'),
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: isNow ? .16 : .07),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: isNow ? color : Colors.transparent, width: 1.4),
-        ),
-        child: Row(children: [
-          Container(width: 4, height: 30, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(slot.name.of(lang), style: TodayType.bodyStrong),
-              Text(slot.range, style: TodayType.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-            ]),
-          ),
-          if (_starred(slot)) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.star_rounded, size: 18, color: Night.gold)),
-          Flexible(child: Text(natureName(s, slot.nature), textAlign: TextAlign.end, style: TextStyle(color: color, fontWeight: FontWeight.w500, fontSize: 12))),
-          _slotWhy(slot, detail.date, s),
-        ]),
-      );
-    }
-
-    Widget group(String title, Iterable<ChoghadiyaSlot> slots) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(title.toUpperCase(), style: TodayType.label.copyWith(fontWeight: FontWeight.w600, color: Night.muted))),
-          for (final x in slots) row(x),
-        ]);
-
-    // One segment per slot, as wide as it is long.
-    Widget dayBar() => Padding(
-          padding: const EdgeInsets.symmetric(vertical: Gap.s),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: SizedBox(
-              height: 12,
-              child: Row(children: [
-                for (final x in detail.choghadiya)
-                  Expanded(
-                    flex: x.endAt.difference(x.startAt).inMinutes.clamp(1, 1000),
-                    child: Container(margin: const EdgeInsets.only(right: 2), color: natureColor(x.nature).withValues(alpha: identical(x, current) ? 1 : .75)),
-                  ),
-              ]),
-            ),
-          ),
-        );
-
-    return TodayCard(
-      key: const ValueKey('mu-timeline'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.choghadiyaDay, style: TodayType.bodyStrong.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 2),
-        if ((detail.sunrise, detail.sunset) case (final rise?, final set?)) Text(s.sunriseSunset(rise, set), style: TodayType.caption),
-        dayBar(),
-        if (_open) ...[
-          group(s.slotsDay, detail.choghadiya.where((x) => !x.night)),
-          group(s.slotsNight, detail.choghadiya.where((x) => x.night)),
-        ],
-        InkWell(
-          key: const ValueKey('mu-timeline-toggle'),
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => _open = !_open),
-          child: SizedBox(height: 40, width: double.infinity, child: Center(child: Text(_open ? s.showLess : s.seeAllSlots, style: TodayType.bodyStrong.copyWith(color: Night.muted)))),
-        ),
-      ]),
-    );
-  }
-}
-
-/// Rahu Kaal, Yamaganda, Gulika Kaal and Abhijit Muhurat.
-class _SpecialTimes extends StatelessWidget {
-  const _SpecialTimes({required this.detail, required this.lang, required this.s});
-  final MuhurtaDetail detail;
-  final String lang;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('mu-special'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s.specialTimes, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        for (final x in detail.spans)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: x.key == 'abhijit' ? Night.teal : Night.rose)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(x.name.of(lang), style: const TextStyle(fontSize: 14.5))),
-              Flexible(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(x.range, textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14, fontFeatures: [FontFeature.tabularFigures()])),
-                ),
-              ),
-            ]),
-          ),
-      ]),
-    );
-  }
-}
-
-/// The 15 muhurtas of the daytime, from sunrise, each good or not; the one running now is outlined.
-class _FifteenMuhurtas extends StatelessWidget {
-  const _FifteenMuhurtas({required this.detail, required this.now, required this.lang, required this.s});
-  final MuhurtaDetail detail;
-  final DateTime now;
-  final String lang;
-  final Strings s;
-
-  @override
-  Widget build(BuildContext context) {
-    DayMuhurta? current;
-    for (final m in detail.muhurtas) {
-      if (m.covers(now)) current = m;
-    }
-    return Container(
-      key: const ValueKey('mu-fifteen'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(s.fifteenTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-          if (current != null)
-            Flexible(child: Text(s.muhurtaOf(current.number), key: const ValueKey('mu-fifteen-now'), textAlign: TextAlign.end, style: const TextStyle(color: Night.muted, fontSize: 12.5))),
-        ]),
-        const SizedBox(height: 10),
-        for (final m in detail.muhurtas)
-          Container(
-            key: ValueKey('mu-m-${m.number}'),
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: natureColor(m.good ? 'good' : 'bad').withValues(alpha: identical(m, current) ? .16 : .06),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: identical(m, current) ? natureColor(m.good ? 'good' : 'bad') : Colors.transparent, width: 1.4),
-            ),
-            child: Row(children: [
-              SizedBox(width: 26, child: Text('${m.number}', style: const TextStyle(color: Night.muted, fontWeight: FontWeight.w400))),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(m.name.of(lang), style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 14.5)),
-                  Text(m.range, style: const TextStyle(color: Night.muted, fontSize: 12.5, fontFeatures: [FontFeature.tabularFigures()])),
-                ]),
-              ),
-              Flexible(child: Text(m.good ? s.natureGood : s.natureBad, textAlign: TextAlign.end, style: TextStyle(color: natureColor(m.good ? 'good' : 'bad'), fontWeight: FontWeight.w500, fontSize: 12))),
-            ]),
-          ),
       ]),
     );
   }
