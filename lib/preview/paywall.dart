@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/starry_background.dart';
 import '../core/theme/tokens.dart';
+import '../features/today/today_style.dart';
 import 'clip.dart';
 import 'words.dart';
 
@@ -9,7 +10,6 @@ import 'words.dart';
 /// about money. The only difference between the two kinds of user is the offer: [trial] or a plain subscription.
 typedef Headline = ({String Function(W w) title, String Function(W w) sub});
 
-const _action = Color(0xFF6446E6); // the middle of the app's deep glow, flat: white on it is 5.4 : 1
 final _soft = Night.text.withValues(alpha: .78);
 
 class PreviewPaywall extends StatelessWidget {
@@ -20,13 +20,13 @@ class PreviewPaywall extends StatelessWidget {
     required this.trial,
     required this.onClose,
     required this.onBuy,
-    this.skip = true,
+    this.yearly = false,
     this.stillAt = 3,
   });
   final String lang;
   final Headline headline;
-  final bool trial; // came from an ad: 7 free days; organic: subscribe, no trial
-  final bool skip; // the corner says "Skip"; otherwise it is a cross
+  final bool trial; // came from an ad: 3 free days; organic: subscribe, no trial
+  final bool yearly; // which of the two plans this person is offered; there is no switch
   final double stillAt; // pictures only: which moment of the clip
   final VoidCallback onClose, onBuy;
 
@@ -36,28 +36,13 @@ class PreviewPaywall extends StatelessWidget {
     final small = MediaQuery.sizeOf(context).height < 700;
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
 
-    // The one way out, besides Back. A dark disc behind it keeps it readable on any frame of the clip.
-    const disc = Color(0xB307061A);
-    final close = skip
-        ? TextButton(
-            key: const ValueKey('paywall-close'),
-            onPressed: onClose,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              backgroundColor: disc,
-              foregroundColor: Night.text,
-              shape: const StadiumBorder(),
-            ),
-            child: Text(w.skip, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: Night.text.withValues(alpha: .86))),
-          )
-        : IconButton(
-            key: const ValueKey('paywall-close'),
-            tooltip: w.close,
-            onPressed: onClose,
-            style: IconButton.styleFrom(backgroundColor: disc, foregroundColor: Colors.white),
-            icon: const Icon(Icons.close_rounded, size: 24),
-          );
+    // The one way out, besides Back.
+    final close = QuietButton(
+      key: const ValueKey('paywall-close'),
+      tooltip: w.close,
+      onPressed: onClose,
+      child: const CustomPaint(size: Size.square(20), painter: ThinCross()),
+    );
 
     final words = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(headline.title(w), style: const TextStyle(fontSize: 24, height: 1.3, fontWeight: FontWeight.w800, color: Night.text)),
@@ -67,17 +52,23 @@ class PreviewPaywall extends StatelessWidget {
 
     // The button and what it costs, as one group. The two sentences share a line where there is room.
     final offer = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      FilledButton(
+      // The app's own premium button. The terms under it are small and muted, still 4.5 : 1 or better.
+      GlowButton(
         key: const ValueKey('buy'),
-        onPressed: onBuy,
-        style: FilledButton.styleFrom(backgroundColor: _action, minimumSize: const Size.fromHeight(54), shape: const StadiumBorder()),
-        child: Text(trial ? w.startTrial : w.subscribe, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+        label: trial ? w.startTrial : w.subscribe,
+        onTap: onBuy,
+        fontSize: 16,
+        verticalPadding: 16,
       ),
       const SizedBox(height: 8),
-      Wrap(key: const ValueKey('offer-line'), spacing: 4, children: [
-        for (final part in [trial ? w.lineTrial : w.lineSubscribe, w.lineCancel])
-          Text(part, style: TextStyle(fontSize: 15, height: 1.4, color: _soft)),
-      ]),
+      // A plain patch of the page behind it: a background star on a letter this small reads as a misprint.
+      ColoredBox(
+        color: Night.night950,
+        child: Wrap(key: const ValueKey('offer-line'), spacing: 4, children: [
+          for (final part in [trial ? w.lineTrial : (yearly ? w.lineYearly : w.lineSubscribe), w.lineCancel])
+            Text(part, style: const TextStyle(fontSize: 12.5, height: 1.4, color: Night.muted)),
+        ]),
+      ),
     ]);
 
     return Scaffold(

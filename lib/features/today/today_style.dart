@@ -73,9 +73,12 @@ class GlowButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.fontWeight = FontWeight.w700,
+    this.fontSize = 14,
+    this.verticalPadding = 12,
   });
   final String label;
   final VoidCallback onTap;
+  final double fontSize, verticalPadding;
   final FontWeight fontWeight;
 
   @override
@@ -92,12 +95,13 @@ class GlowButton extends StatelessWidget {
           onTap: onTap,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: EdgeInsets.symmetric(vertical: verticalPadding),
             alignment: Alignment.center,
             child: Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: fontSize,
                 fontWeight: fontWeight,
                 color: Colors.white,
               ),

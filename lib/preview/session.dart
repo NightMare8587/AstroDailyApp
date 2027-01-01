@@ -11,9 +11,10 @@ enum Stage { chooser, question, answer, reply, app }
 
 /// PREVIEW ONLY. Who is trying the app and what they have "bought". Nothing leaves the phone.
 class PreviewSession extends ChangeNotifier {
-  PreviewSession({required this.lang, required this.trialAd, this.stage = Stage.chooser}) : api = PreviewApi(lang: lang);
+  PreviewSession({required this.lang, required this.trialAd, this.yearly = false, this.stage = Stage.chooser}) : api = PreviewApi(lang: lang);
   final String lang;
-  final bool trialAd; // came from a trial ad: the same app, and the offer starts with 7 free days
+  final bool trialAd; // came from a trial ad: the same app, and the offer starts with 3 free days
+  final bool yearly; // an organic user who is offered the yearly plan; each person sees one plan
   final PreviewApi api;
   Stage stage;
   String choice = 'job';
@@ -30,7 +31,7 @@ class PreviewSession extends ChangeNotifier {
   }
 
   void buy() {
-    plan = 'monthly';
+    plan = yearly ? 'yearly' : 'monthly';
     charged = !trialAd; // organic users have no trial: they pay today
     cancelled = false;
     _apply();
@@ -53,7 +54,7 @@ class PreviewSession extends ChangeNotifier {
     _apply();
   }
 
-  DateTime get until => !trialAd ? subscribeRenews : (charged ? secondCharge : chargeOn);
+  DateTime get until => !trialAd ? (yearly ? yearlyRenews : subscribeRenews) : (charged ? secondCharge : chargeOn);
 
   void _apply() {
     api.setPremium(premium, plan: plan, until: until, trial: !charged, autoRenewing: !cancelled);

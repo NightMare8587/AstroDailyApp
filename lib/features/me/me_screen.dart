@@ -75,7 +75,7 @@ class MeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 visualDensity: VisualDensity.compact,
                 // The preview names the font, so the pictures do not show empty boxes here.
-                textStyle: TextStyle(fontFamily: previewBuild26 ? 'Manrope' : null, fontSize: 12.5, fontWeight: FontWeight.w700),
+                textStyle: TextStyle(fontFamily: previewBuild26 ? 'Manrope' : null, fontFamilyFallback: previewBuild26 ? Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback : null, fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
             ),
           ]),

@@ -113,7 +113,13 @@ class _PreviewClipState extends State<PreviewClip> with WidgetsBindingObserver {
       final need = app ? .66 : .47; // the app screens keep a strip under them for the caption // and how much of the height it takes
       var width = c.maxWidth;
       final room = c.maxHeight - status;
-      if (room < need * width * 1.5) width = room / (need * 1.5);
+      // A box taller than the picture (a short offer line leaves more room) is covered, cropping the sides a little.
+      // Otherwise the picture stops short of the box, with a hard edge above the fade.
+      if (room < need * width * 1.5) {
+        width = room / (need * 1.5);
+      } else if (width * 1.5 < c.maxHeight) {
+        width = c.maxHeight / 1.5;
+      }
       final height = width * 1.5;
       // Move up until the part that matters starts just under the status bar.
       final up = (top * height - status).clamp(0.0, (height - c.maxHeight).clamp(0.0, double.infinity));
@@ -148,7 +154,7 @@ class _PreviewClipState extends State<PreviewClip> with WidgetsBindingObserver {
           Alignment.bottomCenter,
           const [0, .001, .8, 1],
         ),
-        Positioned(top: status, right: 12, child: widget.close),
+        Positioned(top: status, right: 8, child: widget.close),
         // The clip shows the same dates to everyone: say so while they are on the screen.
         if (app) Positioned(
           top: status + 12,
@@ -160,17 +166,17 @@ class _PreviewClipState extends State<PreviewClip> with WidgetsBindingObserver {
           ),
         ),
         Positioned(
-          right: 12,
+          right: 8,
           bottom: 0,
-          child: IconButton(
+          child: QuietButton(
             key: const ValueKey('clip-sound'),
             tooltip: _sound ? widget.w.mute : widget.w.unmute,
             onPressed: () {
               setState(() => _sound = !_sound);
               _video?.setVolume(_sound ? 1 : 0).ignore();
             },
-            style: IconButton.styleFrom(backgroundColor: const Color(0x8007061A), foregroundColor: Night.text),
-            icon: Icon(_sound ? Icons.volume_up_rounded : Icons.volume_off_rounded, size: 20),
+            child: Icon(_sound ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+                size: 18, color: Night.text.withValues(alpha: .85), shadows: const [Shadow(blurRadius: 4)]),
           ),
         ),
         if (line != null)
@@ -189,4 +195,53 @@ class _PreviewClipState extends State<PreviewClip> with WidgetsBindingObserver {
       ]);
     });
   }
+}
+
+/// A corner control on top of the clip: a light icon on a scrim that fades out, so it stays quiet and can still be
+/// seen on any frame. The tap area is 48 px.
+class QuietButton extends StatelessWidget {
+  const QuietButton({super.key, required this.tooltip, required this.onPressed, required this.child});
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        icon: Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(colors: [Color(0x73000000), Color(0x59000000), Color(0x00000000)], stops: [0, .45, 1]),
+          ),
+          child: child,
+        ),
+      );
+}
+
+/// A thin cross, 20 px, with a soft shadow. The icon font has no thin one.
+class ThinCross extends CustomPainter {
+  const ThinCross();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void cross(Paint paint) {
+      canvas.drawLine(const Offset(3, 3), Offset(size.width - 3, size.height - 3), paint);
+      canvas.drawLine(Offset(size.width - 3, 3), Offset(3, size.height - 3), paint);
+    }
+
+    Paint stroke(Color color, double width) => Paint()
+      ..color = color
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round;
+    cross(stroke(const Color(0x99000000), 3)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+    cross(stroke(Night.text, 1.5));
+  }
+
+  @override
+  bool shouldRepaint(ThinCross old) => false;
 }

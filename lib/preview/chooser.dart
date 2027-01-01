@@ -7,11 +7,11 @@ import '../features/decision/decision_button.dart';
 /// PREVIEW ONLY. Which person to try the app as.
 class PreviewChooser extends StatelessWidget {
   const PreviewChooser({super.key, required this.onChoose});
-  final void Function(bool trialAd, String lang) onChoose;
+  final void Function(bool trialAd, bool yearly, String lang) onChoose;
 
   @override
   Widget build(BuildContext context) {
-    Widget block(bool trialAd, String title, String line) => Container(
+    Widget block(String kind, String title, String line) => Container(
           padding: const EdgeInsets.all(16),
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(color: Night.surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: Night.line)),
@@ -24,7 +24,7 @@ class PreviewChooser extends StatelessWidget {
               for (final (code, label) in const [('en', 'English'), ('hi', 'हिन्दी')]) ...[
                 if (code == 'hi') const SizedBox(width: 10),
                 Expanded(
-                  child: DecisionButton(key: ValueKey('choose-${trialAd ? 'ad' : 'organic'}-$code'), label: label, onTap: () => onChoose(trialAd, code)),
+                  child: DecisionButton(key: ValueKey('choose-$kind-$code'), label: label, onTap: () => onChoose(kind == 'ad', kind == 'yearly', code)),
                 ),
               ],
             ]),
@@ -40,8 +40,9 @@ class PreviewChooser extends StatelessWidget {
             const Text('A dummy app with an invented person. No login, no server, no payment.',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.45, color: Night.muted)),
             const SizedBox(height: 28),
-            block(true, 'From an ad', 'The app is open to all. The paywall offers 7 free days.'),
-            block(false, 'Organic', 'The same open app. The paywall offers Subscribe, with no free trial.'),
+            block('ad', 'From an ad', 'The app is open to all. The paywall offers 3 free days.'),
+            block('organic', 'Organic, monthly', 'The same open app. Subscribe at ₹299 a month, with no free trial.'),
+            block('yearly', 'Organic, yearly', 'The same open app. Subscribe at ₹1,299 a year, with no free trial.'),
             const Text('To start again, tap the PREVIEW strip at the top.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: Night.gold)),
           ]),
         ),

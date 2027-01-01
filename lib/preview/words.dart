@@ -3,11 +3,13 @@ import 'package:intl/intl.dart';
 /// Build 26 PREVIEW only: nothing here ships. The words are from the proposal, with the changes noted in the README.
 
 /// The first day of the sample trial: 1 January 2027 in the pictures and tests, the phone's own date in the dummy app.
-/// Google Play charges a 7-day trial started on 1 January on 8 January (the server's `expires_at`, which the app
-/// already shows), and the reminder goes on day 5.
+/// Google Play charges a 3-day trial started on 1 January on 4 January (the app shows the server's `expires_at`), and
+/// the reminder goes on day 3, the day before the charge.
 DateTime trialStart = DateTime(2027, 1, 1);
-DateTime get remindOn => DateTime(trialStart.year, trialStart.month, trialStart.day + 4);
-DateTime get chargeOn => DateTime(trialStart.year, trialStart.month, trialStart.day + 7);
+DateTime get remindOn => DateTime(trialStart.year, trialStart.month, trialStart.day + 2);
+DateTime get chargeOn => DateTime(trialStart.year, trialStart.month, trialStart.day + 3);
+DateTime get yearlyRenews => DateTime(trialStart.year + 1, trialStart.month, trialStart.day);
+
 /// Organic users pay on the day they subscribe, so the next payment is a month later.
 DateTime get subscribeRenews => DateTime(trialStart.year, trialStart.month + 1, trialStart.day);
 DateTime get secondCharge => DateTime(chargeOn.year, chargeOn.month + 1, chargeOn.day);
@@ -30,12 +32,12 @@ class W {
   String get example => _('Example', 'उदाहरण');
   String get mute => _('Turn sound off', 'आवाज़ बंद करें');
   String get unmute => _('Turn sound on', 'आवाज़ चालू करें');
-  String get startTrial => _('Start 7 free days', '7 दिन मुफ़्त शुरू करें');
+  String get startTrial => _('Start 3 free days', '3 दिन मुफ़्त शुरू करें');
   String get subscribe => _('Subscribe', 'सब्सक्राइब करें');
-  String get lineTrial => _('7 days free, then ₹299 a month.', '7 दिन मुफ़्त, फिर ₹299 महीना।');
+  String get lineTrial => _('3 days free, then ₹299 a month.', '3 दिन मुफ़्त, फिर ₹299 महीना।');
   String get lineSubscribe => _('₹299 a month.', '₹299 महीना।');
+  String get lineYearly => _('₹1,299 a year.', '₹1,299 साल।');
   String get lineCancel => _('Cancel anytime in Google Play.', 'Google Play में कभी भी रद्द करें।');
-  String get skip => _('Skip', 'छोड़ें');
   String get monthly => _('Monthly', 'मासिक');
 
   // first answer
@@ -55,11 +57,12 @@ class W {
   String get seePremium => _('See Premium', 'प्रीमियम देखें');
 
   // Me and the reminder
-  String get trialTitle => _('Premium · free trial', 'प्रीमियम · मुफ़्त ट्रायल');
-  String get manage => _('Manage or cancel subscription', 'सब्सक्रिप्शन देखें या रद्द करें');
-  String get noteTitle => _('Your free trial ends in 3 days', 'आपका मुफ़्त ट्रायल 3 दिन में खत्म होगा');
-  String get noteBody => _('₹299 a month starts on ${dm(chargeOn, lang)}. To stop it, cancel in Google Play before then.',
-      '${dm(chargeOn, lang)} से ₹299 हर महीने कटेंगे। रोकने के लिए उससे पहले Google Play में रद्द करें।');
+  // No word about cancelling outside the paywall (owner): Me and the reminder say what Premium costs, and when.
+  String get trialTitle => _('Premium', 'प्रीमियम');
+  String trialFrom(DateTime on) => _('₹299 a month from ${dmy(on, lang)}', '${dmy(on, lang)} से ₹299 महीना');
+  String get manage => _('Manage subscription', 'सब्सक्रिप्शन मैनेज करें');
+  String get noteTitle => _('Your Premium continues tomorrow', 'कल से आपका प्रीमियम जारी रहेगा');
+  String get noteBody => _('₹299 a month. Your best time today is ready.', '₹299 महीना। आज का आपका सही समय तैयार है।');
 
   // other paywall headlines
   String get headLimit => _('Ask Dhruv more today', 'आज ध्रुव से और पूछें');
@@ -77,9 +80,12 @@ class W {
 
   // Me
   String get premiumMonthly => _('Premium · monthly', 'प्रीमियम · मासिक');
+  String get premiumYearly => _('Premium · yearly', 'प्रीमियम · सालाना');
+  String get nextYearly => _('₹1,299 paid. Renews on ${dmy(yearlyRenews, lang)}.', '₹1,299 का भुगतान हुआ। ${dmy(yearlyRenews, lang)} को नवीनीकरण।');
+  String get yearly => _('Yearly', 'सालाना');
   String cancelled(DateTime until) => _('Cancelled. Premium stays until ${dmy(until, lang)}. You will not be charged.',
       'रद्द हो गया। ${dmy(until, lang)} तक प्रीमियम चलेगा। कोई पैसा नहीं कटेगा।');
-  String nextMonthly(DateTime on) => _('₹299 will be charged on ${dmy(on, lang)} unless you cancel.', '${dmy(on, lang)} को ₹299 कटेंगे, अगर आप रद्द न करें।');
+  String nextMonthly(DateTime on) => _('₹299 a month. Renews on ${dmy(on, lang)}.', '₹299 महीना। ${dmy(on, lang)} को नवीनीकरण।');
   String get playSheet => _('Google Play · preview only', 'Google Play · सिर्फ़ प्रीव्यू');
   String get cancelSub => _('Cancel subscription', 'सब्सक्रिप्शन रद्द करें');
   String get resub => _('Restore subscription', 'सब्सक्रिप्शन दोबारा चालू करें');

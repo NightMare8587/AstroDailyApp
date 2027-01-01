@@ -6,7 +6,7 @@ import '../features/decision/decision_button.dart';
 import 'session.dart';
 import 'words.dart';
 
-/// PREVIEW ONLY. In Me once "paid": what will be charged and when, and the way to cancel.
+/// PREVIEW ONLY. In Me once "paid": what it costs and when, and the row that opens Google Play's page.
 class PreviewPremiumCard extends ConsumerWidget {
   const PreviewPremiumCard({super.key});
 
@@ -18,11 +18,18 @@ class PreviewPremiumCard extends ConsumerWidget {
       builder: (context, _) {
         if (!session.premium) return const SizedBox.shrink();
         final w = W(Localizations.localeOf(context).languageCode);
-        final title = !session.charged ? w.trialTitle : w.premiumMonthly;
-        final line = session.cancelled ? w.cancelled(session.until) : w.nextMonthly(session.until);
+        final yearly = session.plan == 'yearly';
+        final title = !session.charged ? w.trialTitle : (yearly ? w.premiumYearly : w.premiumMonthly);
+        final line = session.cancelled
+            ? w.cancelled(session.until)
+            : !session.charged
+                ? w.trialFrom(session.until)
+                : yearly
+                    ? w.nextYearly
+                : w.nextMonthly(session.until);
         return Container(
           key: const ValueKey('me-trial'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           decoration: BoxDecoration(
               color: Night.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Night.teal.withValues(alpha: .6))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -33,17 +40,18 @@ class PreviewPremiumCard extends ConsumerWidget {
             ]),
             const SizedBox(height: 10),
             Text(line, key: const ValueKey('me-charge-line'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.4)),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
+            const SizedBox(height: 10),
+            Divider(height: 1, color: Night.text.withValues(alpha: .14)),
+            // Quiet, but a full row that stays in sight: Google Play wants the way to the subscription easy to find.
+            InkWell(
               key: const ValueKey('manage-subscription'),
-              onPressed: () => showPreviewPlay(context, ref),
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: Text(w.manage, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-                foregroundColor: Night.text,
-                side: BorderSide(color: Night.text.withValues(alpha: .4)),
-                shape: const StadiumBorder(),
+              onTap: () => showPreviewPlay(context, ref),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(children: [
+                  Expanded(child: Text(w.manage, style: const TextStyle(fontSize: 14))),
+                  const Icon(Icons.chevron_right_rounded, size: 20, color: Night.muted),
+                ]),
               ),
             ),
           ]),
@@ -67,7 +75,7 @@ Future<void> showPreviewPlay(BuildContext context, WidgetRef ref) {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(w.playSheet, style: const TextStyle(fontSize: 13, color: Night.gold, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          Text('AstroDaily Premium · ${w.monthly} ₹299',
+          Text('AstroDaily Premium · ${session.plan == 'yearly' ? '${w.yearly} ₹1,299' : '${w.monthly} ₹299'}',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 16),
           DecisionButton(

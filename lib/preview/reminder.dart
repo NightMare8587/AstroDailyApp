@@ -5,7 +5,7 @@ import '../core/theme/starry_background.dart';
 import '../core/theme/tokens.dart';
 import 'words.dart';
 
-/// PREVIEW ONLY. A drawing of the day 5 notification on a lock screen. The phone draws the real one, so its shape and
+/// PREVIEW ONLY. A drawing of the day 3 notification on a lock screen. The phone draws the real one, so its shape and
 /// colours will differ; the icon, title and words are the ones to judge.
 class PreviewReminder extends StatelessWidget {
   const PreviewReminder({super.key, required this.lang, this.onTap});

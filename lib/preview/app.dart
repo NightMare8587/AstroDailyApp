@@ -82,7 +82,7 @@ class _PreviewAppState extends State<PreviewApp> {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) => _Strip(onTap: () => _menu(ref), child: child!),
-            home: _Flow(session: _session, onChoose: (ad, l) => _begin(PreviewSession(lang: l, trialAd: ad, stage: Stage.question)), onSignedOut: _restart),
+            home: _Flow(session: _session, onChoose: (ad, yearly, l) => _begin(PreviewSession(lang: l, trialAd: ad, yearly: yearly, stage: Stage.question)), onSignedOut: _restart),
           );
         }),
       );
@@ -114,19 +114,19 @@ class _PreviewAppState extends State<PreviewApp> {
         return SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('Preview controls (not part of the app)', style: TextStyle(color: Night.gold, fontSize: 13, fontWeight: FontWeight.w700)),
-            item('menu-restart', Icons.restart_alt_rounded, 'Start again', 'Back to the two kinds of user', _restart),
+            item('menu-restart', Icons.restart_alt_rounded, 'Start again', 'Back to the choice of user', _restart),
             item(
               'menu-day5',
               Icons.notifications_active_rounded,
-              'Day 5: show the reminder',
-              trial ? dm(remindOn, 'en') : 'Only during the 7-day trial',
+              'Day 3: show the reminder',
+              trial ? dm(remindOn, 'en') : 'Only during the 3-day trial',
               trial && !session.cancelled
                   ? () => _navigator.currentState!.push(MaterialPageRoute<void>(
                         builder: (route) => PreviewReminder(
                             lang: session.lang,
                             onTap: () {
                               back();
-                              ref.read(pendingActionProvider.notifier).set('me');
+                              ref.read(pendingActionProvider.notifier).set('today');
                             }),
                       ))
                   : null,
@@ -134,7 +134,7 @@ class _PreviewAppState extends State<PreviewApp> {
             item(
               'menu-manage',
               Icons.credit_card_rounded,
-              'Manage or cancel (pretend Google Play)',
+              'Manage subscription (pretend Google Play)',
               session.premium ? (session.cancelled ? 'Cancelled' : 'Active') : 'Nothing bought yet',
               session.premium ? () => showPreviewPlay(context, ref) : null,
             ),
@@ -142,7 +142,7 @@ class _PreviewAppState extends State<PreviewApp> {
               'menu-skip',
               Icons.fast_forward_rounded,
               'Jump past the trial',
-              trial ? '${dm(chargeOn, 'en')}: ${session.cancelled ? 'nothing is charged' : '₹299 is charged'}' : 'Only during the 7-day trial',
+              trial ? '${dm(chargeOn, 'en')}: ${session.cancelled ? 'nothing is charged' : '₹299 is charged'}' : 'Only during the 3-day trial',
               trial
                   ? () {
                       back();
@@ -192,7 +192,7 @@ class _Strip extends StatelessWidget {
 class _Flow extends ConsumerWidget {
   const _Flow({required this.session, required this.onChoose, required this.onSignedOut});
   final PreviewSession session;
-  final void Function(bool trialAd, String lang) onChoose;
+  final void Function(bool trialAd, bool yearly, String lang) onChoose;
   final VoidCallback onSignedOut;
 
   @override

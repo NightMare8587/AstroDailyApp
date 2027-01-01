@@ -62,7 +62,7 @@ Future<void> _save(WidgetTester tester, String? name) async {
   await _wait(tester, 2);
 }
 
-Future<void> _start(WidgetTester tester, {required bool ad, required String lang, Size size = const Size(393, 852)}) async {
+Future<void> _start(WidgetTester tester, {required bool ad, bool yearly = false, required String lang, Size size = const Size(393, 852)}) async {
   await tester.runAsync(loadFonts);
   await initializeDateFormatting();
   debugDisableShadows = false;
@@ -76,7 +76,7 @@ Future<void> _start(WidgetTester tester, {required bool ad, required String lang
   addTearDown(tester.view.reset);
   await tester.pumpWidget(PreviewApp(prefs: prefs, extra: [soundPlayerProvider.overrideWithValue(FakeSoundPlayer())]));
   await _wait(tester);
-  await _tap(tester, 'choose-${ad ? 'ad' : 'organic'}-$lang');
+  await _tap(tester, 'choose-${ad ? 'ad' : (yearly ? 'yearly' : 'organic')}-$lang');
 }
 
 Future<void> _end(WidgetTester tester) async {
@@ -157,7 +157,6 @@ void main() {
       await _pay(tester);
       await _tap(tester, 'tab-4');
       expect(find.text(W(lang).nextMonthly(DateTime(2027, 2, 1))), findsOneWidget); // paid today
-      await _save(tester, en ? '09-me-trial-en' : null);
       await _tap(tester, 'preview-strip');
       await _tap(tester, 'menu-restart');
       expect(_k('choose-ad-en'), findsOneWidget);
@@ -165,7 +164,6 @@ void main() {
     });
 
     testWidgets('trial ad walk $lang', (tester) async {
-      final en = lang == 'en';
       await _start(tester, ad: true, lang: lang);
       await _firstVisit(tester, lang);
       expect(find.text(W(lang).startTrial), findsOneWidget);
@@ -176,15 +174,18 @@ void main() {
       expect(find.text(W(lang).startTrial), findsOneWidget);
       await _pay(tester);
       await _tap(tester, 'tab-4');
-      expect(find.text(W(lang).nextMonthly(DateTime(2027, 1, 8))), findsOneWidget);
-      await _save(tester, en ? '09-me-trial-en' : null);
+      expect(find.text(W(lang).nextMonthly(DateTime(2027, 1, 4))), findsNothing); // in the trial: price and date, nothing about cancelling
+      expect(find.text(W(lang).trialFrom(DateTime(2027, 1, 4))), findsOneWidget);
+      await _save(tester, '27-me-trial-$lang');
       await _tap(tester, 'preview-strip');
       await _tap(tester, 'menu-day5');
-      await _save(tester, en ? '10-day5-reminder-en' : null);
+      await _save(tester, '27-trial-reminder-$lang');
       await _tap(tester, 'reminder');
+      expect(_k('me-trial'), findsNothing); // it opens Today
+      await _tap(tester, 'tab-4');
       await _tap(tester, 'manage-subscription');
       await _tap(tester, 'play-cancel');
-      expect(find.text(W(lang).cancelled(DateTime(2027, 1, 8))), findsOneWidget);
+      expect(find.text(W(lang).cancelled(DateTime(2027, 1, 4))), findsOneWidget);
       await _tap(tester, 'preview-strip');
       await _tap(tester, 'menu-skip');
       expect(_k('me-trial'), findsNothing); // cancelled and over: free again, and still open
@@ -206,6 +207,17 @@ void main() {
       await _end(tester);
     });
   }
+
+  testWidgets('organic yearly: one plan, charged today', (tester) async {
+    await _start(tester, ad: false, yearly: true, lang: 'en');
+    await _firstVisit(tester, 'en');
+    expect(find.textContaining('₹1,299 a year.'), findsOneWidget);
+    expect(find.textContaining('₹299 a month'), findsNothing);
+    await _pay(tester);
+    await _tap(tester, 'tab-4');
+    expect(find.text(const W('en').nextYearly), findsOneWidget);
+    await _end(tester);
+  });
 
   testWidgets('another headline: more good dates', (tester) async {
     await _start(tester, ad: false, lang: 'en');

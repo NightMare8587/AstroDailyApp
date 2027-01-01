@@ -59,6 +59,7 @@ class _PreviewPaywallRouteState extends ConsumerState<PreviewPaywallRoute> {
       lang: session.lang,
       headline: headlineFor(widget.source),
       trial: session.trialAd,
+      yearly: session.yearly,
       onClose: () => Navigator.of(context).pop(),
       onBuy: _buy,
     );
