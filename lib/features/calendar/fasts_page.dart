@@ -1,16 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api/fasts.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
-import '../../core/theme/tokens.dart';
 import '../../core/toast.dart';
 import '../me/city_picker.dart' show homeCityLabel;
 import '../today/today_style.dart';
-
-const _fastOrder = ['ekadashi', 'pradosh', 'sankashti', 'purnima'];
+import '../today/window_clock.dart';
+import 'fasts_schedule_view.dart';
 
 /// Free Fast & Festival helper: lets the user pick which fasts they keep for evening-before
 /// reminders and shows upcoming dates and home-city timings (parana, moonrise, Pradosh Kaal).
@@ -27,28 +27,41 @@ class _FastsPageState extends ConsumerState<FastsPage> {
   bool _error = false;
   bool _saving = false;
   int? _loadedPlaceId;
+  Timer? _clock;
+  int _loadVersion = 0;
 
   @override
   void initState() {
     super.initState();
     _loadedPlaceId = ref.read(settingsProvider).homePlace?.id;
     _load();
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
+      _saving = false;
       _error = false;
     });
     try {
       final res = await ref.read(apiClientProvider).fasts();
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _data = res;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _loading = false;
         _error = true;
@@ -59,10 +72,14 @@ class _FastsPageState extends ConsumerState<FastsPage> {
   Future<void> _toggle(String kind) async {
     final current = _data;
     if (current == null || _saving) return;
+    final version = _loadVersion;
     final before = List<String>.from(current.kept);
     final nextSet = before.toSet();
     if (!nextSet.add(kind)) nextSet.remove(kind);
-    final next = [for (final k in _fastOrder) if (nextSet.contains(k)) k];
+    final next = [
+      for (final k in fastOrder)
+        if (nextSet.contains(k)) k,
+    ];
     setState(() {
       _saving = true;
       _data = FastsSchedule(
@@ -70,17 +87,18 @@ class _FastsPageState extends ConsumerState<FastsPage> {
         timezone: current.timezone,
         place: current.place,
         fasts: current.fasts,
+        ongoing: current.ongoing,
       );
     });
     try {
       final updated = await ref.read(apiClientProvider).setFasts(next);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _data = updated;
         _saving = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _saving = false;
         _data = FastsSchedule(
@@ -88,17 +106,10 @@ class _FastsPageState extends ConsumerState<FastsPage> {
           timezone: current.timezone,
           place: current.place,
           fasts: current.fasts,
+          ongoing: current.ongoing,
         );
       });
       ref.read(toasterProvider).error(ref.read(settingsProvider).s.loadError);
-    }
-  }
-
-  String _fmtDate(DateTime d, String lang) {
-    try {
-      return DateFormat('EEE, d MMM', lang == 'hi' ? 'hi' : 'en').format(d);
-    } catch (_) {
-      return '${d.day}/${d.month}';
     }
   }
 
@@ -118,27 +129,8 @@ class _FastsPageState extends ConsumerState<FastsPage> {
     final data = _data;
     final cityLabel = data?.place?.label(lang) ?? homeCityLabel(ref);
 
-    Widget timingLine(FastDay f) {
-      if (f.parana case final p?) {
-        final dateStr = _fmtDate(p.date, lang);
-        final timeStr = p.end == null ? s.fastsAfterSunrise(p.start) : '${p.start}–${p.end}';
-        return Text('${s.fastsParana}: $dateStr · $timeStr', style: TodayType.caption.copyWith(color: Night.text));
-      }
-      if (f.pradoshKaal case final pk?) {
-        final timeStr = pk.end == null ? pk.start : '${pk.start}–${pk.end}';
-        return Text('${s.fastsPradoshKaal}: $timeStr', style: TodayType.caption.copyWith(color: Night.text));
-      }
-      if (f.moonrise case final mr?) {
-        return Text('${s.fastsMoonrise}: $mr', style: TodayType.caption.copyWith(color: Night.text));
-      }
-      return const SizedBox.shrink();
-    }
-
-    final visibleFasts = data == null
-        ? const <FastDay>[]
-        : (data.kept.isEmpty
-            ? data.fasts
-            : [for (final f in data.fasts) if (data.kept.contains(f.kind)) f]);
+    final now = ref.watch(nowProvider)();
+    final remindersOff = ref.watch(extraTipsProvider).value == false;
 
     return StarryBackground(
       child: Scaffold(
@@ -150,111 +142,34 @@ class _FastsPageState extends ConsumerState<FastsPage> {
         ),
         body: SafeArea(
           child: _loading
-              ? const Center(child: CircularProgressIndicator(key: ValueKey('fasts-loading')))
+              ? const Center(
+                  child: CircularProgressIndicator(
+                    key: ValueKey('fasts-loading'),
+                  ),
+                )
               : _error || data == null
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(s.loadError, key: const ValueKey('fasts-error')),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            key: const ValueKey('fasts-retry'),
-                            onPressed: _load,
-                            child: Text(s.retry),
-                          ),
-                        ],
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(s.loadError, key: const ValueKey('fasts-error')),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        key: const ValueKey('fasts-retry'),
+                        onPressed: _load,
+                        child: Text(s.retry),
                       ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(Gap.m, 4, Gap.m, Gap.l),
-                      children: [
-                        TodayCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(s.fastsPickLine, style: TodayType.body.copyWith(color: Night.text)),
-                              const SizedBox(height: Gap.s),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final kind in _fastOrder)
-                                    FilterChip(
-                                      key: ValueKey('fast-pick-$kind'),
-                                      label: Text(s.fastName(kind)),
-                                      selected: data.kept.contains(kind),
-                                      selectedColor: Night.violet.withValues(alpha: .28),
-                                      checkmarkColor: Night.text,
-                                      side: const BorderSide(color: Night.line),
-                                      backgroundColor: Night.surfaceRaised,
-                                      onSelected: _saving ? null : (_) => _toggle(kind),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: Gap.s),
-                              Text(
-                                '${s.homeCity}: $cityLabel',
-                                key: const ValueKey('fasts-city'),
-                                style: TodayType.caption.copyWith(color: Night.muted),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                s.fastsReminderNote,
-                                style: TodayType.caption.copyWith(color: Night.muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: Gap.m),
-                        Text(s.fastsUpcoming, style: TodayType.label.copyWith(color: Night.muted)),
-                        const SizedBox(height: Gap.s),
-                        if (visibleFasts.isEmpty)
-                          TodayCard(
-                            child: Text(s.fastsEmpty, style: TodayType.body.copyWith(color: Night.muted)),
-                          )
-                        else
-                          for (final f in visibleFasts)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Gap.s),
-                              child: TodayCard(
-                                key: ValueKey('fast-card-${f.kind}-${f.date.year}-${f.date.month.toString().padLeft(2, '0')}-${f.date.day.toString().padLeft(2, '0')}'),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            f.name.of(lang),
-                                            style: TodayType.title,
-                                          ),
-                                        ),
-                                        Text(
-                                          _fmtDate(f.date, lang),
-                                          style: TodayType.caption.copyWith(color: Night.gold, fontWeight: FontWeight.w700),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      f.paksha == 'shukla' ? s.shukla : s.krishna,
-                                      style: TodayType.caption.copyWith(color: Night.muted),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    timingLine(f),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        const SizedBox(height: Gap.s),
-                        Text(
-                          s.fastsTraditionNote,
-                          key: const ValueKey('fasts-tradition-note'),
-                          style: TodayType.caption.copyWith(color: Night.muted, height: 1.4),
-                        ),
-                      ],
-                    ),
+                    ],
+                  ),
+                )
+              : FastsScheduleView(
+                  data: data,
+                  now: now,
+                  cityLabel: cityLabel,
+                  remindersOff: remindersOff,
+                  onToggle: _saving ? null : _toggle,
+                  s: s,
+                ),
         ),
       ),
     );

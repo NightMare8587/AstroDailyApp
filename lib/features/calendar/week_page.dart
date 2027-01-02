@@ -8,6 +8,9 @@ import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../feature_open.dart';
 import '../premium/paywall_page.dart';
+import '../premium/premium_button.dart';
+import '../../core/i18n/open_start_strings.dart';
+import 'calendar_offer_footer.dart';
 import '../today/ask_bar.dart';
 import 'day_page.dart';
 import 'week_day_cards.dart';
@@ -55,26 +58,38 @@ class WeekPage extends ConsumerWidget {
       if (best.score == slow.score) best = slow = null;
     }
 
+    final lockedDate = week.where((day) => day.locked).firstOrNull?.date;
+    final offer = ready && lockedDate != null
+        ? PremiumButton(
+            key: const ValueKey('week-unlock'),
+            label: s.weekHint,
+            onTap: () => _unlock(context, lockedDate),
+          )
+        : null;
+    final pin = pinCalendarOffer(context);
     return StarryScaffold(
       title: Text(
         s.weekAhead,
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
       bottomNavigationBar: ready
-          ? AskPageBar(
-              hint: s.askMyWeek,
-              topic: AskTopic(
-                source: 'week',
-                label: s.weekTopic,
-                note: [
-                  for (final day in open)
-                    '${formatWeekDate('EEE d MMM', day.date, 'en')} ${day.score}',
-                  if (best != null)
-                    'best ${formatWeekDate('EEE', best.date, 'en')}',
-                  if (slow != null)
-                    'slowest ${formatWeekDate('EEE', slow.date, 'en')}',
-                ].join(', '),
-                starters: s.askStarters('week'),
+          ? CalendarOfferFooter(
+              offer: pin ? offer : null,
+              ask: AskPageBar(
+                hint: s.askMyWeek,
+                topic: AskTopic(
+                  source: 'week',
+                  label: s.weekTopic,
+                  note: [
+                    for (final day in open)
+                      '${formatWeekDate('EEE d MMM', day.date, 'en')} ${day.score}',
+                    if (best != null)
+                      'best ${formatWeekDate('EEE', best.date, 'en')}',
+                    if (slow != null)
+                      'slowest ${formatWeekDate('EEE', slow.date, 'en')}',
+                  ].join(', '),
+                  starters: s.askStarters('week'),
+                ),
               ),
             )
           : null,
@@ -83,7 +98,14 @@ class WeekPage extends ConsumerWidget {
               child: CircularProgressIndicator(key: ValueKey('week-loading')),
             )
           : ready
-          ? _week(context, week, open.firstOrNull, best, slow)
+          ? _week(
+              context,
+              week,
+              open.firstOrNull,
+              best,
+              slow,
+              pin ? null : offer,
+            )
           : Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
@@ -116,9 +138,8 @@ class WeekPage extends ConsumerWidget {
     CalendarDay? firstOpen,
     CalendarDay? best,
     CalendarDay? slow,
+    Widget? offer,
   ) {
-    void unlock(DateTime date) =>
-        PaywallPage.openLocked(context, 'day', source: 'week_day', date: date);
     void openDay(CalendarDay day) =>
         openFeature(context, 'day', (_) => DayPage(day: day));
 
@@ -141,13 +162,16 @@ class WeekPage extends ConsumerWidget {
               for (final day in week)
                 if (day != hero) day,
             ],
-            lockedCount: locked,
-            onDay: (day) => day.locked ? unlock(day.date) : openDay(day),
-            onUnlock: () => unlock(week.firstWhere((day) => day.locked).date),
+            onDay: (day) =>
+                day.locked ? _unlock(context, day.date) : openDay(day),
           )
         else
           WeekDayList(days: week, best: best, slow: slow, onDay: openDay),
+        if (offer != null) ...[const SizedBox(height: 12), offer],
       ],
     );
   }
+
+  void _unlock(BuildContext context, DateTime date) =>
+      PaywallPage.openLocked(context, 'day', source: 'week_day', date: date);
 }

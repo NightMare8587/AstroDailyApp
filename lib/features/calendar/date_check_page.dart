@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/chat.dart';
+import '../../core/api/models.dart' show DayCard;
 import '../../core/i18n/strings.dart';
 import '../../core/i18n/open_start_strings.dart';
 import '../../core/state/billing.dart';
@@ -11,11 +12,13 @@ import '../../core/state/chart.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
-import '../premium/premium_hint.dart';
+import '../premium/premium_unlock_button.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
 import 'window_remind.dart';
+import 'calendar_offer_footer.dart';
+import 'date_check_preview.dart';
 import 'muhurta_page.dart' show ratingColor;
 
 /// The activities, in the order shown. The first few are free; the server decides (a free account gets status 402 for
@@ -42,6 +45,12 @@ String _verdict(Strings s, String rating) => switch (rating) {
       _ => s.dcAvoid,
     };
 
+final _dateCheckTodayProvider = FutureProvider.autoDispose<DayCard?>((ref) {
+  if (ref.watch(dayOffsetProvider) == 0) return ref.watch(cardProvider.future);
+  final settings = ref.watch(settingsProvider);
+  return ref.watch(apiClientProvider).myCard(lang: settings.lang, placeId: settings.homePlace?.id);
+});
+
 /// "Is this date good for…?": pick what you plan and a date, get a verdict. A free account sees the verdict and its main
 /// reason for a few activities; the other activities, the best times, every reason and better days are Premium.
 class DateCheckPage extends ConsumerStatefulWidget {
@@ -54,7 +63,7 @@ class DateCheckPage extends ConsumerStatefulWidget {
 
 class _DateCheckPageState extends ConsumerState<DateCheckPage> {
   String _task = dateCheckTasks.first;
-  late DateTime _date;
+  DateTime? _pickedDate;
   late final DateTime _today;
 
   @override
@@ -62,7 +71,6 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     super.initState();
     final n = widget.now ?? DateTime.now();
     _today = DateTime(n.year, n.month, n.day);
-    _date = _today;
   }
 
   String _fmt(DateTime d, String lang, [String pattern = 'EEEE, d MMMM y']) {
@@ -74,15 +82,15 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
   }
 
   /// The month sheet: a plain grid of days from today to a year ahead; a tap picks the day and closes it.
-  Future<void> _pick() async {
+  Future<void> _pick(DateTime today, DateTime selected) async {
     final d = await showModalBottomSheet<DateTime>(
       context: context,
       backgroundColor: Night.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => DateSheet(today: _today, selected: _date),
+      builder: (_) => DateSheet(today: today, selected: selected),
     );
-    if (d != null) setState(() => _date = DateTime(d.year, d.month, d.day));
+    if (mounted && d != null) setState(() => _pickedDate = DateTime(d.year, d.month, d.day));
   }
 
   @override
@@ -90,12 +98,29 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     final settings = ref.watch(settingsProvider);
     final s = settings.s;
     final lang = settings.lang;
-    final premium = ref.watch(isPremiumProvider) == true;
-    final locked = !premium && !_freeTasks.contains(_task);
-    final check = locked ? null : ref.watch(dateCheckProvider((_task, _date))).value;
+    final free = ref.watch(isPremiumProvider) == false;
+    final todayCard = free && widget.now == null ? ref.watch(_dateCheckTodayProvider).value : null;
+    final cityDate = DateTime.tryParse(todayCard?.date ?? '');
+    final today = cityDate ?? _today;
+    final selected = _pickedDate ?? (todayCard?.timesOver == true
+        ? DateTime(today.year, today.month, today.day + 1)
+        : today);
+    final locked = free && !_freeTasks.contains(_task);
+    final result = locked ? null : ref.watch(dateCheckProvider((_task, selected)));
+    final check = result?.value;
+    final refusal = result?.error;
+    final taskLocked = locked || (free && refusal is ApiException && refusal.status == 402);
+    final offer = taskLocked || (free && check?.full == false)
+        ? PremiumUnlockButton(
+            key: ValueKey(taskLocked ? 'dc-task-locked' : 'dc-full-locked'),
+            source: taskLocked ? 'date_check_task' : 'date_check_full',
+            label: s.offerHeadline('date_check_full').$1,
+          )
+        : null;
+    final pin = pinCalendarOffer(context);
 
     Widget chip(String id) {
-      final lockedHere = !premium && !_freeTasks.contains(id);
+      final lockedHere = free && !_freeTasks.contains(id);
       final on = _task == id;
       return GestureDetector(
         key: ValueKey('dc-task-$id'),
@@ -114,21 +139,21 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     }
 
     // Five days from the chosen one (never before today): the same tiles as the Today screen.
-    final first = _date.subtract(const Duration(days: 2)).isBefore(_today) ? _today : _date.subtract(const Duration(days: 2));
+    final first = selected.subtract(const Duration(days: 2)).isBefore(today) ? today : selected.subtract(const Duration(days: 2));
     final days = [for (var i = 0; i < 5; i++) DateTime(first.year, first.month, first.day + i)];
     Widget dayTile(DateTime d) {
-      final on = d == _date;
+      final on = d == selected;
       return Expanded(
         child: GestureDetector(
           key: ValueKey('dc-day-${d.month}-${d.day}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _date = d),
+          onTap: () => setState(() => _pickedDate = d),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 3),
             height: 56,
             decoration: BoxDecoration(color: on ? Night.text : Night.surface, borderRadius: BorderRadius.circular(16)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(d == _today ? s.today : _fmt(d, lang, 'EEE'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.caption.copyWith(color: on ? const Color(0xFF4A4580) : Night.muted)),
+              Text(d == today ? s.today : _fmt(d, lang, 'EEE'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TodayType.caption.copyWith(color: on ? const Color(0xFF4A4580) : Night.muted)),
               const SizedBox(height: 2),
               Text('${d.day}', style: TodayType.title.copyWith(color: on ? Night.night950 : Night.text)),
             ]),
@@ -140,8 +165,8 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
     final en = Strings('en');
     final topic = AskTopic(
       source: 'datecheck',
-      label: '${dateCheckTaskName(s, _task)}, ${_fmt(_date, lang, 'd MMM y')}',
-      note: 'Planning ${dateCheckTaskName(en, _task).toLowerCase()} on ${_fmt(_date, 'en', 'EEEE d MMMM y')}.${check == null ? '' : ' AstroDaily rates it ${check.rating}.${check.reason == null ? '' : ' Main reason: ${check.reason!.en}.'}'}',
+      label: '${dateCheckTaskName(s, _task)}, ${_fmt(selected, lang, 'd MMM y')}',
+      note: 'Planning ${dateCheckTaskName(en, _task).toLowerCase()} on ${_fmt(selected, 'en', 'EEEE d MMMM y')}.${check == null ? '' : ' AstroDaily rates it ${check.rating}.${check.reason == null ? '' : ' Main reason: ${check.reason!.en}.'}'}',
       starters: s.askStarters('datecheck'),
     );
 
@@ -149,25 +174,37 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(s.dcTitle, style: TodayType.title)),
-        bottomNavigationBar: AskPageBar(hint: s.askThisDate, topic: topic),
+        bottomNavigationBar: CalendarOfferFooter(offer: pin ? offer : null, ask: AskPageBar(hint: s.askThisDate, topic: topic)),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(Gap.m, 4, Gap.m, Gap.l), children: [
-            Text(s.dcPlanning.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
+            if (!free) Text(s.dcPlanning.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
             const SizedBox(height: Gap.s),
             SizedBox(
               height: 36,
               child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final id in dateCheckTasks) ...[chip(id), const SizedBox(width: 8)]])),
             ),
             const SizedBox(height: Gap.l),
-            Text(s.dcWhich.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
+            if (!free) Text(s.dcWhich.toUpperCase(), style: TodayType.label.copyWith(color: Night.muted)),
             const SizedBox(height: Gap.s),
-            Row(children: [for (final d in days) dayTile(d)]),
+            Row(children: [
+              for (final d in days) dayTile(d),
+              if (free)
+                Expanded(
+                  child: IconButton.filled(
+                    key: const ValueKey('dc-date'),
+                    tooltip: s.dcPickAnother,
+                    onPressed: () => _pick(today, selected),
+                    style: IconButton.styleFrom(backgroundColor: Night.surface, foregroundColor: Night.text),
+                    icon: const Icon(Icons.calendar_today_outlined),
+                  ),
+                ),
+            ]),
             const SizedBox(height: Gap.s),
-            Align(
+            if (!free) Align(
               alignment: Alignment.centerLeft,
               child: GestureDetector(
                 key: const ValueKey('dc-date'),
-                onTap: _pick,
+                onTap: () => _pick(today, selected),
                 child: Container(
                   height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -181,12 +218,11 @@ class _DateCheckPageState extends ConsumerState<DateCheckPage> {
               ),
             ),
             const SizedBox(height: Gap.m),
-            Text(_fmt(_date, lang), key: const ValueKey('dc-date-line'), style: TodayType.caption),
+            if (!free) Text(_fmt(selected, lang), key: const ValueKey('dc-date-line'), style: TodayType.caption),
             const SizedBox(height: Gap.s),
-            if (locked)
-              PremiumHint(key: const ValueKey('dc-task-locked'), source: 'date_check_task', label: s.dateCheckHint)
-            else
-              _Result(task: _task, date: _date, fmt: _fmt, onPickDate: (d) => setState(() => _date = d)),
+            if (!taskLocked)
+              _Result(task: _task, date: selected, fmt: _fmt, onPickDate: (d) => setState(() => _pickedDate = d)),
+            if (!pin && offer != null) ...[const SizedBox(height: Gap.s), offer],
           ]),
         ),
       ),
@@ -281,15 +317,22 @@ class _Result extends ConsumerWidget {
     final s = settings.s;
     final lang = settings.lang;
     final res = ref.watch(dateCheckProvider((task, date)));
+    final premium = ref.watch(isPremiumProvider) == true;
     return res.when(
       loading: () => const Padding(padding: EdgeInsets.only(top: 30), child: Center(child: CircularProgressIndicator(key: ValueKey('dc-loading')))),
-      error: (e, _) => e is ApiException && e.status == 402
-          ? PremiumHint(key: const ValueKey('dc-task-locked'), source: 'date_check_task', label: s.dateCheckHint)
-          : Column(children: [
+      error: (e, _) => Column(children: [
               Text(s.loadError, key: const ValueKey('dc-error'), style: const TextStyle(color: Night.muted)),
               TextButton(onPressed: () => ref.invalidate(dateCheckProvider((task, date))), child: Text(s.retry)),
             ]),
       data: (c) {
+        if (!c.full && !premium) {
+          return Padding(
+            padding: const EdgeInsets.only(top: Gap.m),
+            child: DateCheckPreview(
+              key: const ValueKey('dc-verdict'), check: c, s: s, verdict: _verdict(s, c.rating),
+            ),
+          );
+        }
         final color = ratingColor(c.rating);
         final name = switch (c.rating) { 'best' => s.rateBest, 'good' => s.rateGood, 'okay' => s.rateOkay, _ => s.rateAvoid };
         final label = '${dateCheckTaskName(s, task)} · ${fmt(date, lang, 'd MMM y')}';
@@ -324,9 +367,7 @@ class _Result extends ConsumerWidget {
             ]),
           ),
           const SizedBox(height: Gap.m),
-          if (!c.full)
-            PremiumHint(key: const ValueKey('dc-full-locked'), source: 'date_check_full', label: s.dateCheckHint)
-          else ...[
+          ...[
             if (c.windows.isNotEmpty) ...[
               _Heading(s.dcTimes),
               TodayCard(

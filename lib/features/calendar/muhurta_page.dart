@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart' show ApiException;
 import '../../core/api/models.dart' show Place;
 import '../../core/api/chat.dart';
+import '../../core/api/city_clock.dart';
+import 'calendar_offer_footer.dart';
 import '../../core/api/muhurta.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/i18n/open_start_strings.dart';
@@ -15,10 +17,11 @@ import '../../core/state/providers.dart';
 import '../../core/theme/starry_background.dart';
 import '../../core/theme/tokens.dart';
 import '../me/city_picker.dart' show CityPicker;
-import '../premium/premium_hint.dart';
+import '../premium/premium_unlock_button.dart';
 import '../today/ask_bar.dart';
 import '../today/today_style.dart';
 import '../today/why_button.dart';
+import '../today/window_clock.dart';
 import 'hour_list.dart';
 import 'muhurta_labels.dart';
 import 'muhurta_preview.dart';
@@ -42,13 +45,20 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
   String _task = muhurtaTasks.first;
   DateTime _selected = _day(DateTime.now());
   Timer? _tick;
+  DateTime? _lastPreviewStart;
 
   @override
   void initState() {
     super.initState();
     // The NOW row moves while the page is open.
     _tick = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      final lastStart = _lastPreviewStart;
+      if (lastStart != null && !lastStart.isAfter(ref.read(nowProvider)())) {
+        _lastPreviewStart = null;
+        ref.invalidate(muhurtaPreviewProvider(_task));
+      }
+      setState(() {});
     });
   }
 
@@ -166,13 +176,16 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
         ? null
         : ref.watch(muhurtaDayProvider((_task, _selected)));
     final detailError = detail?.error;
-    final free = premium == false || (detailError is ApiException && detailError.status == 402);
+    final free = premium == false ||
+        (premium == null && detailError is ApiException && detailError.status == 402);
     final preview = free ? ref.watch(muhurtaPreviewProvider(_task)) : null;
     final visiblePreview = preview?.isLoading == false ? preview?.asData?.value : null;
     final windows = visiblePreview?.first?.windows ?? const <MuhurtaWindow>[];
-    final now = DateTime.now();
-    final featuredWindow = windows.where((window) => window.startAt.isAfter(now)).firstOrNull
-        ?? windows.firstOrNull;
+    final now = ref.watch(nowProvider)();
+    final upcoming = windows.where((window) => window.startAt.isAfter(now));
+    final featuredWindow = upcoming.firstOrNull;
+    // When the last offered slot starts, ask the server for the next favourable date.
+    _lastPreviewStart = upcoming.lastOrNull?.startAt;
 
     Widget chip(String id) {
       final on = _task == id;
@@ -189,11 +202,18 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
       );
     }
 
-    final visibleDay = free ? visiblePreview?.first : detail?.value?.task;
+    final visibleDay = free
+        ? (featuredWindow == null ? null : visiblePreview?.first)
+        : detail?.value?.task;
     final topicDate = free || checkingPlan ? visibleDay?.date : _selected;
     final ranges = free
         ? [if (featuredWindow != null) featuredWindow.range]
         : [for (final window in visibleDay?.windows ?? const <MuhurtaWindow>[]) window.range];
+    final moreDays = (visiblePreview?.moreCount ?? 0) + (visiblePreview?.second == null ? 0 : 1);
+    final offer = featuredWindow != null && moreDays > 0
+        ? PremiumUnlockButton(key: const ValueKey('muhurta-preview-unlock'), label: s.goodTimingsHint, source: 'muhurta')
+        : null;
+    final pinOffer = pinCalendarOffer(context);
     final taskName = muhurtaTaskName(s, _task);
     final englishTask = muhurtaTaskName(const Strings('en'), _task).toLowerCase();
     final topic = AskTopic(
@@ -213,7 +233,7 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
 
     return StarryScaffold(
       title: Text(s.muhurtaPageTitle, style: TodayType.title.copyWith(fontWeight: FontWeight.w600)),
-      bottomNavigationBar: AskPageBar(hint: s.askThisDay, topic: topic),
+      bottomNavigationBar: CalendarOfferFooter(offer: pinOffer ? offer : null, ask: AskPageBar(hint: s.askThisDay, topic: topic)),
       body: Column(
         children: [
           Expanded(
@@ -293,10 +313,12 @@ class _MuhurtaPageState extends ConsumerState<MuhurtaPage> {
           else if (preview != null)
             if (visiblePreview != null)
               MuhurtaFreePreview(
-                data: visiblePreview,
+                day: visibleDay,
+                today: cityClock(now, visiblePreview.timezone),
+                moreDays: moreDays,
+                offer: pinOffer ? null : offer,
                 window: featuredWindow,
                 task: _task,
-                now: now,
                 s: s,
               )
             else
@@ -349,9 +371,7 @@ class _PreviewFallback extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PremiumHint(
-          key: const ValueKey('muhurta-locked'), label: s.goodTimingsHint, source: 'muhurta',
-        ),
+        Text(unavailable ? s.muPreviewEmpty : s.loadError, key: const ValueKey('muhurta-locked')),
         if (!unavailable)
           TextButton(
             key: const ValueKey('muhurta-preview-retry'),

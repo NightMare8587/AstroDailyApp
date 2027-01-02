@@ -55,15 +55,11 @@ void main() {
     expect(k('dc-full-locked'), findsOneWidget); // times, reasons and better days are Premium
     expect(k('dc-window'), findsNothing);
     final reason = tester.widget<Text>(k('dc-reason')).data!;
-    await tapKey(tester, const ValueKey('dc-verdict-why'));
-    final sheet = find.byType(BottomSheet);
-    expect(find.descendant(of: sheet, matching: find.text(reason)), findsOneWidget);
-    expect(find.textContaining('Pushya'), findsNothing);
+    expect(k('dc-verdict-why'), findsNothing);
+    expect(find.text(reason), findsOneWidget);
+    expect(find.text('See the full date check'), findsOneWidget);
     expect(api.chatRequests, isEmpty);
-    await tester.tap(find.text('Ask Dhruv'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(find.byType(DateCheckPage), findsNothing);
+    await tapKey(tester, const ValueKey('ask-bar'));
     final topic = await sendTopicStarter(tester, api);
     expect(topic.source, 'datecheck');
     expect(topic.label, contains('Journey'));

@@ -235,6 +235,7 @@ class SubscriptionController extends AsyncNotifier<Subscription> {
     ref.invalidate(dailyTextProvider);
     ref.invalidate(planetCardsProvider);
     ref.invalidate(calendarProvider);
+    ref.invalidate(dateCheckProvider);
     ref.invalidate(soundTracksProvider);
   }
 }

@@ -99,8 +99,8 @@ void main() {
     expect(_k('fast-pick-sankashti'), findsOneWidget);
     expect(_k('fast-pick-purnima'), findsOneWidget);
 
-    expect(find.textContaining('07:15–09:21'), findsOneWidget);
-    expect(find.textContaining('17:46–20:28'), findsOneWidget);
+    expect(find.textContaining('07:15\u2060–\u206009:21'), findsOneWidget);
+    expect(find.textContaining('17:46\u2060–\u206020:28'), findsOneWidget);
     expect(find.textContaining('21:39'), findsOneWidget);
     expect(find.textContaining('17:31'), findsOneWidget);
     expect(_k('fasts-tradition-note'), findsOneWidget);

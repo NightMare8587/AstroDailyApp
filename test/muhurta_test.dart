@@ -1,3 +1,4 @@
+import 'package:astrodaily/core/api/billing.dart';
 import 'package:astrodaily/core/api/models.dart';
 import 'package:astrodaily/core/api/muhurta.dart';
 import 'package:flutter/material.dart';
@@ -238,15 +239,11 @@ void main() {
     expect(find.text(DateFormat('EEE, d MMM y').format(DateTime(next.year, next.month, 15))), findsOneWidget);
   });
 
-  testWidgets('a free account sees one hint that opens Premium', (tester) async {
-    await openMuhurta(tester, api: FakeApi()..muhurtaLocked = true);
+  testWidgets('a free account with no preview sees the empty message', (tester) async {
+    await openMuhurta(tester, api: FakeApi()..sub = Subscription.free);
     expect(k('muhurta-locked'), findsOneWidget);
-    expect(find.text('See more good days for this'), findsOneWidget);
+    expect(find.text('See more good days for this'), findsNothing);
     expect(k('mu-hours'), findsNothing);
-    expect(find.text('Why?'), findsNothing);
-    await tester.tap(k('muhurta-locked'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('paywall-title')), findsOneWidget);
   });
 
   testWidgets('in Hindi the page, the tasks, the reasons and the 15 muhurtas are in Hindi', (tester) async {

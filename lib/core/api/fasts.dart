@@ -7,9 +7,10 @@ DateTime _dateOf(String iso) {
 }
 
 class FastWindow {
-  const FastWindow({required this.date, required this.start, this.end});
+  const FastWindow({required this.date, required this.start, this.end, this.endAt});
   final DateTime date; // home-city calendar date of the window start
   final String start; // "HH:MM" at the home city
+  final DateTime? endAt;
   final String? end; // "HH:MM" at the home city, null if Dwadashi ends before sunrise
 
   factory FastWindow.fromJson(Map<String, dynamic> j) {
@@ -18,6 +19,7 @@ class FastWindow {
     return FastWindow(
       date: _dateOf(startIso),
       start: clockOf(startIso),
+      endAt: endIso == null ? null : DateTime.parse(endIso),
       end: endIso == null ? null : clockOf(endIso),
     );
   }
@@ -59,17 +61,20 @@ class FastsSchedule {
     required this.timezone,
     this.place,
     required this.fasts,
+    this.ongoing,
   });
 
   final List<String> kept;
   final String timezone;
   final Place? place;
   final List<FastDay> fasts;
+  final FastDay? ongoing;
 
   factory FastsSchedule.fromJson(Map<String, dynamic> j) => FastsSchedule(
         kept: List<String>.from(j['kept'] as List),
         timezone: j['timezone'] as String,
         place: j['place'] == null ? null : Place.fromJson(j['place'] as Map<String, dynamic>),
+        ongoing: j['ongoing'] == null ? null : FastDay.fromJson(j['ongoing'] as Map<String, dynamic>),
         fasts: [for (final f in j['fasts'] as List) FastDay.fromJson(f as Map<String, dynamic>)],
       );
 }

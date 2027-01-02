@@ -8,6 +8,7 @@ import 'package:astrodaily/core/theme/starry_background.dart';
 import 'package:astrodaily/features/calendar/day_page.dart';
 import 'package:astrodaily/features/calendar/week_page.dart';
 import 'package:astrodaily/features/premium/offer_paywall_page.dart';
+import 'package:astrodaily/features/premium/premium_button.dart';
 import 'package:astrodaily/features/today/window_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -147,7 +148,7 @@ void main() {
       final first = WeekPage.startFor(now);
       final api = _WeekApi()..lockedAfterDay = 3;
       await openWeek(tester, first, api: api, now: now);
-      expect(find.text('TOMORROW · MON 3 MAR'), findsOneWidget);
+      expect(find.text('Tomorrow · Mon 3 Mar'), findsOneWidget);
       expect(within('week-hero', find.text('Good day')), findsOneWidget);
       expect(
         tester.widget<CircularProgressIndicator>(k('week-hero-score')).value,
@@ -169,10 +170,10 @@ void main() {
         findsNothing,
       );
       expect(api.requestedDays, isEmpty);
-      expect(find.text('Which day is your best?'), findsOneWidget);
+      expect(find.text('Which day is your best?'), findsNothing);
       expect(
         find.text('6 more days are scored for your chart'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(k('week-glance'), findsNothing);
       expect(k('week-best-card'), findsNothing);
@@ -194,6 +195,8 @@ void main() {
       );
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
+      expect(tester.widget(k('week-unlock')), isA<PremiumButton>());
+      expect(tester.widget(k('week-full-day')), isA<TextButton>());
       await tapKey(tester, const ValueKey('week-unlock'));
       expect(
         tester.widget<OfferPaywallPage>(find.byType(OfferPaywallPage)).source,
@@ -213,8 +216,8 @@ void main() {
     final now = DateTime(2025, 3, 3, 8);
     final api = _WeekApi()..lockedAfterDay = 4;
     await openWeek(tester, WeekPage.startFor(now), api: api, now: now);
-    expect(find.text('TODAY · MON 3 MAR'), findsOneWidget);
-    expect(find.text('5 more days are scored for your chart'), findsOneWidget);
+    expect(find.text('Today · Mon 3 Mar'), findsOneWidget);
+    expect(find.text('5 more days are scored for your chart'), findsNothing);
     expect(find.text('See today in full'), findsOneWidget);
     expect(within('week-day-4', k('week-day-score')), findsOneWidget);
     expect(within('week-day-4', find.text('2')), findsOneWidget);
@@ -273,17 +276,11 @@ void main() {
         findsOneWidget,
       );
       for (final day in [10, 11, 14]) {
-        expect(within('week-day-$day', k('week-special-dot')), findsOneWidget);
         expect(within('week-day-$day', k('week-day-score')), findsNothing);
       }
-      final caption = tester
-          .widget<Text>(k('week-special-caption'))
-          .textSpan
-          ?.toPlainText();
-      expect(
-        caption,
-        allOf(contains('Full moon'), contains('Ekadashi'), contains('Diwali')),
-      );
+      expect(within('week-day-10', find.textContaining('Full moon')), findsOneWidget);
+      expect(within('week-day-11', find.textContaining('Ekadashi')), findsOneWidget);
+      expect(within('week-day-14', find.textContaining('Diwali')), findsOneWidget);
       expect(api.requestedDays, isEmpty);
     },
   );
@@ -347,7 +344,7 @@ void main() {
             scrollable: find.byType(Scrollable).first,
           );
           await tester.pumpAndSettle();
-          await tester.drag(k('week-remaining-days'), const Offset(-500, 0));
+          await tester.ensureVisible(k('week-day-9'));
           await tester.pumpAndSettle();
           expect(k('week-day-9').hitTestable(), findsOneWidget);
         }
@@ -419,7 +416,7 @@ void main() {
 
     final freeApi = FakeApi()..lockedAfterDay = 4;
     await openWeek(tester, DateTime(2025, 3, 3), api: freeApi, now: DateTime(2025, 3, 3));
-    expect(textsAtWeight(FontWeight.w800), ['Good day']);
+    expect(textsAtWeight(FontWeight.w800), ['Good day', 'See your score for the days ahead']);
     expect(textsAtWeight(FontWeight.w700), isEmpty);
 
     await openWeek(tester, DateTime(2025, 3, 1), now: DateTime(2025, 3, 1));

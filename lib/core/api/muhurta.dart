@@ -20,6 +20,8 @@ class MuhurtaWindow {
         reasons: [for (final r in j['reasons'] as List) Named.fromJson(r as Map<String, dynamic>)],
       );
 
+  int get localStartHour => int.parse(start.split(':').first);
+
   String get range => '$start–$end';
 }
 

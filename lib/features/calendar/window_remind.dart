@@ -28,7 +28,8 @@ class WindowRemindButton extends ConsumerWidget {
   final String titleHi;
   final String? label;
   final bool quiet;
-  final VoidCallback? onRefused; // notifications are off; runs before the message shows
+  final VoidCallback?
+  onRefused; // notifications are off; runs before the message shows
 
   String _hhmm(DateTime t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -72,13 +73,25 @@ class WindowRemindButton extends ConsumerWidget {
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-              color: isSet ? Night.teal : Night.violet,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Gap.s,
+            children: [
+              Icon(
+                isSet ? Icons.check_rounded : Icons.notifications_none_rounded,
+                size: 18,
+              ),
+              Flexible(
+                child: Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: isSet ? Night.teal : Night.text,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );

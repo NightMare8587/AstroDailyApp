@@ -8,6 +8,8 @@ import 'package:astrodaily/core/state/providers.dart';
 import 'package:astrodaily/core/theme/starry_background.dart';
 import 'package:astrodaily/features/calendar/muhurta_page.dart';
 import 'package:astrodaily/features/premium/offer_paywall_page.dart';
+import 'package:astrodaily/features/premium/premium_button.dart';
+import 'package:astrodaily/features/today/window_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +57,7 @@ class _PreviewApi extends FakeApi {
     sub = const Subscription(premium: false, provider: 'fake');
   }
 
-  final MuhurtaPreview answer;
+  MuhurtaPreview answer;
   final previews = <(String, int?, String?)>[];
   ApiException? error;
   Completer<MuhurtaPreview>? pending;
@@ -87,6 +89,7 @@ Future<void> _standalone(
   FakeApi api, {
   bool premium = false,
   String lang = 'en',
+  DateTime Function()? clock,
 }) async {
   await initializeDateFormatting();
   SharedPreferences.setMockInitialValues({'lang': lang});
@@ -97,6 +100,7 @@ Future<void> _standalone(
         apiClientProvider.overrideWithValue(api),
         subscriptionProvider.overrideWith(() => _Subscription(premium)),
         sharedPreferencesProvider.overrideWithValue(prefs),
+        if (clock != null) nowProvider.overrideWithValue(clock),
       ],
       child: const MaterialApp(themeMode: ThemeMode.dark, home: MuhurtaPage()),
     ),
@@ -123,7 +127,7 @@ void main() {
       expect(find.text('••:•• – ••:••'), findsNothing);
       expect(find.text('Still locked'), findsNothing);
       expect(find.text('Time for Sunday, 31 December'), findsNothing);
-      expect(find.text('7 more good days'), findsNothing);
+      expect(find.text('8 more good days'), findsOneWidget);
       expect(find.text('Choghadiya and Rahu Kaal'), findsNothing);
       expect(k('mu-now'), findsNothing);
       expect(k('mu-month'), findsNothing);
@@ -165,6 +169,53 @@ void main() {
     expect(api.muhurtaCalls, isEmpty);
   });
 
+  for (final (lang, afternoon) in [
+    ('en', 'in the afternoon · Another reason'),
+    ('hi', 'दोपहर में · एक और कारण'),
+  ]) {
+    testWidgets('preview uses the event city hour and advances after its last window ($lang)', (tester) async {
+      var now = DateTime.parse('2090-12-29T12:00:00+05:30');
+      final api = _PreviewApi();
+      await _standalone(tester, api, lang: lang, clock: () => now);
+      await tester.pumpAndSettle();
+      expect(find.text('10:12 – 11:40'), findsNothing);
+      expect(find.text('15:17 – 16:23'), findsOneWidget);
+      expect(find.text(afternoon), findsOneWidget);
+      expect(find.byType(PremiumButton), findsOneWidget);
+
+      final nextDay = _previewJson();
+      nextDay['first'] = {
+        'date': '2090-12-30',
+        'rating': 'good',
+        'windows': [
+          {
+            'start': '2090-12-30T13:11:00+05:30',
+            'end': '2090-12-30T13:52:00+05:30',
+            'reasons': [],
+          },
+        ],
+        'avoid': [],
+      };
+      api.answer = MuhurtaPreview.fromJson(nextDay);
+      now = DateTime.parse('2090-12-29T23:38:00+05:30');
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      expect(api.previews, hasLength(2));
+      expect(find.text('15:17 – 16:23'), findsNothing);
+      expect(find.text('13:11 – 13:52'), findsOneWidget);
+    });
+
+    testWidgets('a stale preview never advertises a finished time ($lang)', (tester) async {
+      final now = DateTime.parse('2090-12-29T23:38:00+05:30');
+      await _standalone(tester, _PreviewApi(), lang: lang, clock: () => now);
+      await tester.pumpAndSettle();
+      expect(k('muhurta-preview-first'), findsNothing);
+      expect(k('mu-remind'), findsNothing);
+      expect(k('muhurta-preview-empty'), findsOneWidget);
+      expect(find.byType(PremiumButton), findsNothing);
+    });
+  }
+
   testWidgets('the free Dhruv note only includes the visible guidance', (
     tester,
   ) async {
@@ -180,8 +231,20 @@ void main() {
     expect(topic.note, isNot(contains('Another reason')));
   });
 
+  testWidgets('the last good day still shows its window and hides the offer', (tester) async {
+    final onlyDay = _previewJson()
+      ..['more_count'] = 0
+      ..['best_ahead'] = false
+      ..['second'] = null;
+    await _standalone(tester, _PreviewApi(preview: MuhurtaPreview.fromJson(onlyDay)));
+    await tester.pumpAndSettle();
+    expect(k('muhurta-preview-first'), findsOneWidget);
+    expect(k('mu-remind'), findsOneWidget);
+    expect(find.byType(PremiumButton), findsNothing);
+  });
+
   testWidgets(
-    'an empty preview still has one Premium hint',
+    'an empty preview omits the Premium offer',
     (tester) async {
       await openMuhurta(
         tester,
@@ -200,13 +263,10 @@ void main() {
       expect(k('muhurta-preview-first'), findsNothing);
       expect(k('muhurta-preview-second'), findsNothing);
       expect(k('muhurta-preview-best-ahead'), findsNothing);
-      expect(find.text('See more good days for this'), findsOneWidget);
+      expect(find.text('See more good days for this'), findsNothing);
       expect(find.text('Still locked'), findsNothing);
       expect(find.text('Choghadiya and Rahu Kaal'), findsNothing);
-      expect(k('muhurta-preview-unlock'), findsOneWidget);
-      final unlockRect = tester.getRect(k('muhurta-preview-unlock'));
-      final askRect = tester.getRect(k('ask-bar'));
-      expect(unlockRect.bottom, lessThanOrEqualTo(askRect.top));
+      expect(k('muhurta-preview-unlock'), findsNothing);
     },
   );
 
@@ -241,7 +301,7 @@ void main() {
       expect(k('muhurta-preview-retry'), findsOneWidget);
       await tapKey(tester, const ValueKey('muhurta-preview-retry'));
       expect(starsBehind('muhurta-preview-first'), findsOneWidget);
-      expect(starsBehind('muhurta-preview-unlock'), findsOneWidget);
+      expect(k('muhurta-preview-unlock').hitTestable(), findsOneWidget);
       expect(
         tester.widget<AppBar>(find.byType(AppBar)).backgroundColor,
         Colors.transparent,
@@ -295,10 +355,10 @@ void main() {
           final verticalScroll = find.byWidgetPredicate(
             (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
           );
-          await tester.scrollUntilVisible(unlock, 120, scrollable: verticalScroll);
+          if (unlock.evaluate().isEmpty) await tester.scrollUntilVisible(unlock, 120, scrollable: verticalScroll);
           await tester.ensureVisible(unlock);
           await tester.pumpAndSettle();
-          expect(find.descendant(of: unlock, matching: find.byType(TextButton)).hitTestable(), findsOneWidget);
+          expect(unlock.hitTestable(), findsOneWidget);
         }
         expect(tester.takeException(), isNull);
       },
@@ -312,7 +372,7 @@ void main() {
       for (final t in tester.widgetList<Text>(find.byType(Text)))
         if (t.style?.fontWeight == w) t.data ?? t.textSpan?.toPlainText() ?? '',
     ];
-    expect(textsAtWeight(FontWeight.w800), ['10:12 – 11:40']);
+    expect(textsAtWeight(FontWeight.w800), ['10:12 – 11:40', 'See more good days for this']);
     expect(textsAtWeight(FontWeight.w700), isEmpty);
 
     await tester.pumpWidget(const SizedBox.shrink());
