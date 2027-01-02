@@ -49,6 +49,10 @@ class SoundSource {
 abstract class SoundPlayer {
   Future<void> play(SoundSource source);
   Future<void> stop();
+
+  /// True when it was playing and is now paused.
+  Future<bool> pause();
+  Future<void> resume();
 }
 
 class JustAudioSoundPlayer implements SoundPlayer {
@@ -77,6 +81,20 @@ class JustAudioSoundPlayer implements SoundPlayer {
 
   @override
   Future<void> stop() async => _player?.stop();
+
+  @override
+  Future<bool> pause() async {
+    final p = _player;
+    if (p == null || !p.playing) return false;
+    await p.pause();
+    return true;
+  }
+
+  @override
+  Future<void> resume() async {
+    final p = _player;
+    if (p != null) unawaited(p.play());
+  }
 }
 
 final soundPlayerProvider = Provider<SoundPlayer>((ref) => JustAudioSoundPlayer(() => ref.read(settingsProvider).lang));
@@ -109,6 +127,22 @@ class SoundsController extends Notifier<SoundsState> {
     _timer?.cancel();
     await ref.read(soundPlayerProvider).stop();
     state = SoundsState(timerMinutes: state.timerMinutes);
+  }
+
+  /// Pauses what is playing while something else has the sound (the paywall video). Returns how to carry on
+  /// afterwards, or null when nothing was playing.
+  Future<Future<void> Function()?> hold() async {
+    final id = state.playing;
+    if (id == null) return null;
+    try {
+      final player = ref.read(soundPlayerProvider);
+      if (!await player.pause()) return null;
+      return () async {
+        if (state.playing == id) await player.resume(); // not after the sleep timer has stopped it
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   /// [minutes] null turns the sleep timer off.

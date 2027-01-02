@@ -1033,8 +1033,6 @@ class Strings {
   String get keepAutopay => _t('keepAutopay');
   String get cancelAutopayDone => _t('cancelAutopayDone');
   String get cancelAutopayFailed => _t('cancelAutopayFailed');
-  String get videoMute => _t('videoMute');
-  String get videoUnmute => _t('videoUnmute');
   String hardHeadline(String choice) => _t(switch (choice) {
         'marriage' => 'hardHeadMarriage',
         'job' => 'hardHeadJob',
@@ -2087,8 +2085,6 @@ class Strings {
       'keepAutopay': 'Keep it',
       'cancelAutopayDone': 'Auto-pay cancelled',
       'cancelAutopayFailed': 'Could not cancel. Try again.',
-      'videoMute': 'Turn sound off',
-      'videoUnmute': 'Turn sound on',
     },
     'hi': {
       'today': 'आज',
@@ -3124,8 +3120,6 @@ class Strings {
       'keepAutopay': 'चालू रखें',
       'cancelAutopayDone': 'ऑटो-पे रद्द हो गया',
       'cancelAutopayFailed': 'रद्द नहीं हो पाया। फिर कोशिश करें।',
-      'videoMute': 'आवाज़ बंद करें',
-      'videoUnmute': 'आवाज़ चालू करें',
     },
   };
 

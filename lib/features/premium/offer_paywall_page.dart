@@ -53,6 +53,7 @@ class OfferPaywallPage extends ConsumerStatefulWidget {
 class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
   late final Analytics _analytics;
   bool _buying = false;
+  bool _closing = false; // the clip falls silent at once, not when the page has slid away
   bool _bought = false;
   String? _failure;
 
@@ -118,6 +119,7 @@ class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
 
     return PopScope<void>(
       onPopInvokedWithResult: (popped, _) {
+        if (popped) setState(() => _closing = true);
         if (popped && !_bought) {
           _analytics.event(AnalyticsEvent.paywallClosed, {
             'source': widget.source,
@@ -141,7 +143,7 @@ class _OfferPaywallPageState extends ConsumerState<OfferPaywallPage> {
                           builder: (context, space) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(child: OfferClip(hold: _buying)),
+                              Expanded(child: OfferClip(hold: _buying || _closing)),
                               ConstrainedBox(
                                 // Some video stays above, so the close button never lies on the words.
                                 constraints: BoxConstraints(

@@ -1443,6 +1443,14 @@ class FakeSoundPlayer implements SoundPlayer {
   Future<void> play(SoundSource source) async => log.add('play ${source.kind?.name ?? source.id}');
   @override
   Future<void> stop() async => log.add('stop');
+  @override
+  Future<bool> pause() async {
+    log.add('pause');
+    return true;
+  }
+
+  @override
+  Future<void> resume() async => log.add('resume');
 }
 
 final _skyEvents = [

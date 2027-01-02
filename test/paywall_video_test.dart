@@ -7,10 +7,14 @@ import 'package:astrodaily/core/auth/token_store.dart';
 import 'package:astrodaily/core/billing/clip_cache.dart';
 import 'package:astrodaily/core/state/billing.dart';
 import 'package:astrodaily/features/decision/paywall_button.dart';
+import 'package:astrodaily/features/premium/offer_paywall_page.dart';
+import 'package:astrodaily/core/sound/sounds.dart';
+import 'package:astrodaily/core/sound/noise.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:video_player/video_player.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
@@ -163,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('plays in a loop with sound, above the offer; the button turns the sound off and on', (tester) async {
+  testWidgets('plays in a loop with sound, above the offer, with no way to turn it off but the phone', (tester) async {
     await open(tester, clip: clip);
     expect(player.urls, ['https://api.test/v1/media/a.mp4']);
     expect(k('hard-video'), findsOneWidget);
@@ -175,22 +179,14 @@ void main() {
     final video = tester.getRect(k('hard-video'));
     expect((video.left, video.top, video.right), (0, 0, 360));
     expect(tester.getRect(k('hard-headline')).top - video.bottom, 8);
-    expect(tester.getRect(k('hard-sound')).top, 24);
-    final account = tester.getRect(k('locked-account')); // the other corner, on the same line
+    expect(find.descendant(of: k('hard-video'), matching: find.byType(IconButton)), findsNothing);
+    final account = tester.getRect(k('locked-account'));
     expect((account.left, account.top), (6, 24));
-    expect(tester.getRect(k('hard-sound')).left, greaterThan(300));
     final button = tester.getRect(k('hard-buy'));
     expect((button.left, button.right, button.height), (16, 344, 54));
-
-    await tester.tap(k('hard-sound'));
-    await tester.pump();
-    expect((player.playing, player.volume), (true, 0));
-    await tester.tap(k('hard-sound'));
-    await tester.pump();
-    expect(player.volume, 1);
   });
 
-  testWidgets('reports start, the end of the first loop and muting once each', (tester) async {
+  testWidgets('reports start and the end of the first loop once each', (tester) async {
     Future<void> at(int seconds) async {
       player.position = Duration(seconds: seconds);
       await tester.pump(const Duration(milliseconds: 200));
@@ -207,11 +203,7 @@ void main() {
     expect(videoEvents().last, 'paywall_video_end {choice: job}');
     await at(19);
     await at(1);
-    for (var i = 0; i < 4; i++) {
-      await tester.tap(k('hard-sound'));
-      await tester.pump();
-    }
-    expect(videoEvents(), ['paywall_video_start {choice: job}', 'paywall_video_end {choice: job}', 'paywall_video_mute {choice: job}']);
+    expect(videoEvents(), ['paywall_video_start {choice: job}', 'paywall_video_end {choice: job}']);
   });
 
   testWidgets('going back while the store is still answering is reported once it has', (tester) async {
@@ -356,6 +348,106 @@ void main() {
       });
     }
   }
+
+  testWidgets('going back is silent at once, while the page is still sliding away', (tester) async {
+    await open(tester, clip: clip);
+    expect(player.playing, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(player.playing, isFalse);
+    await tester.pumpAndSettle();
+  });
+
+  group('the one-offer paywall', () {
+    Future<void> openOffer(WidgetTester tester, {bool listening = false}) async {
+      await pumpApp(
+        tester,
+        api: FakeApi()
+          ..sub = const Subscription(premium: false, provider: 'google')
+          ..plansResult = const Plans(provider: 'google', plans: [Plan(id: 'monthly', periodDays: 30, priceInr: 299, trialDays: 3)]),
+        prefs: {'rashi': 4},
+        overrides: [storeProvider('google').overrideWithValue(store)],
+      );
+      final context = tester.element(find.byType(Scaffold).first);
+      if (listening) {
+        await ProviderScope.containerOf(context).read(soundsProvider.notifier).toggle(SoundSource.noise(NoiseKind.brown));
+        soundLog.log.clear();
+      }
+      OfferPaywallPage.open(context, 'first').ignore();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.tap(k('paywall-close'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('starts with sound every time it opens, with no button to turn it off', (tester) async {
+      await openOffer(tester);
+      expect((player.playing, player.looping, player.volume), (true, true, 1));
+      expect(find.descendant(of: k('paywall-clip'), matching: find.byType(IconButton)), findsNothing);
+      await close(tester);
+      await released(tester);
+      player.volume = -1;
+      OfferPaywallPage.open(tester.element(find.byType(Scaffold).first), 'first').ignore();
+      await tester.pumpAndSettle();
+      expect(player.volume, 1);
+    });
+
+    testWidgets('is silent at once on close, and the sound the person had carries on', (tester) async {
+      await openOffer(tester, listening: true);
+      expect(soundLog.log, ['pause']); // before the video is heard
+      expect(player.playing, isTrue);
+      await tester.tap(k('paywall-close'));
+      await tester.pump();
+      expect(player.playing, isFalse); // already while the page slides away
+      await tester.pumpAndSettle();
+      await released(tester);
+      expect(soundLog.log, ['pause', 'resume']);
+    });
+
+    testWidgets('leaves alone a phone that was quiet', (tester) async {
+      await openOffer(tester);
+      await close(tester);
+      expect(soundLog.log, isEmpty);
+    });
+
+    testWidgets('stops for the Google Play sheet and for the background or a call', (tester) async {
+      await openOffer(tester, listening: true);
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+        expect(player.playing, isFalse, reason: '$state');
+      }
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(player.playing, isTrue);
+      await tester.tap(k('buy'));
+      await tester.pump();
+      expect((store.opened, player.playing), (1, false));
+      expect(soundLog.log, ['pause']); // the other sound stays paused while the paywall is up
+      store.close.complete(null);
+      await tester.pumpAndSettle();
+      expect(player.playing, isTrue);
+    });
+
+    testWidgets('a clip that cannot load leaves a still picture, and the other sound alone', (tester) async {
+      player.fails = true;
+      await openOffer(tester, listening: true);
+      expect(player.playing, isFalse);
+      expect(soundLog.log, isEmpty);
+    });
+
+    testWidgets('a clip that breaks while playing goes silent, and the other sound carries on', (tester) async {
+      await openOffer(tester, listening: true);
+      player.events.addError(PlatformException(code: 'VideoError', message: 'lost'));
+      await tester.pumpAndSettle(); // the player that failed is silent by itself
+      expect(soundLog.log, ['pause', 'resume']);
+      expect(find.byType(VideoPlayer), findsNothing);
+    });
+  });
 
   group('the light over the button', () {
     Future<void> show(WidgetTester tester, {VoidCallback? onTap, bool busy = false, bool still = false}) => tester.pumpWidget(ProviderScope(

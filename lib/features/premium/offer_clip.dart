@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/i18n/open_start_strings.dart';
+import '../../core/sound/sounds.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/tokens.dart';
 
@@ -25,7 +26,7 @@ class _OfferClipState extends ConsumerState<OfferClip>
   );
   bool _ready = false;
   bool _failed = false;
-  bool _sound = false;
+  Future<Future<void> Function()?>? _held; // the Sounds player, paused for as long as this is up
   bool _foreground = true;
   bool _currentRoute = true;
 
@@ -44,8 +45,12 @@ class _OfferClipState extends ConsumerState<OfferClip>
       if (!mounted) return;
       await _player.setLooping(true);
       if (!mounted) return;
-      await _player.setVolume(_sound ? 1 : 0);
+      await _player.setVolume(1); // always with sound; the phone's volume keys turn it down
       if (!mounted) return;
+      _held = ref.read(soundsProvider.notifier).hold();
+      await _held;
+      if (!mounted) return;
+      _player.addListener(_watch);
       setState(() => _ready = true);
       _updatePlayback();
     } catch (_) {
@@ -53,8 +58,21 @@ class _OfferClipState extends ConsumerState<OfferClip>
     }
   }
 
+  void _watch() {
+    if (_player.value.hasError) _showStill();
+  }
+
+  /// The still picture has no sound.
   void _showStill() {
-    if (mounted && !_failed) setState(() => _failed = true);
+    if (!mounted || _failed) return;
+    setState(() => _failed = true);
+    _player.pause().ignore();
+    _releaseSounds();
+  }
+
+  void _releaseSounds() {
+    _held?.then((resume) => resume?.call()).ignore();
+    _held = null;
   }
 
   void _updatePlayback() {
@@ -89,7 +107,9 @@ class _OfferClipState extends ConsumerState<OfferClip>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _player.removeListener(_watch);
     unawaited(_player.dispose());
+    _releaseSounds();
     super.dispose();
   }
 
@@ -191,27 +211,6 @@ class _OfferClipState extends ConsumerState<OfferClip>
                   ),
                 ),
               ),
-            Positioned(
-              right: 4,
-              bottom: 0,
-              child: OfferClipControl(
-                key: const ValueKey('clip-sound'),
-                tooltip: _sound ? s.videoMute : s.videoUnmute,
-                icon: _sound
-                    ? Icons.volume_up_outlined
-                    : Icons.volume_off_outlined,
-                onPressed: () {
-                  setState(() => _sound = !_sound);
-                  if (playing) {
-                    unawaited(
-                      _player
-                          .setVolume(_sound ? 1 : 0)
-                          .catchError((Object _) => _showStill()),
-                    );
-                  }
-                },
-              ),
-            ),
           ],
         );
       },

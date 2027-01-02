@@ -36,7 +36,6 @@ class AnalyticsEvent {
   // The clip on the hard paywall, each at most once per visit; choice
   static const paywallVideoStart = 'paywall_video_start';
   static const paywallVideoEnd = 'paywall_video_end'; // the end of its first loop
-  static const paywallVideoMute = 'paywall_video_mute';
   static const paywallVideoFailed = 'paywall_video_failed'; // did not load, or broke off
   static const paywallPriceFailed = 'paywall_price_failed'; // choice; no price, so nothing can be bought
   static const planSelected = 'plan_selected'; // plan: monthly | yearly

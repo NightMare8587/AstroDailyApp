@@ -287,7 +287,7 @@ void main() {
   });
 
   test('event names are within the Firebase limits', () {
-    for (final e in [AnalyticsEvent.decisionView, AnalyticsEvent.decisionDatesTap, AnalyticsEvent.paywallVideoStart, AnalyticsEvent.paywallVideoEnd, AnalyticsEvent.paywallVideoMute, AnalyticsEvent.paywallVideoFailed, AnalyticsEvent.paywallPriceFailed]) {
+    for (final e in [AnalyticsEvent.decisionView, AnalyticsEvent.decisionDatesTap, AnalyticsEvent.paywallVideoStart, AnalyticsEvent.paywallVideoEnd, AnalyticsEvent.paywallVideoFailed, AnalyticsEvent.paywallPriceFailed]) {
       expect(e, matches(RegExp(r'^[a-z][a-z0-9_]{0,39}$')));
     }
   });

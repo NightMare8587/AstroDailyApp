@@ -37,6 +37,7 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
   bool _busy = false;
   bool _clipFailed = false;
   bool _bought = false;
+  bool _closing = false; // the clip falls silent at once, not when the page has slid away
   bool _left = false; // went back while still locked
   late final Analytics _analytics;
   final _reported = <String>{};
@@ -134,6 +135,7 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
 
     return PopScope<void>(
       onPopInvokedWithResult: (didPop, _) {
+        if (didPop) setState(() => _closing = true);
         // Unlocking (bought or restored) and signing out close this page too, and neither is walking away.
         if (!didPop || _left || !ref.read(authProvider).locked) return;
         _left = true;
@@ -164,7 +166,7 @@ class _HardPaywallPageState extends ConsumerState<HardPaywallPage> {
                                   : PaywallVideo(
                                       key: ValueKey(clip.url),
                                       clip: clip,
-                                      hold: _busy,
+                                      hold: _busy || _closing,
                                       waiting: const _Waiting(),
                                       report: _once,
                                       onFailed: () => setState(() => _clipFailed = true),

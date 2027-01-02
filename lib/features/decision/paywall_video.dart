@@ -8,10 +8,10 @@ import 'package:video_player/video_player.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/billing.dart';
 import '../../core/billing/clip_cache.dart';
-import '../../core/state/providers.dart';
+import '../../core/sound/sounds.dart';
 import '../../core/theme/tokens.dart';
 
-/// The server's clip on the hard paywall, fading out at the bottom: loops with sound, captions over it, and a button for the sound. It plays only
+/// The server's clip on the hard paywall, fading out at the bottom: loops with sound, captions over it. It plays only
 /// while the app is open (also under the notification panel), its page is the one on screen and [hold] is off. [waiting] stands in until the first frame.
 class PaywallVideo extends ConsumerStatefulWidget {
   const PaywallVideo({super.key, required this.clip, required this.hold, required this.waiting, required this.onFailed, required this.report});
@@ -32,7 +32,7 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
   bool _ready = false;
   bool _fromFile = false;
   bool _failed = false;
-  bool _sound = true;
+  Future<Future<void> Function()?>? _held; // the Sounds player, paused for as long as this is up
   bool _inFront = true;
   bool _onScreen = true;
   Duration _at = Duration.zero;
@@ -65,7 +65,10 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
       }
       if (!mounted) return;
       await _video.setLooping(true);
-      await _video.setVolume(_sound ? 1 : 0);
+      await _video.setVolume(1); // always with sound; the phone's volume keys turn it down
+      if (!mounted) return;
+      _held = ref.read(soundsProvider.notifier).hold();
+      await _held;
       if (!mounted) return;
       setState(() => _ready = true);
       _playOrPause();
@@ -140,19 +143,13 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
     WidgetsBinding.instance.removeObserver(this);
     _player?.removeListener(_watch);
     _player?.dispose();
+    _held?.then((resume) => resume?.call()).ignore();
     super.dispose();
-  }
-
-  void _toggleSound() {
-    setState(() => _sound = !_sound);
-    _video.setVolume(_sound ? 1 : 0).ignore();
-    if (!_sound) widget.report(AnalyticsEvent.paywallVideoMute);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_ready) return widget.waiting;
-    final s = ref.watch(settingsProvider).s;
     return Stack(key: const ValueKey('hard-video'), fit: StackFit.expand, children: [
       // Fades the clip into the star background instead of boxing it.
       ShaderMask(
@@ -198,21 +195,6 @@ class _PaywallVideoState extends ConsumerState<PaywallVideo> with WidgetsBinding
               ),
             );
           },
-        ),
-      ),
-      Positioned(
-        top: MediaQuery.paddingOf(context).top,
-        right: 6,
-        child: IconButton(
-          key: const ValueKey('hard-sound'),
-          tooltip: _sound ? s.videoMute : s.videoUnmute,
-          onPressed: _toggleSound,
-          icon: Icon(
-            _sound ? Icons.volume_up : Icons.volume_off,
-            size: 20,
-            color: Colors.white70,
-            shadows: const [Shadow(blurRadius: 6)],
-          ),
         ),
       ),
     ]);
