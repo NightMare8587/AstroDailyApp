@@ -161,7 +161,7 @@ void main() {
       });
       await api.registerDevice('tok-aaaaaaaaaaaaaaaaaaaaaaaa');
       expect(reqs.last.method, 'POST');
-      expect(jsonDecode(reqs.last.body), {'token': 'tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'platform': 'android', 'dhruv': true});
+      expect(jsonDecode(reqs.last.body), {'token': 'tok-aaaaaaaaaaaaaaaaaaaaaaaa', 'platform': 'android', 'dhruv': true, 'plan': 1});
       expect(await api.transitAlertsOn(), isTrue);
       await api.setTransitAlerts(false);
       expect(reqs.last.method, 'PUT');

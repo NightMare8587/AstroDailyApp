@@ -66,6 +66,7 @@ class DiscoveryFeature {
 class DiscoveryContext {
   const DiscoveryContext({
     this.isPremium = false,
+    this.notifiedToday = const {},
     this.fastInDays,
     this.fastName,
     this.fastDateLabel,
@@ -77,6 +78,7 @@ class DiscoveryContext {
   });
 
   final bool isPremium;
+  final Set<String> notifiedToday; // features a notification already showed today
   final int? fastInDays;
   final String? fastName;
   final String? fastDateLabel;
@@ -337,7 +339,8 @@ class DiscoveryRules {
     return _dayDiff(today, _parseDayKey(rec.lastDismissedDate!)) < waitDays;
   }
 
-  bool _eligibleForBubble(String feature, _DiscoveryState state, DateTime today) {
+  bool _eligibleForBubble(String feature, _DiscoveryState state, DateTime today, DiscoveryContext ctx) {
+    if (ctx.notifiedToday.contains(feature)) return false;
     final rec = state.features[feature] ?? const _FeatureRecord();
     if (_dismissCooldownActive(rec, today)) return false;
     final todayKey = discoveryDayKey(today);
@@ -385,7 +388,7 @@ class DiscoveryRules {
       if (ctx.hasNewLifePeriod) DiscoveryFeature.dasha,
       if (ctx.festivalInDays != null && ctx.festivalInDays! >= 0 && ctx.festivalInDays! <= 2) DiscoveryFeature.festival,
     ].where((f) {
-      if (!_eligibleForBubble(f, state, today)) return false;
+      if (!_eligibleForBubble(f, state, today, ctx)) return false;
       final rec = state.features[f];
       return rec?.lastOpenedDate != todayKey;
     }).toList();
@@ -403,7 +406,7 @@ class DiscoveryRules {
     // Group 2: never opened high-value features.
     final g2 = [
       for (final f in DiscoveryFeature.group2)
-        if (!(state.features[f]?.everOpened ?? false) && _eligibleForBubble(f, state, today)) f,
+        if (!(state.features[f]?.everOpened ?? false) && _eligibleForBubble(f, state, today, ctx)) f,
     ];
     if (g2.isNotEmpty) {
       final picked = _pickLeastRecentlyShown(g2, state);
@@ -418,7 +421,7 @@ class DiscoveryRules {
     // Group 3: never opened remaining discovery features.
     final g3 = [
       for (final f in DiscoveryFeature.group3)
-        if (!(state.features[f]?.everOpened ?? false) && _eligibleForBubble(f, state, today)) f,
+        if (!(state.features[f]?.everOpened ?? false) && _eligibleForBubble(f, state, today, ctx)) f,
     ];
     if (g3.isNotEmpty) {
       final picked = _pickLeastRecentlyShown(g3, state);
@@ -436,7 +439,7 @@ class DiscoveryRules {
       final rec = state.features[f];
       if (rec == null || !rec.everOpened || rec.lastOpenedDate == null) continue;
       if (_dayDiff(today, _parseDayKey(rec.lastOpenedDate!)) < rediscoveryCooldownDays) continue;
-      if (!_eligibleForBubble(f, state, today)) continue;
+      if (!_eligibleForBubble(f, state, today, ctx)) continue;
       g4.add(f);
     }
     if (g4.isNotEmpty) {

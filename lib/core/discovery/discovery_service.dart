@@ -14,6 +14,7 @@ import '../reminders/local_reminders.dart';
 import '../state/auth.dart';
 import '../state/billing.dart';
 import '../state/chart.dart';
+import '../state/notify_plan.dart';
 import '../state/providers.dart';
 import 'discovery_rules.dart';
 
@@ -167,7 +168,14 @@ class DiscoveryController extends Notifier<DiscoveryState> {
       }
     }
 
+    // What was notified today is not offered again by the bubble. The plan's "ask" is Dhruv's two features here.
+    final notified = ref.read(notifyPlanProvider)?.notifiedToday ?? const <String>{};
+
     return DiscoveryContext(
+      notifiedToday: {
+        ...notified,
+        if (notified.contains('ask')) ...[DiscoveryFeature.dhruvVoice, DiscoveryFeature.dhruvPhoto],
+      },
       isPremium: isPremium,
       fastInDays: fastInDays,
       fastName: fastName,
@@ -243,6 +251,7 @@ class DiscoveryController extends Notifier<DiscoveryState> {
 
   /// Marks [feature] opened via any entry point and cancels/resyncs any pending discovery notification.
   Future<void> markOpened(String feature) => _enqueue(() async {
+        ref.read(notifyPlanProvider.notifier).featureOpened(feature);
         final cancelledPending = await _rules().markOpened(feature);
         if (cancelledPending) {
           _lastScheduledSignature = null;
@@ -288,7 +297,9 @@ class DiscoveryController extends Notifier<DiscoveryState> {
             permissionAllowed = false;
           }
         }
-        final allowed = (tipsOn ?? false) && permissionAllowed;
+        // With the daily plan on, the server's messages take the place of this phone's weekly one.
+        final planOn = ref.read(sharedPreferencesProvider).getBool(notifyPlanOnKey) ?? false;
+        final allowed = (tipsOn ?? false) && permissionAllowed && !planOn;
         final sync = await _rules().syncAndPlanNotification(allowed: allowed);
         if (sync.cancelExisting || sync.plan == null) {
           _lastScheduledSignature = null;

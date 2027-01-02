@@ -11,6 +11,8 @@ import '../../core/state/auth.dart';
 import '../../core/state/billing.dart';
 import '../../core/state/decision.dart';
 import '../../core/state/dhruv_frequency.dart';
+import '../../core/state/notify_plan.dart';
+import 'notify_level_row.dart';
 import '../../core/state/followups.dart';
 import '../../core/state/people.dart';
 import '../../core/analytics/analytics.dart';
@@ -153,7 +155,11 @@ class MeScreen extends ConsumerWidget {
                 _PushSwitchRow(s: s, title: s.worshipReminder, note: s.worshipReminderNote, provider: worshipReminderProvider,
                     switchKey: 'me-worship', errorKey: 'worship', icon: Icons.self_improvement_rounded),
               ],
-              if (ref.watch(dhruvFrequencyProvider.select((f) => f != null))) const DhruvFrequencyRow(),
+              // The daily plan's setting takes the place of Dhruv's.
+              if (ref.watch(notifyPlanProvider.select((p) => p?.on ?? false)))
+                const NotifyLevelRow()
+              else if (ref.watch(dhruvFrequencyProvider.select((f) => f != null)))
+                const DhruvFrequencyRow(),
               if (signedIn && ref.watch(followupsProvider.select((f) => f.hasAny)))
                 _SettingRow(
                   key: const ValueKey('me-followups'),

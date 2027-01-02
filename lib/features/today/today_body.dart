@@ -14,6 +14,7 @@ import 'horoscope_card.dart';
 import 'planets_entry.dart';
 import 'sky_entry.dart';
 import 'suggestion_pair.dart';
+import 'today_focus.dart';
 import 'today_hero.dart';
 import 'today_style.dart';
 
@@ -48,7 +49,7 @@ class TodayBody extends ConsumerWidget {
           const ExploreGrid(),
           const SizedBox(height: Gap.m),
         ],
-        BestTimeCard(card: card, offset: offset),
+        TodayAnchor(names: const {'best_time', 'rahu'}, child: BestTimeCard(card: card, offset: offset)),
         const SizedBox(height: Gap.m),
         if (offset == 0 && card.dailyCards.isNotEmpty) ...[
           ForTodayRow(cards: card.dailyCards, lang: lang),
@@ -63,7 +64,7 @@ class TodayBody extends ConsumerWidget {
         if (personal && offset < 2) ...[
           // the written paragraph, planets and sky are for today and tomorrow
           const SizedBox(height: Gap.m),
-          const HoroscopeCard(),
+          const TodayAnchor(names: {'horoscope'}, child: HoroscopeCard()),
           const SizedBox(height: Gap.m),
           const PlanetsEntry(),
           const SizedBox(height: Gap.m),

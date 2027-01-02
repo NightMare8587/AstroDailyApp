@@ -16,6 +16,7 @@ import '../calendar/fasts_page.dart';
 import '../calendar/muhurta_page.dart';
 import '../calendar/week_page.dart';
 import '../chart/dasha_page.dart';
+import '../chart/love_page.dart';
 import '../chart/match_page.dart';
 import '../chart/yogas_page.dart';
 import '../feature_open.dart';
@@ -32,6 +33,7 @@ Future<void> openDiscoveredFeature(
   String feature, {
   required String source,
   void Function(int tab)? selectTab,
+  VoidCallback? onReached, // called when the feature itself is about to show (not a sign-in or birth details step)
 }) async {
   final auth = ref.read(authProvider);
   final settings = ref.read(settingsProvider);
@@ -54,7 +56,8 @@ Future<void> openDiscoveredFeature(
 
   if (feature == DiscoveryFeature.match ||
       feature == DiscoveryFeature.yogas ||
-      feature == DiscoveryFeature.dasha) {
+      feature == DiscoveryFeature.dasha ||
+      feature == 'love') {
     var profiles = ref.read(profilesProvider).value;
     if (profiles == null) {
       try {
@@ -75,7 +78,13 @@ Future<void> openDiscoveredFeature(
       await nav.push(MaterialPageRoute<void>(builder: (_) => BirthCityPage(profile: me)));
       return;
     }
+    if (feature == 'love') {
+      onReached?.call();
+      await openFeature(context, 'love', (_) => const LovePage(), source: source);
+      return;
+    }
     if (feature == DiscoveryFeature.match) {
+      onReached?.call();
       await openFeature(context, 'match', (_) => const MatchPage(), source: source);
       return;
     }
@@ -90,6 +99,7 @@ Future<void> openDiscoveredFeature(
       ref.read(toasterProvider).info(s.loadError);
       return;
     }
+    onReached?.call();
     if (feature == DiscoveryFeature.yogas) {
       await openFeature(
         context,
@@ -118,6 +128,7 @@ Future<void> openDiscoveredFeature(
     return;
   }
 
+  onReached?.call();
   switch (feature) {
     case DiscoveryFeature.fasts:
       await openFeature(context, 'fasts', (_) => const FastsPage(), source: source);

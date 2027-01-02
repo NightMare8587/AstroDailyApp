@@ -492,9 +492,32 @@ class ApiClient {
     await _json(await _session.send('PUT', '/v1/me/notifications', body: {'daily_enabled': ?on, 'daily_time': ?time}));
   }
 
+  /// The server's daily notification plan for this account. An older server has none: [on] is false.
+  Future<({bool on, String? level, Set<String> notifiedToday})> notifyPlan() async {
+    final j = await _json(await _session.send('GET', '/v1/me/notifications'));
+    return (
+      on: j['plan'] == true,
+      level: j['push_level'] as String?,
+      notifiedToday: {...(j['notified_today'] as List? ?? const []).whereType<String>()},
+    );
+  }
+
+  Future<void> setPushLevel(String level) async {
+    await _json(await _session.send('PUT', '/v1/me/notifications', body: {'push_level': level}));
+  }
+
+  /// That the app was opened, or features in it were: names only, used to choose what is sent.
+  Future<void> appActivity({bool opened = false, List<String> features = const []}) async {
+    await _session.send('POST', '/v1/me/app-activity', body: {'opened': opened, 'features': features});
+  }
+
+  Future<void> pushTapped(int id, {required bool opened}) async {
+    await _session.send('POST', '/v1/me/notifications/$id/tapped', body: {'opened': opened});
+  }
+
   /// Tells the server where to send this phone's messages. Safe to repeat: the same token is just refreshed.
   Future<void> registerDevice(String token) async {
-    await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android', 'dhruv': true}), ok: 201); // 201 Created
+    await _json(await _session.send('POST', '/v1/me/devices', body: {'token': token, 'platform': 'android', 'dhruv': true, 'plan': 1}), ok: 201); // 201 Created
   }
 
   Future<AppUser> me() async {

@@ -13,6 +13,8 @@ import '../../core/discovery/discovery_rules.dart';
 import '../../core/discovery/discovery_service.dart';
 import '../../core/notifications/quick_ask.dart';
 import '../../core/push/dhruv_push.dart';
+import '../../core/push/notify_channels.dart';
+import '../../core/state/notify_plan.dart';
 import '../../core/reminders/local_reminders.dart';
 import '../../core/state/ask.dart';
 import '../../core/state/auth.dart';
@@ -34,6 +36,7 @@ import '../me/me_screen.dart';
 import '../sounds/sounds_screen.dart';
 import '../premium/paywall_page.dart';
 import '../today/planet_story_page.dart';
+import '../today/today_focus.dart';
 import '../today/ask_bar.dart';
 import '../today/dhruv_bubble.dart';
 import '../today/today_screen.dart';
@@ -85,6 +88,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final reminders = ref.read(localRemindersProvider);
+      unawaited(createNotifyChannels(ref.read(settingsProvider).s));
+      unawaited(_refreshPlan());
       _reminderSub = reminders.selectedPayloads.listen(_handleReminderPayload);
       unawaited(_takeQuickAskAction());
       unawaited(_takeDhruvPush());
@@ -117,6 +122,16 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     _quickAsk?.setMethodCallHandler(null);
     _dhruvPush?.setMethodCallHandler(null);
     super.dispose();
+  }
+
+  /// Loads the daily plan and reports the opening. The weekly phone tip follows whether the plan is on.
+  Future<void> _refreshPlan({bool opened = true}) async {
+    final before = ref.read(sharedPreferencesProvider).getBool(notifyPlanOnKey) ?? false;
+    await ref.read(notifyPlanProvider.notifier).refresh(opened: opened);
+    if (!mounted) return;
+    if ((ref.read(sharedPreferencesProvider).getBool(notifyPlanOnKey) ?? false) != before) {
+      await ref.read(discoveryProvider.notifier).syncNotifications();
+    }
   }
 
   /// Dhruv is in front of the person: he came into view, the app came back to him, or his notification was opened.
@@ -293,6 +308,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     ref.invalidate(inboxProvider); // messages may have come while it was away
     ref.read(quickAskSyncProvider)?.call(reopen: _wasAway);
     unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
+    unawaited(_refreshPlan(opened: _wasAway));
     _wasAway = false;
     if (_dhruvVisible) _dhruvOpened();
     if (_meVisible) _meOpened();
@@ -340,11 +356,29 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
   }
 
   /// A tapped notification names a screen (the push's click_action). Unknown names are ignored.
-  void _openFromPush(String action, {String? campaign, String? source}) {
+  void _openFromPush(String action, {String? campaign, String? source, String? nid, String? text}) {
     ref.read(analyticsProvider).event(AnalyticsEvent.pushOpen, {
       'action': action,
       'campaign': ?campaign,
+      'text': ?text,
     });
+    // The daily plan records which of its messages were tapped, and whether the tap reached its screen.
+    final id = int.tryParse(nid ?? '');
+    final plan = ref.read(notifyPlanProvider.notifier);
+    if (id != null) plan.tapped(id, opened: false);
+    void reached() {
+      if (id != null) plan.tapped(id, opened: true);
+    }
+    ref.read(todayFocusProvider.notifier).set(null);
+    // Today, tomorrow, or one part of Today ("today:<part>").
+    if (action == 'today' || action == 'tomorrow' || action.startsWith('today:')) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      ref.read(dayOffsetProvider.notifier).set(action == 'tomorrow' ? 1 : 0);
+      if (action.startsWith('today:')) ref.read(todayFocusProvider.notifier).set(action.substring(6));
+      setState(() => _selectTab(0));
+      reached();
+      return;
+    }
     if (action == 'premium') {
       PaywallPage.open(context, source ?? (campaign == null ? 'push' : 'offer_push'));
       return;
@@ -357,6 +391,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     if (action.startsWith('planet:')) {
       setState(() => _selectTab(0));
       openFeature(context, 'planet_story', (_) => PlanetStoryPage(initialArea: action.substring(7)), source: source);
+      reached();
       return;
     }
     if (const {
@@ -374,6 +409,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       DiscoveryFeature.solar,
       DiscoveryFeature.dhruvVoice,
       DiscoveryFeature.dhruvPhoto,
+      'love',
     }.contains(action)) {
       setState(() => _selectTab(0));
       unawaited(openDiscoveredFeature(
@@ -381,6 +417,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
         ref,
         action,
         source: source ?? 'notification',
+        onReached: reached,
         selectTab: (tab) => setState(() {
           _disarmBack();
           _selectTab(tab);
@@ -390,6 +427,8 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
     }
     final i = action == 'dhruv' ? 2 : _tabNames.indexOf(action);
     if (i < 0) return;
+    reached();
+    if (i == 1 || i == 3) Navigator.of(context).popUntil((route) => route.isFirst);
     if (i == 2) Navigator.of(context).popUntil((route) => route.isFirst);
     if (i == 3 && source != null) {
       recordFeatureOpen(context, DiscoveryFeature.sounds, source: source);
@@ -433,7 +472,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
           if (tap.campaign == null && isExtraPushAction(tap.action)) {
             unawaited(ref.read(discoveryProvider.notifier).recordExtraPush());
           }
-          _openFromPush(tap.action, campaign: tap.campaign);
+          _openFromPush(tap.action, campaign: tap.campaign, nid: tap.nid, text: tap.text);
         }));
     ref.listen(pendingActionProvider, (_, a) {
       if (a == null) return;
@@ -452,8 +491,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
             return; // The native service posts the Android notification.
           }
           final a = m.action;
-          ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a, campaign: m.campaign));
+          ref.read(toasterProvider).push(m.title, m.body, openLabel: ref.read(settingsProvider).s.open, onOpen: a == null ? null : () => _openFromPush(a, campaign: m.campaign, nid: m.nid, text: m.text));
+          if (m.nid != null) unawaited(_refreshPlan(opened: false)); // what was notified today has changed
         }));
+    ref.listen(settingsProvider.select((s) => s.lang), (_, _) => unawaited(createNotifyChannels(ref.read(settingsProvider).s)));
     ref.listen(extraTipsProvider, (_, _) {
       unawaited(ref.read(discoveryProvider.notifier).syncNotifications());
     });
@@ -639,6 +680,7 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
 
   void _selectTab(int i) {
     _tab = i;
+    if (i == 1 || i == 2) ref.read(notifyPlanProvider.notifier).featureOpened(i == 1 ? 'chart' : 'ask');
     if (i == 3) {
       unawaited(ref.read(discoveryProvider.notifier).markOpened(DiscoveryFeature.sounds));
     }

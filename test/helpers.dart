@@ -684,6 +684,31 @@ class FakeApi extends ApiClient {
   @override
   Future<void> registerDevice(String token) async => registeredTokens.add(token);
 
+  // The daily notification plan: off unless a test turns it on.
+  bool planOn = false;
+  bool planSaveFails = false;
+  String? pushLevel = 'all';
+  Set<String> notifiedToday = {};
+  final activity = <String>[]; // 'opened' and feature names, in order
+  final tappedPushes = <String>[]; // 'id' or 'id opened'
+
+  @override
+  Future<({bool on, String? level, Set<String> notifiedToday})> notifyPlan() async =>
+      (on: planOn, level: pushLevel, notifiedToday: notifiedToday);
+
+  @override
+  Future<void> setPushLevel(String level) async {
+    if (planSaveFails) throw ApiException('status', status: 500);
+    pushLevel = level;
+  }
+
+  @override
+  Future<void> appActivity({bool opened = false, List<String> features = const []}) async =>
+      activity.addAll([if (opened) 'opened', ...features]);
+
+  @override
+  Future<void> pushTapped(int id, {required bool opened}) async => tappedPushes.add(opened ? '$id opened' : '$id');
+
   Map<String, dynamic>? kundliJson; // a different chart answer for one test
 
   @override
@@ -1405,7 +1430,7 @@ class FakePush implements PushService {
   Future<bool> notificationsAllowed() async => allowed;
 
   final _tapped = StreamController<PushTap>.broadcast();
-  void tap(String action, {String? campaign}) => _tapped.add((action: action, campaign: campaign));
+  void tap(String action, {String? campaign, String? nid, String? text}) => _tapped.add(PushTap(action: action, campaign: campaign, nid: nid, text: text));
 
   @override
   Stream<PushTap> taps() => _tapped.stream;

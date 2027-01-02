@@ -632,6 +632,15 @@ class Strings {
   String get followupsRemoveTitle => _t('followupsRemoveTitle');
   String get followupsRemoveBody => _t('followupsRemoveBody');
   String get followupsRemoveFailed => _t('followupsRemoveFailed');
+  String get notifyLevel => _t('notifyLevel');
+  String get notifyAll => _t('notifyAll');
+  String get notifyFewer => _t('notifyFewer');
+  String get notifyOff => _t('notifyOff');
+  String get channelMorning => _t('channelMorning');
+  String get channelEvening => _t('channelEvening');
+  String get channelNight => _t('channelNight');
+  String get channelFasts => _t('channelFasts');
+  String get channelOffers => _t('channelOffers');
   String get dhruvOften => _t('dhruvOften');
   String get dhruvOftenNote => _t('dhruvOftenNote');
   String get dhruvOftenDaily => _t('dhruvOftenDaily');
@@ -1643,6 +1652,15 @@ class Strings {
       'followupsRemoveTitle': 'Remove this event?',
       'followupsRemoveBody': 'Dhruv will not ask you about it.',
       'followupsRemoveFailed': 'It could not be removed. Please try again.',
+      'notifyLevel': 'Notifications',
+      'notifyAll': 'All',
+      'notifyFewer': 'Fewer (2 a day)',
+      'notifyOff': 'Off',
+      'channelMorning': 'Morning',
+      'channelEvening': 'Evening',
+      'channelNight': 'Night',
+      'channelFasts': 'Worship and fasts',
+      'channelOffers': 'Offers',
       'dhruvOften': 'How often Dhruv starts a chat',
       'dhruvOftenNote': 'Worship and fast reminders keep their own switches.',
       'dhruvOftenDaily': 'Daily',
@@ -2681,6 +2699,15 @@ class Strings {
       'followupsRemoveTitle': 'इसे हटाना है?',
       'followupsRemoveBody': 'ध्रुव इसके बारे में नहीं पूछेगा।',
       'followupsRemoveFailed': 'हट नहीं पाया। फिर कोशिश करें।',
+      'notifyLevel': 'नोटिफ़िकेशन',
+      'notifyAll': 'सभी',
+      'notifyFewer': 'कम (दिन में 2)',
+      'notifyOff': 'बंद',
+      'channelMorning': 'सुबह',
+      'channelEvening': 'शाम',
+      'channelNight': 'रात',
+      'channelFasts': 'उपासना और व्रत',
+      'channelOffers': 'ऑफ़र',
       'dhruvOften': 'ध्रुव ख़ुद कितनी बार बात शुरू करे',
       'dhruvOftenNote': 'उपासना और व्रत के रिमाइंडर की सेटिंग अलग है।',
       'dhruvOftenDaily': 'रोज़',

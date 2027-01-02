@@ -8,6 +8,7 @@ import '../../core/api/daily_cards.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/daily_style.dart';
 import '../../core/theme/tokens.dart';
+import 'today_focus.dart';
 import 'today_style.dart';
 import 'window_clock.dart' show nowProvider;
 
@@ -77,7 +78,7 @@ class _ForTodayRowState extends ConsumerState<ForTodayRow> {
                   children: [
                     for (final (i, c) in cards.indexed) ...[
                       if (i > 0) const SizedBox(width: _gap),
-                      SizedBox(width: width, child: _Card(key: ValueKey('daily-${c.kind}'), card: c, lang: lang, large: large)),
+                      SizedBox(width: width, child: TodayAnchor(names: {c.kind}, child: _Card(key: ValueKey('daily-${c.kind}'), card: c, lang: lang, large: large))),
                     ],
                   ],
                 ),
